@@ -2198,16 +2198,20 @@ col nome del bioma; l'unico è `room_graph` (`RoomGraphComposer`).
   (D-42).
 - **Il piano nel mondo** (SNZ-170, *proposta del developer, da rivedere dall'architetto*). Il gioco carica i gruppi dei temi da
   `livelli/stanze/<gruppo>/gruppo.json` e dai `.livello` letti all'avvio: la forma di ogni pezzo è `LevelOutline.Of(level)` (`Core/Levels`:
-  i lati delle uscite e i punti; `LevelOutline.SamePlan` dice se una variante `varianti/<pezzo>_v<n>.livello` ha la pianta del pezzo), che
-  il gioco traduce in `RoomShape` (`gioco/src/World/DungeonFloorPlaces.cs`: `Levels` e `Rules` non si vedono, §11.4). Composto il piano,
+  i lati delle uscite e i punti; `LevelOutline.SamePlan` dice se una variante `varianti/<pezzo>_v<n>.livello` ha la pianta del pezzo; una variante senza file ripiega sul pezzo), che
+  diventa il `RoomShape` del compositore. La nascita di un piano dal seme sta in un punto solo, `DungeonFloorBirth` (`Core/Sim`), usato dal
+  gioco (`gioco/src/World/DungeonFloorPlaces.cs`, che gli dà solo i file) e dalle prove: `Levels` e `Rules` non si vedono (§11.4), e `Sim`,
+  il punto di composizione, da SNZ-170 usa anche `Levels` (*proposta del developer, da rivedere dall'architetto*). Composto il piano,
   `FloorAssembly.Build` (`Core/Levels`) ne fa **un luogo solo**, un `Level` di tipo `stanza` col nome del piano e l'ambiente del tema, che
   `LevelLibrary.PlanOf(Level)` rende pronto da costruire come ogni altro:
   - dall'ingresso, col giro del compositore, si segue l'albero dei confini; il compositore sceglie *quali* uscite si uniscono, non dove
     stanno, quindi ogni pezzo nuovo **si gira** perché la sua uscita guardi quella del pezzo da cui si arriva, e sta davanti a lei:
     attaccato, come le stanze di SNZ-38, o, se toccherebbe un pezzo già messo, in fondo a un **raccordo** dritto (`FloorAssembly.Gaps`:
     2, 4, … 32 celle), largo un corridoio (`LevelMeasures.Corridor`, 4 m) col mezzo su quello dell'uscita, coi pezzi `floor`, `wall` e
-    `ceiling` del tema. Se nessun raccordo basta, il gioco compone di nuovo con un altro tentativo del seme (fino a 16): stesso seme,
-    stesso piano su ogni PC;
+    `ceiling` del tema. Se nessun raccordo basta, `DungeonFloorBirth` compone di nuovo col tentativo dopo (il seme spostato di 2³²), fino a
+    16: stesso seme, stesso piano su ogni PC. Se nessuno dei 16 sta nel mondo il piano non nasce: l'errore `no_floor_place`, che il gioco
+    oggi solleva come eccezione aprendo il luogo, e chi lo apriva torna al menu con l'avviso «il luogo non si è aperto» (la prova di livello
+    1 ne fa nascere 12 settimane × 10 piani senza mai arrivarci);
   - le uscite non usate si chiudono col `wall` del tema, dallo strato 1 al soffitto;
   - restano l'`inizio` dell'ingresso, i portali (la discesa del passaggio), le luci; i punti `nemico` con una specie, che è l'`Id` del
     marcatore; i punti `bottino` pieni con l'oggetto (`Id`) e quanti (`Count`), scelti col seme fra il `loot` del tema; i punti
@@ -2216,9 +2220,11 @@ col nome del bioma; l'unico è `room_graph` (`RoomGraphComposer`).
   Il piano lo controlla `LevelCheck` come ogni luogo al chiuso (la prova di livello 1 `FloorAssemblyTests`: soffitti, muri, corridoi e la
   discesa raggiungibile dall'ingresso). In gioco lo apre `LevelTrial` (il comando «piano N» della console di prova, e la discesa), sotto
   la schermata «Piano N» (`dungeon.floor.title`); chi decide fa nascere i nemici e le pile del bottino per tutti e toglie quelli del piano
-  di prima; dalla discesa (`interaction.descend`) porta al piano dopo, in gruppo con tutti. Un piano si apre all'altro angolo dei luoghi
-  da provare (−3000 m invece di −2000 m, e viceversa), e il luogo di prima resta, nascosto, ancora 10 s: in gruppo l'ospite giudica i passi
-  di chi non è ancora arrivato sul pavimento di prima, e se sparisse subito lo darebbe nel vuoto. Il seme della settimana è
+  di prima; dalla discesa (`interaction.descend`) porta al piano dopo, in gruppo con tutti. **Rimedio provvisorio, fino a T-035** (i piani
+  come luoghi di `PlaceMap`, ognuno al suo posto): un piano si apre all'altro angolo dei luoghi da provare (−3000 m invece di −2000 m, e
+  viceversa), e il luogo di prima resta, nascosto, ancora 10 s, perché in gruppo l'ospite giudica i passi di chi non è ancora arrivato sul
+  pavimento di prima e, se sparisse subito, lo darebbe nel vuoto. Un luogo che resta ancora sull'angolo da riusare (tre aperture in 10 s)
+  si toglie subito: mai due luoghi sullo stesso angolo. Il seme della settimana è
   `DungeonFloorPlaces.Week`, fisso, in un punto solo, finché non lo dà il reset (SNZ-41).
 
   `biomi.json`, per tema, ha in più (facoltativi) `pieces.breakables` (pezzi di `pezzi.json`) e `loot` (`itemId`, `count`, `weight`).
@@ -2885,7 +2891,7 @@ Sanzen.Core/
 | `Data`, `Events` | `Common`; `Events` anche gli ID di `Data` |
 | Aree di base di `Rules` | `Common`, `Data`, `Events`, altre aree di base |
 | Aree di funzione di `Rules` | le precedenti e i tipi di stato di `Sim`; **non** altre aree di funzione (E-4). Un'eccezione è una decisione a registro |
-| `Sim` | tutto `Rules` (è il punto di composizione) |
+| `Sim` | tutto `Rules` (è il punto di composizione) e, da SNZ-170, `Levels`: la nascita di un piano del dungeon (`DungeonFloorBirth`, §7.5; proposta del developer, da rivedere dall'architetto) |
 | `Save` | `Common`, `Data`, `Sim` |
 | `Net/Protocol` | `Common`, gli ID di `Data` |
 | `Levels` (A-39) | `Common`, `Data`: i pezzi di `pezzi.json` e la forma degli errori |

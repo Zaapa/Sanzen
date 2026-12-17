@@ -23,4 +23,7 @@ public static class DungeonErrorCodes
 
     /// <summary>Coi pezzi e i parametri dati il compositore non trova un piano che rispetti tutte le regole.</summary>
     public const string NoLayout = "no_layout";
+
+    /// <summary>In tutti i tentativi i pezzi del piano composto non stanno nel mondo senza sovrapporsi (SNZ-170).</summary>
+    public const string NoPlace = "no_floor_place";
 }

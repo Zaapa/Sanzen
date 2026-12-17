@@ -216,6 +216,17 @@ public static class DebugConsoleCheck
         console.Enter("piano 99");
         await Frames(host, 1);
         expect(console.Lines.LastOrDefault() != Filled(DebugCommands.FloorKey, ("floor", "99")), "«piano 99» va in un piano che il dungeon non ha");
+
+        // Tre piani di fila, in meno dei secondi in cui il luogo di prima resta: mai due luoghi sullo stesso angolo.
+        foreach (var number in new[] { 1, 2, 3 })
+        {
+            console.Enter($"piano {number}");
+            var name = floors.PlaceOf(number);
+            arrived = await Until(host, () => trial.Level?.Plan.Level.Name == name && trial.Arrival is { } at && play.Player.GlobalPosition.DistanceTo(at) < 3f, 300);
+            var places = play.GetChildren().OfType<Node3D>().Where(node => node.Name.ToString().StartsWith("TrialPlace", StringComparison.Ordinal) && !node.IsQueuedForDeletion()).ToList();
+            var shared = places.GroupBy(node => Mathf.RoundToInt(node.Position.X)).Where(corner => corner.Count() > 1).Select(corner => corner.Key).ToList();
+            expect(arrived && shared.Count == 0, $"«piano {number}» di fila: arrivato {arrived}, luoghi sullo stesso angolo in {string.Join(", ", shared)} ({string.Join(", ", places.Select(node => $"{node.Name} {node.Position.X}"))})");
+        }
     }
 
     private static string Filled(string key, params (string Name, string Value)[] values) =>
