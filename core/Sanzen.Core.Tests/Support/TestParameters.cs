@@ -30,7 +30,13 @@ public static class TestParameters
           "noise": { "step": 4.0, "run": 10.0, "dash": 9.0, "landing": 8.0, "blow": 14.0, "impact": 9.0, "crouchShare": 0.25, "wallShare": 0.5 },
           "death": { "respawnSeconds": 5.0, "corpseDays": 2, "bedClearance": 0.4, "voidDepth": 25.0 },
           "knockout": { "seconds": 20.0, "rescueSeconds": 2.0, "rescueReach": 1.5, "rescueHealthShare": 0.25, "crawlShare": 0.3, "enemies": "ignore" },
-          "crafting": { "gradeExperience": [10, 15, 20, 30], "quickCraftExperience": 10 }
+          "crafting": { "gradeExperience": [10, 15, 20, 30], "quickCraftExperience": 10, "gradeMinScores": [0, 50, 75, 92],
+            "smeltSavings": [ { "minScore": 75, "share": 0.15 }, { "minScore": 95, "share": 0.30 } ],
+            "handwork": { "stepSeconds": 1.0, "resultSeconds": 2.0, "goodScore": 60,
+              "smelt": { "bellowsSeconds": 8.0, "heatPerPress": 0.12, "heatLossPerSecond": 0.18, "band": [0.55, 0.8], "pourSeconds": 3.0, "pourPerSecond": 0.40, "pourGood": [0.85, 1.0], "pourPerfect": [0.92, 1.0], "bandShare": 0.7, "weight": 1 },
+              "hammer": { "ringSeconds": 1.0, "pauseSeconds": 0.5, "perfect": 0.08, "good": 0.18, "weight": 2 },
+              "quench": { "coolSeconds": 4.0, "strawSeconds": 2.5, "perfectSeconds": 0.4, "goodSeconds": 0.5, "holdSeconds": 1.5, "timingShare": 0.7, "weight": 1 },
+              "sequence": { "promptSeconds": 1.0, "pauseSeconds": 0.3, "perfectShare": 0.5, "weight": 1 } } }
         }
 
         """;

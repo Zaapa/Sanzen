@@ -378,6 +378,59 @@ public class GameParametersTests
         Assert.Equal((Parameters, field, ContentErrorCodes.OutOfRange), (error.File, error.Field, error.Code));
     }
 
+    // SNZ-274: i numeri del lavoro a mano (MINIGIOCO_FABBRO §3, §4, §5.3).
+    [Fact]
+    public void Load_RealRepositoryCrafting_HasTheHandworkNumbersOfTheDesign()
+    {
+        var result = ContentLoader.Load(new DirectoryContentSource(RepositoryPaths.GameData));
+
+        Assert.True(result.IsSuccess, string.Join("\n", result.Errors));
+        var crafting = result.Value.Parameters.Crafting;
+        Assert.Equal([0, 50, 75, 92], crafting.GradeMinScores);
+        Assert.Equal([new SmeltSavingParameters(75, 0.15), new SmeltSavingParameters(95, 0.30)], crafting.SmeltSavings);
+        var handwork = crafting.Handwork;
+        Assert.Equal((1.0, 2.0, 60), (handwork.StepSeconds, handwork.ResultSeconds, handwork.GoodScore));
+        Assert.Equal((8.0, 0.12, 0.18, 0.40, 0.7, 1), (handwork.Smelt.BellowsSeconds, handwork.Smelt.HeatPerPress, handwork.Smelt.HeatLossPerSecond, handwork.Smelt.PourPerSecond, handwork.Smelt.BandShare, handwork.Smelt.Weight));
+        Assert.Equal([0.55, 0.75], handwork.Smelt.Band);
+        Assert.Equal([0.85, 1.0], handwork.Smelt.PourGood);
+        Assert.Equal([0.92, 1.0], handwork.Smelt.PourPerfect);
+        Assert.Equal(new HandworkHammerParameters(1.0, 0.5, 0.08, 0.18, 2), handwork.Hammer);
+        Assert.Equal((4.0, 0.4, 0.5, 1.5, 0.7, 1), (handwork.Quench.CoolSeconds, handwork.Quench.PerfectSeconds, handwork.Quench.GoodSeconds, handwork.Quench.HoldSeconds, handwork.Quench.TimingShare, handwork.Quench.Weight));
+        Assert.Equal(new HandworkSequenceParameters(1.0, 0.3, 0.5, 1), handwork.Sequence);
+    }
+
+    [Theory]
+    [InlineData("\"gradeMinScores\": [0, 50, 75, 92]", "\"gradeMinScores\": [0, 50, 75]", "crafting.gradeMinScores")]
+    [InlineData("\"gradeMinScores\": [0, 50, 75, 92]", "\"gradeMinScores\": [10, 50, 75, 92]", "crafting.gradeMinScores[0]")]
+    [InlineData("\"gradeMinScores\": [0, 50, 75, 92]", "\"gradeMinScores\": [0, 50, 50, 92]", "crafting.gradeMinScores[2]")]
+    [InlineData("\"gradeMinScores\": [0, 50, 75, 92]", "\"gradeMinScores\": [0, 50, 75, 101]", "crafting.gradeMinScores[3]")]
+    [InlineData("{ \"minScore\": 95, \"share\": 0.30 }", "{ \"minScore\": 95, \"share\": 0.35 }", "crafting.smeltSavings[1].share")]
+    [InlineData("{ \"minScore\": 95, \"share\": 0.30 }", "{ \"minScore\": 95, \"share\": 0.10 }", "crafting.smeltSavings[1].share")]
+    [InlineData("{ \"minScore\": 95, \"share\": 0.30 }", "{ \"minScore\": 70, \"share\": 0.30 }", "crafting.smeltSavings[1].minScore")]
+    [InlineData("{ \"minScore\": 75, \"share\": 0.15 }", "{ \"minScore\": 0, \"share\": 0.15 }", "crafting.smeltSavings[0].minScore")]
+    [InlineData("\"goodScore\": 60", "\"goodScore\": 100", "crafting.handwork.goodScore")]
+    [InlineData("\"stepSeconds\": 1.0", "\"stepSeconds\": 0", "crafting.handwork.stepSeconds")]
+    [InlineData("\"band\": [0.55, 0.8]", "\"band\": [0.8, 0.55]", "crafting.handwork.smelt.band")]
+    [InlineData("\"band\": [0.55, 0.8]", "\"band\": [0.55, 1.2]", "crafting.handwork.smelt.band")]
+    [InlineData("\"heatPerPress\": 0.12", "\"heatPerPress\": 0", "crafting.handwork.smelt.heatPerPress")]
+    [InlineData("\"pourPerfect\": [0.92, 1.0]", "\"pourPerfect\": [0.80, 1.0]", "crafting.handwork.smelt.pourPerfect")]
+    [InlineData("\"pourGood\": [0.85, 1.0]", "\"pourGood\": [0.85]", "crafting.handwork.smelt.pourGood")]
+    [InlineData("\"bandShare\": 0.7", "\"bandShare\": 1.5", "crafting.handwork.smelt.bandShare")]
+    [InlineData("\"weight\": 2", "\"weight\": 0", "crafting.handwork.hammer.weight")]
+    [InlineData("\"good\": 0.18", "\"good\": 0.05", "crafting.handwork.hammer.good")]
+    [InlineData("\"strawSeconds\": 2.5", "\"strawSeconds\": 4.0", "crafting.handwork.quench.strawSeconds")]
+    [InlineData("\"timingShare\": 0.7", "\"timingShare\": -0.1", "crafting.handwork.quench.timingShare")]
+    [InlineData("\"perfectShare\": 0.5", "\"perfectShare\": 1.0", "crafting.handwork.sequence.perfectShare")]
+    public void Load_HandworkNumbersNotValid_AreOutOfRangeNamingTheirPath(string valid, string wrong, string field)
+    {
+        var text = TestParameters.Valid.Replace(valid, wrong, StringComparison.Ordinal);
+        Assert.NotEqual(TestParameters.Valid, text);
+
+        var error = Assert.Single(LoadErrors(text));
+
+        Assert.Equal((Parameters, field, ContentErrorCodes.OutOfRange), (error.File, error.Field, error.Code));
+    }
+
     // T-014: la crescita del personaggio.
     [Fact]
     public void Load_ReadsTheProgressionParameters()
