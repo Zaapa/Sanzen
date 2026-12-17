@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://h1a5yotepie7"
+path="res://.godot/imported/amb_palchetto.bbmodel-cefb9f51671e32a860f8ca0d31003514.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_palchetto.bbmodel"
+dest_files=["res://.godot/imported/amb_palchetto.bbmodel-cefb9f51671e32a860f8ca0d31003514.scn"]
+
+[params]
+

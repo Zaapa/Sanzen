@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://eaw7ketd0yoe"
+path="res://.godot/imported/amb_scala_pioli.bbmodel-7cb28336cf4eade323d82df521000ff1.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_scala_pioli.bbmodel"
+dest_files=["res://.godot/imported/amb_scala_pioli.bbmodel-7cb28336cf4eade323d82df521000ff1.scn"]
+
+[params]
+

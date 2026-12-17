@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://c8viyahc3x6m"
+path="res://.godot/imported/amb_gatto.bbmodel-bcd10cf712ba060e2c9e66f04c4f34ee.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_gatto.bbmodel"
+dest_files=["res://.godot/imported/amb_gatto.bbmodel-bcd10cf712ba060e2c9e66f04c4f34ee.scn"]
+
+[params]
+

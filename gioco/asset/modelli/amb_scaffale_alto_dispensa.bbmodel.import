@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://itnn1vusxc8r"
+path="res://.godot/imported/amb_scaffale_alto_dispensa.bbmodel-255c92bd37c84856a0a6caf3ce48c1f4.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_scaffale_alto_dispensa.bbmodel"
+dest_files=["res://.godot/imported/amb_scaffale_alto_dispensa.bbmodel-255c92bd37c84856a0a6caf3ce48c1f4.scn"]
+
+[params]
+

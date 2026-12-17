@@ -340,6 +340,25 @@ qui sotto sono solo quelli che a SNZ-109 mancano, coi suoi materiali e le sue gr
 | `amb_botti` | 264 | Tre botti coricate a piramide sul loro cavalletto, i fondi verso la sala e la spina in quelle sotto: due celle verso +X, il muro a +Z, alte 1,8 m e profonde 0,875. Ferma come un mobile. |
 | `amb_merce_ammassata` | 108 | La merce di una bottega ammassata contro il muro (+Z), due celle verso +X: due casse una sull'altra, un sacco legato, tre rotoli di stoffa in piedi e un barilotto. Alta 1,125 m, profonda 0,875. Ferma come un mobile. |
 | `amb_giare` | 108 | Tre giare di cotto con le erbe che spuntano, contro il muro (+Z), una cella: alte 0,94 m con le erbe, profonde 0,94. Ferma come un mobile. |
+| `amb_tenda_retro` | 72 | La tenda del retrobottega (secondo giro del 17/12), per il vano di 4 m nel tramezzo dietro il mercante: il bastone a 3,75 m, la balza sopra i 3,25 e i due teli raccolti ai lati coi lacci; in mezzo restano 3 m. L'origine nella prima cella, verso +X. Non ferma. |
+| `amb_palchetto` | 120 | Il palco del magazzino: assi appese al soffitto con due tiranti di ferro e due mensole al muro (+Z), profondo 1,25 m e lungo due celle verso +X; posato a 3 m, il piano è a 3,125, e sopra casse, un sacco e un barilotto fino a 3,625, sotto la trave. Non ferma: sta sopra la testa di chi salta. |
+| `amb_scala_pioli` | 120 | Una scala a pioli dritta contro il muro (+Z), alta 3,125 m, accanto ad `amb_palchetto`: larga 0,75. Non ferma. |
+| `amb_scaffale_alto_ferri` | 444 | Uno scaffale di due celle verso +X, contro il muro (+Z), profondo 0,5 m e alto fino al soffitto delle botteghe (4,125 m): sei ripiani pieni di ferri, attrezzi, cuoio e rame. Ferma come un mobile. |
+| `amb_scaffale_alto_vasi` | 444 | Lo stesso scaffale, pieno di vasi di cotto, erbe, fiori e cera. |
+| `amb_scaffale_alto_libri` | 444 | Lo stesso scaffale, pieno di libri, bocce viola e verdi, cera e oro. |
+| `amb_scaffale_alto_merce` | 468 | Lo stesso scaffale, pieno di stoffe, tela, lino e cotto. |
+| `amb_scaffale_alto_dispensa` | 444 | Lo stesso scaffale, pieno di cotto, pane, cera, rame e tela. |
+| `amb_vetrata_ambra` | 96 | I vetri colorati del lunotto di una finestra di due celle, accesi (`_emissivo.png`): si posano sull'origine di `amb_finestra`, come `amb_finestra_vetro`, appena dentro il vetro e sotto l'architrave (da 1,94 a 2,125 m sopra il davanzale della cella), a piombo. La luce del giorno che passa, calda (`#ffcf8a`), forza 1,5, portata 6, senza ombra, sta in `pezzi.json` (`daylight`: di notte è spenta); si spegne a 14 m. Non ferma. |
+| `amb_vetrata_verde` | 96 | La stessa, coi vetri verdi (l'erborista). |
+| `amb_vetrata_viola` | 96 | La stessa, coi vetri viola (l'alchimista). |
+| `amb_cartello` | 36 | Una lavagnetta dei prezzi appesa al muro (+Z), una cella: la cornice e l'ardesia coi segni di gesso, senza scritte; l'orlo di sotto a y = 0. Non ferma. |
+| `amb_mappa` | 36 | Una mappa delle terre attorno, di pergamena fra due bastoni, appesa al muro (+Z): larga 1,5 m e alta 1, la costa e tre città. Non ferma. |
+| `amb_trofeo` | 144 | Un trofeo di caccia al muro (+Z): la tavola scura, la testa di cervo, le corna. L'origine sotto la tavola. Non ferma. |
+| `amb_paglia` | 156 | Paglia (o segatura) sparsa sulle assi, due celle per due verso +X e +Z: ciuffi alti un voxel. Non ferma. |
+| `amb_assi_rappezzo` | 36 | Un rappezzo del pavimento: tre assi nuove, due chiare e una scura, lunghe due celle verso +X, un voxel sopra le vecchie. Non ferma. |
+| `amb_gatto` | 96 | Un gatto rosso che dorme acciambellato, lungo 0,6 m: la testa sulle zampe a −X, la coda attorno. Non ferma. |
+| `amb_pentola_fumante` | 84 | Una pentola di rame su un fornelletto di braci accese (`_emissivo.png`), col vapore fermo sopra il coperchio, da posare su un piano: alta 0,94 m. Non ferma. |
+| `amb_fogli` | 60 | Fogli sparsi, il calamaio e la penna, da posare su un banco: alti due voxel. Non ferma. |
 
 ### La conca: montagna, cascata, laghetto e fuoco (SNZ-136)
 

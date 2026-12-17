@@ -1,0 +1,323 @@
+{
+	"ai_agents": "claude-code",
+	"ai_used": true,
+	"elements": [
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						1,
+						30,
+						13,
+						32
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						13,
+						21,
+						15,
+						31
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						4,
+						17,
+						16,
+						27
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						1,
+						18,
+						13,
+						28
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						2,
+						23,
+						14,
+						25
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						9,
+						18,
+						11,
+						28
+					]
+				}
+			},
+			"from": [
+				-6,
+				0,
+				6
+			],
+			"locked": false,
+			"name": "cornice",
+			"origin": [
+				0.0,
+				5.0,
+				7.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				6,
+				10,
+				8
+			],
+			"type": "cube",
+			"uuid": "0020a1c3-1568-5aba-86a6-37ccce4e57fb"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						6,
+						17,
+						16,
+						18
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						2,
+						17,
+						3,
+						25
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						3,
+						4,
+						13,
+						12
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						6,
+						22,
+						16,
+						30
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						0,
+						20,
+						10,
+						21
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						7,
+						23,
+						8,
+						31
+					]
+				}
+			},
+			"from": [
+				-5,
+				1,
+				5
+			],
+			"locked": false,
+			"name": "ardesia",
+			"origin": [
+				0.0,
+				5.0,
+				5.5
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				5,
+				9,
+				6
+			],
+			"type": "cube",
+			"uuid": "5fd074c2-e6a8-544c-88ed-c9bae1667adc"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						13,
+						18,
+						14.0,
+						19
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						11,
+						26,
+						12,
+						28
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						4,
+						28,
+						5.0,
+						30
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						7,
+						18,
+						8.0,
+						20
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						1,
+						19,
+						2.0,
+						20
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						6,
+						29,
+						7,
+						31
+					]
+				}
+			},
+			"from": [
+				-0.5,
+				10,
+				7
+			],
+			"locked": false,
+			"name": "chiodo",
+			"origin": [
+				0.0,
+				11.0,
+				7.5
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				0.5,
+				12,
+				8
+			],
+			"type": "cube",
+			"uuid": "bf73dcae-906a-5541-b3b9-b905cd8f6e4a"
+		}
+	],
+	"groups": [
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"name": "pezzo",
+			"origin": [
+				0,
+				0,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"uuid": "79d81d47-49ac-50fe-bc36-ff280690a80f",
+			"visibility": true
+		}
+	],
+	"meta": {
+		"box_uv": false,
+		"format_version": "5.0",
+		"model_format": "free"
+	},
+	"name": "amb_cartello",
+	"outliner": [
+		{
+			"children": [
+				"0020a1c3-1568-5aba-86a6-37ccce4e57fb",
+				"5fd074c2-e6a8-544c-88ed-c9bae1667adc",
+				"bf73dcae-906a-5541-b3b9-b905cd8f6e4a"
+			],
+			"uuid": "79d81d47-49ac-50fe-bc36-ff280690a80f"
+		}
+	],
+	"resolution": {
+		"height": 32,
+		"width": 16
+	},
+	"textures": [
+		{
+			"folder": "",
+			"height": 32,
+			"id": "0",
+			"internal": true,
+			"name": "amb_cartello.png",
+			"relative_path": "amb_cartello.png",
+			"render_mode": "default",
+			"saved": true,
+			"uuid": "97d1f899-a5ca-5d1b-80eb-7bbb754cbd7d",
+			"uv_height": 32,
+			"uv_width": 16,
+			"visible": true,
+			"width": 16,
+			"wrap_mode": "limited"
+		}
+	]
+}

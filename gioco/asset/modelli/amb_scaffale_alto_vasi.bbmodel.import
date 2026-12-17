@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://k1s3ncix4amj"
+path="res://.godot/imported/amb_scaffale_alto_vasi.bbmodel-0982819c1af688db929c3a793d2531c6.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_scaffale_alto_vasi.bbmodel"
+dest_files=["res://.godot/imported/amb_scaffale_alto_vasi.bbmodel-0982819c1af688db929c3a793d2531c6.scn"]
+
+[params]
+

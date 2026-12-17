@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://md25k37kg66y"
+path="res://.godot/imported/amb_vetrata_ambra.bbmodel-8e4befdb7cab2f16903cbf053361f2e7.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_vetrata_ambra.bbmodel"
+dest_files=["res://.godot/imported/amb_vetrata_ambra.bbmodel-8e4befdb7cab2f16903cbf053361f2e7.scn"]
+
+[params]
+

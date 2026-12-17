@@ -9,7 +9,10 @@ approvato dalla persona il 17/12 le stanze hanno il soffitto d'assi a 4,125 m co
 contro i muri e la luce calda delle lanterne e dei fuochi. I pezzi nuovi sono solo quelli che agli edifici di SNZ-109 mancano: la
 vetrina e l'insegna di ogni mestiere (fabbro, erborista, alchimista, taverna, la bottega generica e l'insegna vuota), la mantovana della
 porta, la tettoia del dehors, la bocca dell'androne, la lanterna appesa, le botti, la merce ammassata e le giare, coi materiali e le
-grane di genera_arredi.py.
+grane di genera_arredi.py. Col secondo giro (commento 2469) la sala si divide in tre spazi raccolti, la bottega, il retrobottega dietro
+il tramezzo e la tenda, l'angolo di lavoro col palco del magazzino; e vengono la tenda del retro, il palco e la scala a pioli, gli
+scaffali fino al soffitto, i vetri colorati dei lunotti con la luce del giorno, il cartello, la mappa, il trofeo, la paglia, il
+rappezzo delle assi, il gatto, la pentola che fuma e i fogli.
 Scrive i loro modelli e PNG in gioco/asset/modelli e le loro righe in gioco/dati/pezzi.json (dopo `lanterna_strada`). Si rilancia
 uguale. Dopo: strumenti/verifica_modelli --correggi.
 
@@ -20,11 +23,13 @@ y = 0; lo sporto è la fila k = −1. Un arredo contro un muro ha il muro a +Z.
 """
 import hashlib
 import json
+import math
 import os
+import random
 
 import genera_citta
 from genera_citta import vuote
-from genera_ambienti import CARTELLA, T, assi
+from genera_ambienti import CARTELLA, T, Toppa, assi, piastrelle
 from genera_edifici import LEGNO, PIETRA, SCURO, mattoni, tegole, tronchi
 from genera_arredi import Arredo, ferro, fiammella, legno, stoffa, tavola_insegna
 from genera_campioni import GIOCO, Livello, n
@@ -328,6 +333,270 @@ def giare():
     m.ferma = [(-7, 0, -7, 7, 15, 8)]
     return m
 
+# ---- il secondo giro del 17/12 (commento 2469): spazi divisi, finestre, muri carichi, pavimento vivo, vita ----------------
+
+def tenda_retro():
+    """La tenda del retrobottega, per un vano di quattro celle in un tramezzo (lungo X, l'origine nella prima cella): il bastone a
+    3,75 m, una balza sopra i 3,25 e i due teli raccolti ai lati coi lacci, da 0,19 m fino al bastone. In mezzo restano 3 m per
+    passare; non ferma."""
+    pieghe = stoffa(64, 64, T['tappeto'], 1921)
+    for x in range(0, 64, 4):
+        pieghe.rett(x, 0, 1, 64, T['tappeto'][0])
+    m = Arredo('amb_tenda_retro', {'telo': pieghe, 'orlo': stoffa(16, 16, T['ricamo'], 1922), 'legno': legno(64, 16, 1923, SCURO)})
+    m.sc('bastone', -8, 60, -1, 64, 2, 2, 'legno')
+    m.sc('balza', -8, 52, -0.5, 64, 8, 1, 'telo')
+    for i, (x0, laccio) in enumerate(((-8, -7), (48, 47))):
+        m.sc(f'telo_{i + 1}', x0, 3, -1.5, 8, 49, 3, 'telo')
+        m.sc(f'laccio_{i + 1}', laccio, 20, -2, 8, 2, 4, 'orlo')
+    return m
+
+
+def palchetto():
+    """Il soppalco del magazzino: un palco d'assi appeso al soffitto con due tiranti di ferro e due mensole al muro (+Z), profondo
+    1,25 m e lungo due celle verso +X, col piano a 3,125 m se si posa a 3; sopra casse, un sacco e un barilotto fino a 3,625, sotto la
+    trave maestra. Ci si sale con amb_scala_pioli; non ferma (sta sopra la testa di chi salta)."""
+    m = Arredo('amb_palchetto', {'assi': assi(32, 32, LEGNO, 1931), 'legno': legno(32, 16, 1932, LEGNO[1:]), 'scuro': legno(32, 16, 1933, SCURO),
+                                 'ferro': ferro(16, 32, 1934), 'cassa': assi(16, 16, LEGNO[:4], 1935), 'tela': stoffa(16, 16, T['tela'], 1936),
+                                 'doghe': tronchi(16, 16, LEGNO[1:], 1937)})
+    m.sc('piano', -8, 0, -12, 32, 2, 20, {'lati': 'legno', 'up': 'assi', 'down': 'assi'})
+    m.sc('sponda', -8, 2, -12, 32, 2, 1, 'scuro')
+    for i, x in enumerate((-6, 21)):
+        m.sc(f'tirante_{i + 1}', x, 2, -10.5, 1, 16, 1, 'ferro')
+        m.sc(f'mensola_{i + 1}', x - 0.5, -6, 3, 2, 6, 5, 'scuro')
+    m.sc('cassa_1', -7, 2, -6, 9, 8, 9, 'cassa')
+    m.sc('cassa_2', 3, 2, -2, 7, 6, 7, 'cassa')
+    m.sc('sacco', 11, 2, -8, 7, 7, 7, 'tela')
+    m.sc('barilotto', 19, 2, -5, 4, 7, 4, 'doghe')
+    return m
+
+
+def scala_pioli():
+    """Una scala a pioli dritta contro il muro (+Z), alta 3,125 m: sale al piano di amb_palchetto. Non ferma."""
+    m = Arredo('amb_scala_pioli', {'legno': legno(16, 64, 1941, SCURO), 'piolo': legno(16, 16, 1942)})
+    for i, x in enumerate((-6, 5)):
+        m.sc(f'staggio_{i + 1}', x, 0, 5, 1, 50, 2, 'legno')
+    for i, y in enumerate(range(5, 50, 6)):
+        m.sc(f'piolo_{i + 1}', -5, y, 5.5, 10, 1, 1, 'piolo')
+    return m
+
+
+# Gli scaffali fino al soffitto: cosa c'è sopra, per mestiere (chiave della tinta, larghezze, altezze).
+MERCE_ALTA = {
+    'ferri': (('ferro chiaro', 'ferro', 'legno scuro', 'rame', 'cuoio'), 1951),
+    'vasi': (('terracotta', 'erba fresca', 'steli', 'fiori viola', 'cera', 'terracotta'), 1961),
+    'libri': (('libri', 'pozione viola', 'pozione verde', 'libri', 'cera', 'oro'), 1971),
+    'merce': (('tenda rossa', 'tappeto blu', 'tela', 'terracotta', 'lino', 'tenda verde', 'legno'), 1981),
+    'dispensa': (('terracotta', 'pane', 'cera', 'rame', 'tela', 'lino'), 1991),
+}
+
+
+def scaffale_alto(quale):
+    """Uno scaffale di due celle verso +X, contro il muro (+Z), profondo 0,5 m e alto fino al soffitto (4,125 m): sei ripiani pieni
+    della merce del mestiere, in file serrate. Ferma come un mobile."""
+    tinte_merce, seme = MERCE_ALTA[quale]
+    r = random.Random(seme)
+    toppe = {'legno': legno(16, 80, seme + 1, LEGNO[1:]), 'ripiano': legno(32, 16, seme + 2, LEGNO), 'fondo': legno(32, 80, seme + 3, SCURO)}
+    for i, k in enumerate(tinte_merce):
+        toppe[f'merce_{i}'] = stoffa(16, 16, T[k], seme + 10 + i)
+    m = Arredo(f'amb_scaffale_alto_{quale}', toppe)
+    m.sc('fianco_1', -8, 0, 0, 2, 66, 8, 'legno')
+    m.sc('fianco_2', 22, 0, 0, 2, 66, 8, 'legno')
+    m.sc('fondo', -6, 0, 7, 28, 66, 1, 'fondo')
+    piani = (0, 13, 26, 39, 52, 62)
+    for j, y in enumerate(piani):
+        m.sc(f'ripiano_{j + 1}', -6, y, 0, 28, 2, 7, 'ripiano')
+        if j == len(piani) - 1:
+            break
+        alto_max = piani[j + 1] - y - 3
+        x = -5
+        n = 0
+        while True:
+            w = r.randint(2, 5)
+            if x + w > 21:
+                break
+            h = r.randint(max(3, alto_max - 5), alto_max)
+            d = r.randint(3, 6)
+            n += 1
+            m.sc(f'merce_{j + 1}_{n}', x, y + 2, 6 - d, w, h, d, f'merce_{r.randrange(len(tinte_merce))}')
+            x += w + 1
+    m.ferma = [(-8, 0, 0, 24, 66, 8)]
+    return m
+
+
+def scaffale_alto_ferri():
+    return scaffale_alto('ferri')
+
+
+def scaffale_alto_vasi():
+    return scaffale_alto('vasi')
+
+
+def scaffale_alto_libri():
+    return scaffale_alto('libri')
+
+
+def scaffale_alto_merce():
+    return scaffale_alto('merce')
+
+
+def scaffale_alto_dispensa():
+    return scaffale_alto('dispensa')
+
+
+def vetrata(nome, toni, seme):
+    """I vetri colorati del lunotto di una finestra di due celle (amb_finestra, la traversa a 0,875 m dal davanzale): si posa
+    sull'origine della finestra, come amb_finestra_vetro, e sta appena dentro il vetro, fra le spalle e sotto l'architrave. Tessere
+    accese a piombo; la luce del giorno che passa, calda, è in pezzi.json."""
+    vetri = Toppa(16, 16, toni[0])
+    rr = random.Random(seme)
+    for y in range(0, 16, 3):
+        for x in range(0, 16, 4):
+            vetri.rett(x, y, 4, 3, toni[rr.randrange(len(toni))])
+    m = Arredo(f'amb_vetrata_{nome}', {'piombo': ferro(32, 16, seme + 1)}, {'vetri': vetri})
+    m.sc('vetri_1', -6, 15, 2.5, 14, 3, 1, 'vetri')
+    m.sc('vetri_2', 8, 15, 2.5, 14, 3, 1, 'vetri')
+    m.sc('piombo_sotto', -6, 14, 2.5, 28, 1, 1, 'piombo')
+    for i, x in enumerate((-1.5, 3.5, 12, 16.5)):
+        m.sc(f'piombo_{i + 1}', x, 15, 3.5, 1, 3, 1, 'piombo')
+    m.sc('piombo_mezzo', 7.5, 15, 3.5, 1, 3, 1, 'piombo')
+    return m
+
+
+def vetrata_ambra():
+    return vetrata('ambra', T['vetro acceso'] + T['fiamma'][:2] + T['fiori rossi'][2:], 2001)
+
+
+def vetrata_verde():
+    return vetrata('verde', T['pozione verde'] + T['germogli'] + T['vetro acceso'][:1], 2011)
+
+
+def vetrata_viola():
+    return vetrata('viola', T['pozione viola'] + T['minerale'][:3], 2021)
+
+
+def cartello():
+    """Una lavagnetta dei prezzi appesa al muro (+Z), una cella: cornice di legno, l'ardesia coi segni di gesso (niente scritte).
+    L'orlo di sotto a y = 0. Non ferma."""
+    t = Toppa(16, 16, T['ardesia'][0])
+    rr = random.Random(2031)
+    for y in range(2, 14, 3):
+        x = 1 + rr.randint(0, 2)
+        t.rett(x, y, rr.randint(5, 9), 1, T['lino'][2])
+        t.rett(12, y, 2, 1, T['lino'][1])
+    m = Arredo('amb_cartello', {'ardesia': t, 'cornice': legno(16, 16, 2032, LEGNO)})
+    m.sc('cornice', -6, 0, 6, 12, 10, 2, 'cornice')
+    m.sc('ardesia', -5, 1, 5, 10, 8, 1, {'lati': 'cornice', 'north': ('ardesia', 3, 4)})
+    m.sc('chiodo', -0.5, 10, 7, 1, 2, 1, 'cornice')
+    return m
+
+
+def mappa():
+    """Una mappa delle terre attorno, di pergamena, appesa al muro (+Z) fra due bastoni: larga 1,5 m, alta 1; l'orlo di sotto a y = 0.
+    Non ferma."""
+    t = Toppa(32, 16, T['lino'][1])
+    rr = random.Random(2041)
+    for x in range(32):
+        costa = 6 + int(3 * math.sin(x / 4)) + rr.choice((0, 0, 1))
+        t.rett(x, costa, 1, 16 - costa, T['coperta'][2])
+        t.rett(x, costa, 1, 1, T['coperta'][0])
+    for cx, cy in ((7, 3), (19, 2), (25, 4)):
+        t.rett(cx, cy, 2, 2, T['terra'][1])
+    t.rett(13, 3, 1, 1, T['fiori rossi'][2])
+    m = Arredo('amb_mappa', {'carta': t, 'legno': legno(32, 16, 2042, SCURO)})
+    m.sc('carta', -12, 1, 7, 24, 14, 1, {'lati': 'legno', 'north': ('carta', 4, 1)})
+    for i, y in enumerate((0, 15)):
+        m.sc(f'bastone_{i + 1}', -13, y, 6, 26, 1, 2, 'legno')
+    return m
+
+
+def trofeo():
+    """Un trofeo di caccia, al muro (+Z): la tavola scura, la testa di cervo e le corna ramificate. L'origine sotto la tavola. Non ferma."""
+    m = Arredo('amb_trofeo', {'tavola': legno(16, 16, 2051, SCURO), 'pelo': stoffa(16, 16, T['pelliccia'], 2052), 'corno': stoffa(16, 16, T['cera'], 2053),
+                              'naso': stoffa(16, 16, T['ferro'], 2054)})
+    m.sc('tavola', -4, 0, 7, 8, 10, 1, 'tavola')
+    m.sc('collo', -2, 2, 3, 4, 5, 4, 'pelo')
+    m.sc('muso', -1.5, 2, -1, 3, 3, 4, 'pelo')
+    m.sc('naso', -1, 3, -2, 2, 2, 1, 'naso')
+    for i, s in enumerate((-1, 1)):
+        x = -3 if s < 0 else 2
+        m.sc(f'corno_{i + 1}', x, 7, 4, 1, 4, 1, 'corno')
+        m.sc(f'ramo_{i + 1}', x + (-2 if s < 0 else 1), 11, 4, 2, 1, 1, 'corno')
+        m.sc(f'punta_{i + 1}', x + (-3 if s < 0 else 3), 12, 4, 1, 3, 1, 'corno')
+        m.sc(f'orecchio_{i + 1}', -3.5 if s < 0 else 2.5, 6, 4.5, 1, 1, 2, 'pelo')
+    return m
+
+
+def paglia():
+    """Paglia sparsa sulle assi, due celle per due (l'origine nella prima, verso +X e +Z), ciuffi bassi un voxel che non si
+    toccano, a 0,125 m dagli orli. Non ferma."""
+    m = Arredo('amb_paglia', {'paglia': stoffa(16, 16, T['steli'], 2061), 'secca': stoffa(16, 16, T['foglie ocra'][2:], 2062)})
+    rr = random.Random(2063)
+    presi = []
+    n = 0
+    for _ in range(60):
+        w, d = rr.randint(3, 8), rr.randint(2, 6)
+        x, z = rr.randint(-6, 22 - w), rr.randint(-6, 22 - d)
+        if any(x < a + c + 1 and a < x + w + 1 and z < b + e + 1 and b < z + d + 1 for a, b, c, e in presi):
+            continue
+        presi.append((x, z, w, d))
+        n += 1
+        m.sc(f'ciuffo_{n}', x, 0, z, w, 1, d, 'paglia' if n % 3 else 'secca')
+        if n == 14:
+            break
+    m.senza_fondo()
+    return m
+
+
+def assi_rappezzo():
+    """Un rappezzo del pavimento: tre assi nuove di un altro colore, due celle verso +X, alte un voxel sopra le vecchie. Non ferma."""
+    m = Arredo('amb_assi_rappezzo', {'chiare': legno(32, 16, 2071, LEGNO[2:]), 'scure': legno(32, 16, 2072, SCURO)})
+    for i, (x, w) in enumerate(((-7, 30), (-8, 28), (-6, 29))):
+        m.sc(f'asse_{i + 1}', x, 0, -7 + 5 * i, w, 1, 4, 'chiare' if i != 1 else 'scure')
+    m.senza_fondo()
+    return m
+
+
+def gatto():
+    """Un gatto rosso che dorme acciambellato, lungo 0,6 m: la testa sulle zampe a −X, la coda attorno a +Z. Non ferma."""
+    m = Arredo('amb_gatto', {'pelo': stoffa(16, 16, T['foglie arancio'][1:5], 2081), 'chiaro': stoffa(16, 16, T['foglie arancio'][3:], 2082),
+                             'scuro': stoffa(16, 16, T['foglie arancio'][:2], 2083)})
+    m.sc('corpo', -2, 0, -3, 6, 3, 6, 'pelo')
+    m.sc('dorso', -1, 3, -2, 4, 1, 4, 'scuro')
+    m.sc('testa', -5, 0, -2, 3, 3, 3, 'pelo')
+    m.sc('muso', -6, 0, -1.5, 1, 2, 2, 'chiaro')
+    for i, z in enumerate((-2, 0)):
+        m.sc(f'orecchio_{i + 1}', -4, 3, z, 1, 1, 1, 'scuro')
+    m.sc('coda_1', 4, 0, 1, 1, 1, 3, 'scuro')
+    m.sc('coda_2', -1, 0, 3, 5, 1, 1, 'scuro')
+    return m
+
+
+def pentola_fumante():
+    """Una pentola di rame che fuma su un fornelletto di braci, da posare su un piano: il vapore sono tre sbuffi di lino fermi sopra
+    il coperchio. Alta 0,6 m. Non ferma."""
+    m = Arredo('amb_pentola_fumante', {'rame': stoffa(16, 16, T['rame'], 2091), 'ferro': ferro(16, 16, 2092), 'vapore': stoffa(16, 16, T['lino'][1:], 2093)},
+               {'braci': piastrelle(16, 16, T['fiamma'], 2094, 30, (1, 3))})
+    m.sc('fornello', -3, 0, -3, 6, 2, 6, 'ferro')
+    m.sc('braci', -2, 2, -2, 4, 1, 4, 'braci')
+    m.sc('pentola', -2.5, 3, -2.5, 5, 4, 5, 'rame')
+    m.sc('coperchio', -1.5, 7, -1.5, 3, 1, 3, 'rame')
+    for i, (x, y, z, w) in enumerate(((-1, 8, -1, 2), (-2, 10, -1.5, 3), (-0.5, 13, -1, 2))):
+        m.sc(f'vapore_{i + 1}', x, y, z, w, 2, w, 'vapore')
+    return m
+
+
+def fogli():
+    """Fogli sparsi su un banco, una penna e il calamaio. Bassi due voxel. Non ferma."""
+    m = Arredo('amb_fogli', {'carta': stoffa(16, 16, T['lino'][1:], 2101), 'nero': stoffa(16, 16, T['ferro'], 2102), 'penna': stoffa(16, 16, T['lino'], 2103)})
+    m.sc('foglio_1', -4, 0, -3, 5, 1, 4, 'carta')
+    m.sc('foglio_2', 1, 0, 0, 4, 1, 5, 'carta')
+    m.sc('foglio_3', -2, 1, -1, 4, 1, 4, 'carta')
+    m.sc('calamaio', 3, 0, -4, 2, 2, 2, 'nero')
+    m.sc('penna', 3.5, 2, -3.5, 1, 3, 1, 'penna')
+    m.senza_fondo()
+    return m
+
+
 
 def tettoia_dehors():
     """La tettoia dei tavoli fuori della taverna, 5 × 6 m, coi pali di amb_pilastro_legno, il legno scuro di amb_trave e le tegole
@@ -377,7 +646,9 @@ PEZZI = (vetrina_fabbro, vetrina_erborista, vetrina_alchimista, vetrina_taverna,
          insegna_bottega_fabbro, insegna_bottega_erborista, insegna_bottega_alchimista, insegna_bottega_taverna, insegna_bottega_bottega,
          insegna_bottega_vuota, insegna_porta_fabbro, insegna_porta_erborista, insegna_porta_alchimista, insegna_porta_taverna,
          insegna_porta_bottega, insegna_porta_vuota, tendina_porta, tettoia_dehors, arco_androne, lanterna_appesa, botti, merce_ammassata,
-         giare)
+         giare, tenda_retro, palchetto, scala_pioli, scaffale_alto_ferri, scaffale_alto_vasi, scaffale_alto_libri, scaffale_alto_merce,
+         scaffale_alto_dispensa, vetrata_ambra, vetrata_verde, vetrata_viola, cartello, mappa, trofeo, paglia, assi_rappezzo, gatto,
+         pentola_fumante, fogli)
 # I pezzi della prima revisione, che ora fanno i pezzi di SNZ-109: le loro righe si tolgono da pezzi.json.
 TOLTI = ('bottega_piccola', 'bottega_grande', 'bottega_chiusa', 'finestra_bottega', 'finestra_bottega_vetro', 'bancone_bottega',
          'tavolo_taverna', 'panca_taverna', 'pavimento_bottega', 'lastrico')
@@ -390,7 +661,20 @@ RIGHE = {'amb_tendina_porta': f'{SOLO_VISTA}, "castsShadow": false', 'amb_tettoi
          # La lanterna: calda e che trema, senza ombra (l'ombra di una bottega è del suo fuoco); si spegne a 14 m, come una lampada.
          'amb_lanterna_appesa': f'{SOLO_VISTA}, "castsShadow": false, "light": {{ "at": [0, 0.25, 0], "color": "#ffb066", "energy": 1.4, "range": 6.5, '
                                 '"flickers": true }, "visibleTo": 14',
-         'amb_botti': '"visibleTo": 30', 'amb_merce_ammassata': '"visibleTo": 30', 'amb_giare': '"visibleTo": 30'}
+         'amb_botti': '"visibleTo": 30', 'amb_merce_ammassata': '"visibleTo": 30', 'amb_giare': '"visibleTo": 30',
+         # Il secondo giro: ciò che pende, sta al muro o a terra non ferma; gli scaffali alti fermano come un mobile.
+         'amb_tenda_retro': f'{SOLO_VISTA}, "castsShadow": false', 'amb_palchetto': f'{SOLO_VISTA}, "visibleTo": 30',
+         'amb_scala_pioli': f'{SOLO_VISTA}, "visibleTo": 30', 'amb_cartello': f'{SOLO_VISTA}, "castsShadow": false, "visibleTo": 22',
+         'amb_mappa': f'{SOLO_VISTA}, "castsShadow": false, "visibleTo": 22', 'amb_trofeo': f'{SOLO_VISTA}, "castsShadow": false, "visibleTo": 22',
+         'amb_paglia': f'{SOLO_VISTA}, "castsShadow": false, "visibleTo": 22', 'amb_assi_rappezzo': f'{SOLO_VISTA}, "castsShadow": false, "visibleTo": 22',
+         'amb_gatto': f'{SOLO_VISTA}, "castsShadow": false, "visibleTo": 22', 'amb_pentola_fumante': f'{SOLO_VISTA}, "castsShadow": false, "visibleTo": 22',
+         'amb_fogli': f'{SOLO_VISTA}, "castsShadow": false, "visibleTo": 22'}
+for _m in ('ferri', 'vasi', 'libri', 'merce', 'dispensa'):
+    RIGHE[f'amb_scaffale_alto_{_m}'] = '"visibleTo": 30'
+for _m in ('ambra', 'verde', 'viola'):
+    # La luce del giorno che passa dal lunotto, calda, a un metro e mezzo dentro: segue il sole, e di notte è spenta.
+    RIGHE[f'amb_vetrata_{_m}'] = (f'{SOLO_VISTA}, "castsShadow": false, "light": {{ "at": [0.5, 1, 1.5], "color": "#ffcf8a", "energy": 1.5, '
+                                  '"range": 6, "daylight": true }, "visibleTo": 14')
 
 for _m in SEGNI:
     RIGHE[f'amb_insegna_bottega_{_m}'] = RIGHE[f'amb_insegna_porta_{_m}'] = SOLO_VISTA
@@ -539,116 +823,184 @@ def erbe(*posti):
 
 SUL_BANCO = 0.9375   # il piano di amb_bancone
 SUL_TAVOLO = 0.75    # il piano di amb_tavolo
+SUL_TOVAGLIA = SUL_TAVOLO + 1 / 32   # la tovaglia di amb_tavola_apparecchiata, posata sul tavolo
+SUL_LAVORO = 0.9375  # il piano di amb_banco_lavoro
+SULLA_CASSA = 0.875  # i montanti di amb_cassa
+
+# Il secondo giro (commento 2469): la sala di 12 × 12 si legge come tre spazi raccolti. Un tramezzo a 11 m dal fronte chiude il
+# retrobottega, profondo 1,875 m, con la tenda nel vano di 4 m dietro il mercante; dietro il banco restano 2,025 m per passare.
+TRAMEZZO_Z = 11.0                    # il mezzo del tramezzo: va da 10,875 a 11,125
+SUL_TRAMEZZO = TRAMEZZO_Z - 0.625    # ciò che si appende alla faccia verso il banco (girato di 0, il muro a +Z)
+SPALLETTA_Z = 4.0                    # il tramezzo corto che chiude l'angolo di lavoro davanti a sinistra
+DENTRO_SPALLETTA = SPALLETTA_Z - 0.625   # appeso alla sua faccia verso il fronte (girato di 0)
+FUORI_SPALLETTA = SPALLETTA_Z + 0.625    # appeso alla sua faccia verso la sala (girato di 180)
+
+
+def tramezzi(*celle, z=TRAMEZZO_Z):
+    return [libero('tramezzo', i + 0.5, z) for i in celle]
+
+
+def scaffali(W, *posti):
+    """Gli scaffali alti fino al soffitto, contro il fondo: (da x, merce)."""
+    return [contro(W, f'scaffale_alto_{merce}', 'fondo', x) for x, merce in posti]
+
+
+def soppalco_destro(W, z=3.0):
+    """Il palco del magazzino sul fianco destro, da z a z + 2 (fra due travi), a 3 m; la scala a pioli subito dopo."""
+    return [libero('palchetto', W - 1.5, z + 1.5, 90, 3.0), libero('scala_pioli', W - 1.5, z + 2.5, 90)]
+
+
+def vetrate(tinta, *primi):
+    """I vetri colorati nel lunotto delle finestre che cominciano in `primi`, posati come amb_finestra_vetro."""
+    return [libero(f'vetrata_{tinta}', primo + 0.5, 0.5, 0, 1.0) for primo in primi]
 
 
 def arredi(mestiere, W):
-    """Gli arredi di ogni mestiere (il rifacimento approvato dalla persona il 17/12: stanze piene, ogni mestiere coi suoi oggetti,
-    luce calda), nelle coordinate della bottega: (pezzo, x, y, z, gradi). Ciò che ferma sta contro i muri: sui fianchi al più 0,9 m,
-    così fra il muro e il banco restano 2 m per andare dal mercante; sul fondo al più 1,15 m, perché dietro il banco si passa; negli
-    angoli davanti fino a 3 m dal muro della porta, e fuori dai 2 m del vano. Davanti al banco solo ciò che non ferma (il tappeto).
-    Sul banco la merce del mestiere; sopra, le lanterne appese alle travi."""
+    """Gli arredi di ogni mestiere, nelle coordinate della bottega: (pezzo, x, y, z, gradi). Il rifacimento del 17/12 (stanze piene,
+    ogni mestiere coi suoi oggetti, luce calda) e il secondo giro (commento 2469): tre spazi raccolti, cioè la bottega davanti al
+    banco, il retrobottega dietro il tramezzo e la tenda, e un angolo di lavoro (la spalletta a sinistra, o la forgia del fabbro) col
+    palco del magazzino e la sua scala; i vetri colorati nei lunotti, che lasciano passare la luce calda del giorno; i muri carichi
+    fino al soffitto; il pavimento vivo; e i segni di chi ci sta, il gatto che dorme, la pentola che fuma, i fogli sul banco, la
+    sedia girata.
+    Ciò che ferma sta contro i muri: sui fianchi al più 0,9 m, così fra il muro e il banco restano 2 m per andare dal mercante. Fra
+    due cose che ferma restano almeno 1,2 m, o meno di 0,7 (§7.5). Davanti al banco solo ciò che non ferma."""
     c = lambda *a, **k: contro(W, *a, **k)
+    T_ = SUL_TRAMEZZO
     if mestiere == 'fabbro':
         return [
-            # La forgia accesa dietro il mercante, col mantice e la vasca per la tempra; l'incudine fra la forgia e le armi.
+            # L'officina dietro il banco: la forgia accesa nel mezzo, il mantice e la vasca a destra, l'incudine davanti.
             libero('forgia', 6.0, 13 - 1.05), libero('forgia_canna', 6.0, 13 - 1.05, y=5),
-            c('mantice', 'fondo', 8.6), c('vasca', 'fondo', 10.95), c('scudo', 'fondo', 11.4, y=2.3),
-            c('carbone', 'fondo', 1.05), c('legna', 'fondo', 2.1), c('attrezzi', 'fondo', 1.5, y=1.4), c('attrezzi', 'fondo', 3.0, y=1.4),
-            libero('incudine', 3.0, 11.45, 25), libero('lingotti', 4.3, 12.4, 40), libero('secchio', 12.4, 11.6, 30),
-            # Le armi alle pareti: due rastrelliere e la botte delle lance a sinistra, lingotti, armatura e scudi a destra.
+            c('mantice', 'fondo', 8.6), c('vasca', 'fondo', 10.95), libero('incudine', 9.4, 11.2, 0),
+            c('attrezzi', 'fondo', 9.0, y=1.4), c('scudo', 'fondo', 11.4, y=2.3), libero('secchio', 12.4, 11.6, 30),
+            # A sinistra il deposito, dietro la spalletta: il carbone, la legna e il crogiolo sotto gli scaffali dei ferri.
+            *tramezzi(1, 2, 3),
+            *scaffali(W, (1, 'ferri'), (3, 'ferri')),
+            libero('carbone', 1.5, 12.0), libero('legna', 2.6, 12.0), libero('legna', 3.7, 12.0), libero('crogiolo', 4.7, 12.05),
+            libero('attrezzi', 1.45, T_, 0, 1.4), libero('cartello', 3.4, T_, 0, 1.6),
+            # Le armi alle pareti: due rastrelliere e la botte delle lance a sinistra; lingotti, armatura e scudi a destra, sotto il
+            # palco dei lingotti.
             c('rastrelliera', 'sinistra', 3.2), c('rastrelliera', 'sinistra', 5.6), c('botte_lance', 'sinistra', 8.1),
-            c('scudo', 'sinistra', 9.4, y=2.3), c('scudo', 'sinistra', 10.6, y=2.2),
-            c('scaffale_lingotti', 'destra', 3.2), c('manichino', 'destra', 5.7), c('scudo', 'destra', 7.4, y=2.3), c('attrezzi', 'destra', 8.6, y=1.4),
-            # Gli angoli davanti: la mola, la legna e i sacchi sotto le finestre.
-            libero('mola', 12.0, 2.0), c('legna', 'davanti', 10.2), c('sacchi', 'davanti', 2.1, piu=10), libero('lingotti', 3.6, 1.6, 70),
-            # Sul banco la merce: spade, elmo, lingotti.
+            c('scudo', 'sinistra', 8.8, y=2.3), c('scudo', 'sinistra', 9.6, y=2.2), libero('trofeo', 1.0 + 0.5, 4.4, 270, 2.6),
+            *soppalco_destro(W),
+            c('scaffale_lingotti', 'destra', 2.9), c('manichino', 'destra', 6.2), c('scudo', 'destra', 7.4, y=2.3), c('attrezzi', 'destra', 9.4, y=1.4),
+            # Gli angoli davanti: la mola, la legna, i sacchi; i vetri color ambra.
+            libero('mola', 12.0, 2.0), c('legna', 'davanti', 10.2), c('sacchi', 'davanti', 1.05, piu=10), libero('lingotti', 3.0, 1.6, 70),
+            *vetrate('ambra', 2, 10),
+            # Sul banco la merce e gli ordini: spade, elmo, lingotti, fogli. A terra la segatura davanti alla forgia.
             libero('spada', 5.2, 8.35, 100, SUL_BANCO), libero('elmo', 8.9, 8.4, 200, SUL_BANCO), libero('lingotti', 6.4, 8.5, 15, SUL_BANCO),
-            libero('pelle', 7, 5.6, 5),
-            *lanterne((7, 8.5), (7, 2.5), (2.5, 5.5)),
+            libero('fogli', 7.6, 8.45, 20, SUL_BANCO),
+            libero('pelle', 7, 5.6, 5), libero('paglia', 9.0, 9.4), libero('assi_rappezzo', 3.5, 6.6),
+            *lanterne((7, 8.5), (2.5, 5.5)),
         ]
+    # Le botteghe col retrobottega: il tramezzo in due tratti, la tenda nel vano dietro il mercante, gli scaffali fino al soffitto
+    # contro il fondo; davanti a sinistra la spalletta dell'angolo di lavoro, col banco, la sedia girata e gli attrezzi.
+    retro = [*tramezzi(1, 2, 3, 4, 9, 10, 11, 12), libero('tenda_retro', 5.5, TRAMEZZO_Z)]
+    angolo = [*tramezzi(1, 2, z=SPALLETTA_Z), c('banco_lavoro', 'sinistra', 1.2), libero('attrezzi', 1.45, DENTRO_SPALLETTA, 0, 1.5)]
     if mestiere == 'erborista':
-        return [
-            # Il fondo: lo speziale, le bocce, il banco dei semi dietro il mercante, le giare e le piante.
-            c('speziale', 'fondo', 1.05), c('scaffale_pozioni', 'fondo', 3.3), c('semenzaio', 'fondo', 5.6), c('giare', 'fondo', 7.75),
-            c('scaffale', 'fondo', 8.85), c('pianta_alta', 'fondo', 11.0), c('giare', 'fondo', 11.95),
-            # I fianchi: vasi, giare, piante, e i mazzi d'erbe appesi sopra.
-            c('pianta_vaso', 'sinistra', 3.1), c('giare', 'sinistra', 4.0), c('pianta_alta', 'sinistra', 5.6), c('giare', 'sinistra', 7.4),
-            c('scaffale_pozioni', 'destra', 3.2), c('pianta_vaso', 'destra', 5.5), c('giare', 'destra', 6.4), c('pianta_alta', 'destra', 9.6),
-            c('mazzi_erbe', 'sinistra', 3.2, y=2.7), c('mazzi_erbe', 'sinistra', 6.0, y=2.6), c('mazzi_erbe', 'destra', 6.6, y=2.7),
-            libero('cesto', 1.7, 9.5, 20), libero('cesto', 12.3, 11.3, 160),
-            # Davanti: il banco dei semi sotto la finestra di sinistra, giare e vasi sotto quella di destra.
-            c('semenzaio', 'davanti', 2.0), c('giare', 'davanti', 10.2), c('pianta_vaso', 'davanti', 11.4),
-            # Sul banco: mortaio, bilancia, un cesto d'erbe appena colte, una candela.
+        return retro + angolo + [
+            *scaffali(W, (1, 'vasi'), (3, 'dispensa'), (5, 'vasi'), (7, 'libri'), (9, 'vasi'), (11, 'dispensa')),
+            libero('giare', 4.4, 12.0, 0), libero('giare', 9.6, 12.0, 0), libero('cesto', 7.0, 12.1, 160),
+            libero('cartello', 2.0, T_, 0, 1.6), libero('quadro', 3.6, T_, 0, 1.7), libero('mappa', 11.0, T_, 0, 1.5),
+            # L'angolo dei decotti: la pentola che fuma sul banco, le ricette, la sedia girata.
+            libero('pentola_fumante', 1.45, 2.98, 270, SUL_LAVORO), libero('sedia', 2.5, 1.95, 160),
+            libero('cartello', 2.0, FUORI_SPALLETTA, 180, 1.6),
+            # I fianchi: piante, giare e lo speziale a sinistra; le bocce sotto il palco a destra, piante e giare.
+            c('pianta_alta', 'sinistra', 4.5), c('giare', 'sinistra', 5.4), c('pianta_vaso', 'sinistra', 6.6), c('speziale', 'sinistra', 7.6),
+            c('giare', 'sinistra', 9.9),
+            *soppalco_destro(W),
+            c('scaffale_pozioni', 'destra', 2.2), c('pianta_vaso', 'destra', 6.5), c('pianta_alta', 'destra', 8.8), c('giare', 'destra', 9.9),
+            c('giare', 'davanti', 11.2), c('pianta_vaso', 'davanti', 12.2),
+            *vetrate('verde', 2, 10),
+            # Sul banco: mortaio, bilancia, un cesto d'erbe appena colte, una candela e le ricette.
             libero('mortaio', 5.0, 8.45, 40, SUL_BANCO), libero('bilancia', 8.9, 8.4, 170, SUL_BANCO), libero('cesto', 6.2, 8.4, 10, SUL_BANCO),
-            libero('candela', 9.6, 8.6, 0, SUL_BANCO),
-            libero('tappeto_rosso', 6.0, 5.5),
-            # Le erbe a seccare su tutte le travi, fuori dal vano della porta e sopra il banco; le lanterne fra i mazzi.
-            *erbe((1.5, 2.5), (3.5, 2.5), (9.5, 2.5), (11.5, 2.5), (1.5, 5.5), (11.5, 5.5), (1.5, 8.5), (11.5, 8.5),
+            libero('candela', 9.75, 8.6, 0, SUL_BANCO), libero('fogli', 7.4, 8.45, 350, SUL_BANCO),
+            libero('tappeto_rosso', 6.0, 5.5), libero('gatto', 7.5, 6.6, 200, 0.0625), libero('assi_rappezzo', 3.5, 7.0),
+            # Le erbe a seccare sulle travi, fuori dal vano della porta, dal palco e dalla scala; le lanterne fra i mazzi.
+            *erbe((1.5, 2.5), (3.5, 2.5), (9.5, 2.5), (11.5, 2.5), (1.5, 5.5), (1.5, 8.5), (11.5, 8.5),
                   (1.5, 11.5), (3.5, 11.5), (5.5, 11.5), (7.5, 11.5), (9.5, 11.5), (11.5, 11.5), (4.5, 8.5), (8.5, 8.5)),
             *lanterne((7, 8.5), (7, 5.5)),
         ]
     if mestiere == 'alchimista':
-        return [
-            # Il fondo: libri, il piano di pietra con le bocce dietro il mercante, le pozioni e l'alambicco.
-            c('libreria', 'fondo', 1.05), c('libreria', 'fondo', 3.15), c('banco_alchimia', 'fondo', 5.6), c('scaffale_pozioni', 'fondo', 7.8),
-            c('alambicco', 'fondo', 10.2), libero('libri', 12.4, 12.3, 30),
-            libero('ampolle', 6.0, 12.6, 10, 0.9375), libero('libri', 7.0, 12.55, 200, 0.9375), libero('candela', 7.3, 12.8, 0, 0.9375),
-            # I fianchi: pozioni, il baule, il leggio col libro aperto; l'astrolabio e un'altra libreria.
-            c('scaffale_pozioni', 'sinistra', 3.2), c('baule', 'sinistra', 5.6, piu=5), c('leggio', 'sinistra', 7.0),
-            c('carta_stelle', 'sinistra', 9.2, y=1.2), c('carta_stelle', 'destra', 9.8, y=1.2),
-            c('astrolabio', 'destra', 3.2), c('libreria', 'destra', 4.4), c('baule', 'destra', 7.0, piu=-5),
-            # Il calderone che bolle nell'angolo davanti a sinistra, con la sua luce verde; libri e baule a destra.
-            libero('calderone', 2.6, 2.0, 15), libero('luce_verde', 2.6, 2.0, 0, 1.35),
-            c('baule', 'davanti', 10.3), libero('libri', 11.7, 1.5, 300), libero('libri', 12.4, 2.2, 45),
-            # Sul banco: bocce, libri e candele.
+        return retro + angolo[:1] + angolo[2:] + [
+            # Il laboratorio dietro la tenda: il piano di pietra con le bocce, l'alambicco, i libri fino al soffitto.
+            *scaffali(W, (1, 'libri'), (3, 'vasi'), (5, 'libri'), (7, 'libri'), (9, 'vasi'), (11, 'libri')),
+            libero('banco_alchimia', 5.9, 12.0), libero('ampolle', 5.9, 12.1, 10, SUL_BANCO), libero('libri', 6.9, 12.05, 200, SUL_BANCO),
+            libero('alambicco', 9.95, 12.05),
+            libero('carta_stelle', 2.0, T_, 0, 1.3), libero('mappa', 11.0, T_, 0, 1.5),
+            # L'angolo del calderone che bolle, con la sua luce verde, e la sedia girata fra il calderone e la spalletta.
+            libero('calderone', 2.6, 2.0, 15), libero('luce_verde', 2.6, 2.0, 0, 1.35), libero('sedia', 2.5, 3.25, 200),
+            libero('cartello', 2.0, FUORI_SPALLETTA, 180, 1.6),
+            # I fianchi: pozioni, il baule, il leggio col libro aperto; l'astrolabio sotto il palco, una libreria e un baule.
+            c('scaffale_pozioni', 'sinistra', 4.3), c('baule', 'sinistra', 6.8, piu=5), c('leggio', 'sinistra', 8.0),
+            *soppalco_destro(W),
+            c('astrolabio', 'destra', 2.9), c('libreria', 'destra', 6.0), c('baule', 'destra', 8.4, piu=-5), c('carta_stelle', 'destra', 9.1, y=1.2),
+            c('baule', 'davanti', 10.3), libero('libri', 11.7, 1.5, 300),
+            *vetrate('viola', 2, 10),
+            # Sul banco: bocce, libri, candele e fogli.
             libero('ampolle', 5.0, 8.4, 190, SUL_BANCO), libero('libri', 6.3, 8.45, 10, SUL_BANCO), libero('candela', 8.0, 8.6, 0, SUL_BANCO),
-            libero('candela', 9.4, 8.5, 0, SUL_BANCO), libero('bilancia', 9.0, 8.35, 160, SUL_BANCO),
-            libero('tappeto_viola', 6.0, 5.5),
+            libero('candela', 9.75, 8.5, 0, SUL_BANCO), libero('bilancia', 9.0, 8.35, 160, SUL_BANCO), libero('fogli', 7.25, 8.4, 15, SUL_BANCO),
+            libero('tappeto_viola', 6.0, 5.5), libero('assi_rappezzo', 9.5, 3.5),
             *erbe((1.5, 11.5), (11.5, 11.5)),
             *lanterne((7, 8.5), (7, 5.5)),
         ]
     if mestiere == 'bottega':
-        return [
-            # Il fondo: credenza, scaffali, merce e botti, ammassati.
-            c('credenza', 'fondo', 1.05), c('scaffale', 'fondo', 3.2), c('merce_ammassata', 'fondo', 5.4), c('botti', 'fondo', 7.6),
-            c('scaffale', 'fondo', 9.8), c('cassa', 'fondo', 12.0, piu=5),
-            # I fianchi: merce ammassata, casse, barili e sacchi; uno scaffale e altre botti.
-            c('merce_ammassata', 'sinistra', 3.1), c('cassa', 'sinistra', 5.3, piu=10), c('barile', 'sinistra', 6.3), c('cassa', 'sinistra', 7.2, piu=-8),
-            c('quadro', 'sinistra', 3.6, y=2.2), c('attaccapanni', 'sinistra', 9.5, y=0.8),
-            c('scaffale', 'destra', 3.1), c('botti', 'destra', 5.3), c('barile', 'destra', 7.4),
-            libero('cesto', 12.4, 10.5, 30), libero('cesto', 1.6, 10.4, 200),
-            # Gli angoli davanti: sacchi, casse e un barile sotto le finestre.
-            c('sacchi', 'davanti', 2.1, piu=-10), c('cassa', 'davanti', 1.05), c('cassa', 'davanti', 10.2, piu=12), c('barile', 'davanti', 11.3),
-            # Sul banco: la bilancia, il registro, una candela, il pane.
+        return retro + angolo + [
+            # Il magazzino dietro la tenda: le botti, la merce ammassata, una cassa e i sacchi, davanti agli scaffali pieni.
+            *scaffali(W, (1, 'merce'), (3, 'dispensa'), (5, 'merce'), (7, 'dispensa'), (9, 'merce'), (11, 'ferri')),
+            libero('botti', 5.9, 12.0), libero('merce_ammassata', 11.5, 12.0), libero('cassa', 1.65, 12.05, 6), libero('sacchi', 3.0, 12.0),
+            libero('cartello', 2.0, T_, 0, 1.6), libero('quadro', 3.6, T_, 0, 1.7), libero('mappa', 11.0, T_, 0, 1.5),
+            # L'angolo dei conti: il banco con la candela e la tazza, la sedia girata.
+            libero('candela', 1.6, 2.95, 0, SUL_LAVORO), libero('tazza', 1.25, 3.0, 40, SUL_LAVORO), libero('sedia', 2.5, 1.95, 160),
+            libero('cartello', 2.0, FUORI_SPALLETTA, 180, 1.6),
+            # I fianchi: merce ammassata, una cassa col gatto che dorme, un barile e i sacchi a sinistra; lo scaffale sotto il palco,
+            # le botti e un barile a destra.
+            c('merce_ammassata', 'sinistra', 4.3), c('cassa', 'sinistra', 6.6), libero('gatto', 1.45, 7.05, 90, SULLA_CASSA),
+            c('barile', 'sinistra', 7.9), c('sacchi', 'sinistra', 9.3), c('quadro', 'sinistra', 4.8, y=2.2), c('attaccapanni', 'sinistra', 8.9, y=0.8),
+            *soppalco_destro(W),
+            c('scaffale', 'destra', 1.9), c('botti', 'destra', 6.0), c('barile', 'destra', 8.4),
+            libero('cesto', 12.4, 10.5, 30),
+            c('cassa', 'davanti', 11.2, piu=12), c('barile', 'davanti', 12.2),
+            *vetrate('ambra', 2, 10),
+            # Sul banco: la bilancia, il registro, una candela, il pane, i fogli.
             libero('bilancia', 5.1, 8.4, 20, SUL_BANCO), libero('libri', 6.4, 8.45, 80, SUL_BANCO), libero('candela', 8.2, 8.6, 0, SUL_BANCO),
-            libero('pane', 9.3, 8.4, 30, SUL_BANCO),
-            libero('tappeto_blu', 6.0, 5.5),
+            libero('pane', 9.3, 8.4, 30, SUL_BANCO), libero('fogli', 7.4, 8.4, 10, SUL_BANCO),
+            libero('tappeto_blu', 6.0, 5.5), libero('assi_rappezzo', 3.5, 7.0),
             *lanterne((7, 8.5), (7, 5.5)),
         ]
     if mestiere == 'taverna':
         tavoli = []
         # Quattro tavoli apparecchiati con le panche, due per fianco, contro i muri; sopra, le lanterne.
-        for x, giro in ((1.5, 0), (W - 2.5, 0)):
+        for x in (1.5, W - 2.5):
             for z in (2.4, 6.0):
-                tavoli += [libero('tavolo', x, z), libero('tavola_apparecchiata', x, z), libero('panca', x, z - 0.85),
-                           libero('panca', x + 1, z + 0.85, 180), libero('candela', x + 0.9, z + 0.15, 0, SUL_TAVOLO)]
+                tavoli += [libero('tavolo', x, z), libero('tavola_apparecchiata', x, z, 0, SUL_TAVOLO), libero('panca', x, z - 0.85),
+                           libero('panca', x + 1, z + 0.85, 180), libero('candela', x + 0.9, z + 0.03, 0, SUL_TOVAGLIA)]
         return tavoli + [
-            # Il focolare a sinistra, le pentole e la legna; le botti e le stoviglie dietro il banco.
-            c('camino', 'sinistra', 9.3), c('pentole', 'sinistra', 8.0, y=1.4),
-            c('botti', 'fondo', 3.1), c('scaffale', 'fondo', 5.3), c('botti', 'fondo', 7.6), c('barile', 'fondo', 9.8, piu=10),
-            c('botti', 'fondo', 11.6), c('credenza', 'fondo', 13.8), c('botti', 'fondo', 15.9), c('barile', 'fondo', 18.1, piu=30), c('barile', 'fondo', 19.05),
-            c('mensola_stoviglie', 'fondo', 9.8, y=1.6), c('pentole', 'fondo', 1.2, y=1.6),
-            # Il fianco destro: barili e legna; il quadro e l'arazzo.
-            c('barile', 'destra', 9.0, piu=20), c('barile', 'destra', 9.9, piu=55), c('legna', 'destra', 10.9),
-            c('quadro', 'destra', 4.2, y=2.0), c('arazzo', 'destra', 8.2, y=1.1),
-            # Sul banco: boccali, il pane, una candela.
+            # La cucina e la dispensa dietro il tramezzo: la tenda nel vano dietro l'oste, il tavolo con la pentola che fuma, le botti
+            # e gli scaffali pieni fino al soffitto.
+            *tramezzi(*range(1, 8), *range(12, 20)), libero('tenda_retro', 8.5, TRAMEZZO_Z),
+            *scaffali(W, (1, 'dispensa'), (3, 'merce'), (5, 'dispensa'), (8, 'dispensa'), (10, 'merce'), (12, 'dispensa'), (14, 'merce'),
+                      (16, 'dispensa'), (18, 'merce')),
+            libero('tavolo', 9.0, 12.05), libero('pentola_fumante', 9.3, 12.1, 0, SUL_TAVOLO), libero('tagliere', 10.3, 12.05, 10, SUL_TAVOLO),
+            libero('botti', 5.5, 12.0), libero('barile', 7.6, 11.6), libero('barile', 12.6, 11.6), libero('botti', 16.5, 12.0),
+            # Il banco dell'oste: le stoviglie, il trofeo, il cartello del giorno appesi al tramezzo.
+            libero('mensola_stoviglie', 3.5, SUL_TRAMEZZO, 0, 1.6), libero('trofeo', 6.5, SUL_TRAMEZZO, 0, 2.0),
+            libero('cartello', 13.0, SUL_TRAMEZZO, 0, 1.6), libero('mensola_stoviglie', 15.0, SUL_TRAMEZZO, 0, 1.6),
+            libero('quadro', 18.0, SUL_TRAMEZZO, 0, 1.8),
+            # Il focolare a sinistra, col gatto che dorme e la sedia girata; il palco del magazzino a destra, fra le travi.
+            c('camino', 'sinistra', 7.5), libero('gatto', 3.0, 9.0, 90), libero('sedia', 2.9, 7.8, 200),
+            libero('palchetto', W - 1.5, 7.5, 90, 3.0), libero('scala_pioli', W - 1.5, 8.5, 90),
+            c('barile', 'destra', 9.0, piu=20), c('barile', 'destra', 9.9, piu=55),
+            c('quadro', 'destra', 4.2, y=2.0), c('arazzo', 'destra', 9.8, y=1.1),
+            *vetrate('ambra', 5, 14),
+            # Sul banco: boccali, il pane, una candela, un'altra pentola che fuma.
             libero('tazza', 7.0, 8.4, 30, SUL_BANCO), libero('tazza', 7.6, 8.5, 200, SUL_BANCO), libero('tazza', 12.4, 8.45, 80, SUL_BANCO),
             libero('pane', 9.0, 8.4, 20, SUL_BANCO), libero('candela', 11.0, 8.6, 0, SUL_BANCO), libero('tazza', 13.9, 8.4, 150, SUL_BANCO),
-            libero('tappeto_rosso', 9.5, 5.5),
-            *lanterne((2.5, 5.5), (W - 2.5, 5.5), (10.5, 8.5), (10.5, 2.5)),
+            libero('tappeto_rosso', 9.5, 5.5), libero('paglia', 6.5, 3.0), libero('assi_rappezzo', 13.5, 3.5),
+            *lanterne((2.5, 5.5), (W - 2.5, 5.5), (10.5, 8.5)),
         ]
-    # La chiusa è sfitta: il banco vuoto, niente merce né luci; restano due casse vuote, un barile e la legna.
-    return [c('cassa', 'fondo', 1.2, piu=8), c('cassa', 'fondo', 2.2, piu=-5), c('barile', 'sinistra', 11.0), c('legna', 'destra', 11.6)]
+    # La chiusa è sfitta: il banco vuoto, niente merce né luci; restano due casse vuote, un barile, la legna e la paglia.
+    return [c('cassa', 'fondo', 1.2, piu=8), c('cassa', 'fondo', 2.2, piu=-5), c('barile', 'sinistra', 11.0), c('legna', 'destra', 11.6),
+            libero('paglia', 6.0, 10.0)]
 
 
 # I mestieri, nell'ordine del campione: l'edificio, il mestiere delle sue copie, la misura, il mercante e se mercanti.json lo conosce
