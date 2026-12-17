@@ -261,8 +261,8 @@ def arco_alto(nome, soffitto):
 
 def discesa():
     """La discesa al piano dopo, 4 × 4 m al posto del pavimento: un pozzo largo 2 m con dieci gradini nella roccia, che scende
-    di 2,5 m verso +Z e finisce in un ripiano sotto un architrave di roccia, dove è buio. Fuori dal pozzo la roccia è a filo
-    del pavimento. Si cammina: la rampa dei gradini, il ripiano e le pareti del pozzo sono in pezzi.json."""
+    di 2,5 m verso +Z e finisce in un ripiano sotto un architrave di roccia (da z 1,5 a 1,75 m), dove è buio. Fuori dal
+    pozzo la roccia è a filo del pavimento. Si cammina: la rampa dei gradini, il ripiano e le pareti del pozzo sono in pezzi.json."""
     m = montagna('amb_grotta_discesa')
 
     def gradino(z):
@@ -271,14 +271,16 @@ def discesa():
     def roccia(x, y, z):
         if abs(x) < 16 and -24 < z < 16 and y > gradino(z):
             return False
-        if abs(x) < 16 and 16 < z < 28 and -40 < y < -8:
+        if abs(x) < 16 and 16 < z < 24 and -40 < y:  # sotto il ripiano e fino al pavimento: la testa passa
+            return False
+        if abs(x) < 16 and 24 < z < 28 and -40 < y < -8:  # l'architrave, da z 1,5 m come in pezzi.json
             return False
         return True
     celle = piene_di(roccia, (-32, 32), (-64, 0), (-32, 32), (4, 4, 4))
     masse(m, 'massa', celle, (4, 4, 4), pietra, CIMA - 64, senza=('down',))
     togli(m, ('west', -32), ('east', 32), ('north', -32), ('south', 32))
     m.ferma += [(-32, -64, -32, -16, 0, 32), (16, -64, -32, 32, 0, 32), (-16, -64, -32, 16, 0, -24), (-16, -64, 28, 16, 0, 32),
-                (-16, -64, 16, 16, -40, 28), (-16, -8, 16, 16, 0, 28)]
+                (-16, -64, 16, 16, -40, 28), (-16, -8, 24, 16, 0, 28)]
     return m
 
 
@@ -793,6 +795,8 @@ def riga_pezzo(m):
     def n(v):
         return f'{round(v / 16, 4) + 0:g}'
     campi = [f'"id": "{m.nome[4:]}"', f'"{"visual" if m.nome in CON_SCENA else "model"}": "{m.nome}"']
+    if m.nome == 'amb_grotta_discesa':  # la discesa al piano dopo (SNZ-38, ARCHITETTURA 8.1)
+        campi.insert(1, '"descent": true')
     if getattr(m, 'ferma', None):
         campi.append('"boxes": [' + ', '.join('[' + ', '.join(map(n, s)) + ']' for s in m.ferma) + ']')
     return '    { ' + ', '.join(campi + [c for c in (RIGHE[m.nome],) if c]) + ' }'
