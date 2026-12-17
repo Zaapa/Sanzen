@@ -76,7 +76,7 @@ internal static class CombatTestContent
             "modifiers": [ { "stat": "damage", "kind": "add", "value": 2 }, { "stat": "max_health", "kind": "multiply", "value": 0.1 } ],
             "stamina": { "max": 50, "perSecond": 10 },
             "guard": { "arcDegrees": 120, "reduction": 0.75, "staminaPerBlock": 20, "paceShare": 0.5,
-              "parrySeconds": 0.2, "parryRearmSeconds": 0.5, "staggerSeconds": 1, "riposteSeconds": 1.5, "riposteScale": 2 } },
+              "parrySeconds": 0.2, "parryRearmSeconds": 0.5, "raiseSeconds": 0.2, "staggerSeconds": 1, "riposteSeconds": 1.5, "riposteScale": 2 } },
           { "id": "test_plain" }
         ] }
         """;

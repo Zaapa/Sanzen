@@ -7,10 +7,11 @@ namespace Sanzen.Core.Rules.Combat;
 /// <summary>
 /// Lo scudo di chi para (SNZ-190), coi numeri della sua classe (<see cref="GuardDef"/>). Tenendo il comando lo scudo è alzato: un colpo da davanti,
 /// entro <see cref="GuardDef.ArcDegrees"/>, perde <see cref="GuardDef.Reduction"/> del suo danno e costa <see cref="GuardDef.StaminaPerBlock"/> di
-/// stamina, quella del personaggio (<see cref="StaminaPool"/>, SNZ-246, che spendono anche gli attacchi); quando la stamina finisce lo scudo si
-/// abbassa, e non si rialza finché non è tornata piena. A scudo giù la stamina torna, a scudo alzato no.
+/// stamina, quella del personaggio (<see cref="StaminaPool"/>, SNZ-246, che spendono anche gli attacchi); quando un colpo parato la finisce lo scudo
+/// si abbassa. Con la stamina finita lo scudo si alza più piano (la persona, 17/12: «si alza più piano»): ci mette <see cref="GuardDef.RaiseSeconds"/>
+/// per <see cref="StaminaPool.SpentSlowdown"/>, e finché non è su non para; con la stamina è su subito. A scudo giù la stamina torna, a scudo alzato no.
 /// <para>La parata perfetta: un colpo da davanti che arriva entro <see cref="GuardDef.ParrySeconds"/> da quando lo scudo si è alzato non fa niente e
-/// non costa niente. Vale solo se prima lo scudo era stato giù per <see cref="GuardDef.ParryRearmSeconds"/>: alzarlo e abbassarlo di continuo non
+/// non costa niente; la finestra si apre quando lo scudo è su, anche dopo l'alzata lenta. Vale solo se prima lo scudo era stato giù per <see cref="GuardDef.ParryRearmSeconds"/>: alzarlo e abbassarlo di continuo non
 /// tiene aperta la finestra. Che cosa succede a chi ha colpito e il contrattacco li decide <see cref="Damage"/>.</para>
 /// Sta su chi lo usa, nel suo <see cref="Combatant"/>: sull'ospite quello che decide, su un client quello che si vede.
 /// </summary>
@@ -20,6 +21,12 @@ public sealed class ShieldGuard
     private bool _canParry;
     private double _raisedFor;
     private double _loweredFor = double.PositiveInfinity;
+
+    // Gli arrotondamenti dei passi.
+    private const double Slack = 1e-9;
+
+    // Quanto manca perché lo scudo che si alza a stamina finita sia su; null se non si sta alzando.
+    private double? _risingLeft;
 
     /// <param name="definition">I numeri dello scudo.</param>
     /// <param name="pool">La stamina del personaggio, che lo scudo spende e il cui tornare tiene fermo a scudo alzato.</param>
@@ -42,7 +49,10 @@ public sealed class ShieldGuard
     /// <summary>Vero se lo scudo è alzato.</summary>
     public bool IsRaised { get; private set; }
 
-    /// <summary>Vero dopo che la stamina è finita, finché non torna piena: lo scudo non si alza.</summary>
+    /// <summary>Vero mentre lo scudo si sta alzando, a stamina finita (SNZ-246): non para ancora.</summary>
+    public bool IsRaising => _risingLeft is not null;
+
+    /// <summary>Vero dopo che la stamina è finita, finché non torna piena: lo scudo si alza più piano.</summary>
     public bool IsSpent => Pool.IsSpent;
 
     /// <summary>Vero se adesso un colpo da davanti sarebbe una parata perfetta.</summary>
@@ -70,6 +80,7 @@ public sealed class ShieldGuard
         }
 
         _loweredFor += seconds;
+        _risingLeft -= seconds;
         Settle();
     }
 
@@ -99,20 +110,41 @@ public sealed class ShieldGuard
     /// <summary>I punti che restano di un colpo di <paramref name="amount"/> parato dallo scudo.</summary>
     public int Reduce(int amount) => (int)Math.Round(amount * (1 - Definition.Reduction), MidpointRounding.AwayFromZero);
 
+    // Un colpo parato: se finisce la stamina lo scudo si abbassa, e tenuto si rialza più piano.
     private void Spend(double stamina)
     {
-        Pool.Spend(stamina);
+        if (Pool.Spend(stamina).Exhausted)
+        {
+            Lower();
+        }
+
         Settle();
     }
 
     private void Settle()
     {
-        var wanted = _isHeld && !IsSpent;
-        if (wanted && !IsRaised)
+        if (!_isHeld)
         {
-            (IsRaised, _raisedFor, _canParry) = (true, 0, _loweredFor >= Definition.ParryRearmSeconds);
+            _risingLeft = null;
+            Lower();
         }
-        else if (!wanted && IsRaised)
+        else if (!IsRaised && (!IsSpent || _risingLeft <= Slack))
+        {
+            (IsRaised, _raisedFor, _canParry, _risingLeft) = (true, 0, _loweredFor >= Definition.ParryRearmSeconds, null);
+        }
+        else if (!IsRaised)
+        {
+            _risingLeft ??= Definition.RaiseSeconds * Pool.SpentSlowdown;
+            if (_risingLeft <= Slack)
+            {
+                (IsRaised, _raisedFor, _canParry, _risingLeft) = (true, 0, _loweredFor >= Definition.ParryRearmSeconds, null);
+            }
+        }
+    }
+
+    private void Lower()
+    {
+        if (IsRaised)
         {
             (IsRaised, _loweredFor) = (false, 0);
         }

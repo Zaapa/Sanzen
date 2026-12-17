@@ -130,8 +130,11 @@ public partial class PlayerCombat : Node
     /// <summary>Vero finché chi combatte da lontano tiene premuto l'attacco (SNZ-20): la camera si avvicina al busto, e non si corre.</summary>
     public bool IsAiming { get; private set; }
 
-    /// <summary>Vero mentre lo scudo è alzato (SNZ-190), come lo dicono le regole: tenendo il comando, finché la resistenza non finisce.</summary>
-    public bool IsGuarding => Combatant?.Guard is { IsRaised: true };
+    /// <summary>
+    /// Vero mentre lo scudo è alzato (SNZ-190), come lo dicono le regole, o si sta alzando a stamina finita (SNZ-246): non si corre e non si attacca, e
+    /// l'ospite lo sa e fa l'alzata da sé, coi suoi tempi.
+    /// </summary>
+    public bool IsGuarding => Combatant?.Guard is { IsRaised: true } or { IsRaising: true };
 
     /// <summary>A che parte dell'andatura si striscia da KO (SNZ-203, <c>knockout.crawlShare</c>): lo dice chi lega il personaggio.</summary>
     public float CrawlShare { get; set; } = 1f;

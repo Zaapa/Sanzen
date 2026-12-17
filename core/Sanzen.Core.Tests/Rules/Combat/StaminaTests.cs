@@ -1,3 +1,4 @@
+using Sanzen.Core.Common;
 using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Data.Loading;
 using Sanzen.Core.Rules.Combat;
@@ -223,7 +224,7 @@ public sealed class StaminaTests
     }
 
     [Fact]
-    public void AttacksThatRunItOut_KeepTheShieldDown_AndWithTheShieldUpItDoesNotComeBack()
+    public void AttacksThatRunItOut_KeepTheShieldDownForAWhile_AndWithTheShieldUpItDoesNotComeBack()
     {
         var guard = _player.Guard!;
         guard.Hold(true);
@@ -245,6 +246,84 @@ public sealed class StaminaTests
         Assert.False(guard.IsRaised);
         _player.Tick(5);
         Assert.True(guard.IsRaised);
+    }
+
+    // SNZ-246, la persona il 17/12: senza stamina lo scudo «si alza più piano». raiseSeconds 0,2 × spentSlowdown 3 nei dati di prova: 0,6 s.
+    private static readonly System.Numerics.Vector3 Ahead = new(0f, 0f, -1.2f);
+
+    [Fact]
+    public void WithItSpent_TheShieldRisesSlowly_AndUntilItIsUpItDoesNotBlock()
+    {
+        var guard = _player.Guard!;
+        Pool.Spend(50);
+
+        guard.Hold(true);
+        Assert.True(guard.IsRaising);
+        Assert.False(guard.IsRaised);
+        Assert.Equal(GuardOutcome.None, guard.Meet(System.Numerics.Vector3.Zero, 0f, Ahead));
+
+        _player.Tick(0.58);
+        Assert.False(guard.IsRaised);
+        _player.Tick(0.03);
+        Assert.True(guard.IsRaised);
+        Assert.False(guard.IsRaising);
+    }
+
+    [Fact]
+    public void WithItSpent_LettingGoWhileItRises_StartsTheRiseOver()
+    {
+        var guard = _player.Guard!;
+        Pool.Spend(50);
+        guard.Hold(true);
+        _player.Tick(0.5);
+
+        guard.Hold(false);
+        Assert.False(guard.IsRaising);
+        guard.Hold(true);
+        _player.Tick(0.5);
+
+        Assert.False(guard.IsRaised);
+    }
+
+    [Fact]
+    public void WithItSpent_ThePerfectParry_CountsFromWhenTheShieldIsUp()
+    {
+        var guard = _player.Guard!;
+        Pool.Spend(50);
+        guard.Hold(true);
+        _player.Tick(0.61);
+
+        Assert.True(guard.IsPerfect); // la finestra di 0,2 s comincia ora, non quando si è premuto
+        _player.Tick(0.25);
+        Assert.False(guard.IsPerfect);
+    }
+
+    [Fact]
+    public void ABlockThatRunsItOut_LowersTheShield_AndHeldItRisesAgainSlowly()
+    {
+        var guard = _player.Guard!;
+        Pool.Spend(30); // 20: un colpo parato la finisce
+        guard.Hold(true);
+        _player.Tick(0.5); // la parata perfetta è passata
+
+        Assert.Equal(GuardOutcome.Blocked, guard.Meet(System.Numerics.Vector3.Zero, 0f, Ahead));
+        Assert.True(Pool.IsSpent);
+        Assert.False(guard.IsRaised);
+        Assert.True(guard.IsRaising);
+
+        _player.Tick(0.61);
+        Assert.True(guard.IsRaised);
+    }
+
+    [Fact]
+    public void WithStaminaLeft_TheShieldIsUpAtOnce()
+    {
+        var guard = _player.Guard!;
+
+        guard.Hold(true);
+
+        Assert.True(guard.IsRaised);
+        Assert.False(guard.IsRaising);
     }
 
     [Fact]

@@ -485,7 +485,18 @@ public partial class CombatProbe : Node
         _tireless = false;
         aldo.Stamina?.Refill();
         Step("stamina-via");
+        // SNZ-246: a stamina finita, sull'ospite lo scudo di Aldo passa dall'alzarsi prima di essere su.
+        var (rising, raisedSpent) = (false, false);
+        void Watch()
+        {
+            rising |= aldo.Guard?.IsRaising == true;
+            raisedSpent |= aldo.Guard is { IsRaised: true, IsSpent: true };
+        }
+
+        GetTree().ProcessFrame += Watch;
         var told = double.Parse(await WaitStep("aldo-stamina-ferma"), CultureInfo.InvariantCulture);
+        GetTree().ProcessFrame -= Watch;
+        Check(rising && raisedSpent, $"sull'ospite, a stamina finita, lo scudo di Aldo si alza più piano (si alza {rising}, poi su da finita {raisedSpent})");
         var here = aldo.Stamina?.Current ?? -1;
         Check(Math.Abs(here - told) <= StaminaTolerance && aldo.Guard?.IsRaised == true,
             $"la stamina di Aldo sull'ospite è {here:0.##}, Aldo la vede {told:0.##} (scarto al più {StaminaTolerance}, scudo alzato {aldo.Guard?.IsRaised})");
@@ -540,9 +551,21 @@ public partial class CombatProbe : Node
         Check(spent && holding && slow is >= 2 and <= 3,
             $"stamina finita con la rete lenta: tenendo premuto per {(slowRhythm * 3) + 0.1:0.#} s ancora {slow} colpi (2 o 3, uno ogni {slowRhythm:0.#} s), sequenza accesa {holding}");
 
+        // Ancora finita, lo scudo si alza più piano (la persona, 17/12: «si alza più piano»): in guard.raiseSeconds × combat.spentSlowdown.
+        var slowRaise = Own.Guard!.Definition.RaiseSeconds * parameters.SpentSlowdown;
+        var pressedAt = Time.GetTicksMsec();
+        Input.ActionPress(shield);
+        var risen = await WaitUntil(() => Own.Guard.IsRaised, 3);
+        var took = (Time.GetTicksMsec() - pressedAt) / 1000.0;
+        var spentWhenUp = pool.IsSpent;
+        await Delay(0.4); // l'ospite lo vede alzato
+        Input.ActionRelease(shield);
+        Check(risen && spentWhenUp && took >= slowRaise - 0.05 && took <= slowRaise + 0.3,
+            $"a stamina finita lo scudo si alza in {took:0.##} s (atteso {slowRaise:0.##}), finita ancora {spentWhenUp}");
+
         // Piena, si colpisce al passo di sempre, e l'ospite accetta.
         var full = await WaitUntil(() => !pool.IsSpent && pool.Current >= pool.Definition.Max, 8);
-        await Delay(0.3);
+        await Delay(1.0); // l'ospite la vede piena un ritardo dopo, e a macchina carica un suo passo lento può costargli qualche decimo
         await AimAt(DummyAt);
         var again = Play.PlayerCombat.Attack();
         if (again is not { IsSuccess: true })

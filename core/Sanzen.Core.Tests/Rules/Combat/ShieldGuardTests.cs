@@ -98,7 +98,7 @@ public sealed class ShieldGuardTests
     }
 
     [Fact]
-    public void WhenStaminaRunsOut_TheShieldLowers_AndRisesAgainOnlyWhenFull()
+    public void WhenStaminaRunsOut_TheShieldLowers_AndRisesAgainMoreSlowly()
     {
         Raise();
         Pass(0.3);
@@ -112,13 +112,14 @@ public sealed class ShieldGuardTests
         Assert.True(Guard.IsSpent);
         Assert.Equal(Blow, Damage.Deal(_enemy, _player, Blow, _published.Add));
 
-        // Il comando è ancora tenuto: lo scudo resta giù finché la resistenza non torna piena (5 s a 10 al secondo).
+        // Il comando è ancora tenuto: lo scudo si rialza più piano (SNZ-246, la persona il 17/12: «si alza più piano»), in raiseSeconds 0,2 per
+        // spentSlowdown 3; intanto la stamina torna, poi a scudo alzato si ferma.
         Guard.Hold(true);
-        Pass(4.5);
+        Pass(0.5);
         Assert.False(Guard.IsRaised);
-        Pass(0.6);
+        Pass(0.15);
         Assert.True(Guard.IsRaised);
-        Assert.Equal(50, Guard.Stamina);
+        Assert.Equal(6.5, Guard.Stamina, 6);
     }
 
     [Fact]

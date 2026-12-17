@@ -13,6 +13,10 @@ namespace Sanzen.Core.Data.Definitions;
 /// <param name="PaceShare">A che parte dell'andatura si va con lo scudo alzato; fra 0 (escluso) e 1.</param>
 /// <param name="ParrySeconds">La parata perfetta: per quanti secondi dopo che lo scudo si alza un colpo da davanti non fa niente; 0 o più.</param>
 /// <param name="ParryRearmSeconds">Per quanti secondi lo scudo deve essere stato giù perché l'alzarlo apra di nuovo la parata perfetta; 0 o più.</param>
+/// <param name="RaiseSeconds">
+/// Quanto ci mette lo scudo ad alzarsi a stamina finita, prima del rallentamento (SNZ-246: dura <c>combat.spentSlowdown</c> volte tanto, la persona
+/// il 17/12: «si alza più piano»); con la stamina lo scudo è alzato subito, come in SNZ-190, e il gesto si vede e basta. Fra 0 e 10.
+/// </param>
 /// <param name="StaggerSeconds">Per quanti secondi chi ha colpito barcolla dopo una parata perfetta: non attacca e non si muove; 0 o più.</param>
 /// <param name="RiposteSeconds">Entro quanti secondi dalla parata perfetta il colpo dopo fa più danno; 0 o più.</param>
 /// <param name="RiposteScale">Per quanto si moltiplica il danno di quel colpo; 1 o più.</param>
@@ -23,6 +27,7 @@ public sealed record GuardDef(
     double PaceShare,
     double ParrySeconds,
     double ParryRearmSeconds,
+    double RaiseSeconds,
     double StaggerSeconds,
     double RiposteSeconds,
     double RiposteScale)
@@ -41,6 +46,7 @@ public sealed record GuardDef(
         Require("paceShare", PaceShare, PaceShare is > 0 and <= 1, "(0, 1]");
         Require("parrySeconds", ParrySeconds, ParrySeconds is >= 0 and <= MostSeconds, "[0, 10]");
         Require("parryRearmSeconds", ParryRearmSeconds, ParryRearmSeconds is >= 0 and <= MostSeconds, "[0, 10]");
+        Require("raiseSeconds", RaiseSeconds, RaiseSeconds is >= 0 and <= MostSeconds, "[0, 10]");
         Require("staggerSeconds", StaggerSeconds, StaggerSeconds is >= 0 and <= MostSeconds, "[0, 10]");
         Require("riposteSeconds", RiposteSeconds, RiposteSeconds is >= 0 and <= MostSeconds, "[0, 10]");
         Require("riposteScale", RiposteScale, RiposteScale is >= 1 and <= MostScale, "[1, 10]");

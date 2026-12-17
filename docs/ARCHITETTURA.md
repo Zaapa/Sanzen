@@ -1564,9 +1564,11 @@ tiro (T-020) basta scrivere `true`. L'arma che si vede è quella della classe, n
 non fa niente. `PlayerCombatants` gli dà uno `ShieldGuard` (`Core/Rules/Combat`) coi numeri della voce, e le regole stanno lì e in `Damage`:
 - tenendo `shield` lo scudo è alzato: le armi escono e restano fuori (`WeaponDraw.Guard`), non si corre e si cammina a `paceShare`;
 - un colpo da davanti, entro `arcDegrees` rispetto a dove guarda chi para (`Combatant.Yaw`, che il gioco aggiorna come la posizione), perde
-  `reduction` del danno e costa `staminaPerBlock` della stamina della classe (`stamina`, qui sotto); a zero lo scudo si abbassa e non si rialza
-  finché non è tornata piena; a scudo alzato la stamina non torna. Da dietro o di lato lo scudo non conta;
-- **la parata perfetta**: un colpo da davanti entro `parrySeconds` da quando lo scudo si è alzato non fa niente e non costa niente; chi ha colpito
+  `reduction` del danno e costa `staminaPerBlock` della stamina della classe (`stamina`, qui sotto); il colpo parato che la finisce abbassa lo
+  scudo, e a stamina finita **si alza più piano** (la persona, 17/12/2026: «No, si alza più piano»): ci mette `raiseSeconds` per
+  `combat.spentSlowdown` (`ShieldGuard.IsRaising`), e finché non è su non para; con la stamina è su subito. A scudo alzato la stamina non torna.
+  Il client manda «scudo tenuto» anche mentre si alza, e l'ospite fa l'alzata coi suoi tempi. Da dietro o di lato lo scudo non conta;
+- **la parata perfetta**: un colpo da davanti entro `parrySeconds` da quando lo scudo è su (dopo l'alzata lenta, se la stamina è finita) non fa niente e non costa niente; chi ha colpito
   barcolla per `staggerSeconds` (`Combatant.Stagger`: non usa abilità, `combat_caster_staggered`, e un nemico resta fermo) e il primo colpo di chi
   ha parato entro `riposteSeconds` vale `riposteScale` volte (`Combatant.Riposte`, nell'effetto `damage`). Si riapre solo se lo scudo è stato giù
   per `parryRearmSeconds`: alzarlo e abbassarlo di continuo non la tiene aperta;
@@ -1579,7 +1581,7 @@ Ogni abilità costa il suo `staminaCost` di `abilita.json` (0 se manca): `Abilit
 si sta fermi** (la persona, 17/12/2026: «Più piano, non fermo»): finita, un attacco che costa parte lo stesso e non spende, ma la sua ricarica dura
 `combat.spentSlowdown` volte tanto (`StaminaPool.Slowdown`), e così il ritmo dei colpi tenuti (`HeldAttack.Struck`) e la carica del tiro
 (`ShotCharge.Step`; l'ospite la limita col tempo rallentato). Il rallentamento è quello di prima dell'attacco: quello che la finisce ha la ricarica
-di sempre. Lo scudo invece resta giù finché non è tornata piena (la regola di SNZ-190). Torna di `perSecond` al secondo, tranne a scudo alzato.
+di sempre. Anche lo scudo si alza più piano (qui sopra). Torna di `perSecond` al secondo, tranne a scudo alzato.
 Decide l'ospite (`Use`, con la ricarica rallentata); il client la spende da sé come la vedrà l'ospite, senza messaggi nuovi, col margine di rete
 del §6.1. Chi non ha stamina, come i nemici, attacca senza spendere. L'HUD la mostra nella barra sotto la vita (`HudStaminaBar`), spenta mentre è
 finita (`HudStaminaBarSpent`).
