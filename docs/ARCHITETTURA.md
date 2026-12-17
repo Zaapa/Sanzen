@@ -2232,6 +2232,20 @@ muschio) resta a blocchi da 16, perché la distanza si misura dal mezzo del bloc
 visivo della camera da molti punti e giri; il tetto del dungeon è `drawCalls.max` di `gioco/dati/prestazioni.json` (200), quello del campo base e
 della piazza (`maxOpenAir`, 700) è solo un argine: lì le chiamate sono ancora oltre 590.
 
+**Di un piano si disegnano solo le zone che si vedono** (SNZ-266, `FloorSight` in Sanzen.Core, `FloorSightShow` nel gioco). Le zone sono i
+rettangoli dei pezzi e dei raccordi del piano (`FloorAssembly`), che tengono anche i loro muri; due zone sono collegate se un confine le unisce.
+Quando il piano nasce, `FloorSight.Seeing` traccia in pianta le linee di vista da ogni zona (una cella su tre, 128 direzioni, fino alla fine
+della nebbia del dungeon) fermandosi ai muri, cioè alle scatole che fermano personaggio o camera fra 1 e 3 m d'altezza: 200-280 ms per piano,
+sotto «Caricamento…». Si mostrano la zona del personaggio di questo PC, quella della camera, le zone collegate (`dungeon.linksSeen` di
+`grafica.json`) e quelle che le linee di vista raggiungono; le altre si nascondono (`LevelPlace.ShowZones`), i corpi e le luci restano. In
+gruppo ognuno vede le sue: niente viaggia in rete. Nei piani i pezzi senza `visibleTo` stanno in un blocco per zona. `test-carico` misura tutti
+i piani e controlla, con una griglia di raggi della camera da ogni punto e giro, che nessuna zona nascosta entri nel campo prima della nebbia;
+il tetto dei triangoli visibili è `drawCalls.maxTriangles` di `prestazioni.json`. Numeri del punto peggiore, prima e dopo: 403-495 mila
+triangoli contro 204-324 mila, 74-118 chiamate contro 79-122. La vista del dungeon (`dungeon.view`) resta 50/90/100 m: con le zone, portare la
+camera a 60 m toglieva l'1% dei triangoli (piano 1: 178 contro 176 mila) e avrebbe avvicinato la nebbia. Le facce nascoste fra pezzi vicini
+non si tolgono: i modelli già non hanno quelle interne (la faccia senza texture), le facce sul bordo della cella sono il 9% del soffitto e
+servono dove il pezzo vicino manca, e toglierle vorrebbe una mesh per ogni combinazione di vicini, cioè più chiamate.
+
 **Tempo di costruzione**, sul PC di sviluppo, senza finestra: il campo (2 947 pezzi, 179 scatole) 47-53 ms la prima volta, che
 legge anche i modelli, e 4-7 ms poi; il dungeon 38 e 0,5-2 ms. Nasce sotto «Caricamento…» (§7.6), e il registro lo scrive
 (`[livelli]`); se non si costruisce si torna al menu con l'avviso.

@@ -38,8 +38,16 @@ public partial class LevelPlace : Node3D
     public const uint GuardsLayer = 4;
 
     private readonly List<(OmniLight3D Light, float Energy)> _openings = [];
+    private readonly Dictionary<Node3D, int> _zoned = [];
+    private IReadOnlySet<int>? _shown;
 
     public LevelPlan Plan { get; private init; } = null!;
+
+    /// <summary>Le zone di un piano del dungeon (SNZ-266), o <c>null</c> se il luogo si disegna tutto.</summary>
+    public FloorSight? Sight { get; private init; }
+
+    /// <summary>I blocchi e le copie a scena di ogni zona di <see cref="Sight"/>: le luci e i corpi non ne hanno.</summary>
+    public IReadOnlyDictionary<Node3D, int> Zoned => _zoned;
 
     /// <summary>Quanto ci ha messo a nascere, in millisecondi.</summary>
     public double BuildMilliseconds { get; private set; }
@@ -47,11 +55,13 @@ public partial class LevelPlace : Node3D
     /// <summary>Le luci che entrano da un'apertura (SNZ-24), con la loro forza a mezzogiorno: le accende e le spegne <see cref="DayLight"/>.</summary>
     public IReadOnlyList<(OmniLight3D Light, float Energy)> Openings => _openings;
 
-    public static LevelPlace Build(LevelPlan plan)
+    /// <param name="plan">Il luogo pronto da costruire.</param>
+    /// <param name="sight">In un piano del dungeon, le sue zone (SNZ-266): i pezzi si raggruppano per zona, e <see cref="ShowZones"/> mostra solo quelle che si vedono.</param>
+    public static LevelPlace Build(LevelPlan plan, FloorSight? sight = null)
     {
         ArgumentNullException.ThrowIfNull(plan);
         var watch = Stopwatch.StartNew();
-        var place = new LevelPlace { Name = plan.Level.Name, Plan = plan };
+        var place = new LevelPlace { Name = plan.Level.Name, Plan = plan, Sight = sight };
         try
         {
             place.AddPieces();
@@ -77,6 +87,25 @@ public partial class LevelPlace : Node3D
 
     public IEnumerable<PieceBlock> Blocks() => GetChildren().OfType<PieceBlock>();
 
+    /// <summary>
+    /// Mostra i pezzi delle zone <paramref name="zones"/> e nasconde quelli delle altre (SNZ-266). Solo grafica, di questo PC: i corpi e le luci
+    /// restano. Senza <see cref="Sight"/> non fa niente.
+    /// </summary>
+    public void ShowZones(IReadOnlySet<int> zones)
+    {
+        ArgumentNullException.ThrowIfNull(zones);
+        if (Sight is null || (_shown is not null && _shown.SetEquals(zones)))
+        {
+            return;
+        }
+
+        _shown = zones;
+        foreach (var (node, zone) in _zoned)
+        {
+            node.Visible = zones.Contains(zone);
+        }
+    }
+
     /// <summary>Dove sta la copia di un pezzo, nel luogo.</summary>
     public static Transform3D TransformOf(PlacedPiece placed) =>
         new(new Basis(Vector3.Up, Mathf.DegToRad(placed.Degrees)).Scaled(Vector3.One * placed.Scale), new Vector3(placed.X, placed.Y, placed.Z));
@@ -84,7 +113,7 @@ public partial class LevelPlace : Node3D
     private void AddPieces()
     {
         var dungeon = Plan.Level.Kind.IsDungeonRoom();
-        foreach (var group in Plan.Pieces.GroupBy(placed => (placed.Piece, X: Block(placed.X, SideOf(dungeon, placed.Piece)), Z: Block(placed.Z, SideOf(dungeon, placed.Piece)))))
+        foreach (var group in Plan.Pieces.Select(placed => (Placed: placed, Zone: ZoneOf(placed))).GroupBy(one => (one.Placed.Piece, one.Zone, X: Block(one, dungeon, one.Placed.X), Z: Block(one, dungeon, one.Placed.Z)), one => one.Placed))
         {
             if (PieceLook.Of(group.Key.Piece) is not { } look)
             {
@@ -97,15 +126,16 @@ public partial class LevelPlace : Node3D
             {
                 foreach (var placed in group)
                 {
-                    AddScene(look, placed);
+                    InZone(AddScene(look, placed), group.Key.Zone);
                 }
 
                 continue;
             }
 
             var block = PieceBlock.Create(look, group.Key.Piece, [.. group]);
-            block.Name = $"{group.Key.Piece.Id.Value}_{group.Key.X}_{group.Key.Z}";
+            block.Name = group.Key.Zone is { } zone ? $"{group.Key.Piece.Id.Value}_z{zone}_{group.Key.X}_{group.Key.Z}" : $"{group.Key.Piece.Id.Value}_{group.Key.X}_{group.Key.Z}";
             AddChild(block);
+            InZone(block, group.Key.Zone);
             AddLightsOf(group);
         }
     }
@@ -118,11 +148,35 @@ public partial class LevelPlace : Node3D
         }
     }
 
+    // La zona di una copia: quella del mezzo della sua mesh, che di un pezzo girato sullo spigolo della sua stanza sta dentro la stanza; se il
+    // mezzo è fuori da ogni zona, quella a mezza cella dal suo posto; se no nessuna, e la copia si vede sempre.
+    private int? ZoneOf(PlacedPiece placed)
+    {
+        if (Sight is not { } sight)
+        {
+            return null;
+        }
+
+        var middle = PieceLook.Of(placed.Piece)?.Mesh is { } mesh ? TransformOf(placed) * mesh.GetAabb().GetCenter() : new Vector3(placed.X, placed.Y, placed.Z);
+        return sight.ZoneAt(middle.X, middle.Z) ?? sight.ZoneNear(placed.X, placed.Z);
+    }
+
+    private void InZone(Node3D node, int? zone)
+    {
+        if (zone is { } id)
+        {
+            _zoned[node] = id;
+        }
+    }
+
     private static int SideOf(bool dungeon, PieceDef piece) => dungeon && piece.VisibleTo is null ? DungeonBlockSide : BlockSide;
 
-    private static int Block(float at, int side) => Mathf.FloorToInt(at / side);
+    // Il blocco di una copia lungo un asse. In una zona di un piano (SNZ-266) i pezzi senza visibleTo stanno tutti in un blocco: la zona è già il
+    // pezzo che si mostra o si nasconde, ed è più piccola di un blocco del dungeon.
+    private static int Block((PlacedPiece Placed, int? Zone) one, bool dungeon, float at) =>
+        one.Zone is not null && one.Placed.Piece.VisibleTo is null ? 0 : Mathf.FloorToInt(at / SideOf(dungeon, one.Placed.Piece));
 
-    private void AddScene(PieceLook look, PlacedPiece placed)
+    private Node3D AddScene(PieceLook look, PlacedPiece placed)
     {
         var piece = GameScenes.Instantiate<Node3D>(look.Scene);
         piece.Transform = TransformOf(placed);
@@ -132,6 +186,8 @@ public partial class LevelPlace : Node3D
         {
             AddLightOf(placed, piece.GetNode<MeshInstance3D>("Mesh"));
         }
+
+        return piece;
     }
 
     // Come in PieceBlock: la distanza di visibleTo vale per ogni mesh della copia, misurata dal mezzo della mesh (la luce ha la sua sfumatura).

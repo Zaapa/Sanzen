@@ -212,7 +212,12 @@ public partial class LevelTrial : Node
         }
 
         var (x, y, z) = LevelEntry.Of(plan) ?? throw new InvalidOperationException($"{plan.Level.File}: non c'è un punto in cui stare in piedi.");
-        var level = LevelPlace.Build(plan);
+        var level = LevelPlace.Build(plan, floor is not null ? Floors!.SightOf(name) : null);
+        if (level.Sight is not null)
+        {
+            // Di un piano si disegnano le stanze vicine a questo personaggio (SNZ-266).
+            level.AddChild(FloorSightShow.For(level, () => IsInstanceValid(Place.Player) ? Place.Player : null));
+        }
 
         // Un piano non ha manichini: quello di prima può restare un poco, senza due manichini con lo stesso nome.
         var linger = Shown is not null && (floor is not null || Floors?.FloorOf(Level?.Plan.Level.Name ?? string.Empty) is not null);
@@ -399,6 +404,8 @@ public partial class LevelTrial : Node
         var daylight = place.GetNode<DayLight>("DayLight");
         daylight.TakePlace();
         daylight.Light(level);
-        place.GetNode<LocationGraphics>("Graphics").Apply();
+        var graphics = place.GetNode<LocationGraphics>("Graphics");
+        graphics.InDungeon = level.Plan.Level.Kind.IsDungeonRoom();
+        graphics.Apply();
     }
 }

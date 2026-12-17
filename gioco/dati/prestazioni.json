@@ -1,6 +1,8 @@
 {
   "drawCalls": {
     "max": 200,
+    "maxTriangles": 350000,
+    "sightRays": [24, 14],
     "maxOpenAir": 700,
     "shadowPasses": 2,
     "fov": 75,

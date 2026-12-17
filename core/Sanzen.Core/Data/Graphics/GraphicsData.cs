@@ -4,7 +4,7 @@ namespace Sanzen.Core.Data.Graphics;
 /// <c>gioco/dati/grafica.json</c> (SNZ-96, RF-105): i valori dei tre livelli e le misure che nominano. Non è una
 /// regola del gioco, quindi sta fuori da <c>parametri.json</c> e dall'impronta dei dati (<c>contentHash</c>).
 /// </summary>
-public sealed record GraphicsData(GraphicsLevels Levels, ShadowDetails Shadows, ViewRanges ViewDistances)
+public sealed record GraphicsData(GraphicsLevels Levels, ShadowDetails Shadows, ViewRanges ViewDistances, DungeonView Dungeon)
 {
     /// <summary>
     /// Il livello di partenza: Media con una scheda dedicata, Bassa con una integrata o sconosciuta. Alta si sceglie
@@ -36,4 +36,14 @@ public sealed record GraphicsData(GraphicsLevels Levels, ShadowDetails Shadows, 
         ViewDistance.Long => ViewDistances.Long,
         _ => throw new ArgumentOutOfRangeException(nameof(distance), distance, null),
     };
+
+    /// <summary>La distanza scelta e, in un piano del dungeon (<paramref name="dungeon"/>), la più corta fra lei e quella del dungeon, campo per campo.</summary>
+    public ViewRange RangeOf(ViewDistance distance, bool dungeon)
+    {
+        var chosen = RangeOf(distance);
+        var inside = Dungeon.View;
+        return dungeon
+            ? new ViewRange(Math.Min(chosen.FogBegin, inside.FogBegin), Math.Min(chosen.FogEnd, inside.FogEnd), Math.Min(chosen.CameraFar, inside.CameraFar))
+            : chosen;
+    }
 }

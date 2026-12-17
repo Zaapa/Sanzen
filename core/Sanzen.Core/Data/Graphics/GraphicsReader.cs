@@ -33,7 +33,7 @@ public static class GraphicsReader
             using var document = JsonDocument.Parse(text, StrictJson.DocumentOptions);
             if (document.RootElement.ValueKind != JsonValueKind.Object)
             {
-                Report(string.Empty, ContentErrorCodes.InvalidShape, "{ \"levels\": { … }, \"shadows\": { … }, \"viewDistances\": { … } }");
+                Report(string.Empty, ContentErrorCodes.InvalidShape, "{ \"levels\": { … }, \"shadows\": { … }, \"viewDistances\": { … }, \"dungeon\": { … } }");
             }
             else
             {
@@ -56,6 +56,8 @@ public static class GraphicsReader
             CheckRange("viewDistances.short", data.ViewDistances.Short);
             CheckRange("viewDistances.medium", data.ViewDistances.Medium);
             CheckRange("viewDistances.long", data.ViewDistances.Long);
+            CheckRange("dungeon.view", data.Dungeon.View);
+            Require(data.Dungeon.LinksSeen >= 0, "dungeon.linksSeen", data.Dungeon.LinksSeen, "[0, ∞)");
         }
 
         return errors.Count == 0 ? Result<GraphicsData>.Success(data!) : Result<GraphicsData>.Failure(errors);

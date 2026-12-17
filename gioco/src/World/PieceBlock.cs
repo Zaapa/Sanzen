@@ -21,18 +21,30 @@ public partial class PieceBlock : MultiMeshInstance3D
 
     public int Copies { get; private init; }
 
+    /// <summary>
+    /// Il riquadro delle copie, nel blocco (SNZ-266): quello che il motore calcola per la <c>MultiMesh</c>, che senza finestra non c'è. Lo
+    /// usano le prove che stimano che cosa entra nel campo della camera.
+    /// </summary>
+    public Aabb Bounds { get; private init; }
+
     public static PieceBlock Create(PieceLook look, PieceDef piece, IReadOnlyList<PlacedPiece> copies)
     {
         var buffer = new float[copies.Count * Numbers];
+        var each = look.Mesh!.GetAabb();
+        Aabb? bounds = null;
         for (var index = 0; index < copies.Count; index++)
         {
-            Write(LevelPlace.TransformOf(copies[index]), buffer, index * Numbers);
+            var transform = LevelPlace.TransformOf(copies[index]);
+            Write(transform, buffer, index * Numbers);
+            var box = transform * each;
+            bounds = bounds is { } before ? before.Merge(box) : box;
         }
 
         return new PieceBlock
         {
             Piece = piece,
             Copies = copies.Count,
+            Bounds = bounds ?? default,
             Multimesh = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = look.Mesh, InstanceCount = copies.Count, Buffer = buffer },
             MaterialOverride = look.MaterialOverride,
             ExtraCullMargin = look.ExtraCullMargin,
