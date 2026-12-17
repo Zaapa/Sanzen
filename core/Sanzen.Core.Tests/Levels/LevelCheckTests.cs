@@ -99,6 +99,27 @@ public class LevelCheckTests
         Assert.Contains(problems, problem => problem.Code == code);
     }
 
+    // SNZ-38: il pozzo di una discesa (grotta_discesa) è un buco voluto; lo stesso buco senza il pezzo resta un errore.
+    private static string RoomWithAShaft(bool withTheDescent)
+    {
+        var rows = LevelSample.Room.ReplaceLineEndings("\n").Split('\n');
+        var ground = Array.IndexOf(rows, "strato 0") + 1;
+        for (var z = 3; z < 7; z++)
+        {
+            rows[ground + z] = rows[ground + z].Remove(4, 2).Insert(4, "..");
+        }
+
+        var text = string.Join('\n', rows).Replace("nemico 3 1 3", "nemico 2 1 2\nportale 4 1 3");
+        return withTheDescent ? text.Replace("copie\n", "copie\ngrotta_discesa 5 0 5 0\n") : text;
+    }
+
+    [Fact]
+    public void TheShaftOfADescent_IsNotAHole() => Assert.Empty(LevelCheck.Check(LevelSample.Plan(RoomWithAShaft(true))));
+
+    [Fact]
+    public void TheSameHole_WithoutTheDescent_IsStillAnError() =>
+        Assert.Contains(LevelCheck.Check(LevelSample.Plan(RoomWithAShaft(false))), problem => problem.Code == LevelRuleCodes.OpenEdge);
+
     // SNZ-109: in un edificio una parte stretta va bene se è un angolo da cui non si passa; per passare ci vogliono 2 m.
     [Theory]
     [InlineData("una porta larga due", "m..........m", "mmmmm..mmmmm", "m..........m", true)]

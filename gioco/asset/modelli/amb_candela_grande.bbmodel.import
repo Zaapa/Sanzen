@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://dsv830jgusvwy"
+path="res://.godot/imported/amb_candela_grande.bbmodel-80d4261d91126b3b458f605612b56a6f.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_candela_grande.bbmodel"
+dest_files=["res://.godot/imported/amb_candela_grande.bbmodel-80d4261d91126b3b458f605612b56a6f.scn"]
+
+[params]
+

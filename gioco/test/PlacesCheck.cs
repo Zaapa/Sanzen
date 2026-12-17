@@ -85,23 +85,31 @@ public sealed class PlacesCheck
         return created.CampaignId;
     }
 
+    // SNZ-26: accanto a un lotto libero l'invito dice «Lotto libero: costruisci» (e, senza invito, la scritta «Lotto libero»).
     private async Task APlotSaysItIsFree()
     {
         var plots = Places.Level!.Plan.Markers.Where(marker => marker.Kind == LevelMarkerKind.Plot).ToList();
         Expect(plots.Count >= 4, $"nel campo ci sono {plots.Count} lotti");
         var hint = Places.Level.GetNode<PlotHint>("PlotHint");
-        Expect(!hint.Label.Visible, "all'inizio, lontano dai lotti, si legge già «Lotto libero»");
+        Expect(PlotText() is null, $"all'inizio, lontano dai lotti, si legge già «{PlotText()}»");
         foreach (var plot in plots)
         {
             await Stand(new Vector3(plot.X, 0f, plot.Z + 8.5f));
-            Expect(hint.Label.Visible && hint.Label.Atr(hint.Label.Text) == "Lotto libero", $"accanto al lotto {plot.X} {plot.Z} non si legge «Lotto libero» ({hint.Label.Visible}, «{hint.Label.Atr(hint.Label.Text)}»)");
+            Expect(PlotText() == "Lotto libero: costruisci" && !hint.Label.Visible, $"accanto al lotto {plot.X} {plot.Z} non si legge «Lotto libero: costruisci» («{PlotText()}», scritta {hint.Label.Visible})");
         }
 
         Localization.SetLanguage("en", persist: false);
-        Expect(hint.Label.Atr(hint.Label.Text) == "Free plot", $"in inglese si legge «{hint.Label.Atr(hint.Label.Text)}»");
+        await Physics(2);
+        Expect(PlotText() == "Free plot: build", $"in inglese si legge «{PlotText()}»");
         Localization.SetLanguage("it", persist: false);
         await Stand(new Vector3(37.5f, 0f, 54.5f));
-        Expect(!hint.Label.Visible, "sulla strada fra i lotti si legge «Lotto libero»");
+        Expect(PlotText() is null, $"sulla strada fra i lotti si legge «{PlotText()}»");
+
+        // Il testo dell'invito, se ce n'è uno visibile, o quello della scritta.
+        string? PlotText() =>
+            Places.Invite is { Label.Visible: true } invite ? invite.Label.Text
+            : hint.Label.Visible ? hint.Label.Atr(hint.Label.Text)
+            : null;
     }
 
     // I marcatori «uscita» della casa comune ci sono, ma l'invito non c'è.

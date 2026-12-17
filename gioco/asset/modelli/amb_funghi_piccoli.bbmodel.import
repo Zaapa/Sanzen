@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://3bx56cngi3po"
+path="res://.godot/imported/amb_funghi_piccoli.bbmodel-2aa92036f49c85b249d8adff4d07817b.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_funghi_piccoli.bbmodel"
+dest_files=["res://.godot/imported/amb_funghi_piccoli.bbmodel-2aa92036f49c85b249d8adff4d07817b.scn"]
+
+[params]
+

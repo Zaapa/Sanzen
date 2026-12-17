@@ -13,8 +13,12 @@ namespace Sanzen.Core.Save;
 /// griglia di un personaggio. Le fa nascere a terra chi decide, appena la scena è pronta, e da lì sono oggetti a terra come gli altri.
 /// <c>null</c> equivale a nessuna.
 /// </param>
+/// <param name="BaseCamp">
+/// Il campo base del gruppo, con le strutture costruite sui lotti (SNZ-26, dalla versione 9). <c>null</c> solo in una partita fatta qui e
+/// mai riletta, ed equivale a niente costruito.
+/// </param>
 /// <param name="SpentSpots">
-/// I nodi di risorse consumati e gli oggetti distruttibili rotti (SNZ-34, dalla versione 9), col giorno in cui tornano com'erano: li
+/// I nodi di risorse consumati e gli oggetti distruttibili rotti (SNZ-34, dalla versione 10), col giorno in cui tornano com'erano: li
 /// tiene chi decide. <c>null</c> equivale a nessuno.
 /// </param>
 /// <param name="Corpses">I corpi rimasti dove qualcuno è morto (SNZ-42, dalla versione 7): <c>null</c> solo in una partita fatta qui e mai riletta, ed equivale a nessuno (<see cref="Save.Corpses.Of"/>).</param>
@@ -30,4 +34,5 @@ public sealed record Campaign(
     IReadOnlyList<CampaignCharacter> Characters,
     IReadOnlyList<CampaignCorpse>? Corpses = null,
     IReadOnlyList<ItemStack>? BaseCampGround = null,
+    CampaignBaseCamp? BaseCamp = null,
     IReadOnlyList<CampaignSpentSpot>? SpentSpots = null);

@@ -1,0 +1,191 @@
+sanzen-livello 1
+// Proposta di SNZ-38: una galleria media del tema «Roccia viva» (piani 1-5 del primo dungeon), coi pezzi della grotta di oggi.
+// Le luci verdi stanno dove andranno i funghi luminosi; muschio, radici, pozze e stalattiti mancano al catalogo.
+// Si apre coi comandi di prova: --luogo=galleria_roccia_campione. La scrive prova/genera_gallerie.py.
+nome galleria_roccia_campione
+tipo stanza media
+ambiente chiuso cripta
+seme 38
+dimensioni 28 8 28
+
+legenda
+g grotta_pavimento
+
+strato 0
+.............gg.............
+..........gggggggg..........
+..........gggggggg..........
+..........gggggggg..........
+......gggggggggggggg........
+......ggggggggggggggggggg...
+......ggggggggggggggggggg...
+....ggggggggggggggggggggg...
+....ggggggggggggggggggggg...
+.gggggggggggggggggggggggg...
+.gggggggggggggggggggggggg...
+.gggggggggggggggggggggggggg.
+ggggggggggggggggggggggggggg.
+ggggggggggggggggggggggggggg.
+.ggggggggggggggggggggggggggg
+.ggggggggggggggggggggggggggg
+.gggggggggggggggggggggggggg.
+..ggggggggggggggggggggggggg.
+..gggggggggggggggggggg......
+..gggggggggggggggggggg......
+..gggggggggggggggggggg......
+..gggggggggggggggggg........
+..gggggggggggggggggg........
+.....ggggggggggggggg........
+...........ggggggg..........
+...........ggggggg..........
+...........ggggggg..........
+.............gg.............
+
+copie
+grotta_parete_alta_media 18 0 2 90
+grotta_parete_alta_corta 18 0 3.5 90
+grotta_parete_alta_media 18 0 25 90
+grotta_parete_alta_corta 18 0 26.5 90
+grotta_parete_alta_corta 20 0 4.5 90
+grotta_parete_alta_media 20 0 22 90
+grotta_parete_alta_corta 20 0 23.5 90
+grotta_parete_alta_media 22 0 19 90
+grotta_parete_alta_corta 22 0 20.5 90
+grotta_parete_alta_b 25 0 7 90
+grotta_parete_alta_media 25 0 10 90
+grotta_parete_alta_media 27 0 12 90
+grotta_arco_alto 27 0 15 90
+grotta_parete_alta_corta 27 0 17.5 90
+grotta_parete_alta_media 11 0 1 180
+grotta_arco_alto 14 0 1 180
+grotta_parete_alta_media 17 0 1 180
+grotta_parete_alta_a 8 0 4 180
+grotta_parete_alta_media 19 0 4 180
+grotta_parete_alta_b 22 0 5 180
+grotta_parete_alta_corta 24.5 0 5 180
+grotta_parete_alta_media 5 0 7 180
+grotta_parete_alta_media 2 0 9 180
+grotta_parete_alta_corta 3.5 0 9 180
+grotta_parete_alta_media 26 0 11 180
+grotta_parete_alta_media 1 0 10 270
+grotta_arco_alto 1 0 13 270
+grotta_parete_alta_media 1 0 16 270
+grotta_parete_alta_a 2 0 19 270
+grotta_parete_alta_media 2 0 22 270
+grotta_parete_alta_media 4 0 8 270
+grotta_parete_alta_corta 5 0 23.5 270
+grotta_parete_alta_media 6 0 5 270
+grotta_parete_alta_corta 6 0 6.5 270
+grotta_parete_alta_media 10 0 2 270
+grotta_parete_alta_corta 10 0 3.5 270
+grotta_parete_alta_media 11 0 25 270
+grotta_parete_alta_corta 11 0 26.5 270
+grotta_parete_alta_corta 1.5 0 17 0
+grotta_parete_alta_b 24 0 18 0
+grotta_parete_alta_corta 26.5 0 18 0
+grotta_parete_alta_media 21 0 21 0
+grotta_parete_alta_media 3 0 23 0
+grotta_parete_alta_corta 4.5 0 23 0
+grotta_parete_alta_a 7 0 24 0
+grotta_parete_alta_media 10 0 24 0
+grotta_parete_alta_media 19 0 24 0
+grotta_parete_alta_corta 11.5 0 27 0
+grotta_arco_alto 14 0 27 0
+grotta_parete_alta_media 17 0 27 0
+grotta_angolo_dentro_alto 1 0 9 180
+grotta_angolo_dentro_alto 1 0 17 270
+grotta_angolo_fuori_alto 2 0 17 270
+grotta_angolo_dentro_alto 2 0 23 270
+grotta_angolo_dentro_alto 4 0 7 180
+grotta_angolo_fuori_alto 4 0 9 180
+grotta_angolo_fuori_alto 5 0 23 270
+grotta_angolo_dentro_alto 5 0 24 270
+grotta_angolo_dentro_alto 6 0 4 180
+grotta_angolo_fuori_alto 6 0 7 180
+grotta_angolo_dentro_alto 10 0 1 180
+grotta_angolo_fuori_alto 10 0 4 180
+grotta_angolo_fuori_alto 11 0 24 270
+grotta_angolo_dentro_alto 11 0 27 270
+grotta_angolo_dentro_alto 18 0 1 90
+grotta_angolo_fuori_alto 18 0 4 90
+grotta_angolo_fuori_alto 18 0 24 0
+grotta_angolo_dentro_alto 18 0 27 0
+grotta_angolo_dentro_alto 20 0 4 90
+grotta_angolo_fuori_alto 20 0 5 90
+grotta_angolo_fuori_alto 20 0 21 0
+grotta_angolo_dentro_alto 20 0 24 0
+grotta_angolo_fuori_alto 22 0 18 0
+grotta_angolo_dentro_alto 22 0 21 0
+grotta_angolo_dentro_alto 25 0 5 90
+grotta_angolo_fuori_alto 25 0 11 90
+grotta_angolo_dentro_alto 27 0 11 90
+grotta_angolo_dentro_alto 27 0 18 0
+grotta_soffitto 3 2 7 180
+grotta_soffitto 3 2 11 0
+grotta_soffitto 3 2 15 180
+grotta_soffitto 3 2 19 0
+grotta_soffitto 3 2 23 180
+grotta_soffitto 7 2 3 90
+grotta_soffitto 7 2 7 270
+grotta_soffitto 7 2 11 90
+grotta_soffitto 7 2 15 270
+grotta_soffitto 7 2 19 90
+grotta_soffitto 7 2 23 270
+grotta_soffitto 11 2 3 180
+grotta_soffitto 11 2 7 0
+grotta_soffitto 11 2 11 180
+grotta_soffitto 11 2 15 0
+grotta_soffitto 11 2 19 180
+grotta_soffitto 11 2 23 0
+grotta_soffitto 11 2 27 180
+grotta_soffitto 15 2 3 270
+grotta_soffitto 15 2 7 90
+grotta_soffitto 15 2 11 270
+grotta_soffitto 15 2 15 90
+grotta_soffitto 15 2 19 270
+grotta_soffitto 15 2 23 90
+grotta_soffitto 15 2 27 270
+grotta_soffitto 19 2 3 0
+grotta_soffitto 19 2 7 180
+grotta_soffitto 19 2 11 0
+grotta_soffitto 19 2 15 180
+grotta_soffitto 19 2 19 0
+grotta_soffitto 19 2 23 180
+grotta_soffitto 19 2 27 0
+grotta_soffitto 23 2 7 270
+grotta_soffitto 23 2 11 90
+grotta_soffitto 23 2 15 270
+grotta_soffitto 23 2 19 90
+grotta_soffitto 27 2 11 180
+grotta_soffitto 27 2 15 0
+grotta_soffitto 27 2 19 180
+grotta_puntello 8 0 4 180
+torcia 8 1.6 4.625 180
+grotta_puntello 19 0 24 0
+torcia 19 1.6 23.375 0
+luce_verde 23.5 0.6 6.5 0
+luce_verde 2.8 0.6 21.2 0
+luce_verde 13 0.6 11.4 0
+grotta_sassi 4.3 0 8.5 270
+grotta_sassi 21.7 0 13 90
+grotta_sassi 9 0 22.7 0
+grotta_sassi 16.5 0 4.3 180
+grotta_sassi 24.7 0 9.6 90
+grotta_sassi 2.3 0 19.5 270
+
+marcatori
+uscita nord 13 1 0
+uscita sud 13 1 27
+uscita ovest 0 1 12
+uscita est 27 1 14
+luce 19 1 15 0.6 9
+inizio 14 1 25
+nemico 8 1 9
+nemico 18 1 9
+nemico 9 1 17
+nemico 17 1 18
+nemico 23 1 7
+bottino 3 1 21
+distruttibile 5 1 13
+distruttibile 20 1 17
+distruttibile 15 1 25

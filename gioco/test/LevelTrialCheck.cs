@@ -104,7 +104,41 @@ public static class LevelTrialCheck
         }
 
         GD.Print($"[luogo] {level.File}: aperto, personaggio in {play.Player.GlobalPosition}");
+        if (trial.Level!.Plan.Pieces.Any(placed => placed.Piece.Descent))
+        {
+            failures.AddRange(TheDescentIsWalked(play, trial, arrival, level));
+        }
+
         return failures;
+    }
+
+    // SNZ-38: dal marcatore portale, in cima al pozzo della discesa, chi cammina verso sud scende la rampa fino in fondo e non si incastra.
+    private static List<string> TheDescentIsWalked(TestPlay play, LevelTrial trial, Vector3 arrival, Level level)
+    {
+        const double Frame = 1.0 / 60;
+        var plan = trial.Level!.Plan;
+        var portal = plan.Markers.First(marker => marker.Kind == LevelMarkerKind.Portal);
+        var start = plan.Start!.Value;
+        var top = arrival - new Vector3(start.X, start.Y, start.Z) + new Vector3(portal.X + 0.5f, portal.Layer - 1f, portal.Z + 0.5f);
+        play.Player.GlobalPosition = top;
+        play.Player.Velocity = Vector3.Zero;
+        play.Player.ResetPhysicsInterpolation();
+        play.Camera.SetLook(Mathf.Pi, 0f);
+        float bottom = (float)plan.Pieces.First(placed => placed.Piece.Descent).Piece.Ramp![1] + 0.3f;
+        for (var step = 0; step < 600 && play.Player.GlobalPosition.Y > bottom; step++)
+        {
+            Input.ActionPress("move_up");
+            play.Player._PhysicsProcess(Frame);
+            play.Camera._PhysicsProcess(Frame);
+            Input.ActionRelease("move_up");
+        }
+
+        play.Player._PhysicsProcess(Frame);
+        var end = play.Player.GlobalPosition;
+        GD.Print($"[luogo] {level.File}: dalla cima in {top} la discesa porta in {end}");
+        return end.Y > bottom
+            ? [$"luogo da provare: in {level.File} chi cammina giù per la discesa da {top} si ferma in {end} e non arriva in fondo (sotto {bottom})"]
+            : [];
     }
 
     private static List<string> TheArgumentIsRead()

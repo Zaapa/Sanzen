@@ -107,10 +107,12 @@
       "quantity": 1
     }
   ],
-  "spentSpots": [
-    {
-      "key": "campo_base/OreNode/31/1/12",
-      "readyDay": 6
-    }
-  ]
+  "baseCamp": {
+    "plots": [
+      {
+        "plotId": "18_38",
+        "structureId": "test_forge"
+      }
+    ]
+  }
 }

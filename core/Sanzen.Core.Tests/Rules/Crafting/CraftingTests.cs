@@ -195,7 +195,12 @@ public class CraftingTests
                 ] }
                 """)
             .Write("job.json", """{ "entries": [ { "id": "test_smith" }, { "id": "test_brewer" } ] }""")
-            .Write("strutture.json", """{ "entries": [ { "id": "test_forge" }, { "id": "test_lab" } ] }""")
+            .Write("strutture.json", """
+                { "entries": [
+                  { "id": "test_forge", "job": "test_smith", "cost": [ { "itemId": "test_ore", "quantity": 1 } ], "visual": "test_forge" },
+                  { "id": "test_lab", "job": "test_brewer", "cost": [ { "itemId": "test_ore", "quantity": 1 } ], "visual": "test_lab" }
+                ] }
+                """)
             .Write("ricette.json", """
                 { "entries": [
                   { "id": "test_blade", "structureId": "test_forge", "job": "test_smith",

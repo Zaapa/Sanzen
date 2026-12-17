@@ -1,0 +1,17 @@
+{
+  "entries": [
+    {"id": "rv_ingresso", "role": "entrance", "neighbors": ["entrance", "room", "passage", "boss", "reward"]},
+    {"id": "rv_discesa", "role": "passage", "neighbors": ["room", "passage", "boss", "reward"], "apart": ["entrance"]},
+    {"id": "rv_vicolo_premio", "role": "reward", "neighbors": ["entrance", "room", "passage", "boss", "reward"]},
+    {"id": "rv_anse", "role": "room", "neighbors": ["entrance", "room", "passage", "boss", "reward"], "fight": true, "variants": 2},
+    {"id": "rv_cunicolo", "role": "room", "neighbors": ["entrance", "room", "passage", "boss", "reward"], "fight": true, "variants": 2},
+    {"id": "rv_budello", "role": "room", "neighbors": ["entrance", "room", "passage", "boss", "reward"], "fight": true, "variants": 2},
+    {"id": "rv_crocevia", "role": "room", "neighbors": ["entrance", "room", "passage", "boss", "reward"], "fight": true, "variants": 2},
+    {"id": "rv_galleria_lunga", "role": "room", "neighbors": ["entrance", "room", "passage", "boss", "reward"], "fight": true, "variants": 2},
+    {"id": "rv_galleria_storta", "role": "room", "neighbors": ["entrance", "room", "passage", "boss", "reward"], "fight": true, "variants": 2},
+    {"id": "rv_grotta_quieta", "role": "room", "neighbors": ["entrance", "room", "passage", "boss", "reward"], "fight": false, "variants": 2},
+    {"id": "rv_caverna", "role": "room", "neighbors": ["entrance", "room", "passage", "boss", "reward"], "fight": true, "variants": 2},
+    {"id": "rv_caverna_doppia", "role": "room", "neighbors": ["entrance", "room", "passage", "boss", "reward"], "fight": true, "variants": 2},
+    {"id": "rv_arena", "role": "boss", "neighbors": ["entrance", "room", "passage", "boss", "reward"]}
+  ]
+}

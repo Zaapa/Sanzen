@@ -1,5 +1,8 @@
 {
   "entries": [
-    { "id": "forge" }
+    { "id": "forge", "job": "blacksmith", "visual": "fucina",
+      "cost": [ { "itemId": "coin", "quantity": 60 }, { "itemId": "iron_ore", "quantity": 8 } ] },
+    { "id": "laboratory", "job": "alchemist", "visual": "laboratorio",
+      "cost": [ { "itemId": "coin", "quantity": 50 }, { "itemId": "iron_ore", "quantity": 4 }, { "itemId": "healing_potion", "quantity": 2 } ] }
   ]
 }

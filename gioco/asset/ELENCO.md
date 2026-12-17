@@ -354,6 +354,47 @@ lo shader; `amb_montagna_*` e `amb_grotta_trave` non ne hanno. Aspettano il giud
 | `amb_montagna_giunto` | 466 | Il costone che abbraccia lo spigolo di una casa, dove entra nella montagna. |
 | `amb_scintille` | 192 | Le scintille del fuoco da campo: 16 cubetti, texture `amb_scintille_emissivo.png`. Non è un pezzo: sta nella scena del fuoco. |
 
+### I temi del primo dungeon: Roccia viva e Cera (SNZ-187)
+
+Li scrive `prova/genera_temi_dungeon.py`, poi `strumenti/verifica_modelli --correggi`. Si posano nelle gallerie della grotta (qui sopra) con le stesse
+regole: un pezzo da parete ha l'origine sulla linea, la roccia a +Z e il davanti a −Z; il dietro entra nella roccia fino a 6 unità, così riempie dove la
+parete arretra. Le stalagmiti e la parete incrostata sono roccia della grotta (`amb_montagna.png`, si istanzia la scena con lo shader); gli altri hanno
+texture loro, coi colori «roccia viva, …» e «tema cera, …», più scuri degli hub. Luce, ciò che ferma e fin dove si vedono sono in `pezzi.json`.
+La persona ha approvato la direzione dei primi otto (16/12/2026); gli altri undici sono la seconda parte, approvata anche lei; le pareti alte, le stalattiti lunghe, la colata alta e la discesa sono
+quelle che chiedono le stanze di SNZ-38. Le luci sono poche e deboli, perché nelle
+gallerie restino punti bui: i funghi piccoli fanno luce solo coi cappelli, e un pezzo con più fiamme ha una luce sola.
+
+| Pezzo | Triangoli | Celle (x × z, alto) | Uso |
+|---|---|---|---|
+| `amb_muschio_parete` | 230 | 2 × 1, 2 m | Roccia viva. Muschio a cuscini su 2 m di parete, folto in basso, e la frangia sul pavimento. Non ferma. |
+| `amb_funghi_grappolo` | 260 | 2 × 1, 0,75 m | Roccia viva. Otto funghi su un cuscino di muschio; i cappelli in `amb_funghi_grappolo_emissivo.png`, la luce azzurra (0,9, 4,5 m) in `pezzi.json`. Non ferma. |
+| `amb_radici_pendenti` | 352 | 2 × 1, da 4 m a 1,6 m | Roccia viva. Tre fasci che escono dalla roccia sotto il soffitto e sei radici che pendono, l'ultima fino a 1,6 m da terra. Non ferma. |
+| `amb_stalagmiti` | 110 | 1 × 1, 2,4 m | Roccia viva. Tre stalagmiti a piani; la scatola della grande è alta 1 m (una più alta farebbe un pavimento). |
+| `amb_cera_colata_parete` | 272 | 2 × 1, 3,9 m | Cera. La fascia sotto il soffitto, nove lingue con la goccia, il piede e la pozza. Non ferma. |
+| `amb_candele_gruppo` | 444 | 2 × 1, 1,6 m | Cera. Sei candele grandi nella loro pozza; fiamme in `amb_candele_gruppo_emissivo.png`, la luce che trema (1,4, 6 m) in `pezzi.json`. |
+| `amb_cera_mucchio` | 330 | 2 × 1, 0,75 m | Cera. Cera sciolta a strati con tre mozziconi spenti e uno caduto. Non ferma. |
+| `amb_grotta_parete_cera` | 884 | 4 × 1, 4 m (5 con la roccia sopra) | Cera. La roccia di `amb_grotta_parete_a` con la crosta di cera che ne segue la faccia (`amb_grotta_parete_cera.png`); ferma come lei. |
+| `amb_muschio_terra` | 230 | 2,5 × 2, 0,19 m | Roccia viva. Muschio a terra: un tappeto basso con cuscini a due piani nel mezzo. Non ferma. |
+| `amb_funghi_piccoli` | 168 | 1 × 0,75, 0,31 m | Roccia viva. Sei funghi piccoli su due ciuffi di muschio; i cappelli in `amb_funghi_piccoli_emissivo.png`, senza una luce in `pezzi.json`. Non ferma. |
+| `amb_pozza` | 444 | 2,75 × 2,25, 0,25 m | Roccia viva. Acqua ferma (i colori «roccia viva, acqua») a un'unità da terra, chiusa da un orlo di muschio a due altezze, con cinque ciottoli. Non ferma. |
+| `amb_massi` | 40 | 1,4 × 1, 1 m | Roccia viva. Tre massi della roccia della grotta, girati; il grande con la spalla arriva a 1 m. Fermano chi cammina (due scatole, al più 1 m), non la camera. |
+| `amb_stalattiti` | 150 | 1,3 × 1, da 4,5 m a 2,5 m | Roccia viva. Quattro stalattiti a piani che escono dalla lastra del soffitto di 4 m; la più lunga arriva a 2,5 m da terra. Roccia della grotta. Non ferma. |
+| `amb_radici_roccia` | 266 | 2 × 1,3, 2,3 m | Roccia viva. Sei radici che escono dalla parete con un nodo, piegano a terra e corrono sul pavimento, con una barba di lato. Pezzo da parete. Non ferma. |
+| `amb_cera_gocce` | 268 | 1,1 × 0,85, 0,6 m | Roccia viva, piano 5. Tre gocce di cera rapprese e tre mozziconi, uno acceso: fiamma in `amb_cera_gocce_emissivo.png`, una luce che trema, debole (0,5, 3 m). Non ferma. |
+| `amb_cera_colata_terra` | 306 | 3,4 × 2,4, 0,19 m | Cera. La colata sul pavimento: una pozza a lobi, gli strati rappresi a due piani e tre rivoli. Non ferma. |
+| `amb_candela_grande` | 138 | 1,25 × 1, 2,1 m | Cera. Una candela sola alta 1,9 m con le colature, la gonna di cera e la pozza; la luce che trema (0,8, 4,5 m). Ferma al fusto (1 m). |
+| `amb_candelabro_cera` | 404 | 1,3 × 1,1, 2,1 m | Cera. Un candelabro tutto di cera: il fusto di candele fuse, due bracci in croce con una candela per capo e una in cima; tre fiamme, una luce che trema (1, 5 m). Ferma al fusto (1 m). |
+| `amb_grotta_parete_nicchie` | 724 | 4 × 1, 4 m (5 con la roccia sopra) | Cera. La roccia di `amb_grotta_parete_b` con due nicchie fonde 6 unità, a 1 e 1,5 m: candele (tre fiamme), il velo di cera e le colate dal bordo (`amb_grotta_parete_nicchie.png`); una luce che trema (0,7, 4 m) nella prima. Ferma come le pareti. |
+| `amb_grotta_parete_alta_a` · `_b` · `_media` · `_corta` | 442 · 338 · 188 · 122 | 4 · 4 · 2 · 1 × 1, 7 m | Le pareti della grotta per le stanze di 6 m (SNZ-38): la stessa roccia di `amb_grotta_parete_*`, stirata fino alla cima della lastra del soffitto posata a 2 m; sopra i 5,5 m la faccia esce di 2 unità. Fermano fino a 7 m. |
+| `amb_grotta_angolo_dentro_alto` · `amb_grotta_angolo_fuori_alto` | 308 · 78 | 7 m | Gli angoli della grotta alti 7 m, con lo stesso profilo delle pareti alte dove si toccano. |
+| `amb_grotta_arco_alto` | 944 | 4 × 1, 7 m | L'arco della grotta (vano di 2 × 3 m, le travi) con la roccia sopra fino a 7 m. |
+| `amb_grotta_parete_arena_a` · `_b` · `_media` · `_corta` | 512 · 388 · 192 · 144 | 4 · 4 · 2 · 1 × 1, 11 m | Le pareti dell'arena di 10 m, fino alla cima della lastra posata a 6 m. Fermano fino a 11 m. |
+| `amb_grotta_angolo_dentro_arena` · `amb_grotta_angolo_fuori_arena` · `amb_grotta_arco_arena` | 334 · 78 · 1198 | 11 m | Angoli e arco dell'arena. |
+| `amb_grotta_parete_cera_alta` · `amb_grotta_parete_nicchie_alta` | 1142 · 756 | 4 × 1, 7 m | Cera. Le pareti incrostata e con le nicchie, alte 7 m: la crosta arriva sotto il soffitto di 6 m, le nicchie restano a 1 e 1,5 m. |
+| `amb_stalattiti_lunghe` | 180 | 1,5 × 1, da 6,5 m a 2,9 m | Roccia viva. Le stalattiti per il soffitto di 6 m (escono dalla lastra posata a 2 m); la più lunga arriva a 2,9 m da terra. Non ferma. |
+| `amb_cera_colata_parete_alta` | 272 | 2 × 1, 5,9 m | Cera. La colata a parete per il soffitto di 6 m: la fascia sotto il soffitto e lingue più lunghe. Non ferma. |
+| `amb_grotta_discesa` | 148 | 4 × 4, giù 4 m | La discesa al piano dopo, al posto del pavimento sul marcatore `portale`: un pozzo largo 2 m con dieci gradini che scendono di 2,5 m verso +Z, fino a un ripiano sotto un architrave di roccia, dove è buio. La rampa (`ramp`) e le scatole del pozzo in `pezzi.json`. |
+
 ### Il manichino d'allenamento (SNZ-133)
 
 Lo disegna `prova/genera_manichino.py`, animazioni comprese; con `--misure` ne controlla ingombri, distanze e angoli senza scrivere.
