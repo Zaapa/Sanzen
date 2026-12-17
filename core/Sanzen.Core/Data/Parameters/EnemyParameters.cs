@@ -12,4 +12,5 @@ namespace Sanzen.Core.Data.Parameters;
 /// <param name="CorpseSeconds">Quanto resta a terra da morto, con l'animazione della morte, prima di sparire; maggiore di 0.</param>
 /// <param name="LootSpread">Fin dove cade il bottino, in metri dal corpo; 0 o più.</param>
 /// <param name="AttackReach">La parte della portata della sua abilità da cui attacca, un poco meno per arrivare davvero; fra 0 e 1.</param>
-public sealed record EnemyParameters(double WalkShare, double ArriveDistance, double AlertSeconds, double SearchSeconds, double WindupSeconds, double CorpseSeconds, double LootSpread, double AttackReach);
+/// <param name="Awareness">L'icona sopra chi sta per notarci (SNZ-222).</param>
+public sealed record EnemyParameters(double WalkShare, double ArriveDistance, double AlertSeconds, double SearchSeconds, double WindupSeconds, double CorpseSeconds, double LootSpread, double AttackReach, EnemyAwarenessParameters Awareness);
