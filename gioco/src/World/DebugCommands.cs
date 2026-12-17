@@ -44,6 +44,7 @@ public partial class DebugCommands : Node
     public const string HealDownKey = "debug.console.heal_down";
 
     public const string GoKey = "debug.console.done.go";
+    public const string FloorKey = "debug.console.done.floor";
     public const string EnemyKey = "debug.console.done.enemy";
     public const string GiveKey = "debug.console.done.give";
     public const string ClockKey = "debug.console.done.clock";
@@ -60,6 +61,7 @@ public partial class DebugCommands : Node
     private static readonly Command[] Table =
     [
         new(new("vai", "debug.console.about.go", [new("debug.console.arg.place", CommandArgumentKind.Place)]), (commands, peer, line) => commands.Go(line)),
+        new(new("piano", "debug.console.about.floor", [new("debug.console.arg.floor", CommandArgumentKind.Count)]), (commands, peer, line) => commands.Floor(line)),
         new(new("nemico", "debug.console.about.enemy", [new("debug.console.arg.species", CommandArgumentKind.Species), new("debug.console.arg.count", CommandArgumentKind.Count, Optional: true)]), (commands, peer, line) => commands.Enemy(peer, line)),
         new(new("dai", "debug.console.about.give", [new("debug.console.arg.item", CommandArgumentKind.Item), new("debug.console.arg.count", CommandArgumentKind.Count, Optional: true)]), (commands, peer, line) => commands.Give(peer, line)),
         new(new("ora", "debug.console.about.clock", [new("debug.console.arg.clock", CommandArgumentKind.Clock)]), (commands, peer, line) => commands.Clock(line)),
@@ -203,6 +205,19 @@ public partial class DebugCommands : Node
         var place = line.Text(0);
         var trial = Place.GetNodeOrNull<LevelTrial>("LevelTrial");
         return trial is not null && trial.Go(place) is null ? Done(GoKey, ("place", place)) : Failed(CannotKey, ("value", place));
+    }
+
+    // Il piano N del dungeon (SNZ-170): come «vai», col nome del piano; in gruppo l'ospite porta tutti.
+    private DebugCommandOutcome Floor(ParsedCommand line)
+    {
+        var number = line.Number(0);
+        var trial = Place.GetNodeOrNull<LevelTrial>("LevelTrial");
+        if (trial?.Floors?.Floors is not { } floors || !floors.Has(number))
+        {
+            return Failed(CannotKey, ("value", line.Text(0)));
+        }
+
+        return trial.Go(floors.PlaceOf(number)) is null ? Done(FloorKey, ("floor", Number(number))) : Failed(CannotKey, ("value", line.Text(0)));
     }
 
     private DebugCommandOutcome Enemy(int peer, ParsedCommand line)

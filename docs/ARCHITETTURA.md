@@ -2195,9 +2195,36 @@ col nome del bioma; l'unico è `room_graph` (`RoomGraphComposer`).
   all'ultimo, che ha il boss); dall'ingresso del piano 1 si esce nella regione (`ExitsToRegion`), dagli altri con l'estrazione (DG-13).
   `FloorLayout.Goal` è la fine del percorso principale e `WayFromEntrance` la via dall'ingresso a un pezzo. Ogni piano è un luogo col nome
   `<bioma>/piano_<n>` (`PlaceOf`, `FloorOf`): la barra non sta nei nomi dei `.livello`, e il salvataggio lo tiene come gli altri luoghi
-  (D-42). **Restano**, in gioco: il seme della settimana (T-041), la forma del piano nel mondo coi `.livello` veri (SNZ-38), il piano come
-  luogo di `PlaceMap` col posto assegnato dall'ospite (T-035), la schermata «Piano 2», l'uscita nella regione (T-033) e lo stato dei piani
-  nel salvataggio (T-041).
+  (D-42).
+- **Il piano nel mondo** (SNZ-170, *proposta del developer, da rivedere dall'architetto*). Il gioco carica i gruppi dei temi da
+  `livelli/stanze/<gruppo>/gruppo.json` e dai `.livello` letti all'avvio: la forma di ogni pezzo è `LevelOutline.Of(level)` (`Core/Levels`:
+  i lati delle uscite e i punti; `LevelOutline.SamePlan` dice se una variante `varianti/<pezzo>_v<n>.livello` ha la pianta del pezzo), che
+  il gioco traduce in `RoomShape` (`gioco/src/World/DungeonFloorPlaces.cs`: `Levels` e `Rules` non si vedono, §11.4). Composto il piano,
+  `FloorAssembly.Build` (`Core/Levels`) ne fa **un luogo solo**, un `Level` di tipo `stanza` col nome del piano e l'ambiente del tema, che
+  `LevelLibrary.PlanOf(Level)` rende pronto da costruire come ogni altro:
+  - dall'ingresso, col giro del compositore, si segue l'albero dei confini; il compositore sceglie *quali* uscite si uniscono, non dove
+    stanno, quindi ogni pezzo nuovo **si gira** perché la sua uscita guardi quella del pezzo da cui si arriva, e sta davanti a lei:
+    attaccato, come le stanze di SNZ-38, o, se toccherebbe un pezzo già messo, in fondo a un **raccordo** dritto (`FloorAssembly.Gaps`:
+    2, 4, … 32 celle), largo un corridoio (`LevelMeasures.Corridor`, 4 m) col mezzo su quello dell'uscita, coi pezzi `floor`, `wall` e
+    `ceiling` del tema. Se nessun raccordo basta, il gioco compone di nuovo con un altro tentativo del seme (fino a 16): stesso seme,
+    stesso piano su ogni PC;
+  - le uscite non usate si chiudono col `wall` del tema, dallo strato 1 al soffitto;
+  - restano l'`inizio` dell'ingresso, i portali (la discesa del passaggio), le luci; i punti `nemico` con una specie, che è l'`Id` del
+    marcatore; i punti `bottino` pieni con l'oggetto (`Id`) e quanti (`Count`), scelti col seme fra il `loot` del tema; i punti
+    `distruttibile` pieni con un oggetto di `pieces.breakables` del tema, messo lì come copia. Le uscite delle stanze non sono uscite del luogo.
+
+  Il piano lo controlla `LevelCheck` come ogni luogo al chiuso (la prova di livello 1 `FloorAssemblyTests`: soffitti, muri, corridoi e la
+  discesa raggiungibile dall'ingresso). In gioco lo apre `LevelTrial` (il comando «piano N» della console di prova, e la discesa), sotto
+  la schermata «Piano N» (`dungeon.floor.title`); chi decide fa nascere i nemici e le pile del bottino per tutti e toglie quelli del piano
+  di prima; dalla discesa (`interaction.descend`) porta al piano dopo, in gruppo con tutti. Un piano si apre all'altro angolo dei luoghi
+  da provare (−3000 m invece di −2000 m, e viceversa), e il luogo di prima resta, nascosto, ancora 10 s: in gruppo l'ospite giudica i passi
+  di chi non è ancora arrivato sul pavimento di prima, e se sparisse subito lo darebbe nel vuoto. Il seme della settimana è
+  `DungeonFloorPlaces.Week`, fisso, in un punto solo, finché non lo dà il reset (SNZ-41).
+
+  `biomi.json`, per tema, ha in più (facoltativi) `pieces.breakables` (pezzi di `pezzi.json`) e `loot` (`itemId`, `count`, `weight`).
+  **Restano**: il piano come luogo di `PlaceMap` col posto assegnato dall'ospite e ognuno sul suo piano (T-035, D-40: oggi i piani si aprono
+  come i luoghi da provare, e in gruppo l'ospite porta tutti), il rientro sullo stesso piano (D-42) e lo stato dei piani nel salvataggio
+  (SNZ-41), l'uscita nella regione e il portale del dungeon (T-033), il boss nell'arena dell'ultimo piano.
 
 - **Al chiuso** (stanze del dungeon, botteghe in cui si entra) ogni cella calpestabile ha un soffitto, e i
   muri arrivano fino a lui: nessuna fessura da cui si veda fuori. Il soffitto c'è sempre: niente tetti che spariscono.
@@ -2451,7 +2478,7 @@ Come sono fatti (SNZ-96):
 | `abilita.json` | Abilità (dalla 1.1): id, bersaglio (per un proiettile il suo tipo e `launchHeight`: §7.6), tempo di ricarica, elenco di effetti (§11.3); per l'attacco di un nemico (dalla 1.42) `windupSeconds`, l'istante del colpo, e `lunge`, lo spostamento (§7.5 «I nemici») |
 | `proiettili.json` | Tipi di proiettile (SNZ-20, §7.6 «I proiettili»): aspetto, velocità per la carica, gravità, misura, che cosa fanno all'impatto, durata, rotazione. Non hanno un nome a schermo |
 | `tipologie_stanze.json` | Le tipologie delle stanze del dungeon (SNZ-168, §7.5): `id`, lato `sideMin`-`sideMax`, corridoi `corridorMin`-`corridorMax`, `ceiling`, passaggi `passageWidth` × `passageHeight`, in metri. Un `.livello` di stanza ne nomina una nella riga `tipo`. Sta qui e non in `parametri.json` perché ha una voce per tipologia, con l'`id` a cui la stanza si riferisce, come i pezzi; entra in `contentHash` |
-| `biomi.json` | Biomi (dalla 1.1): file `.livello` della regione, gruppo di stanze del dungeon, specie e pesi, nodi di risorse, ambiente (aperto o chiuso, luce, nebbia: §7.6). Dal SNZ-39 il dungeon: `composer`, `floors` e `species` (`speciesId`, `weight`, `floors` `[da, a]`); dal SNZ-186 `themes` (`id`, `floors`, `roomGroup`, `surroundings`, `pieces`) al posto di `roomGroup`, §7.5 «La composizione di un piano» |
+| `biomi.json` | Biomi (dalla 1.1): file `.livello` della regione, gruppo di stanze del dungeon, specie e pesi, nodi di risorse, ambiente (aperto o chiuso, luce, nebbia: §7.6). Dal SNZ-39 il dungeon: `composer`, `floors` e `species` (`speciesId`, `weight`, `floors` `[da, a]`); dal SNZ-186 `themes` (`id`, `floors`, `roomGroup`, `surroundings`, `pieces`) al posto di `roomGroup`, §7.5 «La composizione di un piano»; dal SNZ-170, per tema, `pieces.breakables` e `loot` (`itemId`, `count`, `weight`), §7.5 «Il piano nel mondo» |
 
 **`blocksCamera` sui pezzi** (SNZ-103). Ferma la camera **e** i colpi in mischia (§7.3, §11.1): `false` lo si scrive solo
 su un pezzo che non deve fermare né l'una né gli altri, come un cespuglio o un oggetto basso. Su un muro vero (che ferma chi

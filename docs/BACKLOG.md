@@ -977,9 +977,14 @@ e DG-24; le altre vengono dopo.
 - **Già fatto (SNZ-170, in parte)**: le regole dei piani in `Sanzen.Core` (`DungeonFloors`, ARCHITETTURA §7.5): il numero dei piani dai dati,
   il piano dopo, l'ultimo col boss, l'uscita nella regione dal piano 1, il nome del luogo di ogni piano; la prova di livello 1 sui dieci piani
   del primo dungeon, con le stanze di prova (piani diversi nella settimana, uguali a ogni rientro, passaggio raggiungibile dall'ingresso).
-  **Restano**, perché mancano le card da cui dipendono: il seme della settimana e lo stato dei piani (T-041), le stanze vere e la loro forma
-  nel mondo (SNZ-38), il posto assegnato dall'ospite (T-035), la regione (T-033); poi il piano come luogo in gioco, il passaggio con
-  `interact`, la schermata «Piano 2» (italiano e inglese) e le prove in gruppo.
+  Poi (SNZ-170, 17/12): i gruppi di stanze veri caricati dai file, il piano messo insieme nel mondo dalle stanze vere (`FloorAssembly`, §7.5
+  «Il piano nel mondo»: stanze girate perché le uscite si guardino, raccordi dove servono, muri sulle uscite non usate), coi nemici delle
+  specie del piano, il bottino e i distruttibili ai loro punti; in gioco il comando «piano N» della console di prova, la discesa con
+  `interact` che porta all'ingresso del piano dopo sotto la schermata «Piano N» (italiano e inglese), in gruppo con l'ospite che porta tutti
+  (prova a più processi in `test-console`). Il seme della settimana è fisso in un punto solo (`DungeonFloorPlaces.Week`).
+  **Restano**, perché mancano le card da cui dipendono: il seme della settimana, lo stato dei piani nel salvataggio e il rientro sullo stesso
+  piano (SNZ-41, D-42), ognuno sul suo piano col posto assegnato dall'ospite (T-035, D-40: oggi in gruppo l'ospite porta tutti), la regione e
+  il portale del dungeon con l'uscita dal piano 1 (T-033), il boss nell'arena dell'ultimo piano.
 - **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-039 · **Stato**: Da fare
 
 ### DG-03 Il completamento e la stanza del tesoro

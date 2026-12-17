@@ -191,6 +191,26 @@ public partial class EnemyPack : Node
         return born;
     }
 
+    /// <summary>
+    /// Un nemico della specie, al primo stadio dei dati, nel punto <paramref name="at"/> e girato di <paramref name="yaw"/>, che resta lì: un
+    /// punto <c>nemico</c> di un piano del dungeon (SNZ-170). Lo fa nascere chi decide, per tutti; <c>null</c> se non nasce.
+    /// </summary>
+    public Enemy? SpawnAt(SpeciesId species, Vector3 at, float yaw)
+    {
+        if (_simulation is null || Spawn is null || !IsDeciding || !_simulation.Content.Species.TryGet(species, out var definition) || definition.Stages.Count == 0)
+        {
+            return null;
+        }
+
+        if (Spawn(Enemy.DetailOf(species, definition.Stages[0].Id, Guid.NewGuid()), at, yaw) is not { } enemy)
+        {
+            return null;
+        }
+
+        enemy.Home = at;
+        return enemy;
+    }
+
     public override void _PhysicsProcess(double delta)
     {
         if (!IsDeciding || _simulation is null || _noise is null)

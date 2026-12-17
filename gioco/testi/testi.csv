@@ -465,6 +465,8 @@ interaction.travel.campo_base,Torna al campo base,Back to base camp
 place.campo_base.name,Campo base,Base camp
 place.citta.name,Città,Town
 place.free_plot,Lotto libero,Free plot
+dungeon.floor.title,Piano {floor},Floor {floor}
+interaction.descend,Scendi al piano {floor},Go down to floor {floor}
 controls.action.interact,Interagisci (parla),Interact (talk)
 controls.action.menu_tab_previous,Scheda prima (nei menu),Previous tab (in menus)
 controls.action.menu_tab_next,Scheda dopo (nei menu),Next tab (in menus)
@@ -472,6 +474,7 @@ debug.console.prompt,"Scrivi un comando: «aiuto» li elenca, Tab completa i nom
 debug.console.help,Comandi:{commands},Commands:{commands}
 debug.console.help_line,{usage} — {help},{usage} — {help}
 debug.console.about.go,"porta nel luogo, nella stanza o nell'edificio; in gruppo porta tutti","takes you to the place, room or building; in a group it takes everyone"
+debug.console.about.floor,"porta all'ingresso del piano del dungeon; in gruppo porta tutti","takes you to the entrance of the dungeon floor; in a group it takes everyone"
 debug.console.about.enemy,fa nascere nemici della specie davanti a te,spawns enemies of the species in front of you
 debug.console.about.give,mette oggetti nel tuo inventario,puts items in your inventory
 debug.console.about.clock,porta l'ora del giorno,sets the time of day
@@ -479,12 +482,14 @@ debug.console.about.day,porta il giorno della partita,sets the day of the game
 debug.console.about.heal,ti rende tutta la vita,restores all your health
 debug.console.about.help,elenca i comandi,lists the commands
 debug.console.arg.place,luogo,place
+debug.console.arg.floor,piano,floor
 debug.console.arg.species,specie,species
 debug.console.arg.item,oggetto,item
 debug.console.arg.count,quanti,how many
 debug.console.arg.clock,hh:mm,hh:mm
 debug.console.arg.day,n,n
 debug.console.done.go,Si va in {place},Going to {place}
+debug.console.done.floor,Si va al piano {floor},Going to floor {floor}
 debug.console.done.enemy,Nemici: {count} × {species},Enemies: {count} × {species}
 debug.console.done.give,Nell'inventario: {count} × {item},In the inventory: {count} × {item}
 debug.console.done.clock,Ora: {time},Time: {time}
