@@ -6,7 +6,6 @@ using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using Godot;
 using Sanzen.Boot;
-using Sanzen.Core.Data.Graphics;
 using Sanzen.Core.Levels;
 using Sanzen.World;
 
@@ -18,7 +17,7 @@ namespace Sanzen.Tests;
 /// base e per la piazza, da molti punti e giri del personaggio si contano, per ciò che entra nel campo visivo della camera (come
 /// <c>ThirdPersonCamera</c>, fino a <c>cameraFar</c> della distanza lunga di <c>grafica.json</c>): le superfici dei pezzi (una chiamata l'una,
 /// per ogni blocco di <see cref="PieceBlock"/> e per ogni copia a scena) e, per ogni luce con ombra che la camera tocca, le superfici dei pezzi
-/// che fanno ombra dentro la sua portata, per i passi dell'ombra. All'aperto ci sono anche le nuvole a voxel (SNZ-271, <see cref="SkyClouds"/>), come nel gioco. Il tetto del dungeon (<c>max</c>) e quello di campo base e piazza, che non è stato abbassato (<c>maxOpenAir</c>), e i numeri della stima stanno in <c>prestazioni.json</c>.
+/// che fanno ombra dentro la sua portata, per i passi dell'ombra. Il tetto del dungeon (<c>max</c>) e quello di campo base e piazza, che non è stato abbassato (<c>maxOpenAir</c>), e i numeri della stima stanno in <c>prestazioni.json</c>.
 /// </summary>
 public static class DrawLoadCheck
 {
@@ -41,7 +40,6 @@ public static class DrawLoadCheck
         try
         {
             var settings = JsonNode.Parse(FileAccess.GetFileAsString(SettingsFile))!["drawCalls"]!;
-            var clouds = DaylightReader.Load(new GodotContentSource("res://dati")).Value.Clouds;
             var far = (float)JsonNode.Parse(FileAccess.GetFileAsString(GraphicsFile))!["viewDistances"]!["long"]!["cameraFar"]!.GetValue<double>();
             var (maxDungeon, maxOpen) = (settings["max"]!.GetValue<int>(), settings["maxOpenAir"]!.GetValue<int>());
             var results = new List<Result>();
@@ -52,7 +50,7 @@ public static class DrawLoadCheck
             foreach (var name in names.Append(floorPlace).Where(name => only is null || name == only))
             {
                 var plan = name == floorPlace ? floors.PlanOf(name) : levels.PlanOf(name);
-                var result = await Measure(host, plan, name, settings, far, clouds);
+                var result = await Measure(host, plan, name, settings, far);
                 results.Add(result);
                 GD.Print($"[{Tag}] {name}: {result.TrianglesSeen} triangoli visibili su {result.TrianglesLoaded} caricati ({result.Copies} copie, vista {far} m); {result.Calls} chiamate stimate (disegno {result.MainCalls}, ombre {result.ShadowCalls}) in {result.Objects} oggetti, {result.Lights} luci di cui {result.ShadowLights} con ombra, {result.Pieces} pezzi in {result.Blocks} blocchi, punto peggiore {result.At}");
                 var max = plan.Level.Kind.IsDungeonRoom() ? maxDungeon : maxOpen;
@@ -73,19 +71,10 @@ public static class DrawLoadCheck
         return failures;
     }
 
-    private static async Task<Result> Measure(Node host, LevelPlan plan, string name, JsonNode settings, float far, CloudSettings clouds)
+    private static async Task<Result> Measure(Node host, LevelPlan plan, string name, JsonNode settings, float far)
     {
         var place = LevelPlace.Build(plan);
         host.AddChild(place);
-        if (!plan.Level.Indoor)
-        {
-            var sky = GameScenes.Instantiate<SkyClouds>(SkyClouds.ScenePath);
-            place.AddChild(sky);
-            sky.Shape(clouds);
-            sky.Position = new Vector3(plan.Level.Width / 2f, 0f, plan.Level.Depth / 2f);
-            GD.Print($"[{Tag}] {name}: nuvole a voxel {sky.Multimesh.InstanceCount} cubi in 1 MultiMesh, {sky.Multimesh.Mesh.GetSurfaceCount()} chiamata di disegno, ombra {sky.CastShadow}");
-        }
-
         await Frames(host, 2);
         var shadowPasses = settings["shadowPasses"]!.GetValue<int>();
         var items = new List<Item>();
@@ -108,8 +97,7 @@ public static class DrawLoadCheck
                 continue;
             }
 
-            // Chi ha un riquadro suo (le nuvole a voxel) il motore lo scarta solo con quello.
-            var box = node.GlobalTransform * (node.CustomAabb.Size != Vector3.Zero ? node.CustomAabb : node.GetAabb());
+            var box = node.GlobalTransform * node.GetAabb();
             items.Add(new Item(box, surfaces, node.CastShadow != GeometryInstance3D.ShadowCastingSetting.Off, node.VisibilityRangeEnd > 0f ? node.VisibilityRangeEnd : float.MaxValue, node.Name, Triangles(node)));
         }
 

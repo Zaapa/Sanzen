@@ -19,7 +19,7 @@ namespace Sanzen.Tests;
 /// Livello 2 del tempo di gioco (SNZ-23): chiusa al giorno 3 alle 14:00 la partita riparte da lì; il tempo scorre solo a partita
 /// aperta e in pausa è fermo; l'ora non si legge mai a schermo, salvo nella riga di misura coi comandi di prova; la luce cambia
 /// all'aperto, a ogni livello di grafica, partendo da quella del luogo, e al chiuso no. Il cielo (SNZ-271) ha i colori, le stelle e
-/// la luna dell'ora, e le nuvole a voxel ci sono solo all'aperto.
+/// la luna dell'ora, e le nuvole dipinte scorrono col tempo di gioco.
 /// </summary>
 public sealed class DayCheck
 {
@@ -41,7 +41,6 @@ public sealed class DayCheck
 
     private Environment Surroundings => Play.GetNode<WorldEnvironment>("WorldEnvironment").Environment;
 
-    private SkyClouds Clouds => Play.GetNode<SkyClouds>("Clouds");
 
     public static async Task<List<string>> Run(Node host, PackedScene mainScene)
     {
@@ -183,18 +182,16 @@ public sealed class DayCheck
     {
         var clouds = Play.Daylight!.Clouds;
         var sky = (ShaderMaterial)Surroundings.Sky.SkyMaterial;
-        var voxels = (ShaderMaterial)Clouds.MaterialOverride;
-        (Vector2 Painted, float Voxel) Seen()
+        Vector2 Seen()
         {
             Light(Play);
-            return (sky.GetShaderParameter("scorre").AsVector2(), voxels.GetShaderParameter("spostamento").AsSingle());
+            return sky.GetShaderParameter("scorre").AsVector2();
         }
 
         Calendar.Decide(3, 600, (2 * 1440) + 600);
         var first = Seen();
         var wanted = clouds.PaintedShift(Calendar.ElapsedMinutes);
-        Expect(first.Painted.IsEqualApprox(new Vector2(wanted.X, wanted.Y)) && Mathf.IsEqualApprox(first.Voxel, clouds.VoxelShift(Calendar.ElapsedMinutes)),
-            $"alle 10 del giorno 3 le nuvole sono a {first}, l'ora di gioco dice {wanted} e {clouds.VoxelShift(Calendar.ElapsedMinutes)}");
+        Expect(first.IsEqualApprox(new Vector2(wanted.X, wanted.Y)), $"alle 10 del giorno 3 le nuvole sono a {first}, l'ora di gioco dice {wanted}");
         Calendar.Decide(4, 61, (3 * 1440) + 61);
         var later = Seen();
         Calendar.Decide(3, 600, (2 * 1440) + 600);
@@ -215,14 +212,11 @@ public sealed class DayCheck
             if (level.Indoor)
             {
                 await SameLightAs(own, $"{level.File}, al chiuso", 0);
-                Expect(!Clouds.IsVisibleInTree() && Surroundings.BackgroundMode != Environment.BGMode.Sky, $"{level.File}: al chiuso si vedono il cielo o le nuvole");
+                Expect(Surroundings.BackgroundMode != Environment.BGMode.Sky, $"{level.File}: al chiuso si vede il cielo");
             }
             else
             {
                 await ItIsNight(level.File);
-                Expect(Clouds.IsVisibleInTree() && Clouds.Multimesh.InstanceCount > 0, $"{level.File}: all'aperto non ci sono le nuvole a voxel ({Clouds.Multimesh.InstanceCount} cubi)");
-                var middle = Clouds.Position - Play.GetNode<LevelTrial>("LevelTrial").Level!.Position;
-                Expect(Math.Abs(middle.X - (level.Width / 2f)) < 0.01f && Math.Abs(middle.Z - (level.Depth / 2f)) < 0.01f, $"{level.File}: le nuvole stanno in {middle}, non sopra il mezzo del luogo");
             }
 
             own.Free();
@@ -295,13 +289,12 @@ public sealed class DayCheck
 
     private static Color ColorOf(System.Numerics.Vector3 color) => new(color.X, color.Y, color.Z);
 
-    // Un nome sbagliato in SetShaderParameter non dà errori: qui ogni valore che DayLight e SkyClouds danno c'è nello shader, che quindi si legge.
+    // Un nome sbagliato in SetShaderParameter non dà errori: qui ogni valore che DayLight dà c'è nello shader, che quindi si legge.
     private void TheSkyShadersKnowTheirValues()
     {
         foreach (var (shader, names) in new[]
         {
             ("res://asset/materiali/cielo.tres", new[] { "alto", "orizzonte", "terra", "nuvola_luce", "nuvola_ombra", "stelle", "luna", "bagliore", "copertura", "morbidezza", "scorre" }),
-            ("res://asset/materiali/nuvola_voxel.tres", new[] { "luce", "ombra", "vento", "spostamento", "raggio", "spessore" }),
         })
         {
             var known = GD.Load<Shader>(shader).GetShaderUniformList().Select(uniform => uniform.AsGodotDictionary()["name"].AsString()).ToHashSet();

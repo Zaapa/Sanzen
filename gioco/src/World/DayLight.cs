@@ -9,8 +9,7 @@ namespace Sanzen.World;
 /// La luce dell'ora (SNZ-23, ARCHITETTURA §7.6): nei luoghi all'aperto il sole e la luce d'ambiente del luogo cambiano col calendario,
 /// come dice <c>luce.json</c> (<see cref="Daylight"/>); di notte il sole fa da luna. Parte sempre da ciò che il luogo ha di suo e lo
 /// modula, quindi a metà giornata il luogo è quello disegnato. Il cielo (SNZ-271) è lo shader <c>materiali/cielo.tres</c>, coi colori,
-/// le stelle e il disco dell'ora, e le nuvole a voxel sono <see cref="SkyClouds"/>. Al chiuso, dove il sole non c'è, non fa niente e le
-/// nuvole sono spente. Le ombre e le distanze restano di <see cref="LocationGraphics"/>.
+/// le stelle, il disco e le nuvole dipinte dell'ora. Al chiuso, dove il sole non c'è, non fa niente. Le ombre e le distanze restano di <see cref="LocationGraphics"/>.
 /// </summary>
 public partial class DayLight : Node
 {
@@ -37,7 +36,6 @@ public partial class DayLight : Node
     private DirectionalLight3D? _sun;
     private Environment? _environment;
     private ShaderMaterial? _sky;
-    private SkyClouds? _clouds;
 
     // Ciò che il luogo ha di suo.
     private (float Turn, float Height, Color Color, float Energy) _ownSun;
@@ -49,21 +47,12 @@ public partial class DayLight : Node
     [Export]
     public NodePath SunPath { get; set; } = new();
 
-    /// <summary>Le nuvole a voxel (SNZ-271); senza, il cielo ha solo quelle dipinte.</summary>
-    [Export]
-    public NodePath CloudsPath { get; set; } = new();
-
     public override void _Ready() => TakePlace();
 
     /// <summary>Da ora la luce segue questo calendario.</summary>
     public void Follow(GameCalendar calendar, Daylight? light)
     {
         (_calendar, _light) = (calendar, light);
-        if (light is not null)
-        {
-            _clouds?.Shape(light.Clouds);
-        }
-
         Cloud();
         Apply();
     }
@@ -72,13 +61,6 @@ public partial class DayLight : Node
     public void Light(LevelPlace place)
     {
         _openings = place.Openings;
-
-        // Le nuvole stanno sopra il mezzo del luogo.
-        if (_clouds is not null)
-        {
-            _clouds.Position = place.Position + new Vector3(place.Plan.Level.Width / 2f, 0f, place.Plan.Level.Depth / 2f);
-        }
-
         Apply();
     }
 
@@ -87,16 +69,6 @@ public partial class DayLight : Node
     {
         (_environment, _sky) = (null, null);
         _sun = GetNode<DirectionalLight3D>(SunPath);
-        _clouds = CloudsPath.IsEmpty ? null : GetNode<SkyClouds>(CloudsPath);
-        if (_clouds is not null)
-        {
-            _clouds.Visible = _sun.Visible;
-            if (_light is not null)
-            {
-                _clouds.Shape(_light.Clouds);
-            }
-        }
-
         if (!_sun.Visible)
         {
             return;
@@ -162,8 +134,6 @@ public partial class DayLight : Node
             _sky.SetShaderParameter(MoonName, look.IsMoon ? 1f : 0f);
             _sky.SetShaderParameter(GlowName, look.SunGlow);
         }
-
-        _clouds?.Paint(ToColor(sky.CloudLight), ToColor(sky.CloudShade));
     }
 
     // Le nuvole dipinte: quante e quanto vanno non cambiano con l'ora.
@@ -189,10 +159,8 @@ public partial class DayLight : Node
             return;
         }
 
-        var minutes = _calendar.ElapsedMinutes;
-        var painted = _light.Clouds.PaintedShift(minutes);
+        var painted = _light.Clouds.PaintedShift(_calendar.ElapsedMinutes);
         _sky?.SetShaderParameter(DriftName, new Vector2(painted.X, painted.Y));
-        _clouds?.Carry(_light.Clouds.VoxelShift(minutes));
     }
 
     private static Color ToColor(System.Numerics.Vector3 color) => new(color.X, color.Y, color.Z);

@@ -2653,14 +2653,11 @@ dalla SNZ-271, i colori del cielo (in alto, all'orizzonte, sotto), delle nuvole 
 **Il cielo** (SNZ-271). All'aperto è lo shader `asset/materiali/cielo.tres`: il colore dell'ora, le nuvole dipinte che scorrono col vento,
 le stelle e il disco della luce del luogo, che è la luna quando il sole non ha il colore del luogo (`DaylightLook.IsMoon`). La luce d'ambiente
 e la nebbia vengono dal cielo, ma nel passaggio della luce d'ambiente lo shader dà solo il colore: nuvole, stelle e disco non la cambiano.
-Più vicine, poche nuvole a voxel come accenti (`World/SkyClouds`, `scenes/world/nuvole.tscn`): i cubi di `Data/Graphics/CloudField`, fatti una volta
-dal seme, in un `MultiMesh` solo senza ombra (una chiamata di disegno), alte e lontane, in un anello attorno al luogo (fra metà e 0,85 di
-`voxelRadius`). Lo shader `nuvola_voxel.tres` le muove e, come le vette, le disegna in fondo alla profondità, più in fondo delle vette:
-il terreno le copre sempre, il taglio della camera e la nebbia no; sono opache e sfumano dall'ombra in basso alla luce in cima. Quante, quanto vanno, il vento e quanto coprono quelle dipinte stanno nell'oggetto `clouds` di
-`luce.json`. Al chiuso non c'è cielo e le nuvole sono spente. È grafica locale, ma tutti vedono lo stesso cielo: le forme vengono dal seme, e
-colori e posto delle nuvole dall'ora di gioco, che è di tutti. Gli shader delle nuvole non usano `TIME`, che ricomincia ogni ora: di quanto si sono
-mosse lo dà `CloudSettings` dai minuti di gioco (`PaintedShift`, `VoxelShift`, velocità per minuto di gioco), già dentro il loro giro, e
-`DayLight` lo passa a ogni fotogramma; la tela delle nuvole dipinte si ripete ogni `PaintedPeriod`, quindi al giro non c'è salto. `strumenti/test-carico` conta anche le nuvole nei luoghi all'aperto.
+Il vento, quanto vanno e quanto coprono le nuvole stanno nell'oggetto `clouds` di `luce.json`. Le nuvole a voxel, provate, sono state
+tolte per scelta della persona (18/12/2026): restano solo quelle dipinte. Al chiuso non c'è cielo. È grafica locale, ma tutti vedono lo
+stesso cielo: colori e posto delle nuvole vengono dall'ora di gioco, che è di tutti. Le nuvole non usano `TIME`, che ricomincia ogni ora:
+di quanto la loro tela è scorsa lo dà `CloudSettings.PaintedShift` dai minuti di gioco (velocità per minuto di gioco), già dentro il periodo,
+e `DayLight` lo passa a ogni fotogramma; la tela si ripete ogni `PaintedPeriod`, quindi al giro non c'è salto.
 
 - Il sole di notte fa da luna: un sole solo, quindi nessun costo in più e gli stessi valori a ogni livello di grafica. Passa dall'altra parte
   del cielo quando la sua forza è 0, e lì anche l'alone è 0, se no nel cielo resterebbe un disco scuro.

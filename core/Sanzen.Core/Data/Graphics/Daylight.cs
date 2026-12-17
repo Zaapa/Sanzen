@@ -22,7 +22,7 @@ public sealed class Daylight
 
     public double RefreshSeconds { get; }
 
-    /// <summary>Le nuvole, che non cambiano con l'ora: con l'ora cambiano solo i loro colori.</summary>
+    /// <summary>Le nuvole dipinte, che non cambiano con l'ora: con l'ora cambiano i loro colori, e il tempo di gioco le fa scorrere.</summary>
     public CloudSettings Clouds { get; }
 
     /// <summary>La luce all'ora <paramref name="hour"/>, da 0 a 24 (6:30 è 6,5).</summary>

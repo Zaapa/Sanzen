@@ -126,12 +126,6 @@ public static class DaylightReader
             Require(clouds.PaintedSpeed >= 0, "clouds.paintedSpeed", clouds.PaintedSpeed, "[0, ∞)");
             Require(clouds.PaintedCover is >= 0 and <= 1, "clouds.paintedCover", clouds.PaintedCover, "[0, 1]");
             Require(clouds.PaintedSoftness is > 0 and <= 1, "clouds.paintedSoftness", clouds.PaintedSoftness, "(0, 1]");
-            Require(clouds.VoxelClouds >= 0, "clouds.voxelClouds", clouds.VoxelClouds, "[0, ∞)");
-            Require(clouds.VoxelSize > 0, "clouds.voxelSize", clouds.VoxelSize, "(0, ∞)");
-            Require(clouds.VoxelHeightMin >= 0, "clouds.voxelHeightMin", clouds.VoxelHeightMin, "[0, ∞)");
-            Require(clouds.VoxelHeightMax >= clouds.VoxelHeightMin, "clouds.voxelHeightMax", clouds.VoxelHeightMax, $"[{clouds.VoxelHeightMin.ToString(CultureInfo.InvariantCulture)}, ∞): non sotto voxelHeightMin");
-            Require(clouds.VoxelRadius > 0, "clouds.voxelRadius", clouds.VoxelRadius, "(0, ∞)");
-            Require(clouds.VoxelSpeed >= 0, "clouds.voxelSpeed", clouds.VoxelSpeed, "[0, ∞)");
         }
 
         void CheckColor(string field, string? color)

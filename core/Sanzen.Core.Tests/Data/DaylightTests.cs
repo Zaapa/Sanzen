@@ -203,18 +203,13 @@ public sealed class DaylightTests
         Assert.EndsWith($"].{field}", error.Field, StringComparison.Ordinal);
     }
 
-    // SNZ-271: le nuvole, dipinte e a voxel.
+    // SNZ-271: le nuvole dipinte.
     [Theory]
     [InlineData("windDegrees", "400", ContentErrorCodes.OutOfRange)]
     [InlineData("paintedSpeed", "-0.1", ContentErrorCodes.OutOfRange)]
     [InlineData("paintedCover", "1.5", ContentErrorCodes.OutOfRange)]
     [InlineData("paintedSoftness", "0", ContentErrorCodes.OutOfRange)]
-    [InlineData("voxelClouds", "-1", ContentErrorCodes.OutOfRange)]
-    [InlineData("voxelSize", "0", ContentErrorCodes.OutOfRange)]
-    [InlineData("voxelHeightMin", "-5", ContentErrorCodes.OutOfRange)]
-    [InlineData("voxelHeightMax", "1", ContentErrorCodes.OutOfRange)]
-    [InlineData("voxelRadius", "0", ContentErrorCodes.OutOfRange)]
-    [InlineData("voxelSpeed", "-1", ContentErrorCodes.OutOfRange)]
+    [InlineData("voxelClouds", "7", ContentErrorCodes.UnknownField)]
     [InlineData("rain", "1", ContentErrorCodes.UnknownField)]
     public void WrongClouds_AreAnErrorNamingTheirPath(string field, string value, string code)
     {
@@ -229,7 +224,7 @@ public sealed class DaylightTests
     {
         var clouds = Real().Clouds;
 
-        Assert.True(clouds.VoxelClouds > 0 && clouds.PaintedCover > 0, "il cielo vero non ha nuvole");
+        Assert.True(clouds.PaintedCover > 0 && clouds.PaintedSpeed > 0, "il cielo vero non ha nuvole, o sono ferme");
     }
 
     [Fact]
@@ -284,7 +279,7 @@ public sealed class DaylightTests
 
     private static SkyLook Sky(Vector3 color, float stars) => new(color, color, color, color, color, stars);
 
-    private static CloudSettings Clouds() => new(0, 0.01, 0.4, 0.2, 0, 3, 30, 40, 60, 1, 1);
+    private static CloudSettings Clouds() => new(0, 0.01, 0.4, 0.2);
 
     private static List<ContentError> Errors(Action<JsonObject> change)
     {
