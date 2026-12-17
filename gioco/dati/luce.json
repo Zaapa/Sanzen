@@ -1,6 +1,6 @@
 {
   "refreshSeconds": 0.1,
-  "clouds": { "windDegrees": 20, "paintedSpeed": 0.006, "paintedCover": 0.45, "paintedSoftness": 0.22, "voxelClouds": 8, "voxelSize": 3, "voxelHeightMin": 30, "voxelHeightMax": 40, "voxelRadius": 60, "voxelSpeed": 0.8, "seed": 271 },
+  "clouds": { "windDegrees": 20, "paintedSpeed": 0.005, "paintedCover": 0.45, "paintedSoftness": 0.22, "voxelClouds": 8, "voxelSize": 3, "voxelHeightMin": 30, "voxelHeightMax": 40, "voxelRadius": 60, "voxelSpeed": 0.67, "seed": 271 },
   "moments": [
     { "hour": 4.5, "sunTurn": 65, "sunHeight": 0.9, "sunEnergy": 0.185, "sunColor": "#a9c4ff", "placeColor": 0, "sunGlow": 0.3, "ambientEnergy": 2.025, "skyTop": "#0c1430", "skyHorizon": "#28345c", "skyGround": "#12151e", "cloudLight": "#4c5a7e", "cloudShade": "#232b44", "stars": 1 },
     { "hour": 4.85, "sunTurn": 68, "sunHeight": 0.76, "sunEnergy": 0.154, "sunColor": "#a9c4ff", "placeColor": 0, "sunGlow": 0.16, "ambientEnergy": 2.28, "skyTop": "#1f2a54", "skyHorizon": "#4a507e", "skyGround": "#1a1d2c", "cloudLight": "#6a6f9a", "cloudShade": "#363b5e", "stars": 0.65 },

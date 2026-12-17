@@ -2656,8 +2656,10 @@ e la nebbia vengono dal cielo, ma nel passaggio della luce d'ambiente lo shader 
 Più vicine, le nuvole a voxel (`World/SkyClouds`, `scenes/world/nuvole.tscn`): i cubi di `Data/Graphics/CloudField`, fatti una volta dal seme,
 in un `MultiMesh` solo senza ombra, sopra il mezzo del luogo; le muove lo shader `nuvola_voxel.tres`, senza codice a ogni fotogramma, e
 spariscono prima del taglio della camera. Quante, quanto vanno, il vento e quanto coprono quelle dipinte stanno nell'oggetto `clouds` di
-`luce.json`. Al chiuso non c'è cielo e le nuvole sono spente. È grafica locale: le forme sono le stesse per tutti, i colori seguono l'ora,
-che è di tutti; dove sono le nuvole in quel momento no. `strumenti/test-carico` conta anche le nuvole nei luoghi all'aperto.
+`luce.json`. Al chiuso non c'è cielo e le nuvole sono spente. È grafica locale, ma tutti vedono lo stesso cielo: le forme vengono dal seme, e
+colori e posto delle nuvole dall'ora di gioco, che è di tutti. Gli shader delle nuvole non usano `TIME`, che ricomincia ogni ora: di quanto si sono
+mosse lo dà `CloudSettings` dai minuti di gioco (`PaintedShift`, `VoxelShift`, velocità per minuto di gioco), già dentro il loro giro, e
+`DayLight` lo passa a ogni fotogramma; la tela delle nuvole dipinte si ripete ogni `PaintedPeriod`, quindi al giro non c'è salto. `strumenti/test-carico` conta anche le nuvole nei luoghi all'aperto.
 
 - Il sole di notte fa da luna: un sole solo, quindi nessun costo in più e gli stessi valori a ogni livello di grafica. Passa dall'altra parte
   del cielo quando la sua forza è 0, e lì anche l'alone è 0, se no nel cielo resterebbe un disco scuro.

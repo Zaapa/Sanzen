@@ -7,6 +7,8 @@ render_mode use_debanding;
 // Il cielo dei luoghi all'aperto (SNZ-271): il colore in alto, all'orizzonte e sotto, le nuvole dipinte che scorrono piano, le stelle,
 // e il disco del sole o della luna dove sta la luce del luogo (LIGHT0). I colori cambiano con l'ora: li mette World/DayLight da
 // dati/luce.json. Nel passaggio della luce d'ambiente (AT_CUBEMAP_PASS) c'è solo il colore: le nuvole, le stelle e il disco non la cambiano.
+// Le nuvole non usano TIME: di quanto è scorsa la tela (scorre) lo calcola DayLight dall'ora di gioco, che è di tutti, già riportato dentro
+// PERIODO. Il rumore si ripete ogni PERIODO (e il doppio a ogni strato), quindi al giro non c'è salto.
 uniform vec3 alto : source_color = vec3(0.24, 0.43, 0.72);
 uniform vec3 orizzonte : source_color = vec3(0.92, 0.73, 0.54);
 uniform vec3 terra : source_color = vec3(0.35, 0.27, 0.2);
@@ -17,11 +19,11 @@ uniform float luna : hint_range(0.0, 1.0) = 0.0; // 1: il disco è la luna
 uniform float bagliore : hint_range(0.0, 1.0) = 1.0; // quanto si vedono il disco e il suo alone
 uniform float copertura : hint_range(0.0, 1.0) = 0.45;
 uniform float morbidezza : hint_range(0.01, 1.0) = 0.22;
-uniform float velocita = 0.006; // nella tela delle nuvole, per secondo
-uniform vec2 vento = vec2(0.94, 0.34);
+uniform vec2 scorre = vec2(0.0); // di quanto è scorsa la tela, da 0 a PERIODO
 
 const float SOLE = 0.035; // raggio del disco, in radianti
 const float LUNA = 0.05;
+const float PERIODO = 64.0; // lo stesso di CloudSettings.PaintedPeriod
 
 float caso(vec2 p) {
 	vec3 q = fract(vec3(p.xyx) * 0.1031);
@@ -35,19 +37,27 @@ float caso3(vec3 p) {
 	return fract((p.x + p.y) * p.z);
 }
 
-float rumore(vec2 p) {
+// Un rumore che si ripete ogni giro, in x e in y.
+float rumore(vec2 p, float giro) {
 	vec2 i = floor(p);
 	vec2 f = fract(p);
 	vec2 u = f * f * (3.0 - 2.0 * f);
-	return mix(mix(caso(i), caso(i + vec2(1.0, 0.0)), u.x), mix(caso(i + vec2(0.0, 1.0)), caso(i + vec2(1.0, 1.0)), u.x), u.y);
+	float a = caso(mod(i, giro));
+	float b = caso(mod(i + vec2(1.0, 0.0), giro));
+	float c = caso(mod(i + vec2(0.0, 1.0), giro));
+	float d = caso(mod(i + vec2(1.0, 1.0), giro));
+	return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
 }
 
+// Cinque strati, ognuno il doppio più fitto: con passi e scarti interi il tutto si ripete ogni PERIODO.
 float strati(vec2 p) {
 	float somma = 0.0;
 	float peso = 0.5;
+	float giro = PERIODO;
 	for (int strato = 0; strato < 5; strato++) {
-		somma += peso * rumore(p);
-		p = p * 2.03 + vec2(17.1, 9.2);
+		somma += peso * rumore(p, giro);
+		p = p * 2.0 + vec2(17.0, 9.0);
+		giro *= 2.0;
 		peso *= 0.5;
 	}
 	return somma;
@@ -93,7 +103,7 @@ void sky() {
 
 		// Le nuvole dipinte: una tela piatta sopra il luogo, vista dal basso; verso l'orizzonte si stringono e svaniscono.
 		if (su > 0.0) {
-			vec2 tela = EYEDIR.xz / (su + 0.12) * 0.55 - vento * TIME * velocita;
+			vec2 tela = EYEDIR.xz / (su + 0.12) * 0.55 - scorre;
 			float denso = strati(tela);
 			float soglia = 1.0 - copertura;
 			float quanto = smoothstep(soglia - morbidezza * 0.5, soglia + morbidezza * 0.5, denso) * smoothstep(0.0, 0.2, su);

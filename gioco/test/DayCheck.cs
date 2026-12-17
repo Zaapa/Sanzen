@@ -170,11 +170,36 @@ public sealed class DayCheck
             last = now;
         }
 
+        TheCloudsFollowTheGameTime();
         await EveryPlaceKeepsItsOwn();
         await AnOrdinaryFrameAllocatesLittle();
         Close();
         Expect(!IsOpen(_main), "fuori dalla partita il tempo è ancora in corso");
         _main.Free();
+    }
+
+    // SNZ-271: le nuvole stanno dove dice l'ora di gioco, che è di tutti: la stessa ora le rimette nello stesso punto, comunque ci si arrivi.
+    private void TheCloudsFollowTheGameTime()
+    {
+        var clouds = Play.Daylight!.Clouds;
+        var sky = (ShaderMaterial)Surroundings.Sky.SkyMaterial;
+        var voxels = (ShaderMaterial)Clouds.MaterialOverride;
+        (Vector2 Painted, float Voxel) Seen()
+        {
+            Light(Play);
+            return (sky.GetShaderParameter("scorre").AsVector2(), voxels.GetShaderParameter("spostamento").AsSingle());
+        }
+
+        Calendar.Decide(3, 600, (2 * 1440) + 600);
+        var first = Seen();
+        var wanted = clouds.PaintedShift(Calendar.ElapsedMinutes);
+        Expect(first.Painted.IsEqualApprox(new Vector2(wanted.X, wanted.Y)) && Mathf.IsEqualApprox(first.Voxel, clouds.VoxelShift(Calendar.ElapsedMinutes)),
+            $"alle 10 del giorno 3 le nuvole sono a {first}, l'ora di gioco dice {wanted} e {clouds.VoxelShift(Calendar.ElapsedMinutes)}");
+        Calendar.Decide(4, 61, (3 * 1440) + 61);
+        var later = Seen();
+        Calendar.Decide(3, 600, (2 * 1440) + 600);
+        var again = Seen();
+        Expect(later != first && again == first, $"le nuvole non seguono l'ora di gioco: {first}, un giorno dopo {later}, di nuovo alle 10 del giorno 3 {again}");
     }
 
     private async Task EveryPlaceKeepsItsOwn()
@@ -275,8 +300,8 @@ public sealed class DayCheck
     {
         foreach (var (shader, names) in new[]
         {
-            ("res://asset/materiali/cielo.tres", new[] { "alto", "orizzonte", "terra", "nuvola_luce", "nuvola_ombra", "stelle", "luna", "bagliore", "copertura", "morbidezza", "velocita", "vento" }),
-            ("res://asset/materiali/nuvola_voxel.tres", new[] { "luce", "ombra", "vento", "velocita", "raggio", "lontano" }),
+            ("res://asset/materiali/cielo.tres", new[] { "alto", "orizzonte", "terra", "nuvola_luce", "nuvola_ombra", "stelle", "luna", "bagliore", "copertura", "morbidezza", "scorre" }),
+            ("res://asset/materiali/nuvola_voxel.tres", new[] { "luce", "ombra", "vento", "spostamento", "raggio", "lontano" }),
         })
         {
             var known = GD.Load<Shader>(shader).GetShaderUniformList().Select(uniform => uniform.AsGodotDictionary()["name"].AsString()).ToHashSet();

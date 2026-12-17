@@ -32,8 +32,7 @@ public partial class DayLight : Node
     private static readonly StringName GlowName = "bagliore";
     private static readonly StringName CoverName = "copertura";
     private static readonly StringName SoftnessName = "morbidezza";
-    private static readonly StringName SpeedName = "velocita";
-    private static readonly StringName WindName = "vento";
+    private static readonly StringName DriftName = "scorre";
 
     private DirectionalLight3D? _sun;
     private Environment? _environment;
@@ -117,6 +116,7 @@ public partial class DayLight : Node
 
     public override void _Process(double delta)
     {
+        Drift();
         _wait -= delta;
         if (_wait <= 0)
         {
@@ -177,8 +177,22 @@ public partial class DayLight : Node
         var clouds = _light.Clouds;
         _sky.SetShaderParameter(CoverName, (float)clouds.PaintedCover);
         _sky.SetShaderParameter(SoftnessName, (float)clouds.PaintedSoftness);
-        _sky.SetShaderParameter(SpeedName, (float)clouds.PaintedSpeed);
-        _sky.SetShaderParameter(WindName, new Vector2(clouds.Wind.X, clouds.Wind.Y));
+        Drift();
+    }
+
+    // A ogni fotogramma, perché le nuvole scorrano lisce: di quanto si sono mosse dipende solo dall'ora di gioco, che è di tutti, quindi
+    // alla stessa ora stanno nello stesso punto su ogni PC e non saltano mai (il TIME degli shader ricomincia ogni ora). Non crea memoria.
+    private void Drift()
+    {
+        if (_light is null || _calendar is not { IsRunning: true } || _sun is not { Visible: true })
+        {
+            return;
+        }
+
+        var minutes = _calendar.ElapsedMinutes;
+        var painted = _light.Clouds.PaintedShift(minutes);
+        _sky?.SetShaderParameter(DriftName, new Vector2(painted.X, painted.Y));
+        _clouds?.Carry(_light.Clouds.VoxelShift(minutes));
     }
 
     private static Color ToColor(System.Numerics.Vector3 color) => new(color.X, color.Y, color.Z);
