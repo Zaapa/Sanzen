@@ -24,10 +24,29 @@ public sealed record StructureDef(StructureId Id, JobId Job, IReadOnlyList<Recip
     /// </summary>
     public StoreSize? Store { get; init; }
 
+    /// <summary>
+    /// Le schede della schermata della lavorazione (SNZ-253), nell'ordine in cui si vedono dopo «Tutto»: identificatori, ognuno una volta
+    /// sola, col nome nel testo <c>recipe_category.&lt;id&gt;.name</c>. Ogni ricetta della struttura ne nomina una; vuoto per una struttura
+    /// che non lavora.
+    /// </summary>
+    public IReadOnlyList<string> Categories { get; init; } = [];
+
     public void Validate(ValidationScope scope)
     {
         ArgumentNullException.ThrowIfNull(scope);
         Store?.Validate(scope, "store");
+        for (var index = 0; index < Categories.Count; index++)
+        {
+            if (!ContentIdFormat.IsValid(Categories[index]))
+            {
+                scope.Report($"categories[{index}]", ContentErrorCodes.InvalidValue, $"«{Categories[index]}» non è un identificatore");
+            }
+            else if (Categories.Take(index).Contains(Categories[index], StringComparer.Ordinal))
+            {
+                scope.Report($"categories[{index}]", ContentErrorCodes.InvalidValue, $"{Categories[index]} è già fra le categorie");
+            }
+        }
+
         scope.RequireReference(Job, "job");
         if (Cost.Count == 0)
         {

@@ -432,6 +432,12 @@ def forgia():
            colori={'font_color': TASTO_FUOCO, 'font_outline_color': SCURO, 'font_shadow_color': trasparente}, costanti={'outline_size': 4})
     t.tipo('InviteKey', base='Label', carattere=grassetto, misura=MISURA['invito_piccolo'], colori={'font_color': SCURO},
            stili={'normal': scatola('#f6c47e', bordo=(1, 1, 1, 3), colore_bordo='#b8612a', raggio=4, margini=(8, 0, 8, 0))})
+
+    # La schermata della lavorazione (SNZ-253, CraftingScreen): ogni ricetta è un riquadro alto recipe_height, con l'icona del prodotto in un
+    # posto quadrato di recipe_icon px (più icon_margin per lato, sul fondo di GridSlot), quale che sia la misura dell'oggetto nello zaino: una
+    # spada occupa quanto un elmo. Gli ingredienti hanno tutti un posto quadrato di ingredient_icon px; recipe_padding è il margine del riquadro.
+    t.tipo('CraftingScreen', costanti={'recipe_icon': CELLA, 'recipe_height': CELLA + (2 * MARGINE_ICONA) + 24, 'recipe_padding': 12,
+                                       'ingredient_icon': 44, 'icon_margin': MARGINE_ICONA})
     t.scrivi(USCITA)
 
 

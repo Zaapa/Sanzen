@@ -31,6 +31,13 @@ public sealed class CraftingRules(Registry<RecipeId, RecipeDef> recipes, ItemRul
     /// <summary>Le ricette della struttura <paramref name="structure"/>, nell'ordine di <c>ricette.json</c>.</summary>
     public IReadOnlyList<RecipeDef> RecipesAt(StructureId structure) => [.. _recipes.All.Where(recipe => recipe.StructureId == structure)];
 
+    /// <summary>
+    /// Le ricette della struttura <paramref name="structure"/> nella scheda <paramref name="category"/> (SNZ-253), nell'ordine di
+    /// <c>ricette.json</c>; senza categoria («Tutto») tutte.
+    /// </summary>
+    public IReadOnlyList<RecipeDef> RecipesAt(StructureId structure, string? category) =>
+        category is null ? RecipesAt(structure) : [.. RecipesAt(structure).Where(recipe => string.Equals(recipe.Category, category, StringComparison.Ordinal))];
+
     /// <summary>La ricetta <paramref name="recipeId"/>, se c'è.</summary>
     public RecipeDef? RecipeOf(RecipeId recipeId) => _recipes.TryGet(recipeId, out var recipe) ? recipe : null;
 

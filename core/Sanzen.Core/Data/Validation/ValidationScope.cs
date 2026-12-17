@@ -37,6 +37,9 @@ public sealed class ValidationScope
         }
     }
 
+    /// <summary>La struttura <paramref name="id"/>, se c'è (il riferimento mancante lo dice <see cref="RequireReference{TId}"/>).</summary>
+    public StructureDef? StructureOf(StructureId id) => _content.Contains(id) ? _content.Structures.Get(id) : null;
+
     /// <summary>La tinta citata esiste, ed è di quelle che si danno lì.</summary>
     public void RequireDye(DyeId id, DyeUse use, string field)
     {

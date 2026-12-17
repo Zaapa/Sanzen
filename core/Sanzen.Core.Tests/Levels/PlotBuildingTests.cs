@@ -99,8 +99,8 @@ public class PlotBuildingTests
         }
 
         data.Write("strutture.json", """
-            { "entries": [ { "id": "forge", "job": "blacksmith", "visual": "casa_comune", "cost": [ { "itemId": "coin", "quantity": 1 } ] },
-              { "id": "laboratory", "job": "alchemist", "visual": "laboratorio", "cost": [ { "itemId": "coin", "quantity": 1 } ] } ] }
+            { "entries": [ { "id": "forge", "job": "blacksmith", "visual": "casa_comune", "cost": [ { "itemId": "coin", "quantity": 1 } ], "categories": [ "weapons", "armor" ] },
+              { "id": "laboratory", "job": "alchemist", "visual": "laboratorio", "cost": [ { "itemId": "coin", "quantity": 1 } ], "categories": [ "potions" ] } ] }
             """);
         var content = ContentLoader.Load(data.Source).Value;
 

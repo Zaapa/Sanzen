@@ -348,6 +348,9 @@ recipe.iron_breastplate.name,Corazza di ferro,Iron breastplate
 recipe.iron_helmet.name,Elmo di ferro,Iron helmet
 recipe.greater_healing_potion.name,Pozione di cura forte,Strong healing potion
 recipe.vigor_potion.name,Pozione del vigore,Vigor potion
+recipe_category.weapons.name,Armi,Weapons
+recipe_category.armor.name,Armature,Armour
+recipe_category.potions.name,Pozioni,Potions
 item.greater_healing_potion.name,Pozione di cura forte,Strong healing potion
 item.greater_healing_potion.desc,"Distillata al Laboratorio: chiude le ferite il doppio di quella della città.","Distilled at the Laboratory: it closes wounds twice as well as the one from town."
 item.vigor_potion.name,Pozione del vigore,Vigor potion
@@ -357,8 +360,9 @@ crafting.ingredient,{item} {have}/{need},{item} {have}/{need}
 crafting.craft,Lavora,Craft
 crafting.close,Chiudi,Close
 crafting.crafted,Pronto: {item} è nel deposito,Done: {item} is in the store
-crafting.hint,"Scegli una ricetta e premi Lavora (Invio o A) · dal deposito trascina nello zaino, o scegli e premi Nello zaino · Esc o B: chiudi","Pick a recipe and press Craft (Enter or A) · drag from the store into the bag, or pick and press Into the bag · Esc or B: close"
+crafting.hint,"Scegli una ricetta e premi Lavora (Invio o A) · LB/RB o Q/E: schede · dal deposito trascina nello zaino, o scegli e premi Nello zaino · Esc o B: chiudi","Pick a recipe and press Craft (Enter or A) · LB/RB or Q/E: tabs · drag from the store into the bag, or pick and press Into the bag · Esc or B: close"
 crafting.recipes,Ricette,Recipes
+crafting.category.all,Tutto,All
 crafting.needs,Servono,Needs
 crafting.store,Deposito,Store
 crafting.bag,Zaino,Bag

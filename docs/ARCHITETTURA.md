@@ -258,6 +258,10 @@
 > **Versione 1.59** (17/12/2026, card SNZ-234, rete): l'icona dell'attenzione dei nemici arriva anche ai client (§7.5 «I nemici», «L'icona
 > dell'attenzione»; §6.3). Il byte di `Awareness.Pack` viaggia con lo stato replicato del nemico, `NetMark` di `ReplicatedBody`, solo quando
 > cambia; `protocolVersion` a 31.
+>
+> **Versione 1.60** (17/12/2026, card SNZ-253): le schede della lavorazione (§6.1 «Le schede e i riquadri»): `categories` in `strutture.json`,
+> `category` obbligatoria in `ricette.json`, testi `recipe_category.<id>.name`; riquadri delle ricette e posti delle icone della stessa misura,
+> col tipo `CraftingScreen` nel tema «Forgia».
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -841,6 +845,14 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
   con `Open(structureId)`: oggi la apre l'incudine della Fucina (il marcatore `struttura`, `StructureInteraction`), che si trova con
   `--luogo=fucina` da soli e, in gruppo, con F7 nella piazza campione o «vai fucina» dalla console; quando le strutture si costruiranno
   (SNZ-26) sarà la struttura costruita ad aprirla.
+
+  **Le schede e i riquadri** (SNZ-253). Le ricette si vedono in schede: «Tutto» (`crafting.category.all`), sempre, e poi le
+  `categories` della struttura in `strutture.json`, nel loro ordine, ognuna col nome `recipe_category.<id>.name`; ogni ricetta dice la
+  sua in `category`, che deve essere una di quelle della sua struttura (la validazione lo controlla), e `CraftingRules.RecipesAt(struttura,
+  categoria)` dà quelle della scheda. LB/RB (Q/E, `menu_tab_previous`/`menu_tab_next`) cambiano scheda. Ogni riquadro ha la stessa misura e
+  l'icona del prodotto sta in un posto quadrato, adattata senza deformarla, qualunque sia la sua misura nello zaino; così le icone degli
+  ingredienti. Le misure stanno nel tema «Forgia», tipo `CraftingScreen` (`recipe_icon`, `recipe_height`, `recipe_padding`,
+  `ingredient_icon`, `icon_margin`).
 
   **Raggiungere la struttura** (SNZ-230). Lavorare e prendere dal deposito vogliono che la struttura sia costruita su un lotto e che chi
   chiede sia a non più di `interaction.workReach` (4 m) dal bordo di quel lotto, nello spazio del luogo (`Rules/Building/StructureReach`,
@@ -2652,7 +2664,7 @@ Come sono fatti (SNZ-96):
 | `vestiti.json`, `tinte.json` | L'aspetto del personaggio (SNZ-121, §7.4): vestiti, capelli e barbe (`id`, `part`, `model` o `null`, `dye` di partenza) e tinte (`id`, `use`, i quattro `tones`) |
 | `occhi.json`, `espressioni.json` | La faccia (SNZ-147, §7.4): le forme degli occhi (`id`, `model`, testo `eyes.<id>.name`) e le espressioni (`id`, le pose `brows`, `eyes` e `mouth`, `blinks`). I colori degli occhi sono in `tinte.json` con `use` `eyes`; lì anche `brows` sui capelli e `mouth` sulla pelle |
 | `azioni_faccia.json` | Che faccia fa chi compie un'azione (SNZ-152, §7.4): `id` dell'azione, `priority`, `faces` (in fila, `expression` e `seconds`) |
-| `strutture.json`, `ricette.json` | Strutture costruibili (costo, job), ricette di Fucina e Laboratorio |
+| `strutture.json`, `ricette.json` | Strutture costruibili (costo, job, deposito, le categorie delle ricette `categories`: SNZ-253), ricette di Fucina e Laboratorio (con la loro `category`) |
 | `mercanti.json` | Mercanti, cataloghi, soglie e premi di reputazione |
 | `specie.json` | Specie e stadi (dalla 1.39): per stadio `visual`, `brain`, `baseStats` (vita, danno, riduzione, velocità), `senses` (vista, sguardo, udito, rinuncia, avviso, rancore), `abilities` (la prima è l'attacco), `loot` (oggetto, quanti, probabilità), `evolveAt` dal secondo, `body` (la capsula e gli occhi, dalla 1.42), `tactics` (schivate e riposizionamento, dalla 1.56); poi la regola della memoria della specie (T-046) |
 >

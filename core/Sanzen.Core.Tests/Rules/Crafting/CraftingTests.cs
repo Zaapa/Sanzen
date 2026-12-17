@@ -221,6 +221,18 @@ public class CraftingTests
     }
 
     [Fact]
+    public void ACategoryKeepsOnlyItsRecipes_AndNoCategoryKeepsThemAll()
+    {
+        // SNZ-253: la scheda di una categoria mostra le sue ricette nell'ordine del file; «Tutto» (nessuna categoria) le mostra tutte.
+        var crafting = NewCrafting(out _);
+
+        Assert.Equal([BladeRecipe], [.. crafting.RecipesAt(Forge, "test_weapons").Select(recipe => recipe.Id)]);
+        Assert.Equal([NailRecipe], [.. crafting.RecipesAt(Forge, "test_parts").Select(recipe => recipe.Id)]);
+        Assert.Equal([BladeRecipe, NailRecipe], [.. crafting.RecipesAt(Forge, null).Select(recipe => recipe.Id)]);
+        Assert.Empty(crafting.RecipesAt(Forge, "test_tonics"));
+    }
+
+    [Fact]
     public void TheMaterialsInAContainerAreCountedAcrossPiles()
     {
         var chest = new TestChest(4);
@@ -274,19 +286,20 @@ public class CraftingTests
             .Write("job.json", """{ "entries": [ { "id": "test_smith" }, { "id": "test_brewer" } ] }""")
             .Write("strutture.json", """
                 { "entries": [
-                  { "id": "test_forge", "job": "test_smith", "cost": [ { "itemId": "test_ore", "quantity": 1 } ], "visual": "test_forge", "store": { "width": 3, "height": 2 } },
-                  { "id": "test_lab", "job": "test_brewer", "cost": [ { "itemId": "test_ore", "quantity": 1 } ], "visual": "test_lab" }
+                  { "id": "test_forge", "job": "test_smith", "cost": [ { "itemId": "test_ore", "quantity": 1 } ], "visual": "test_forge", "store": { "width": 3, "height": 2 },
+                    "categories": [ "test_weapons", "test_parts" ] },
+                  { "id": "test_lab", "job": "test_brewer", "cost": [ { "itemId": "test_ore", "quantity": 1 } ], "visual": "test_lab", "categories": [ "test_tonics" ] }
                 ] }
                 """)
             .Write("ricette.json", """
                 { "entries": [
-                  { "id": "test_blade", "structureId": "test_forge", "job": "test_smith",
+                  { "id": "test_blade", "structureId": "test_forge", "job": "test_smith", "category": "test_weapons",
                     "ingredients": [ { "itemId": "test_ore", "quantity": 5 }, { "itemId": "test_coal", "quantity": 1 } ],
                     "product": { "itemId": "test_blade", "quantity": 1 } },
-                  { "id": "test_tonic", "structureId": "test_lab", "job": "test_brewer",
+                  { "id": "test_tonic", "structureId": "test_lab", "job": "test_brewer", "category": "test_tonics",
                     "ingredients": [ { "itemId": "test_ore", "quantity": 1 } ],
                     "product": { "itemId": "test_tonic", "quantity": 1 } },
-                  { "id": "test_nails", "structureId": "test_forge", "job": "test_smith",
+                  { "id": "test_nails", "structureId": "test_forge", "job": "test_smith", "category": "test_parts",
                     "ingredients": [ { "itemId": "test_ore", "quantity": 1 } ],
                     "product": { "itemId": "test_nail", "quantity": 12 } }
                 ] }

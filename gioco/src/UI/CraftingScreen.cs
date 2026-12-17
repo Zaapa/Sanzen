@@ -18,6 +18,9 @@ namespace Sanzen.UI;
 /// La schermata della lavorazione (SNZ-27, SNZ-216), una sola per tutte le strutture (la Fucina, il Laboratorio…), nel tema «Forgia». A
 /// sinistra le ricette della struttura aperta, dal registro filtrato per <c>structureId</c> (<see cref="CraftingRules.RecipesAt"/>), come
 /// riquadri con l'icona del prodotto e il nome: quelle che ora non si possono fare (materiali mancanti, o un altro job) si vedono spente.
+/// I riquadri hanno tutti la stessa misura e l'icona sta in un posto quadrato, qualunque sia la misura dell'oggetto nello zaino (SNZ-253, le
+/// misure nel tema, tipo <c>CraftingScreen</c>); sopra, le schede: «Tutto» e le categorie della struttura (<c>categories</c> di
+/// <c>strutture.json</c>), che si cambiano anche con LB/RB (Q/E).
 /// Al centro la ricetta scelta: il prodotto, gli ingredienti con l'icona e «posseduti/richiesti» (in rosso dove mancano), i valori del
 /// prodotto confrontati con ciò che si indossa (<see cref="ItemComparison"/>) e «Lavora». A destra il deposito della struttura, una griglia
 /// come quella dell'inventario, dove va il prodotto, e sotto lo zaino: dal deposito una pila si trascina nello zaino, o si sceglie e si
@@ -36,6 +39,16 @@ public partial class CraftingScreen : PanelContainer
     private static readonly StringName CancelAction = "ui_cancel";
     private static readonly StringName GridType = "InventoryGrid";
     private static readonly StringName DimAlphaName = "held_icon_alpha";
+    private static readonly StringName ScreenType = "CraftingScreen";
+    private static readonly StringName PreviousTabAction = "menu_tab_previous";
+    private static readonly StringName NextTabAction = "menu_tab_next";
+    private const string FrameType = "GridSlot";
+    private const string RecipeCategoryTextType = ContentTextKeys.RecipeCategoryType;
+    private static readonly StringName RecipeIconName = "recipe_icon";
+    private static readonly StringName RecipeHeightName = "recipe_height";
+    private static readonly StringName RecipePaddingName = "recipe_padding";
+    private static readonly StringName IngredientIconName = "ingredient_icon";
+    private static readonly StringName IconMarginName = "icon_margin";
 
     private CraftingRules? _crafting;
     private ContentDb? _content;
@@ -46,6 +59,7 @@ public partial class CraftingScreen : PanelContainer
     private RecipeId? _asked;
     private int? _storeSlot;
     private string? _message;
+    private List<string?> _categories = [null];
 
     /// <summary>La struttura aperta; <c>null</c> a schermata chiusa.</summary>
     public StructureId? Structure { get; private set; }
@@ -55,10 +69,19 @@ public partial class CraftingScreen : PanelContainer
     /// <summary>«Serve il job …», per chi non ha il job delle ricette; vuoto per chi ce l'ha.</summary>
     public Label JobLabel => GetNode<Label>("Box/Header/Job");
 
-    /// <summary>I riquadri delle ricette, nell'ordine di <c>ricette.json</c>.</summary>
-    public GridContainer RecipeGrid => GetNode<GridContainer>("Box/Body/RecipesBox/Recipes");
+    /// <summary>I riquadri delle ricette della scheda scelta, nell'ordine di <c>ricette.json</c>.</summary>
+    public GridContainer RecipeGrid => GetNode<GridContainer>("Box/Body/RecipesBox/Scroll/Recipes");
 
-    /// <summary>Il riquadro di ogni ricetta, nell'ordine delle ricette.</summary>
+    /// <summary>Le schede: «Tutto», poi le categorie della struttura nel loro ordine (SNZ-253).</summary>
+    public TabBar CategoryTabs => GetNode<TabBar>("Box/Body/RecipesBox/Tabs");
+
+    /// <summary>La categoria della scheda scelta; <c>null</c> per «Tutto».</summary>
+    public string? Category => _categories[Math.Clamp(CategoryTabs.CurrentTab, 0, _categories.Count - 1)];
+
+    /// <summary>Le categorie delle schede, nel loro ordine: la prima, <c>null</c>, è «Tutto».</summary>
+    public IReadOnlyList<string?> Categories => _categories;
+
+    /// <summary>Il riquadro di ogni ricetta della scheda scelta, nell'ordine delle ricette.</summary>
     public IReadOnlyList<Button> RecipeButtons => [.. RecipeGrid.GetChildren().OfType<Button>()];
 
     /// <summary>Il riquadro della ricetta <paramref name="recipe"/>, se la struttura aperta ce l'ha.</summary>
@@ -77,8 +100,8 @@ public partial class CraftingScreen : PanelContainer
     /// <summary>I testi degli ingredienti della ricetta scelta, uno per voce.</summary>
     public IReadOnlyList<Label> IngredientLabels => [.. IngredientList.GetChildren().OfType<HBoxContainer>().Where(row => !row.IsQueuedForDeletion()).Select(row => row.GetNode<Label>("Text"))];
 
-    /// <summary>Le icone degli ingredienti della ricetta scelta, una per voce.</summary>
-    public IReadOnlyList<TextureRect> IngredientIcons => [.. IngredientList.GetChildren().OfType<HBoxContainer>().Where(row => !row.IsQueuedForDeletion()).Select(row => row.GetNode<TextureRect>("Icon"))];
+    /// <summary>Le icone degli ingredienti della ricetta scelta, una per voce, ognuna nel suo posto quadrato (<c>Frame</c>).</summary>
+    public IReadOnlyList<TextureRect> IngredientIcons => [.. IngredientList.GetChildren().OfType<HBoxContainer>().Where(row => !row.IsQueuedForDeletion()).Select(row => row.GetNode<TextureRect>("Frame/Icon"))];
 
     /// <summary>I valori del prodotto confrontati con ciò che si indossa, una riga per valore.</summary>
     public IReadOnlyList<Label> CompareLabels => [.. CompareList.GetChildren().OfType<Label>().Where(label => !label.IsQueuedForDeletion())];
@@ -123,6 +146,12 @@ public partial class CraftingScreen : PanelContainer
         }
     }
 
+    /// <summary>L'icona del prodotto nel riquadro di una ricetta, nel suo posto quadrato.</summary>
+    public static TextureRect IconOf(Button tile) => (tile ?? throw new ArgumentNullException(nameof(tile))).GetNode<TextureRect>("Row/Frame/Icon");
+
+    /// <summary>Il nome della ricetta nel suo riquadro.</summary>
+    public static Label NameOf(Button tile) => (tile ?? throw new ArgumentNullException(nameof(tile))).GetNode<Label>("Row/Name");
+
     /// <summary>Vero se il riquadro è spento: la ricetta ora non si può fare.</summary>
     public static bool IsDimmed(Button tile)
     {
@@ -153,6 +182,7 @@ public partial class CraftingScreen : PanelContainer
         CloseButton.Pressed += Close;
         CraftButton.Pressed += Ask;
         TakeButton.Pressed += TakeChosen;
+        CategoryTabs.TabChanged += _ => ShowCategory();
         StoreGrid.Selected += slot =>
         {
             _storeSlot = slot;
@@ -191,6 +221,29 @@ public partial class CraftingScreen : PanelContainer
         }
     }
 
+    public override void _Input(InputEvent @event)
+    {
+        // LB/RB (Q/E) cambiano scheda da dove si è, come nella creazione del personaggio.
+        if (!Visible || _categories.Count < 2 || !(@event.IsActionPressed(PreviousTabAction) || @event.IsActionPressed(NextTabAction)))
+        {
+            return;
+        }
+
+        GetViewport().SetInputAsHandled();
+        var step = @event.IsActionPressed(NextTabAction) ? 1 : -1;
+        CategoryTabs.CurrentTab = (CategoryTabs.CurrentTab + step + _categories.Count) % _categories.Count;
+    }
+
+    /// <summary>Sceglie la scheda della categoria <paramref name="category"/> (<c>null</c> per «Tutto»), se la struttura ce l'ha.</summary>
+    public void ShowCategory(string? category)
+    {
+        var index = _categories.IndexOf(category);
+        if (index >= 0)
+        {
+            CategoryTabs.CurrentTab = index;
+        }
+    }
+
     /// <summary>
     /// Apre la schermata sulle ricette della struttura <paramref name="structure"/>: è scelta la prima ricetta che si può fare (o la prima),
     /// e il focus va sul suo riquadro.
@@ -206,6 +259,9 @@ public partial class CraftingScreen : PanelContainer
         _asked = null;
         _message = null;
         _storeSlot = null;
+        var categories = _content is not null && _content.Structures.TryGet(structure, out var definition) ? definition.Categories : [];
+        _categories = [null, .. categories];
+        BuildTabs();
         BuildTiles();
         var store = _work?.Stores?.Of(structure);
         GetNode<Control>("Box/Body/Storage/StoreTitle").Visible = store is not null;
@@ -263,8 +319,49 @@ public partial class CraftingScreen : PanelContainer
         _work.TakeFromStore(structure, slot);
     }
 
-    private IReadOnlyList<RecipeDef> Recipes => Structure is { } structure && _crafting is not null ? _crafting.RecipesAt(structure) : [];
+    private IReadOnlyList<RecipeDef> Recipes => Structure is { } structure && _crafting is not null ? _crafting.RecipesAt(structure, Category) : [];
 
+    private void BuildTabs()
+    {
+        var tabs = CategoryTabs;
+        tabs.SetBlockSignals(true);
+        tabs.TabCount = _categories.Count;
+        tabs.CurrentTab = 0;
+        tabs.SetBlockSignals(false);
+        tabs.Visible = _categories.Count > 1;
+        TitleTabs();
+    }
+
+    private void TitleTabs()
+    {
+        for (var index = 0; index < _categories.Count; index++)
+        {
+            CategoryTabs.SetTabTitle(index, _categories[index] is { } category
+                ? Tr(ContentTextKeys.NameKey(RecipeCategoryTextType, category))
+                : Tr("crafting.category.all"));
+        }
+    }
+
+    // La scheda cambiata: i riquadri della categoria; resta scelta la ricetta se c'è ancora, se no la prima che si può fare.
+    private void ShowCategory()
+    {
+        if (!Visible || Structure is null)
+        {
+            return;
+        }
+
+        BuildTiles();
+        if (_selected is not { } chosen || Recipes.All(recipe => recipe.Id != chosen))
+        {
+            _selected = (Recipes.FirstOrDefault(CanMake) ?? Recipes.FirstOrDefault())?.Id;
+        }
+
+        Refresh();
+        if (GetViewport().GuiGetFocusOwner() is { } focus && IsAncestorOf(focus) && focus != CategoryTabs && _selected is { } selected)
+        {
+            RecipeButtonOf(selected)?.GrabFocus();
+        }
+    }
     private bool CanUse => Structure is { } structure && _carried is not null && _crafting!.CanUse(structure, _carried.Job);
 
     private bool CanMake(RecipeDef recipe) => CanUse && recipe.Job == _carried!.Job && _crafting!.HasMaterials(recipe, _carried.Inventory);
@@ -277,6 +374,8 @@ public partial class CraftingScreen : PanelContainer
             tile.QueueFree();
         }
 
+        var side = GetThemeConstant(RecipeIconName, ScreenType);
+        var padding = GetThemeConstant(RecipePaddingName, ScreenType);
         foreach (var recipe in Recipes)
         {
             var id = recipe.Id;
@@ -284,15 +383,29 @@ public partial class CraftingScreen : PanelContainer
             {
                 Name = id.Value,
                 AutoTranslateMode = AutoTranslateModeEnum.Disabled,
-                Icon = ItemIcon.Of(recipe.Product.ItemId),
-                ExpandIcon = true,
-                IconAlignment = HorizontalAlignment.Left,
-                Alignment = HorizontalAlignment.Left,
-                AutowrapMode = TextServer.AutowrapMode.WordSmart,
-                TextureFilter = TextureFilterEnum.Nearest,
-                CustomMinimumSize = new Vector2(274, 104),
+                CustomMinimumSize = new Vector2(0, GetThemeConstant(RecipeHeightName, ScreenType)),
                 SizeFlagsHorizontal = SizeFlags.ExpandFill,
             };
+            var row = new HBoxContainer { Name = "Row", MouseFilter = MouseFilterEnum.Ignore };
+            row.AddThemeConstantOverride("separation", padding);
+            tile.AddChild(row);
+            row.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+            row.OffsetLeft = padding;
+            row.OffsetTop = padding;
+            row.OffsetRight = -padding;
+            row.OffsetBottom = -padding;
+            row.AddChild(IconFrame(ItemIcon.Of(recipe.Product.ItemId), side));
+            row.AddChild(new Label
+            {
+                Name = "Name",
+                AutoTranslateMode = AutoTranslateModeEnum.Disabled,
+                AutowrapMode = TextServer.AutowrapMode.WordSmart,
+                TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
+                VerticalAlignment = VerticalAlignment.Center,
+                SizeFlagsHorizontal = SizeFlags.ExpandFill,
+                SizeFlagsVertical = SizeFlags.Fill,
+                MouseFilter = MouseFilterEnum.Ignore,
+            });
             tile.FocusEntered += () => Select(id);
             tile.Pressed += () =>
             {
@@ -304,6 +417,36 @@ public partial class CraftingScreen : PanelContainer
             };
             RecipeGrid.AddChild(tile);
         }
+    }
+
+    // Un posto quadrato di side px più il margine, sul fondo delle celle, con l'icona adattata dentro senza deformarla (SNZ-253).
+    private Panel IconFrame(Texture2D? icon, int side)
+    {
+        var margin = GetThemeConstant(IconMarginName, ScreenType);
+        var frame = new Panel
+        {
+            Name = "Frame",
+            ThemeTypeVariation = FrameType,
+            CustomMinimumSize = new Vector2(side + (2 * margin), side + (2 * margin)),
+            SizeFlagsVertical = SizeFlags.ShrinkCenter,
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
+        var image = new TextureRect
+        {
+            Name = "Icon",
+            Texture = icon,
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+            TextureFilter = TextureFilterEnum.Nearest,
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
+        frame.AddChild(image);
+        image.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        image.OffsetLeft = margin;
+        image.OffsetTop = margin;
+        image.OffsetRight = -margin;
+        image.OffsetBottom = -margin;
+        return frame;
     }
 
     // Lo zaino qui si guarda soltanto: niente focus e niente mouse sulle sue celle.
@@ -371,6 +514,7 @@ public partial class CraftingScreen : PanelContainer
         }
 
         TitleLabel.Text = Tr(ContentTextKeys.NameKey(StructureTextType, structure.Value));
+        TitleTabs();
         var job = _crafting.JobsAt(structure).FirstOrDefault();
         JobLabel.Text = CanUse || job == default ? string.Empty : Fill("crafting.needs_job", ("job", Tr(ContentTextKeys.NameKey(ContentTextKeys.JobType, job.Value))));
         var dim = GetThemeConstant(DimAlphaName, GridType) / 100f;
@@ -381,10 +525,10 @@ public partial class CraftingScreen : PanelContainer
                 continue;
             }
 
-            tile.Text = Tr(ContentTextKeys.NameKey(RecipeTextType, recipe.Id.Value));
+            NameOf(tile).Text = Tr(ContentTextKeys.NameKey(RecipeTextType, recipe.Id.Value));
             var dimmed = !CanMake(recipe);
             tile.SetMeta(DimmedMeta, dimmed);
-            tile.SelfModulate = new Color(1f, 1f, 1f, dimmed ? dim : 1f);
+            tile.Modulate = new Color(1f, 1f, 1f, dimmed ? dim : 1f);
         }
 
         ShowRecipe(_selected is { } selected ? _content.Recipes.Get(selected) : null);
@@ -427,15 +571,7 @@ public partial class CraftingScreen : PanelContainer
             var have = _crafting.Count(_carried.Inventory, ingredient.ItemId);
             var row = new HBoxContainer { Name = ingredient.ItemId.Value };
             row.AddThemeConstantOverride("separation", 12);
-            row.AddChild(new TextureRect
-            {
-                Name = "Icon",
-                Texture = ItemIcon.Of(ingredient.ItemId),
-                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-                StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-                TextureFilter = TextureFilterEnum.Nearest,
-                CustomMinimumSize = new Vector2(48, 48),
-            });
+            row.AddChild(IconFrame(ItemIcon.Of(ingredient.ItemId), GetThemeConstant(IngredientIconName, ScreenType)));
             row.AddChild(new Label
             {
                 Name = "Text",

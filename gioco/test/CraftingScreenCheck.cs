@@ -21,7 +21,8 @@ namespace Sanzen.Tests;
 /// mostra le ricette come riquadri con l'icona del prodotto e il nome, spenti quelli che non si possono fare; scelta una ricetta, gli
 /// ingredienti con l'icona e «posseduti/richiesti», in rosso dove mancano, e il danno confrontato con l'arma indossata. Lavorando, il
 /// prodotto va nel deposito della Fucina, non nello zaino né a terra; col controller (eventi veri) si sceglie la pila del deposito e
-/// «Nello zaino» la mette nello zaino. Col deposito pieno la lavorazione non parte e si legge «Il deposito è pieno»; Esc chiude.
+/// «Nello zaino» la mette nello zaino. Col deposito pieno la lavorazione non parte e si legge «Il deposito è pieno»; Esc chiude. SNZ-253: i
+/// riquadri e i posti delle icone hanno la stessa misura; le schede sono «Tutto» e le categorie dei dati, e RB passa alla scheda dopo.
 /// </summary>
 public static class CraftingScreenCheck
 {
@@ -84,26 +85,67 @@ public static class CraftingScreenCheck
 
         // Le ricette: un riquadro per ricetta, con l'icona del prodotto e il nome; spente quelle che coi tre minerali non si fanno.
         var recipes = content.Recipes.All.Where(recipe => recipe.StructureId == Forge).ToList();
-        if (screen.RecipeButtons.Count != recipes.Count || screen.RecipeButtons.Any(tile => tile.Icon is null || tile.Text.Length == 0))
+        if (screen.RecipeButtons.Count != recipes.Count || screen.RecipeButtons.Any(tile => CraftingScreen.IconOf(tile).Texture is null || CraftingScreen.NameOf(tile).Text.Length == 0))
         {
-            failures.Add($"schermata della fucina: {screen.RecipeButtons.Count} riquadri per {recipes.Count} ricette, senza icona o nome: {string.Join(", ", screen.RecipeButtons.Where(tile => tile.Icon is null || tile.Text.Length == 0).Select(tile => tile.Name))}");
+            failures.Add($"schermata della fucina: {screen.RecipeButtons.Count} riquadri per {recipes.Count} ricette, senza icona o nome: {string.Join(", ", screen.RecipeButtons.Where(tile => CraftingScreen.IconOf(tile).Texture is null || CraftingScreen.NameOf(tile).Text.Length == 0).Select(tile => tile.Name))}");
         }
+
+        // SNZ-253: ogni riquadro ha la stessa misura e l'icona nello stesso posto quadrato, la spada (1×2) come l'elmo (1×1) e l'arco (2×1).
+        var sizes = screen.RecipeButtons.Select(tile => (Tile: tile.Size, Icon: CraftingScreen.IconOf(tile).Size)).Distinct().ToList();
+        if (sizes.Count != 1 || sizes[0].Icon.X != sizes[0].Icon.Y || sizes[0].Icon.X <= 0)
+        {
+            failures.Add($"schermata della fucina: i riquadri delle ricette non hanno tutti la stessa misura col posto dell'icona quadrato: {string.Join(", ", screen.RecipeButtons.Select(tile => $"{tile.Name} {tile.Size} icona {CraftingScreen.IconOf(tile).Size}"))}");
+        }
+
+        // SNZ-253: le schede, «Tutto» e le categorie della Fucina dai dati; «Armi» tiene solo le armi, e RB passa alla scheda dopo.
+        var forgeCategories = content.Structures.Get(Forge).Categories;
+        var titles = Enumerable.Range(0, screen.CategoryTabs.TabCount).Select(screen.CategoryTabs.GetTabTitle).ToList();
+        if (screen.Categories.Count != forgeCategories.Count + 1 || screen.Category is not null || titles.FirstOrDefault() != "Tutto" || !titles.Contains("Armi") || !titles.Contains("Armature"))
+        {
+            failures.Add($"schermata della fucina: le schede sono «{string.Join(" | ", titles)}», scelta {screen.Category ?? "Tutto"}");
+        }
+
+        screen.ShowCategory("weapons");
+        await Frames(host, 1);
+        var weapons = recipes.Where(recipe => recipe.Category == "weapons").Select(recipe => recipe.Id.Value).ToList();
+        if (!screen.RecipeButtons.Select(tile => tile.Name.ToString()).SequenceEqual(weapons))
+        {
+            failures.Add($"schermata della fucina: la scheda Armi mostra {string.Join(", ", screen.RecipeButtons.Select(tile => tile.Name))}, non {string.Join(", ", weapons)}");
+        }
+
+        screen.RecipeButtons.FirstOrDefault()?.GrabFocus();
+        await Send(host, Button(JoyButton.RightShoulder));
+        await Frames(host, 1);
+        if (screen.Category != "armor" || screen.RecipeButtons.Any(tile => recipes.Single(recipe => recipe.Id.Value == tile.Name).Category != "armor")
+            || screen.Selected is not { } armorChosen || recipes.Single(recipe => recipe.Id == armorChosen).Category != "armor")
+        {
+            failures.Add($"schermata della fucina: con RB dalla scheda Armi si va a {screen.Category}, con {string.Join(", ", screen.RecipeButtons.Select(tile => tile.Name))} e scelta {screen.Selected}");
+        }
+
+        screen.ShowCategory(null);
+        await Frames(host, 1);
 
         var helmetTile = screen.RecipeButtonOf(HelmetRecipe);
         var plateTile = screen.RecipeButtonOf(PlateRecipe);
-        if (helmetTile is null || plateTile is null || CraftingScreen.IsDimmed(helmetTile) || !CraftingScreen.IsDimmed(plateTile) || helmetTile.Text != "Elmo di ferro")
+        if (helmetTile is null || plateTile is null || CraftingScreen.IsDimmed(helmetTile) || !CraftingScreen.IsDimmed(plateTile) || CraftingScreen.NameOf(helmetTile).Text != "Elmo di ferro")
         {
-            failures.Add($"schermata della fucina: coi 3 minerali l'elmo («{helmetTile?.Text}») si accende e la corazza è spenta ({(plateTile is null ? "-" : CraftingScreen.IsDimmed(plateTile))})");
+            failures.Add($"schermata della fucina: coi 3 minerali l'elmo («{(helmetTile is null ? "-" : CraftingScreen.NameOf(helmetTile).Text)}») si accende e la corazza è spenta ({(plateTile is null ? "-" : CraftingScreen.IsDimmed(plateTile))})");
         }
 
         // Gli ingredienti, con l'icona e posseduti/richiesti, in rosso dove mancano; il danno confrontato con l'arma indossata.
         screen.Select(SwordRecipe);
         await Frames(host, 1);
         var missing = screen.IngredientLabels.SingleOrDefault();
+        var ingredientSizes = screen.IngredientIcons.Select(icon => icon.Size).Distinct().ToList();
         var compare = screen.CompareLabels.SingleOrDefault();
         if (missing is not { Text: "Minerale di ferro 3/4", ThemeTypeVariation: var red } || red != "ErrorLabel" || screen.IngredientIcons.Any(icon => icon.Texture is null) || !screen.CraftButton.Disabled)
         {
             failures.Add($"schermata della fucina: la spada forgiata mostra «{missing?.Text}» ({missing?.ThemeTypeVariation}), icone {screen.IngredientIcons.Count(icon => icon.Texture is not null)}, «Lavora» spento {screen.CraftButton.Disabled}");
+        }
+
+        if (ingredientSizes.Count != 1 || ingredientSizes[0].X != ingredientSizes[0].Y)
+        {
+            failures.Add($"schermata della fucina: le icone degli ingredienti non stanno in posti quadrati uguali: {string.Join(", ", ingredientSizes)}");
         }
 
         if (compare?.Text != "Danno 9 · indossi 6 (+3)" || screen.ProductIcon.Texture is null || screen.ProductName.Text != "Spada forgiata")
