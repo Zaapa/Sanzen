@@ -28,18 +28,25 @@ public readonly record struct MapPlayer(float X, float Z, float Yaw, bool IsSelf
 /// </summary>
 public static class MapPicture
 {
-    /// <summary>La pergamena disegnata.</summary>
-    public static Image Paint(ChartView view, IReadOnlyList<MapPlayer> players, MapLook look)
+    /// <summary>Un foglio vuoto della misura di <paramref name="look"/>, da passare a <see cref="Paint"/>: si crea una volta e si ridisegna.</summary>
+    public static Image Sheet(MapLook look)
     {
+        ArgumentNullException.ThrowIfNull(look);
+        return Image.CreateEmpty(look.Width, look.Height, false, Image.Format.Rgba8);
+    }
+
+    /// <summary>Ridisegna la pergamena su <paramref name="image"/> (<see cref="Sheet"/>), da capo, senza crearne un'altra.</summary>
+    public static void Paint(Image image, ChartView view, IReadOnlyList<MapPlayer> players, MapLook look)
+    {
+        ArgumentNullException.ThrowIfNull(image);
         ArgumentNullException.ThrowIfNull(view);
         ArgumentNullException.ThrowIfNull(players);
         ArgumentNullException.ThrowIfNull(look);
-        var image = Image.CreateEmpty(look.Width, look.Height, false, Image.Format.Rgba8);
         image.Fill(look.Parchment);
         Frame(image, look);
         if (view.IsEmpty)
         {
-            return image;
+            return;
         }
 
         var (minX, minZ, maxX, maxZ) = view.Bounds;
@@ -92,8 +99,6 @@ public static class MapPicture
         {
             Arrow(image, At(player.X, player.Z), player.Yaw, look.Arrow, player.IsSelf ? look.Self : look.Companion, look.Ink);
         }
-
-        return image;
     }
 
     // L'orlo della pergamena: una cornice d'inchiostro leggero.

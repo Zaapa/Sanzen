@@ -27,6 +27,8 @@ public partial class DungeonMapShow : Node
     private readonly List<MapPlayer> _players = [];
     private readonly List<Vector3> _where = [];
     private ImageTexture? _texture;
+    private Image? _sheet;
+    private MapLook? _look;
     private double _sinceObserve;
     private double _sincePaint;
     private bool _isStale = true;
@@ -145,12 +147,30 @@ public partial class DungeonMapShow : Node
             _map.Observe(here.Dungeon, DungeonFloorPlaces.Week, here.Floor, here.Chart, _where);
         }
 
+        // Chi la tiene in mano si guarda solo quando è ora di ridisegnare, non a ogni passo.
         _sincePaint += delta;
-        var anyHolds = Place.Player.ReadsMap || match!.Avatars.Values.Any(avatar => IsInstanceValid(avatar) && avatar is PlayerAvatar { IsReadingMap: true });
-        if (_isStale || (anyHolds && _sincePaint >= PaintSeconds))
+        if (_isStale || (_sincePaint >= PaintSeconds && AnyHolds(match!)))
         {
             Paint(here, match!);
         }
+    }
+
+    private bool AnyHolds(MatchSync match)
+    {
+        if (Place.Player.ReadsMap)
+        {
+            return true;
+        }
+
+        foreach (var avatar in match.Avatars.Values)
+        {
+            if (IsInstanceValid(avatar) && avatar is PlayerAvatar { IsReadingMap: true })
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>Ridisegna subito la mappa del piano: la usano anche le prove.</summary>
@@ -172,8 +192,13 @@ public partial class DungeonMapShow : Node
         var self = Place.Player.GlobalPosition - here.Corner;
         _players.Add(new MapPlayer(self.X, self.Z, Place.Player.GlobalRotation.Y, true));
         var own = match.Multiplayer.HasMultiplayerPeer() ? match.Multiplayer.GetUniqueId() : 0;
-        foreach (var (peer, avatar) in match.Avatars.Where(pair => pair.Key != own && IsInstanceValid(pair.Value)))
+        foreach (var (peer, avatar) in match.Avatars)
         {
+            if (peer == own || !IsInstanceValid(avatar))
+            {
+                continue;
+            }
+
             var at = avatar.GlobalPosition - here.Corner;
             if (here.Chart.AreaAt(at.X, at.Z) is not null)
             {
@@ -181,14 +206,18 @@ public partial class DungeonMapShow : Node
             }
         }
 
-        Painted = MapPicture.Paint(here.Chart.View(known), _players, Look);
-        if (_texture is null || _texture.GetWidth() != Painted.GetWidth() || _texture.GetHeight() != Painted.GetHeight())
+        // Un foglio solo e una texture sola, ridisegnati e aggiornati ogni volta (ARCHITETTURA §9.2).
+        _look ??= Look;
+        _sheet ??= MapPicture.Sheet(_look);
+        MapPicture.Paint(_sheet, here.Chart.View(known), _players, _look);
+        Painted = _sheet;
+        if (_texture is null)
         {
-            _texture = ImageTexture.CreateFromImage(Painted);
+            _texture = ImageTexture.CreateFromImage(_sheet);
         }
         else
         {
-            _texture.Update(Painted);
+            _texture.Update(_sheet);
         }
 
         MapScroll.Picture = _texture;
