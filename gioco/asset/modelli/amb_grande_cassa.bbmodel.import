@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://pnod4orklmkv"
+path="res://.godot/imported/amb_grande_cassa.bbmodel-c4315ad71fc2c56e60ebaba658f4f81b.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_grande_cassa.bbmodel"
+dest_files=["res://.godot/imported/amb_grande_cassa.bbmodel-c4315ad71fc2c56e60ebaba658f4f81b.scn"]
+
+[params]
+

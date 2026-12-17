@@ -2054,8 +2054,8 @@ Le regole della sintassi:
   in `chests` (§8.2). Oggi nessun marcatore del campo base vero tira la cassa (la voce la sceglie la chiave): c'è in `prova/campo_campione` e
   nelle stanze del dungeon.
 - **La grande cassa del gruppo** (SNZ-254, `protocolVersion` 37; la 36 è di SNZ-243): il marcatore `grande_cassa` (`LevelMarkerKind.GroupChest`) porta la voce di
-  `raccolta.json` di tipo `group_chest` (`group_chest`: griglia 10 × 8, il pezzo `cassa` grande `scale` 1,6 volte finché il voxel artist non fa il
-  modello suo). Si apre con E come le altre casse, con le stesse regole e gli stessi messaggi (`Chests`, `ChestRequest`, `ChestContents`), e si
+  `raccolta.json` di tipo `group_chest` (`group_chest`: griglia 10 × 8, il pezzo `grande_cassa`, col modello
+  suo `amb_grande_cassa` dalla SNZ-258: prima era la `cassa` grande `scale` 1,6 volte). Si apre con E come le altre casse, con le stesse regole e gli stessi messaggi (`Chests`, `ChestRequest`, `ChestContents`), e si
   salva in `chests`: nessuna versione nuova del salvataggio. Sta nel campo base vero, davanti alla casa comune (`37 1 33`), e in
   `prova/campo_campione` (`15 1 26`, per `test-gruppo`). Una cassa la cui voce ha `deposit` raccoglie da sola: chi arriva nel luogo costruito che
   la contiene, da un altro luogo (`Rules/World/ChestArrivals`: la prima volta che lo si vede, entrando in partita o rinascendo dal

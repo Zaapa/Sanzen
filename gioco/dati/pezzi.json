@@ -244,6 +244,7 @@
     { "id": "baule", "model": "amb_baule", "boxes": [[-0.45, 0, -0.4, 0.45, 0.8, 0.4]] },
     { "id": "cassa", "model": "amb_cassa", "boxes": [[-0.45, 0, -0.45, 0.45, 0.88, 0.45]], "breakable": true },
     { "id": "cassa_rotto", "model": "amb_cassa_rotto", "boxes": [[-0.45, 0, -0.45, 0.45, 0.6, 0.45]], "breakable": true },
+    { "id": "grande_cassa", "model": "amb_grande_cassa", "boxes": [[-0.8, 0, -0.57, 0.8, 1.13, 0.57]] },
     { "id": "barile", "model": "amb_barile", "boxes": [[-0.4, 0, -0.4, 0.4, 1, 0.4]], "breakable": true },
     { "id": "barile_rotto", "model": "amb_barile_rotto", "boxes": [[-0.4, 0, -0.4, 0.4, 0.4, 0.4]], "breakable": true },
     { "id": "vaso", "model": "amb_vaso", "boxes": [[-0.35, 0, -0.35, 0.35, 1, 0.35]], "breakable": true },
