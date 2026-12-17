@@ -77,8 +77,8 @@ public sealed class GroupChestCheck
     {
         var campaign = await StartNewGame();
         var look = _main.Gathering.Looks.GetValueOrDefault(Key);
-        Expect(look is { Definition: { IsChest: true, Deposit: not null, Scale: > 1 } } && look.GetNodeOrNull<Node3D>("cassa") is { Scale.X: > 1f },
-            $"nel campo base c'è la grande cassa {Key}, più grande di una cassa: {look?.Definition?.Id.Value}, scala {look?.GetNodeOrNull<Node3D>("cassa")?.Scale}");
+        Expect(look is { Definition: { IsChest: true, Deposit: not null } } && look.GetNodeOrNull<Node3D>("grande_cassa") is not null,
+            $"nel campo base c'è la grande cassa {Key}, col modello suo: {look?.Definition?.Id.Value}, {(look?.GetNodeOrNull<Node3D>("grande_cassa") is null ? "senza modello" : "col modello")}");
 
         // La Fucina, prima: il suo costo non va nella cassa.
         var plot = Plots.Of(Places.Level!.Plan.Markers).Single(one => Plots.IdOf(one) == "18_38");

@@ -57,14 +57,14 @@ public partial class GroupProbe : Node
     private const string Herb = "campo_campione/HerbNode/18/1/14";
     private const string Crate = "campo_campione/Breakable/13/1/19";
 
-    // SNZ-241: la cassa del campo campione, che non si rompe ma si apre; fuori dal dungeon è un deposito vuoto.
-    private const string Chest = "campo_campione/Breakable/19/1/19";
+    // SNZ-241: il baule del campo campione (SNZ-261), che non si rompe ma si apre; fuori dal dungeon è un deposito vuoto.
+    private const string Chest = "campo_campione/Chest/19/1/19";
 
     // SNZ-254: la grande cassa del campo campione, che raccoglie le cose comuni di chi arriva; primo arriva col minerale e la spada.
     private const string GroupChest = "campo_campione/GroupChest/15/1/26";
     private const int ArrivingOre = 7;
 
-    // Quanti posti della raccolta ha il campo campione: due nodi di minerale, due d'erba, tre distruttibili e la grande cassa.
+    // Quanti posti della raccolta ha il campo campione: due nodi di minerale, due d'erba, due distruttibili, il baule e la grande cassa.
     private const int CampSpots = 8;
 
     private static readonly StringName MoveUp = "move_up";
@@ -312,8 +312,8 @@ public partial class GroupProbe : Node
         await WalkTo(chest.GlobalPosition, 1.6f);
         invites.ForEach(each => each.Refresh());
         var invite = invites.FirstOrDefault(each => each.Chosen is not null);
-        Check(invite?.Chosen == chest.GetParent() && invite.Label.Text == TranslationServer.Translate("interaction.open_chest").ToString(),
-            $"davanti alla cassa l'invito è «{invite?.Label.Text}» per {invite?.Chosen?.Name}");
+        Check(invite?.Chosen == chest.GetParent() && invite.Label.Text == TranslationServer.Translate("interaction.open_trunk").ToString(),
+            $"davanti al baule l'invito è «{invite?.Label.Text}» per {invite?.Chosen?.Name}");
         invite?.Chosen?.Use();
         var opened = await WaitUntil(() => screen.Visible && screen.OpenedChest == Chest && screen.Loot.Visible && chests.ChestOf(Chest) is not null, 5);
         Check(opened && chests.ChestOf(Chest)!.Placed.Count == 0, $"E apre la cassa accanto allo zaino, vuota fuori dal dungeon: aperta {screen.OpenedChest}, {chests.ChestOf(Chest)?.Placed.Count} pile");

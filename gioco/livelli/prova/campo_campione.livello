@@ -109,6 +109,7 @@ strato 1
 XXXXXXXXXXXX......XXXXXXXXXXXX
 
 copie
+baule 19.5 0 19.5 0
 letto 9.5 0 9.5 270
 
 cassa 18.6 0 8.6 8
@@ -2066,13 +2067,13 @@ marcatori
 inizio 15 1 21
 uscita sud 0 1 29 larga 30  // tutto il lato: la piazza comincia lì
 letto 9 1 9
-// la raccolta (SNZ-34): due nodi di minerale, due d'erba e tre distruttibili attorno all'inizio
+// la raccolta (SNZ-34): due nodi di minerale, due d'erba e due distruttibili e un baule (SNZ-261) attorno all'inizio
 nodo_minerale 9 1 12
 nodo_minerale 12 1 14
 nodo_erba 16 1 11
 nodo_erba 18 1 14
 distruttibile 10 1 18
 distruttibile 13 1 19
-distruttibile 19 1 19
+baule 19 1 19
 // la grande cassa del gruppo (SNZ-254): chi arriva nel campo vi lascia le cose comuni
 grande_cassa 15 1 26

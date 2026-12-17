@@ -19,7 +19,7 @@ namespace Sanzen.Tests;
 /// marcatore, ognuno col suo modello (SNZ-5) nell'idle, fermi, non si colpiscono e fermano chi cammina; lontano non c'è nessun
 /// invito, davanti al bancone di ognuno c'è il suo, «Parla con» e il suo nome, nella lingua di adesso, e <c>interact</c> lo usa; un compagno vicino al mercante non fa
 /// comparire l'invito a chi è lontano, e con una schermata aperta non c'è. La regola della città: i barili della bottega del fabbro
-/// si vedono e fermano, il baule (un'interazione finta, registrata solo qui) non si offre; nella stessa bottega da sola sì. Il
+/// si vedono e fermano, il baule (SNZ-261: ora un'interazione vera) non si offre; nella stessa bottega da sola sì. Il
 /// passaggio a sud ferma chi ci cammina, prima del bordo.
 /// </summary>
 public static class InteractionCheck
@@ -35,8 +35,7 @@ public static class InteractionCheck
         var failures = new List<string>();
         var content = ContentLoader.Load(new GodotContentSource("res://dati")).Value;
         var levels = LevelLibrary.Load(LevelFiles.ReadAll(), content).Value;
-        var chests = new List<InteractionSpot>();
-        var catalog = GameComposition.Interactions(content).Register(new FakeChest(chests));
+        var catalog = GameComposition.Interactions(content);
         var play = await Open(host, testPlayScene, levels, catalog);
         try
         {
@@ -46,7 +45,7 @@ public static class InteractionCheck
             failures.AddRange(TheMerchants(trial, content));
             failures.AddRange(await TownCheck.TheMerchantModels(host, Spots(trial).Where(spot => spot.Marker?.Kind == LevelMarkerKind.Merchant)));
             failures.AddRange(await TheInvitation(host, play, trial));
-            failures.AddRange(await TheTownRule(host, play, trial, chests));
+            failures.AddRange(await TheTownRule(host, play, trial));
         }
         finally
         {
@@ -318,7 +317,7 @@ public static class InteractionCheck
     private static Label? KeyOf(InteractionInvite invite) =>
         invite.FindChildren("Key", nameof(Label), true, false).OfType<Label>().FirstOrDefault(label => label.IsVisibleInTree());
 
-    private static async Task<List<string>> TheTownRule(Node host, TestPlay play, LevelTrial trial, List<InteractionSpot> chests)
+    private static async Task<List<string>> TheTownRule(Node host, TestPlay play, LevelTrial trial)
     {
         var failures = new List<string>();
         var plan = trial.Level!.Plan;
@@ -341,6 +340,7 @@ public static class InteractionCheck
             }
         }
 
+        var chests = Spots(trial).Where(spot => spot.Marker?.Kind == LevelMarkerKind.Chest).ToList();
         if (chests.Count != 0 || !plan.Markers.Any(marker => marker.Kind == LevelMarkerKind.Chest))
         {
             failures.Add($"città: il baule della bottega del fabbro si offre ({chests.Count})");
@@ -361,6 +361,7 @@ public static class InteractionCheck
         // La stessa bottega da sola, che non è una città: il baule si offre, come prima.
         trial.Go(Smithy);
         await Frames(host, 2);
+        chests = [.. Spots(trial).Where(spot => spot.Marker?.Kind == LevelMarkerKind.Chest)];
         if (chests.Count != 1 || chests[0].Marker?.Kind != LevelMarkerKind.Chest)
         {
             failures.Add($"bottega del fabbro da sola: il baule non si offre ({chests.Count})");
@@ -396,18 +397,5 @@ public static class InteractionCheck
         host.AddChild(play);
         await Frames(host, 3);
         return play;
-    }
-
-    // Il baule è di un'altra card: questa finta dice solo se il luogo lo offre.
-    private sealed class FakeChest(List<InteractionSpot> made) : IInteraction
-    {
-        public LevelMarkerKind Marker => LevelMarkerKind.Chest;
-
-        public InteractionSpot Create(LevelMarker marker)
-        {
-            var spot = InteractionSpot.At(marker, () => "baule", () => { });
-            made.Add(spot);
-            return spot;
-        }
     }
 }

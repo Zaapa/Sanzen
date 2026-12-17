@@ -678,7 +678,7 @@ public static class InventoryScreenCheck
     // zaino trascinata sulla cassa, o con «Metti nella cassa», si mette dentro. Lontana, il pannello si chiude.
     private static async Task<List<string>> AnOpenedChest(Node host, InventoryScreen screen, CarriedItems carried, ItemDef potion, ItemDef weapon, ContentDb content)
     {
-        const string Key = "campo_campione/Breakable/19/1/19";
+        const string Key = "campo_campione/Chest/19/1/19";
         var failures = new List<string>();
         var chests = new FakeChests();
         var realChests = screen.ChestExchange;

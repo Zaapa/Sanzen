@@ -26,18 +26,21 @@ public sealed class GatheringInteraction(LevelMarkerKind marker, ContentDb conte
     /// <summary>Il testo dell'invito, con <c>{name}</c>, il nome della risorsa.</summary>
     public const string GatherKey = "interaction.gather";
 
-    /// <summary>Il testo dell'invito di una cassa (SNZ-241).</summary>
+    /// <summary>Il testo dell'invito della grande cassa (SNZ-241, SNZ-254).</summary>
     public const string OpenChestKey = "interaction.open_chest";
+
+    /// <summary>Il testo dell'invito di un baule (SNZ-261).</summary>
+    public const string OpenTrunkKey = "interaction.open_trunk";
 
     private readonly GatheringKind _kind = GatheringMarkers.KindOf(marker) ?? throw new ArgumentException($"{marker} non è un nodo né un distruttibile.", nameof(marker));
     private readonly GatheringSpots _choice = new(content.Gatherings.All, null);
 
     public LevelMarkerKind Marker => marker;
 
-    /// <summary>Le interazioni della raccolta, una per marcatore: dalla SNZ-254 anche la grande cassa del gruppo, che si apre come una cassa.</summary>
+    /// <summary>Le interazioni della raccolta, una per marcatore: dalla SNZ-254 anche la grande cassa del gruppo, dalla SNZ-261 anche il baule, che si aprono.</summary>
     public static IEnumerable<IInteraction> All(ContentDb content, GatheringBoard board) =>
         [new GatheringInteraction(LevelMarkerKind.OreNode, content, board), new GatheringInteraction(LevelMarkerKind.HerbNode, content, board), new GatheringInteraction(LevelMarkerKind.Breakable, content, board),
-            new GatheringInteraction(LevelMarkerKind.GroupChest, content, board)];
+            new GatheringInteraction(LevelMarkerKind.GroupChest, content, board), new GatheringInteraction(LevelMarkerKind.Chest, content, board)];
 
     public InteractionSpot Create(LevelMarker marker)
     {
@@ -66,7 +69,7 @@ public sealed class GatheringInteraction(LevelMarkerKind marker, ContentDb conte
     {
         if (look.Definition is { IsChest: true })
         {
-            return TranslationServer.Translate(OpenChestKey).ToString();
+            return TranslationServer.Translate(look.Kind == GatheringKind.Chest ? OpenTrunkKey : OpenChestKey).ToString();
         }
 
         var item = look.Definition is { Loot.Count: > 0 } definition ? definition.Loot[0].ItemId.Value : string.Empty;

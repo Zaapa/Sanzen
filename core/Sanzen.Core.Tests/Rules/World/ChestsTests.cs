@@ -22,17 +22,20 @@ public class ChestsTests
     private static readonly ItemId Potion = new("healing_potion");
     private static readonly ItemId Armor = new("leather_armor");
 
-    private static GatheringDef Crate => Content.Gatherings.All.Single(entry => entry is { Kind: GatheringKind.Breakable, IsChest: true });
+    private static GatheringDef Crate => Content.Gatherings.All.Single(entry => entry.Kind == GatheringKind.Chest);
 
     [Fact]
-    public void TheGameData_HaveACrateThatOpens_AndBarrelsAndVasesThatBreak()
+    public void TheGameData_HaveATrunkThatOpens_AndCratesBarrelsAndVasesThatBreak()
     {
         var breakables = Content.Gatherings.All.Where(entry => entry.Kind == GatheringKind.Breakable).ToList();
 
-        Assert.Equal("crate", Crate.Id.Value);
+        Assert.Equal("chest", Crate.Id.Value);
         Assert.Equal(0, Crate.Health);
+        Assert.True(Crate.IsChest);
+        Assert.Contains(breakables, entry => entry.Id.Value == "crate" && entry.Health > 0 && !entry.IsChest);
         Assert.Contains(breakables, entry => entry.Id.Value == "barrel" && entry.Health > 0 && !entry.IsChest);
         Assert.Contains(breakables, entry => entry.Id.Value == "vase" && entry.Health > 0 && !entry.IsChest);
+        Assert.DoesNotContain(breakables, entry => entry.IsChest);
     }
 
     [Fact]
