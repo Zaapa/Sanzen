@@ -89,6 +89,12 @@ public static class CraftingScreenCheck
             failures.Add("schermata della fucina: aperta, il rombo dei posti rapidi dell'HUD si vede ancora");
         }
 
+        // E non si vedono la barra della vita e, sotto, quella della stamina (la colonna Bars dell'HUD).
+        if (play.Hud.Bars.Visible)
+        {
+            failures.Add("schermata della fucina: aperta, la barra della vita e della stamina dell'HUD si vede ancora");
+        }
+
         // Le ricette: un riquadro per ricetta, con l'icona del prodotto e il nome; spente quelle che coi tre minerali non si fanno.
         var recipes = content.Recipes.All.Where(recipe => recipe.StructureId == Forge).ToList();
         if (screen.RecipeButtons.Count != recipes.Count || screen.RecipeButtons.Any(tile => CraftingScreen.IconOf(tile).Texture is null || CraftingScreen.NameOf(tile).Text.Length == 0))
@@ -218,6 +224,11 @@ public static class CraftingScreenCheck
         if (!play.Hud.Rombo.Visible)
         {
             failures.Add("schermata della fucina: chiusa, il rombo dei posti rapidi dell'HUD non torna");
+        }
+
+        if (!play.Hud.Bars.Visible)
+        {
+            failures.Add("schermata della fucina: chiusa, la barra della vita e della stamina dell'HUD non torna");
         }
 
         Clear(forge);
