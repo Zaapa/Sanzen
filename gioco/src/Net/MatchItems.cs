@@ -33,7 +33,7 @@ namespace Sanzen.Net;
 /// <param name="rules">Le regole dei posti, delle pile e delle distanze.</param>
 /// <param name="carried">Ciò che ha addosso il personaggio di questo PC; <c>null</c> senza personaggio.</param>
 /// <param name="save">Salva la partita (sul client: manda il rapporto all'ospite).</param>
-public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedItems?> carried, Func<Result<Campaign>> save) : IItemExchange, IRecipeWork, IStructureBuild, ICompanionLocator
+public sealed partial class MatchItems(MatchSync match, ItemRules rules, Func<CarriedItems?> carried, Func<Result<Campaign>> save) : IItemExchange, IChestExchange, IRecipeWork, IStructureBuild, ICompanionLocator
 {
     private const string Tag = "[Sanzen] oggetti:";
 

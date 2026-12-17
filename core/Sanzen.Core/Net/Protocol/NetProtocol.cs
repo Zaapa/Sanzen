@@ -48,9 +48,11 @@ public static class NetProtocol
     /// quella dei corpi dei nemici (SNZ-214: la specie e lo stadio nel testo dell'entità <c>corpse</c>), 30;
     /// quella dell'icona dell'attenzione dei nemici (SNZ-234: il byte di <see cref="Rules.Ai.Awareness.Pack"/> nello stato replicato del nemico), 31;
     /// quella degli otto posti dell'equipaggiamento (SNZ-209: <see cref="NetCharacter.Equipment"/>, un <see cref="NetWornItem"/> per pezzo
-    /// indossato, e i pezzi che si vedono in <see cref="PresentCharacter.Worn"/>), 32; le due insieme, 33.
+    /// indossato, e i pezzi che si vedono in <see cref="PresentCharacter.Worn"/>), 32; le due insieme, 33;
+    /// quella delle casse che si aprono (SNZ-241: <see cref="ChestRequest"/>, 29, e <see cref="ChestContents"/>, 30, e le RPC che li portano;
+    /// la 34 è di SNZ-243), 35.
     /// </summary>
-    public const int Version = 33;
+    public const int Version = 35;
 
     /// <summary>La porta UDP di default su cui l'ospite ascolta e che apre sul router.</summary>
     public const int DefaultPort = 27450;

@@ -25,7 +25,7 @@ public sealed class CharacterMessagesTests
     [Fact]
     public void TheProtocolVersion_IsThirtyThree_AndAClientOfThirtyTwoIsRefused()
     {
-        Assert.Equal(33, NetProtocol.Version);
+        Assert.Equal(35, NetProtocol.Version);
         var host = new HostIdentity("0.1.0", NetProtocol.Version, "impronta");
         var before = new JoinRequest("0.1.0", 32, "impronta", Character.MemberId, "Aiko");
 
@@ -169,6 +169,29 @@ public sealed class CharacterMessagesTests
         Assert.Null(StoreTake.FromBytes(contents.ToBytes()));
         Assert.Null(StoreTake.FromBytes([StoreTake.TypeId, .. System.Text.Encoding.UTF8.GetBytes("{\"structureId\":\"\",\"slot\":0,\"itemId\":\"x\",\"quantity\":1}")]));
         Assert.Null(StoreContents.FromBytes([StoreContents.TypeId, .. System.Text.Encoding.UTF8.GetBytes("{\"structureId\":\"forge\",\"items\":null}")]));
+    }
+
+    // SNZ-241: le richieste a una cassa e la cassa com'è vanno e tornano, coi loro numeri di tipo; una richiesta senza cassa, con un gesto
+    // che non c'è o che prende senza dire che cosa non si legge, e nemmeno una cassa senza griglia o con una pila vuota.
+    [Fact]
+    public void TheChestMessagesGoAndComeBack()
+    {
+        var open = new ChestRequest("campo_base/Breakable/19/1/72", ChestAct.Open, 0, string.Empty, 0);
+        var put = new ChestRequest("campo_base/Breakable/19/1/72", ChestAct.Put, 3, "coin", 12);
+        var contents = new ChestContents("campo_base/Breakable/19/1/72", "crate", 6, 4, [new NetPlacedItem(2, 1, new NetItem(Guid.Parse("b2c3d4e5-f6a7-4890-9bcd-ef0123456789"), "coin", 12))]);
+
+        Assert.Equal((29, 30), (ChestRequest.TypeId, ChestContents.TypeId));
+        Assert.Equal(open, ChestRequest.FromBytes(open.ToBytes()));
+        Assert.Equal(put, ChestRequest.FromBytes(put.ToBytes()));
+        var back = ChestContents.FromBytes(contents.ToBytes());
+        Assert.Equal((contents.Key, contents.GatheringId, contents.Width, contents.Height), (back!.Key, back.GatheringId, back.Width, back.Height));
+        Assert.Equal(contents.Items, back.Items);
+        Assert.Null(ChestRequest.FromBytes(contents.ToBytes()));
+        Assert.Null(ChestRequest.FromBytes((put with { Key = string.Empty }).ToBytes()));
+        Assert.Null(ChestRequest.FromBytes((put with { ItemId = string.Empty }).ToBytes()));
+        Assert.Null(ChestRequest.FromBytes((put with { Act = (ChestAct)9 }).ToBytes()));
+        Assert.Null(ChestContents.FromBytes((contents with { Width = 0 }).ToBytes()));
+        Assert.Null(ChestContents.FromBytes([ChestContents.TypeId, .. System.Text.Encoding.UTF8.GetBytes("{\"key\":\"a\",\"gatheringId\":\"crate\",\"width\":1,\"height\":1,\"items\":null}")]));
     }
 
     // SNZ-26: la richiesta di costruire su un lotto e le strutture del campo base vanno e tornano, coi loro numeri di tipo; una richiesta
