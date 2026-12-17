@@ -33,6 +33,7 @@ public partial class PlayerController : CharacterBody3D
     private static readonly StringName Crouch = "crouch";
     private static readonly StringName JumpAction = "jump";
     private static readonly StringName DashAction = "dash";
+    private static readonly StringName MapAction = "map_toggle";
     private static readonly StringName AimLeft = "aim_left";
     private static readonly StringName AimRight = "aim_right";
     private static readonly StringName AimUp = "aim_up";
@@ -73,6 +74,7 @@ public partial class PlayerController : CharacterBody3D
     private readonly Impulse _impulse = new();
     private readonly Slide _slide;
     private readonly Dash _dash;
+    private readonly MapHold _map = new();
     private readonly Jump _jump = new();
 
     // Si chiedono a ogni passo: ogni GetNode con un testo fa un NodePath, che .NET deve finalizzare (ARCHITETTURA §9.2).
@@ -219,6 +221,18 @@ public partial class PlayerController : CharacterBody3D
             return false;
         }
 
+        if (@event.IsActionPressed(MapAction) && !IsStill)
+        {
+            ToggleMap();
+            return true;
+        }
+
+        // Con la mappa in mano si cammina e basta (SNZ-243).
+        if (_map.IsOpen && (@event.IsActionPressed(JumpAction) || @event.IsActionPressed(DashAction)))
+        {
+            return true;
+        }
+
         if (@event.IsActionPressed(Crouch) && !IsStill)
         {
             if (!_jump.IsJumping && !_dash.IsDashing)
@@ -247,10 +261,33 @@ public partial class PlayerController : CharacterBody3D
     /// <summary>Vero mentre scatta (SNZ-113).</summary>
     public bool IsDashing => _dash.IsDashing;
 
+    /// <summary>
+    /// Vero se tiene in mano la pergamena con la mappa del dungeon (SNZ-243, <see cref="MapHold"/>): si cammina al passo della mappa e non si
+    /// corre, salta, scatta né colpisce; la camera passa agli occhi (<see cref="ThirdPersonCamera.HoldsMap"/>).
+    /// </summary>
+    public bool ReadsMap => _map.IsOpen;
+
+    /// <summary>Se qui c'è una mappa da estrarre: lo dice chi la mostra (un piano del dungeon). Senza, il tasto della mappa non fa niente.</summary>
+    public Func<bool>? MapHere { get; set; }
+
+    /// <summary>La pergamena è stata estratta o riposta.</summary>
+    public event Action<bool>? MapToggled;
+
+    /// <summary>Il tasto della mappa (<c>map_toggle</c>): la estrae dove c'è, vivi e in piedi, o la ripone. Lo usa anche la prova del motore.</summary>
+    public void ToggleMap()
+    {
+        if (_map.Toggle(CanHoldMap))
+        {
+            MapToggled?.Invoke(_map.IsOpen);
+        }
+    }
+
+    private bool CanHoldMap => !IsDead && !IsDown && MapHere?.Invoke() == true;
+
     /// <summary>Scatta appena può, verso dove si sta muovendo o in avanti (SNZ-113): il comando, e le abilità che useranno lo stesso movimento.</summary>
     public void AskDash()
     {
-        if (Parameters is not null)
+        if (Parameters is not null && _map.AllowsActions)
         {
             _dash.Press(Parameters);
         }
@@ -290,7 +327,14 @@ public partial class PlayerController : CharacterBody3D
         // Chi sta fermo ma è per aria cade lo stesso.
         var isStill = IsStill;
         var move = isStill ? CoreVector2.Zero : ToCore(Input.GetVector(MoveLeft, MoveRight, MoveUp, MoveDown));
-        var holdsRun = Input.IsActionPressed(Run) && !camera.IsAimingWeapon && !Combat.IsGuarding && !IsDown; // con lo scudo alzato non si corre (SNZ-190), da KO nemmeno
+        if (_map.IsOpen && _map.Keep(CanHoldMap)) // si guarda solo con la mappa in mano: a ogni passo non costa niente
+        {
+            MapToggled?.Invoke(false);
+        }
+
+        camera.HoldsMap = _map.IsOpen;
+        Animator.IsHoldingMap = _map.IsOpen;
+        var holdsRun = Input.IsActionPressed(Run) && !camera.IsAimingWeapon && !Combat.IsGuarding && !IsDown && _map.AllowsActions; // con lo scudo alzato non si corre (SNZ-190), da KO nemmeno, con la mappa in mano neanche
         var holdsCrouch = !isStill && !IsDown && Input.IsActionPressed(Crouch);
         var way = Movement.Velocity(move, camera.LookYaw, 1f);
         var seconds = (float)delta;
@@ -306,7 +350,7 @@ public partial class PlayerController : CharacterBody3D
         var (isJump, isHeld) = (_jump.IsJumping, _jump.IsHeld);
         var velocity = isImpulse ? _impulse.Way * _impulse.Step(Parameters, seconds)
             : isJump ? _jump.Steer(Movement.Velocity(move, camera.LookYaw, 1f), Parameters, seconds)
-            : Movement.Velocity(move, camera.LookYaw, _pace.Step(move, holdsRun, Parameters, seconds, IsLow) * (camera.IsAimingWeapon ? AimingPace : 1f) * Combat.PaceShare);
+            : Movement.Velocity(move, camera.LookYaw, _pace.Step(move, holdsRun, Parameters, seconds, IsLow, _map.IsOpen) * (camera.IsAimingWeapon ? AimingPace : 1f) * Combat.PaceShare);
         var kneels = KneelAt is { } kneel && move == CoreVector2.Zero && !isImpulse && !isJump && !IsDown;
         if (kneels)
         {

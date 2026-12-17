@@ -46,6 +46,8 @@ public partial class CharacterAnimator : Node
     private bool _isArmed;
     private bool _isWeaponDrawn;
     private bool _isGuarding;
+    private bool _isHoldingMap;
+    private MapScroll? _scroll;
     private WornOutfit? _outfit;
     private bool _isLow;
     private float _walkSpeed;
@@ -256,6 +258,35 @@ public partial class CharacterAnimator : Node
     }
 
     /// <summary>
+    /// Vero se tiene in mano la pergamena con la mappa del dungeon (SNZ-243): busto e braccia con <c>map_hold</c>, se il modello ce l'ha, e la
+    /// pergamena (<see cref="MapScroll"/>) attaccata al corpo, finché la tiene.
+    /// </summary>
+    public bool IsHoldingMap
+    {
+        get => _isHoldingMap;
+        set
+        {
+            if (value == _isHoldingMap)
+            {
+                return;
+            }
+
+            _isHoldingMap = value;
+            if (Motion is not null)
+            {
+                Motion.IsHoldingMap = value;
+            }
+
+            if (value && _scroll is null && _skeleton is not null)
+            {
+                _scroll = MapScroll.Attach(_body);
+            }
+
+            _scroll?.Show(value);
+        }
+    }
+
+    /// <summary>
     /// Lo scudo ha parato un colpo (SNZ-190): cede e torna in guardia, o con la parata perfetta spinge avanti. Lo dice il colpo arrivato a schermo,
     /// su ogni PC (<see cref="World.BlowShow"/>).
     /// </summary>
@@ -359,6 +390,12 @@ public partial class CharacterAnimator : Node
             Motion.IsArmed = _isArmed;
             Motion.IsWeaponDrawn = _isWeaponDrawn;
             Motion.IsGuarding = _isGuarding;
+            Motion.IsHoldingMap = _isHoldingMap;
+            if (_isHoldingMap)
+            {
+                _scroll = MapScroll.Attach(_body);
+                _scroll.Show(true);
+            }
             Motion.IsLow = _isLow;
             Motion.IsSliding = _isSliding;
             Motion.IsDashing = _isDashing;

@@ -5,6 +5,7 @@
 #   prova   coi comandi di prova: entra e scrive nella console "dai", "ora" e "vai" con un luogo di una sottocartella di gioco/livelli
 #   senza   senza i comandi di prova: entra, non ha la console, arriva nel luogo col gruppo; poi manda lo stesso una richiesta e
 #           l'ospite la rifiuta
+# Al piano 1 (SNZ-243) i due client hanno la mappa del gruppo scritta dall'ospite; "senza" estrae la pergamena e gli altri la vedono.
 # Esce con 0 se ogni processo chiude con 0, senza righe d'errore del motore.
 #
 # Parametri:

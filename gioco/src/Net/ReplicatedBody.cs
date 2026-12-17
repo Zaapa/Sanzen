@@ -30,7 +30,7 @@ public partial class ReplicatedBody : Node
 {
     public const string NodeName = "NetBody";
     public const string SyncName = "NetSync";
-    private const int StateLength = 11;
+    private const int StateLength = 12;
 
     private readonly InterpolationBuffer _history = new();
     private readonly PlaybackClock _clock = new();
@@ -126,7 +126,7 @@ public partial class ReplicatedBody : Node
             _netMark = shown.Mark;
         }
 
-        Publish(new BodyState(Now, root.Position.X, root.Position.Y, root.Position.Z, root.Rotation.Y, avatar?.IsLow ?? false, avatar?.Impulse ?? ImpulseKind.None, avatar?.IsAirborne ?? false, avatar?.Jumps ?? (root as IShownGestures)?.Gestures ?? 0, avatar?.IsWeaponDrawn ?? false, avatar?.IsGuarding ?? false));
+        Publish(new BodyState(Now, root.Position.X, root.Position.Y, root.Position.Z, root.Rotation.Y, avatar?.IsLow ?? false, avatar?.Impulse ?? ImpulseKind.None, avatar?.IsAirborne ?? false, avatar?.Jumps ?? (root as IShownGestures)?.Gestures ?? 0, avatar?.IsWeaponDrawn ?? false, avatar?.IsGuarding ?? false, avatar?.IsReadingMap ?? false));
     }
 
     /// <summary>Sull'ospite, in <see cref="BodyMode.Fed"/>: uno stato accettato, che diventa quello di tutti.</summary>
@@ -148,7 +148,7 @@ public partial class ReplicatedBody : Node
             {
                 avatar.IsLow = player.IsLow;
                 avatar.Impulse = player.Impulse;
-                (avatar.IsAirborne, avatar.Jumps, avatar.IsWeaponDrawn, avatar.IsGuarding) = (player.IsAirborne, player.Jumps, player.Animator.IsWeaponDrawn, player.Combat.IsGuarding);
+                (avatar.IsAirborne, avatar.Jumps, avatar.IsWeaponDrawn, avatar.IsGuarding, avatar.IsReadingMap) = (player.IsAirborne, player.Jumps, player.Animator.IsWeaponDrawn, player.Combat.IsGuarding, player.ReadsMap);
             }
         }
 
@@ -173,7 +173,7 @@ public partial class ReplicatedBody : Node
             return;
         }
 
-        _netState = [state.Stamp, state.X, state.Y, state.Z, state.Yaw, state.IsLow ? 1 : 0, (int)state.Impulse, state.IsAirborne ? 1 : 0, state.Jumps, state.IsDrawn ? 1 : 0, state.IsGuarding ? 1 : 0];
+        _netState = [state.Stamp, state.X, state.Y, state.Z, state.Yaw, state.IsLow ? 1 : 0, (int)state.Impulse, state.IsAirborne ? 1 : 0, state.Jumps, state.IsDrawn ? 1 : 0, state.IsGuarding ? 1 : 0, state.IsReadingMap ? 1 : 0];
         if (Mode == BodyMode.Fed)
         {
             _clock.Observe(state.Stamp, state.Stamp);
@@ -188,7 +188,7 @@ public partial class ReplicatedBody : Node
         }
 
         var first = _history.Count == 0;
-        var state = new BodyState((long)values[0], (float)values[1], (float)values[2], (float)values[3], (float)values[4], values[5] > 0, (ImpulseKind)(int)values[6], values[7] > 0, (byte)(int)values[8], values[9] > 0, values[10] > 0);
+        var state = new BodyState((long)values[0], (float)values[1], (float)values[2], (float)values[3], (float)values[4], values[5] > 0, (ImpulseKind)(int)values[6], values[7] > 0, (byte)(int)values[8], values[9] > 0, values[10] > 0, values[11] > 0);
         if (!_history.Add(state))
         {
             return;
@@ -211,7 +211,7 @@ public partial class ReplicatedBody : Node
         {
             avatar.IsLow = state.IsLow;
             avatar.Impulse = state.Impulse;
-            (avatar.IsAirborne, avatar.Jumps, avatar.IsWeaponDrawn, avatar.IsGuarding) = (state.IsAirborne, state.Jumps, state.IsDrawn, state.IsGuarding);
+            (avatar.IsAirborne, avatar.Jumps, avatar.IsWeaponDrawn, avatar.IsGuarding, avatar.IsReadingMap) = (state.IsAirborne, state.Jumps, state.IsDrawn, state.IsGuarding, state.IsReadingMap);
         }
         else if (root is IShownGestures shown)
         {

@@ -1,0 +1,23 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/World/DungeonMapShow.cs" id="1_map"]
+
+[node name="DungeonMapShow" type="Node"]
+script = ExtResource("1_map")
+ObserveSeconds = 0.25
+PaintSeconds = 0.2
+Size = 512
+Margin = 28
+MostCell = 12
+Line = 2
+Arrow = 18
+Parchment = Color(0.91, 0.84, 0.68, 1)
+Edge = Color(0.55, 0.42, 0.27, 1)
+Ink = Color(0.2, 0.14, 0.1, 1)
+Room = Color(0.78, 0.68, 0.5, 1)
+Corridor = Color(0.72, 0.62, 0.45, 1)
+Secret = Color(0.6, 0.56, 0.68, 1)
+Entrance = Color(0.36, 0.58, 0.36, 1)
+Descent = Color(0.86, 0.5, 0.2, 1)
+Self = Color(0.95, 0.45, 0.13, 1)
+Companion = Color(0.25, 0.47, 0.72, 1)

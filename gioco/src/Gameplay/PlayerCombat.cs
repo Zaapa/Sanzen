@@ -79,7 +79,9 @@ public partial class PlayerCombat : Node
 
     private bool InventoryHeld => _inventoryHeld?.Invoke() ?? false;
 
-    private bool UiHasFocus => GetViewport().GuiGetFocusOwner() is { } focused && focused.IsVisibleInTree();
+    // Una schermata col focus tiene i comandi; e con la pergamena della mappa in mano (SNZ-243) le mani sono piene: niente colpi, scudo, mira,
+    // armi né pozioni (MapHold.AllowsActions).
+    private bool UiHasFocus => (GetViewport().GuiGetFocusOwner() is { } focused && focused.IsVisibleInTree()) || GetParent<PlayerController>().ReadsMap;
 
     /// <summary>Quante pozioni da bere ha addosso il personaggio.</summary>
     public int PotionCount => _potions is not null && _inventory is not null ? _potions.Count(_inventory) : 0;

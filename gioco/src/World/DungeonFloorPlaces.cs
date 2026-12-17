@@ -32,6 +32,7 @@ public sealed class DungeonFloorPlaces
     private readonly LevelLibrary _levels;
     private readonly DungeonFloorBirth _birth;
     private readonly Dictionary<string, LevelPlan> _plans = [];
+    private readonly Dictionary<string, FloorChart> _charts = [];
 
     public DungeonFloorPlaces(Simulation simulation, LevelLibrary levels)
     {
@@ -53,6 +54,12 @@ public sealed class DungeonFloorPlaces
     /// <summary>Il piano del luogo <paramref name="place"/>, o <c>null</c> se non è un piano.</summary>
     public int? FloorOf(string place) => Floors?.FloorOf(place);
 
+    /// <summary>Il nome del dungeon per la mappa del gruppo (SNZ-243): l'id del bioma, o <c>null</c> se i dati non ne hanno uno.</summary>
+    public string? Dungeon => Biome?.Id.Value;
+
+    /// <summary>La forma della mappa del piano <paramref name="place"/> (SNZ-243), se il piano è già nato (<see cref="PlanOf"/>); se no <c>null</c>.</summary>
+    public FloorChart? ChartOf(string place) => _charts.GetValueOrDefault(place);
+
     /// <summary>
     /// Il piano <paramref name="place"/> pronto da costruire, fatto nascere la prima volta e poi tenuto. Un piano che non nasce (§7.5) è
     /// un'eccezione: chi apre il luogo torna al menu con l'avviso.
@@ -73,6 +80,7 @@ public sealed class DungeonFloorPlaces
 
         var plan = _levels.PlanOf(born.Value.Level);
         _plans[place] = plan;
+        _charts[place] = born.Value.Chart;
         GD.Print($"[piani] {place}: {plan.Level.Width} × {plan.Level.Depth} m, {plan.Markers.Count(marker => marker.Kind == LevelMarkerKind.Enemy)} nemici");
         return plan;
     }

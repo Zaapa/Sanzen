@@ -111,6 +111,9 @@ public partial class MatchSync : Node
     /// <summary>Le strutture costruite sui lotti del campo base (SNZ-26); le mette <c>Main</c> aprendo la scena. Senza, i client non le sanno.</summary>
     public MatchBaseCamp? BaseCamp { get; set; }
 
+    /// <summary>La mappa del gruppo nei dungeon (SNZ-243): la scrive chi decide e la dice a tutti.</summary>
+    public MatchDungeonMap? DungeonMap { get; set; }
+
     /// <summary>I nodi di risorse e i distruttibili (SNZ-34); li mette <c>Main</c> aprendo la scena. Senza, nessun nodo si raccoglie.</summary>
     public MatchGathering? Gathering { get; set; }
 
@@ -188,6 +191,12 @@ public partial class MatchSync : Node
     /// d'ingresso finché non si muove), anche se è appena uscito; falso per un peer mai entrato.
     /// </summary>
     public bool TryGetLastPosition(int peer, out Vector3 position) => _lastPositions.TryGetValue(peer, out position);
+
+    /// <summary>Sull'ospite: se il client <paramref name="peer"/> tiene in mano la mappa del dungeon, nell'ultimo stato accettato (SNZ-243).</summary>
+    public bool ReadsMap(int peer) => _moves.TryGetValue(peer, out var authority) && authority.LastGood.IsReadingMap;
+
+    /// <summary>Sull'ospite: dove guarda il client <paramref name="peer"/>, nell'ultimo stato accettato; 0 se non si sa.</summary>
+    public float YawOf(int peer) => _moves.TryGetValue(peer, out var authority) ? authority.LastGood.Yaw : 0f;
 
     /// <summary>
     /// Dov'è il personaggio del peer: il proprio dal nodo locale; gli altri, sull'ospite dall'ultima posizione
@@ -366,7 +375,7 @@ public partial class MatchSync : Node
         _lastOwnState = now;
         _nextOwnState = now + NetTiming.OwnStateIntervalMsec;
         var position = _localPlayer.GlobalPosition;
-        RpcId(HostPeer, MethodName.SubmitOwnState, _epoch, now, position.X, position.Y, position.Z, _localPlayer.GlobalRotation.Y, _localPlayer.IsLow, (int)_localPlayer.Impulse, _localPlayer.IsAirborne, (int)_localPlayer.Jumps, _localPlayer.Animator.IsWeaponDrawn, _localPlayer.Combat.IsGuarding);
+        RpcId(HostPeer, MethodName.SubmitOwnState, _epoch, now, position.X, position.Y, position.Z, _localPlayer.GlobalRotation.Y, _localPlayer.IsLow, (int)_localPlayer.Impulse, _localPlayer.IsAirborne, (int)_localPlayer.Jumps, _localPlayer.Animator.IsWeaponDrawn, _localPlayer.Combat.IsGuarding, _localPlayer.ReadsMap);
     }
 
     // ---------------------------------------------------------------- entità (chi decide: l'ospite, o da soli questo PC)
@@ -666,6 +675,13 @@ public partial class MatchSync : Node
         Send(peer, MethodName.ShowBaseCamp, update.ToBytes());
     }
 
+    /// <summary>Sull'ospite: la mappa del gruppo nei dungeon, al client <paramref name="peer"/> (SNZ-243).</summary>
+    public void SendDungeonMap(int peer, DungeonMapUpdate update)
+    {
+        ArgumentNullException.ThrowIfNull(update);
+        Send(peer, MethodName.ShowDungeonMap, update.ToBytes());
+    }
+
     /// <summary>Il giocatore di questo PC chiede di prendere da un corpo (SNZ-43); decide l'ospite.</summary>
     public void RequestCorpseTake(CorpseTake take)
     {
@@ -940,6 +956,7 @@ public partial class MatchSync : Node
             Clock?.Welcome(peer);
             Faces?.Welcome(peer);
             BaseCamp?.Welcome(peer);
+            DungeonMap?.Welcome(peer);
             Items?.WelcomeStores(peer, StoreStructures);
         }
     }
@@ -996,7 +1013,7 @@ public partial class MatchSync : Node
         }
 
         var loaded = ProvisionalParameters.LoadMovement();
-        return loaded.IsSuccess ? loaded.Value : new MovementParameters(0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, default, default, default, 0f, 0f, 0f);
+        return loaded.IsSuccess ? loaded.Value : new MovementParameters(0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, default, default, default, 0f, 0f, 0f, 0f);
     }
 
     /// <summary>Ciò che l'ospite ammette a un client, dai parametri del movimento.</summary>
@@ -1011,7 +1028,7 @@ public partial class MatchSync : Node
     // ---------------------------------------------------------------- RPC
 
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.UnreliableOrdered)]
-    private void SubmitOwnState(int epoch, long stamp, float x, float y, float z, float yaw, bool isLow, int impulse, bool isAirborne, int jumps, bool isDrawn, bool isGuarding)
+    private void SubmitOwnState(int epoch, long stamp, float x, float y, float z, float yaw, bool isLow, int impulse, bool isAirborne, int jumps, bool isDrawn, bool isGuarding, bool isReadingMap)
     {
         var peer = Multiplayer.GetRemoteSenderId();
         if (!IsHost || !_moves.TryGetValue(peer, out var authority) || !_avatars.TryGetValue(peer, out var avatar) || authority.IsStale(epoch, stamp))
@@ -1042,7 +1059,7 @@ public partial class MatchSync : Node
         }
 
         var footing = _ground?.Read(new Vector3(last.X, last.Y, last.Z), last.IsLow, new Vector3(x, y, z), isLow);
-        switch (authority.Submit(epoch, new BodyState(stamp, x, y, z, yaw, isLow, ToKind(impulse), isAirborne, (byte)jumps, isDrawn, isGuarding), ReplicatedBody.Now, canMove: !IsDead(peer), footing))
+        switch (authority.Submit(epoch, new BodyState(stamp, x, y, z, yaw, isLow, ToKind(impulse), isAirborne, (byte)jumps, isDrawn, isGuarding, isReadingMap), ReplicatedBody.Now, canMove: !IsDead(peer), footing))
         {
             case MoveVerdict.Accepted:
                 // Lo scudo lo alza il comando del client, con le regole di qui (SNZ-190): gli altri lo vedono come l'ha deciso l'ospite.
@@ -1244,6 +1261,15 @@ public partial class MatchSync : Node
         if (IsClient)
         {
             BaseCamp?.Receive(BaseCampUpdate.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ShowDungeonMap(byte[] data)
+    {
+        if (IsClient)
+        {
+            DungeonMap?.Receive(DungeonMapUpdate.FromBytes(data));
         }
     }
 

@@ -1,0 +1,24 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://src/Gameplay/MapScroll.cs" id="1_scroll"]
+
+[sub_resource type="QuadMesh" id="QuadMesh_sheet"]
+size = Vector2(0.56, 0.42)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_sheet"]
+resource_local_to_scene = true
+cull_mode = 2
+shading_mode = 0
+
+[node name="MapScroll" type="Node3D"]
+script = ExtResource("1_scroll")
+Bone = "torso"
+Socket = "socket_mappa"
+Ahead = 0.42
+Up = 0.18
+TiltDegrees = 50.0
+
+[node name="Sheet" type="MeshInstance3D" parent="."]
+mesh = SubResource("QuadMesh_sheet")
+material_override = SubResource("StandardMaterial3D_sheet")
+cast_shadow = 0

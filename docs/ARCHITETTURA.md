@@ -1065,7 +1065,8 @@ bilanciamento, quindi non vanno in `parametri.json`.
   dove vuole andare o fino a 60° di lato, ci va. Contro un muro o uno spigolo solo non cambia niente: ci si ferma come prima
   (`LoftCheck`, al bit). Non si entra così in nessun posto nuovo. Lo provano `WedgeCheck` in `test-game` e, per intero, `test-incastri`.
 - **Accovacciarsi** (SNZ-112): una pressione di `crouch` (Ctrl, o la levetta destra come pulsante) abbassa, un'altra rialza, e rialza
-  anche mettersi a correre. Decide `Posture`, in Core. Premendolo mentre si corre si scivola. Le misure sono tre parametri: `standHeight` (1,8 m), `crouchHeight` (1,45 m) e `crouchSpeed` (2,5 m/s, in ogni direzione). Le
+  anche mettersi a correre. Decide `Posture`, in Core. Premendolo mentre si corre si scivola. Le misure sono tre parametri: `standHeight` (1,8 m), `crouchHeight` (1,45 m) e `crouchSpeed` (2,5 m/s, in ogni direzione). Con la mappa del dungeon in mano
+  (SNZ-243, `map_toggle`, M) si va a `mapSpeed` (2,5 m/s, mai più di `moveSpeed`): `Gait.Map`, senza corsa, scatto, salto né attacchi (`MapHold`, `combat_map_in_hand`). Le
   capsule, quella che urta e quella che si colpisce, si abbassano subito e coi piedi fermi (`LowerableCapsule`); la loro forma è
   `resource_local_to_scene`, se no si abbasserebbero tutte le pedine insieme.
   **Ci si rialza solo dove c'è spazio**: a ogni passo `Headroom.CanRise` guarda la parte di corpo che chi è basso non occupa. Se non
@@ -2795,6 +2796,11 @@ La lettura (`CampaignCodec.Read`, che conosce i dati) rimette nel suo posto un p
 partita e niente si perde. Un oggetto che non si indossa, o una pila da più di uno, resta illeggibile. Il rapporto di un client
 (`MemberCharacters.Report`) invece non si rimette a posto: un pezzo fuori dal suo posto, o di una classe che non lo porta, e il rapporto non si
 tiene (`character_equipment_refused`).
+**La versione 14 (SNZ-243)** aggiunge la mappa del dungeon che si scrive esplorando, `dungeonMaps: [ { dungeon, week, floors: [ { floor, areas: [int] } ] } ]`:
+per ogni dungeon il seme della settimana a cui vale e, per piano, le zone già viste (gli indici di `FloorChart`, Rules/Dungeon). La migrazione dalla 13 non
+cambia niente: manca, e si legge vuota. La lettura rifiuta un dungeon senza nome e toglie i doppioni e gli indici negativi. Una settimana diversa da quella
+salvata è un altro dungeon (il reset, SNZ-41): la mappa riparte vuota (`DungeonCharts.Reveal`). In rete la manda l'ospite (`DungeonMapUpdate`, TypeId 28,
+`protocolVersion` 34), a chi entra e a ogni zona nuova; con la 34 anche `BodyState.IsReadingMap`, la pergamena in mano (la posa `map_hold`).
 **La versione 3 (T-015)** aggiunge `equipment: { weapon, armor }` (due `ItemStack|null`; la
 migrazione dalla 2 li mette a `null`) e la lettura rifiuta una pila con `quantity` ≤ 0, una pila da più
 di uno di un oggetto che non si impila, e nell'equipaggiamento una pila che non sia un oggetto solo del

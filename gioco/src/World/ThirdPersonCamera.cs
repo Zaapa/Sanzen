@@ -387,6 +387,30 @@ public partial class ThirdPersonCamera : Camera3D
     [Export]
     public string[] FirstPersonPlaces { get; set; } = [];
 
+    /// <summary>
+    /// Vero mentre il personaggio tiene in mano la pergamena con la mappa del dungeon (SNZ-243): si passa in prima persona anche dove di solito non si
+    /// passa (le stanze del dungeon), e chiudendola si torna com'era. Aprendola lo sguardo scende a <see cref="MapPitchDegrees"/>, sulla pergamena.
+    /// </summary>
+    public bool HoldsMap
+    {
+        get => _holdsMap;
+        set
+        {
+            if (value && !_holdsMap)
+            {
+                _pitch = ClampPitch(Mathf.DegToRad(MapPitchDegrees));
+            }
+
+            _holdsMap = value;
+        }
+    }
+
+    /// <summary>Dove scende lo sguardo, in gradi, quando si estrae la mappa (SNZ-243): la pergamena sta davanti al petto.</summary>
+    [Export]
+    public float MapPitchDegrees { get; set; }
+
+    private bool _holdsMap;
+
     /// <summary>Se nel luogo in cui si è entrati si passa in prima persona: lo dice <see cref="EnterPlace"/>.</summary>
     public bool FirstPersonHere { get; private set; }
 
@@ -429,7 +453,7 @@ public partial class ThirdPersonCamera : Camera3D
     private void LookFromTheEyes(float delta)
     {
         var eye = Eye(delta);
-        _indoor = Mathf.MoveToward(_indoor, IsIndoors && !FrontView && !IsDead ? 1f : 0f, delta / IndoorSeconds);
+        _indoor = Mathf.MoveToward(_indoor, (IsIndoors || HoldsMap) && !FrontView && !IsDead ? 1f : 0f, delta / IndoorSeconds);
         var share = Mathf.SmoothStep(0f, 1f, _indoor);
         _aimFrom = _aimFrom.Lerp(eye, share);
         Fov = Mathf.Lerp(Fov, IndoorFov, share); // da quello che c'è: mirando con l'arco è quello della mira
@@ -787,7 +811,7 @@ public partial class ThirdPersonCamera : Camera3D
 
         GlobalTransform = new Transform3D(basis * Basis.FromEuler(Kicked), Head + _arm.Offset(basis));
         ComeClose(basis, delta);
-        if (_indoor > 0f || IsIndoors)
+        if (_indoor > 0f || IsIndoors || HoldsMap)
         {
             LookFromTheEyes(delta);
         }
