@@ -15,10 +15,21 @@ namespace Sanzen.Core.Data.Parameters;
 /// <param name="AimingPace">A che parte dell'andatura si cammina mirando con un'arma da tiro (SNZ-20), in (0, 1].</param>
 /// <param name="ChargeSeconds">In quanti secondi si carica del tutto un tiro (<see cref="Rules.Combat.ShotCharge"/>): in (0, <see cref="MostChargeSeconds"/>].</param>
 /// <param name="LeastCharge">Sotto questa carica, rilasciando, il tiro non parte: in [0, 1).</param>
+/// <param name="HeldAttackSeconds">
+/// Il ritmo dei colpi tenendo premuto l'attacco (SNZ-221, <see cref="Rules.Combat.HeldAttack"/>): quanti secondi dopo un colpo si chiede il prossimo.
+/// In (0, <see cref="MostHeldAttackSeconds"/>].
+/// </param>
+/// <param name="HeldAttackWindowSeconds">
+/// La finestra: per quanti secondi, da quando il colpo dopo è dovuto, lo si richiede se le regole non lo lasciano partire (la ricarica, il barcollare);
+/// passata, la sequenza si ferma. In [0, <paramref name="HeldAttackSeconds"/>].
+/// </param>
 public sealed record CombatParameters(
     double RemoteReachTolerance, double SheatheAfterSeconds, double DrawSeconds, double DrawGripShare, double DrawClearShare, double HitStopSeconds, double HeavyHitStopSeconds, double HitCameraDegrees,
-    double AimingPace, double ChargeSeconds, double LeastCharge)
+    double AimingPace, double ChargeSeconds, double LeastCharge, double HeldAttackSeconds, double HeldAttackWindowSeconds)
 {
+    /// <summary>Oltre, tenere premuto non sembrerebbe più una sequenza.</summary>
+    public const double MostHeldAttackSeconds = 2;
+
     /// <summary>Oltre, il tiro si farebbe aspettare troppo.</summary>
     public const double MostChargeSeconds = 5;
 

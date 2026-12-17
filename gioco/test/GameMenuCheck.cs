@@ -292,6 +292,7 @@ public sealed class GameMenuCheck
         await Wait(0.4);
         var enemy = EnemyHealth;
         Push(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true });
+        Push(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = false });
         Play.DummyHitsPlayer();
         Input.ActionRelease("move_down");
         Expect(IsOpen && !Tree.Paused && own.ProtectedSeconds <= 0 && own.Health.Current < own.Health.Max,

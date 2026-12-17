@@ -82,6 +82,7 @@ public partial class SmokeTest : Node
         failures.AddRange(await KnockoutCheck.Run(this, scene));
         failures.AddRange(await FallCheck.Run(this, scene));
         failures.AddRange(await ShieldCheck.Run(this, scene));
+        failures.AddRange(await HeldAttackCheck.Run(this, scene));
         failures.AddRange(await LoftCheck.Run(this, scene));
         failures.AddRange(await RunCheck.RunAll(this, scene));
         failures.AddRange(await CrouchCheck.RunAll(this, scene));

@@ -108,6 +108,17 @@ internal static class ParametersReader
                 Report(Path(nameof(GameParameters.Combat), nameof(CombatParameters.LeastCharge)), ContentErrorCodes.OutOfRange, $"{parameters.Combat.LeastCharge.ToString(CultureInfo.InvariantCulture)} ∉ [0, 1)");
             }
 
+            if (!(parameters.Combat.HeldAttackSeconds is > 0 and <= CombatParameters.MostHeldAttackSeconds))
+            {
+                Report(Path(nameof(GameParameters.Combat), nameof(CombatParameters.HeldAttackSeconds)), ContentErrorCodes.OutOfRange,
+                    $"{parameters.Combat.HeldAttackSeconds.ToString(CultureInfo.InvariantCulture)} ∉ (0, {CombatParameters.MostHeldAttackSeconds.ToString(CultureInfo.InvariantCulture)}]");
+            }
+            else if (!(parameters.Combat.HeldAttackWindowSeconds >= 0 && parameters.Combat.HeldAttackWindowSeconds <= parameters.Combat.HeldAttackSeconds))
+            {
+                Report(Path(nameof(GameParameters.Combat), nameof(CombatParameters.HeldAttackWindowSeconds)), ContentErrorCodes.OutOfRange,
+                    $"{parameters.Combat.HeldAttackWindowSeconds.ToString(CultureInfo.InvariantCulture)} ∉ [0, heldAttackSeconds]");
+            }
+
             void RequireWithin(double value, double most, string name)
             {
                 if (!(value >= 0 && value <= most))

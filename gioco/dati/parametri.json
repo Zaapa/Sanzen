@@ -35,7 +35,9 @@
     "hitCameraDegrees": 0.8,
     "aimingPace": 0.6,
     "chargeSeconds": 0.8,
-    "leastCharge": 0.2
+    "leastCharge": 0.2,
+    "heldAttackSeconds": 0.6,
+    "heldAttackWindowSeconds": 0.25
   },
   "progression": {
     "shareRadius": 15.0,
