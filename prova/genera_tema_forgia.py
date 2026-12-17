@@ -163,7 +163,7 @@ MARGINE_ICONA = 7
 
 MISURA = {'testo': 26, 'tasto': 28, 'titolo': 104, 'intestazione': 40, 'sotto': 30, 'piccola': 24, 'hud': 26, 'posto': 24,
           'segno': 24, 'codice': 28, 'annuncio': 56, 'invito': 30,
-          'invito_piccolo': 24}
+          'invito_piccolo': 24, 'danno': 34}
 
 
 def tasti(normale, fuoco, premuto, spento, sopra=None, premuto_sopra=None):
@@ -398,6 +398,13 @@ def forgia():
     t.tipo('StackLabel', base='Label', carattere=grassetto, misura=MISURA['posto'],
            colori={'font_color': VALORE, 'font_outline_color': SCURO, 'font_shadow_color': trasparente}, costanti={'outline_size': 6})
 
+    # I numeri del danno sopra nemici e alleati (SNZ-225), sul gioco senza fondo: il bordo scuro li stacca. Il danno ai nemici è brace, quello agli
+    # alleati e a sé rosso, le cure verdi; la parata perfetta e la schivata sono una parola in Cinzel, d'oro e chiara.
+    for nome, tinta, font in (('DamageEnemyLabel', '#ffb35c', grassetto), ('DamageAllyLabel', '#ff5b47', grassetto), ('DamageHealLabel', '#86e07a', grassetto),
+                              ('DamageParryLabel', '#ffe08a', f_titolo), ('DamageDodgeLabel', '#dfe9f2', f_titolo)):
+        t.tipo(nome, base='Label', carattere=font, misura=MISURA['danno'],
+               colori={'font_color': colore(tinta), 'font_outline_color': SCURO, 'font_shadow_color': trasparente}, costanti={'outline_size': 8})
+
     # I segni dei compagni (MarkPainter li legge da qui).
     assert MISURA['segno'] >= MINIMO
     t.tipo('MarkPainter', colori={'light': colore('#f6e8d2'), 'dark': colore('#160d09'), 'danger': colore('#e2503a'), 'warning': colore('#f2a640')},
@@ -407,6 +414,11 @@ def forgia():
     t.tipo('KnockoutPainter', colori={'light': colore('#f6e8d2'), 'dark': colore('#160d09', 0.78), 'danger': colore('#e2503a'), 'rescue': colore('#f2a640'),
                                        'track': colore('#3a2118')},
            costanti={'ring_size': 76, 'ring_width': 9})
+
+    # L'attenzione dei nemici (SNZ-222, AwarenessPainter): il segno sopra chi ha notato (notice), è in allarme (alarm) o cerca (search).
+    t.tipo('AwarenessPainter', colori={'light': colore('#f6e8d2'), 'dark': colore('#160d09', 0.82), 'track': colore('#3a2118'), 'notice': colore('#f2a640'),
+                                        'alarm': colore('#e2503a'), 'search': colore('#a99d8f')},
+           costanti={'mark_size': 34, 'ring_width': 5})
 
     # L'invito d'interazione (SNZ-217): piccolo, a destra del mirino (offset_x, offset_y dal centro dello schermo), una riga per ogni cosa a
     # portata e al più rows righe; la scelta col ferro acceso a sinistra e il simbolo del tasto, le altre più spente e senza tasto.

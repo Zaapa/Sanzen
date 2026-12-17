@@ -15,7 +15,7 @@ namespace Sanzen.Tests;
 /// Livello 2 di T-007 sulle Opzioni e sull'avviso delle impostazioni: la lingua si sceglie e cambia
 /// subito i testi del menu; lo schema dei comandi ha una riga per ogni azione di <c>[input]</c>, tradotta,
 /// coi comandi di tastiera e controller; le voci della camera (T-067) valgono subito e restano alla riapertura, e
-/// la schermata sta nella finestra di partenza; con <c>settings.json</c> illeggibile il menu lo dice, tradotto.
+/// la schermata sta nella finestra di partenza; i numeri del danno (SNZ-225) si spengono e restano spenti alla riapertura; con <c>settings.json</c> illeggibile il menu lo dice, tradotto.
 /// </summary>
 public static class OptionsCheck
 {
@@ -255,6 +255,16 @@ public static class OptionsCheck
                 {
                     failures.Add($"opzioni: scelte {chosen}, ma valgono {CameraOptions.Current} e sul disco c'è {(saved.IsSuccess ? saved.Value.Camera : null)}");
                 }
+
+                // SNZ-225: i numeri del danno sono accesi, e si spengono col tasto.
+                var wereShown = options.DamageNumbers.ButtonPressed && DamageNumberOptions.Shown;
+                options.DamageNumbers.GrabFocus();
+                Tap(host, Key.Enter, 1);
+                var numbers = new SettingsStore(SaveLocation.OpenStorage()).LoadOrCreate(Guid.NewGuid);
+                if (!wereShown || DamageNumberOptions.Shown || !numbers.IsSuccess || numbers.Value.DamageNumbers)
+                {
+                    failures.Add($"opzioni: i numeri del danno erano accesi {wereShown}; spenti, valgono {DamageNumberOptions.Shown} e sul disco {(numbers.IsSuccess ? numbers.Value.DamageNumbers : null)}");
+                }
             }
             else
             {
@@ -262,14 +272,22 @@ public static class OptionsCheck
                 {
                     failures.Add($"opzioni: alla riapertura la camera è {CameraOptions.Current} e la schermata mostra {options.MouseSensitivity.Value} e {options.StickSensitivity.Value}");
                 }
+
+                if (DamageNumberOptions.Shown || options.DamageNumbers.ButtonPressed)
+                {
+                    failures.Add("opzioni: alla riapertura i numeri del danno spenti sono di nuovo accesi");
+                }
             }
 
             host.RemoveChild(main);
             main.Free();
             CameraOptions.Use(CameraSettings.Default);
+            DamageNumberOptions.Use(true);
         }
 
         CameraOptions.Save();
+        DamageNumberOptions.Use(true);
+        DamageNumberOptions.Save();
         return failures;
 
         bool IsChosen(CameraSettings camera) =>

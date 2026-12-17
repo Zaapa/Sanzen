@@ -96,6 +96,11 @@ layout_mode = 2
 toggle_mode = true
 text = "menu.options.camera.shoulder.right"
 
+[node name="DamageNumbers" type="CheckButton" parent="Columns/Choices"]
+layout_mode = 2
+button_pressed = true
+text = "menu.options.damage_numbers"
+
 [node name="GroupKeyTitle" type="Label" parent="Columns/Choices"]
 custom_minimum_size = Vector2(600, 0)
 layout_mode = 2

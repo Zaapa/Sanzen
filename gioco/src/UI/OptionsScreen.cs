@@ -22,7 +22,8 @@ namespace Sanzen.UI;
 /// Le voci della camera (T-067, RF-102), sensibilità, asse verticale e spalla di partenza, cambiano
 /// <see cref="CameraOptions"/>: valgono subito, e si scrivono finito il gesto. «Grafica» (SNZ-96) apre la sua pagina,
 /// <see cref="GraphicsScreen"/>, al posto di queste voci. Lo schema dei comandi scorre dentro un'altezza fissa (SNZ-118): con la rotella e la
-/// barra, oppure, quando ha il focus, con su e giù.
+/// barra, oppure, quando ha il focus, con su e giù. I numeri del danno sopra nemici e alleati (SNZ-225) si accendono e si spengono qui
+/// (<see cref="DamageNumberOptions"/>), e valgono subito.
 /// </summary>
 public partial class OptionsScreen : VBoxContainer, IMenuScreen
 {
@@ -67,6 +68,9 @@ public partial class OptionsScreen : VBoxContainer, IMenuScreen
 
     public Button RightShoulder => GetNode<Button>("Columns/Choices/Shoulder/Right");
 
+    /// <summary>Se si vedono i numeri del danno (SNZ-225).</summary>
+    public CheckButton DamageNumbers => GetNode<CheckButton>("Columns/Choices/DamageNumbers");
+
     private string _groupKeyStatusKey = "menu.options.group_key.none";
 
     /// <summary>I pulsanti delle lingue, per codice (<c>it</c>, <c>en</c>).</summary>
@@ -102,6 +106,7 @@ public partial class OptionsScreen : VBoxContainer, IMenuScreen
         languages.GetChild<Button>(-1).FocusNeighborRight = languages.GetChild<Button>(-1).GetPathTo(ControlsScroll);
 
         ConnectCamera();
+        ConnectDamageNumbers();
         foreach (var row in ControlScheme.Build(InputMapBindings.Read()))
         {
             var labels = (row, NewCell(), NewCell(), NewCell());
@@ -183,6 +188,16 @@ public partial class OptionsScreen : VBoxContainer, IMenuScreen
         (camera.Shoulder == CameraShoulder.Left ? LeftShoulder : RightShoulder).ButtonPressed = true;
         LeftShoulder.Pressed += () => Change(CameraOptions.Current with { Shoulder = CameraShoulder.Left });
         RightShoulder.Pressed += () => Change(CameraOptions.Current with { Shoulder = CameraShoulder.Right });
+    }
+
+    private void ConnectDamageNumbers()
+    {
+        DamageNumbers.ButtonPressed = DamageNumberOptions.Shown;
+        DamageNumbers.Toggled += shown =>
+        {
+            DamageNumberOptions.Use(shown);
+            DamageNumberOptions.Save();
+        };
     }
 
     private static void ConnectSensitivity(HSlider slider, Label shown, double start, Func<CameraSettings, double, CameraSettings> with)

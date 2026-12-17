@@ -619,8 +619,17 @@ public sealed class MatchCombat(
             return;
         }
 
+        // Una cura non ha un messaggio suo: si vede dalla vita che sale (SNZ-225), come la vede l'ospite quando la dice.
+        var healed = _told.TryGetValue(update.CombatantId, out var before)
+            ? DamageNumber.HealIn(new ToldHealth(before.Health, before.Max, before.Down > 0), new ToldHealth(update.Health, update.Max, update.IsDown), update.HitBy is not null || update.Dodged)
+            : 0;
         _told[update.CombatantId] = (update.Health, update.Max, update.Down, update.RescuedBy);
         ShowTold();
+        if (healed > 0)
+        {
+            events.Raise(new CombatantHealed(update.CombatantId, healed, update.Health));
+        }
+
         if (update is { Dodged: true, HitBy: { } missed })
         {
             events.Raise(new CombatantDodged(update.CombatantId, missed));

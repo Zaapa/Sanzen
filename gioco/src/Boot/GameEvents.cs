@@ -73,4 +73,9 @@ public sealed class GameEvents
     }
 
     internal void Raise(CombatantDodged dodged) => CombatantDodged?.Invoke(dodged);
+
+    /// <summary>Qualcuno ha ripreso vita da una cura (SNZ-225): il numero sopra di lui. Chi decide lo sa dalle regole, il client dalla vita detta dall'ospite.</summary>
+    public event Action<CombatantHealed>? CombatantHealed;
+
+    internal void Raise(CombatantHealed healed) => CombatantHealed?.Invoke(healed);
 }
