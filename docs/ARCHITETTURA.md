@@ -2223,6 +2223,14 @@ regione fitta di erba come il campo supera il milione di §7.6: vuole meno erba 
 pezzi solo nelle celle e non li dirada, quindi erba, rocce e arredi starebbero comunque in un `MultiMesh`. Le sue
 chiamate dipendono dal lato degli ottanti come qui da quello del blocco: non è stato costruito.
 
+**Nel dungeon i blocchi sono da 64 celle** (SNZ-263, `LevelPlace.DungeonBlockSide`), per i pezzi senza `visibleTo`: il piano composto è un luogo
+solo, largo oltre cento metri, e con blocchi da 16 celle aveva 646 blocchi quasi vuoti, tutti dentro i 100 m della camera: oltre 500 chiamate
+di disegno (sopra 400 secondo la persona) contro le 139 di adesso, stesso aspetto. Un pezzo con la sua distanza (`visibleTo`: funghi, ragnatele,
+muschio) resta a blocchi da 16, perché la distanza si misura dal mezzo del blocco. Le chiamate si stimano senza finestra con
+`strumenti/test-carico` (`DrawLoadCheck`, anche dentro `test-game`): per ogni stanza, per il piano 1 e per i luoghi all'aperto, dal campo
+visivo della camera da molti punti e giri; il tetto del dungeon è `drawCalls.max` di `gioco/dati/prestazioni.json` (200), quello del campo base e
+della piazza (`maxOpenAir`, 700) è solo un argine: lì le chiamate sono ancora oltre 590.
+
 **Tempo di costruzione**, sul PC di sviluppo, senza finestra: il campo (2 947 pezzi, 179 scatole) 47-53 ms la prima volta, che
 legge anche i modelli, e 4-7 ms poi; il dungeon 38 e 0,5-2 ms. Nasce sotto «Caricamento…» (§7.6), e il registro lo scrive
 (`[livelli]`); se non si costruisce si torna al menu con l'avviso.

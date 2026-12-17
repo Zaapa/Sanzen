@@ -1,0 +1,12 @@
+{
+  "drawCalls": {
+    "max": 200,
+    "maxOpenAir": 700,
+    "shadowPasses": 2,
+    "fov": 75,
+    "cameraBack": 3.5,
+    "cameraHeight": 2.2,
+    "step": 6,
+    "yaws": 6
+  }
+}

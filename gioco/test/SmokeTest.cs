@@ -97,6 +97,7 @@ public partial class SmokeTest : Node
         failures.AddRange(await GameMenuCheck.Run(this, scene));
         failures.AddRange(await CombatCheck.NoDummyWithoutDebugCommands(this, GD.Load<PackedScene>(TestPlayScene)));
         failures.AddRange(await LevelPlaceCheck.Run(this, scene, DataDirectory));
+        failures.AddRange(await DrawLoadCheck.Run(this, scene));
         failures.AddRange(await StyleSamplesCheck.Run(this, GD.Load<PackedScene>(TestPlayScene)));
         failures.AddRange(await LevelTrialCheck.Run(this, GD.Load<PackedScene>(TestPlayScene), scene));
         failures.AddRange(await DebugConsoleCheck.Run(this, scene, GD.Load<PackedScene>(TestPlayScene)));
