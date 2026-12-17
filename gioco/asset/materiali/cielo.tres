@@ -103,15 +103,16 @@ void sky() {
 
 		// Le nuvole dipinte: una tela piatta sopra il luogo, vista dal basso; verso l'orizzonte si stringono e svaniscono.
 		if (su > 0.0) {
-			vec2 tela = EYEDIR.xz / (su + 0.12) * 0.55 - scorre;
-			float denso = strati(tela);
+			vec2 tela = EYEDIR.xz / (su + 0.1) * 1.1 - scorre;
+			// Più contrasto del rumore com'è: le nuvole hanno un corpo pieno e un bordo, e si leggono anche col cielo chiaro.
+			float denso = clamp((strati(tela) - 0.47) * 1.9 + 0.47, 0.0, 1.0);
 			float soglia = 1.0 - copertura;
-			float quanto = smoothstep(soglia - morbidezza * 0.5, soglia + morbidezza * 0.5, denso) * smoothstep(0.0, 0.2, su);
+			float quanto = smoothstep(soglia - morbidezza * 0.5, soglia + morbidezza * 0.5, denso) * smoothstep(0.02, 0.22, su);
 			vec2 alla_luce = LIGHT0_ENABLED ? normalize(LIGHT0_DIRECTION.xz + vec2(0.0001)) : vec2(0.0);
-			float lume = clamp(0.6 + (denso - strati(tela + alla_luce * 0.06)) * 5.0, 0.0, 1.0);
+			float lume = clamp(0.55 + (strati(tela) - strati(tela + alla_luce * 0.08)) * 6.0 + (denso - soglia) * 0.8, 0.0, 1.0);
 			vec3 nuvola = mix(nuvola_ombra, nuvola_luce, lume);
 			nuvola += LIGHT0_COLOR * 0.25 * pow(max(verso, 0.0), 8.0) * (1.0 - quanto) * bagliore * (1.0 - luna);
-			colore = mix(colore, nuvola, quanto * 0.92);
+			colore = mix(colore, nuvola, quanto);
 		}
 
 		COLOR = colore;

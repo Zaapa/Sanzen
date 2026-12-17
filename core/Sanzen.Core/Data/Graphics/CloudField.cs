@@ -2,7 +2,8 @@ namespace Sanzen.Core.Data.Graphics;
 
 /// <summary>
 /// Le forme delle nuvole a voxel (SNZ-271): ognuna è un'ellisse piatta di cubi, più spessa nel mezzo e con qualche gobba sopra, sparse
-/// nel cerchio di <see cref="CloudSettings.VoxelRadius"/>. Il seme decide tutto, quindi ogni volta è lo stesso cielo. I cubi chiusi da tutti
+/// nell'anello fra <see cref="InnerShare"/> e <see cref="OuterShare"/> di <see cref="CloudSettings.VoxelRadius"/>: lontane, sopra e dietro le
+/// vette, e non sulla testa di chi gioca. Il seme decide tutto, quindi ogni volta è lo stesso cielo. I cubi chiusi da tutti
 /// i lati non ci sono: non si vedrebbero. Si fanno una volta, quando il luogo si apre.
 /// </summary>
 public static class CloudField
@@ -19,8 +20,11 @@ public static class CloudField
     private const double MinHalfWidth = 1.5;
     private const double MaxHalfWidth = 3;
 
-    // Il mezzo della nuvola sta dentro il cerchio di tanto, così l'ellisse intera non ne esce troppo.
-    private const double CenterShare = 0.85;
+    /// <summary>Il mezzo di una nuvola sta almeno a tanto del raggio dal mezzo del luogo.</summary>
+    public const double InnerShare = 0.5;
+
+    /// <summary>E al più a tanto, così l'ellisse intera non esce troppo dal campo.</summary>
+    public const double OuterShare = 0.85;
 
     public static IReadOnlyList<CloudCube> Build(CloudSettings settings)
     {
@@ -31,7 +35,7 @@ public static class CloudField
         for (var cloud = 0; cloud < settings.VoxelClouds; cloud++)
         {
             var angle = random.NextDouble() * Math.Tau;
-            var distance = Math.Sqrt(random.NextDouble()) * settings.VoxelRadius * CenterShare;
+            var distance = Math.Sqrt(Between(random, InnerShare * InnerShare, OuterShare * OuterShare)) * settings.VoxelRadius;
             var (centerX, centerZ) = (Math.Cos(angle) * distance, Math.Sin(angle) * distance);
             var bottom = settings.VoxelHeightMin + (random.NextDouble() * (settings.VoxelHeightMax - settings.VoxelHeightMin));
             var (halfLength, halfWidth) = (Between(random, MinHalfLength, MaxHalfLength), Between(random, MinHalfWidth, MaxHalfWidth));
@@ -45,7 +49,7 @@ public static class CloudField
                         continue;
                     }
 
-                    cubes.Add(new CloudCube((float)(centerX + (along * size)), (float)(bottom + (layer * size)), (float)(centerZ + (across * size)), (float)centerX, (float)centerZ));
+                    cubes.Add(new CloudCube((float)(centerX + (along * size)), (float)(bottom + (layer * size)), (float)(centerZ + (across * size)), (float)centerX, (float)centerZ, (float)bottom));
                 }
             }
         }

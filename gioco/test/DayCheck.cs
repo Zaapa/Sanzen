@@ -301,7 +301,7 @@ public sealed class DayCheck
         foreach (var (shader, names) in new[]
         {
             ("res://asset/materiali/cielo.tres", new[] { "alto", "orizzonte", "terra", "nuvola_luce", "nuvola_ombra", "stelle", "luna", "bagliore", "copertura", "morbidezza", "scorre" }),
-            ("res://asset/materiali/nuvola_voxel.tres", new[] { "luce", "ombra", "vento", "spostamento", "raggio", "lontano" }),
+            ("res://asset/materiali/nuvola_voxel.tres", new[] { "luce", "ombra", "vento", "spostamento", "raggio", "spessore" }),
         })
         {
             var known = GD.Load<Shader>(shader).GetShaderUniformList().Select(uniform => uniform.AsGodotDictionary()["name"].AsString()).ToHashSet();

@@ -83,6 +83,7 @@ public static class DrawLoadCheck
             place.AddChild(sky);
             sky.Shape(clouds);
             sky.Position = new Vector3(plan.Level.Width / 2f, 0f, plan.Level.Depth / 2f);
+            GD.Print($"[{Tag}] {name}: nuvole a voxel {sky.Multimesh.InstanceCount} cubi in 1 MultiMesh, {sky.Multimesh.Mesh.GetSurfaceCount()} chiamata di disegno, ombra {sky.CastShadow}");
         }
 
         await Frames(host, 2);
@@ -107,7 +108,8 @@ public static class DrawLoadCheck
                 continue;
             }
 
-            var box = node.GlobalTransform * node.GetAabb();
+            // Chi ha un riquadro suo (le nuvole a voxel) il motore lo scarta solo con quello.
+            var box = node.GlobalTransform * (node.CustomAabb.Size != Vector3.Zero ? node.CustomAabb : node.GetAabb());
             items.Add(new Item(box, surfaces, node.CastShadow != GeometryInstance3D.ShadowCastingSetting.Off, node.VisibilityRangeEnd > 0f ? node.VisibilityRangeEnd : float.MaxValue, node.Name, Triangles(node)));
         }
 

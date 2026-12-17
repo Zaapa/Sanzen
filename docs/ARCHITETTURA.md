@@ -2653,9 +2653,10 @@ dalla SNZ-271, i colori del cielo (in alto, all'orizzonte, sotto), delle nuvole 
 **Il cielo** (SNZ-271). All'aperto è lo shader `asset/materiali/cielo.tres`: il colore dell'ora, le nuvole dipinte che scorrono col vento,
 le stelle e il disco della luce del luogo, che è la luna quando il sole non ha il colore del luogo (`DaylightLook.IsMoon`). La luce d'ambiente
 e la nebbia vengono dal cielo, ma nel passaggio della luce d'ambiente lo shader dà solo il colore: nuvole, stelle e disco non la cambiano.
-Più vicine, le nuvole a voxel (`World/SkyClouds`, `scenes/world/nuvole.tscn`): i cubi di `Data/Graphics/CloudField`, fatti una volta dal seme,
-in un `MultiMesh` solo senza ombra, sopra il mezzo del luogo; le muove lo shader `nuvola_voxel.tres`, senza codice a ogni fotogramma, e
-spariscono prima del taglio della camera. Quante, quanto vanno, il vento e quanto coprono quelle dipinte stanno nell'oggetto `clouds` di
+Più vicine, poche nuvole a voxel come accenti (`World/SkyClouds`, `scenes/world/nuvole.tscn`): i cubi di `Data/Graphics/CloudField`, fatti una volta
+dal seme, in un `MultiMesh` solo senza ombra (una chiamata di disegno), alte e lontane, in un anello attorno al luogo (fra metà e 0,85 di
+`voxelRadius`). Lo shader `nuvola_voxel.tres` le muove e, come le vette, le disegna in fondo alla profondità, più in fondo delle vette:
+il terreno le copre sempre, il taglio della camera e la nebbia no; sono opache e sfumano dall'ombra in basso alla luce in cima. Quante, quanto vanno, il vento e quanto coprono quelle dipinte stanno nell'oggetto `clouds` di
 `luce.json`. Al chiuso non c'è cielo e le nuvole sono spente. È grafica locale, ma tutti vedono lo stesso cielo: le forme vengono dal seme, e
 colori e posto delle nuvole dall'ora di gioco, che è di tutti. Gli shader delle nuvole non usano `TIME`, che ricomincia ogni ora: di quanto si sono
 mosse lo dà `CloudSettings` dai minuti di gioco (`PaintedShift`, `VoxelShift`, velocità per minuto di gioco), già dentro il loro giro, e

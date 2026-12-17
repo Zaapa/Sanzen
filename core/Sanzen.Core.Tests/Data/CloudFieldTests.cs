@@ -19,10 +19,13 @@ public sealed class CloudFieldTests
         Assert.Equal(settings.VoxelClouds, clouds.Count);
         foreach (var cloud in clouds)
         {
-            Assert.True(MathF.Sqrt((cloud.Key.CloudX * cloud.Key.CloudX) + (cloud.Key.CloudZ * cloud.Key.CloudZ)) <= settings.VoxelRadius, $"la nuvola in {cloud.Key} è fuori dal campo");
+            var distance = MathF.Sqrt((cloud.Key.CloudX * cloud.Key.CloudX) + (cloud.Key.CloudZ * cloud.Key.CloudZ));
+            Assert.InRange(distance, (CloudField.InnerShare * settings.VoxelRadius) - 0.01, (CloudField.OuterShare * settings.VoxelRadius) + 0.01);
             Assert.True(cloud.Count() >= 8, $"la nuvola in {cloud.Key} ha solo {cloud.Count()} cubi");
+            Assert.Single(cloud.Select(cube => cube.CloudBottom).Distinct());
             Assert.All(cloud, cube =>
             {
+                Assert.InRange(cube.Y - cube.CloudBottom, -0.01, (CloudField.MaxLayers - 1) * settings.VoxelSize + 0.01);
                 Assert.InRange(cube.Y, settings.VoxelHeightMin, settings.VoxelHeightMax + (CloudField.MaxLayers * settings.VoxelSize));
                 Assert.Equal(0, Math.Round((cube.X - cube.CloudX) / settings.VoxelSize) - ((cube.X - cube.CloudX) / settings.VoxelSize), 3);
                 Assert.Equal(0, Math.Round((cube.Z - cube.CloudZ) / settings.VoxelSize) - ((cube.Z - cube.CloudZ) / settings.VoxelSize), 3);

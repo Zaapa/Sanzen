@@ -4,33 +4,48 @@
 code = "shader_type spatial;
 render_mode unshaded, cull_back, fog_disabled, shadows_disabled;
 
-// Le nuvole a voxel (SNZ-271): i cubi di World/SkyClouds, un MultiMesh solo, che il vento porta tutti insieme. Ogni nuvola si muove
-// intera (il suo mezzo è in INSTANCE_CUSTOM.xy) e, arrivata al bordo del campo, rimpicciolisce e rientra dall'altra parte. Sparisce
-// anche prima del taglio della camera. Niente TIME: di quanto il vento le ha portate (spostamento) lo calcola DayLight dall'ora di gioco,
-// che è di tutti, già dentro il giro del campo: alla stessa ora stanno nello stesso punto su ogni PC, e non saltano. Niente luce del motore né nebbia: i colori dell'ora li mette World/DayLight da dati/luce.json,
-// chiari sopra e in ombra sotto, come quelli delle nuvole dipinte.
+// Le nuvole a voxel (SNZ-271): i cubi di World/SkyClouds, un MultiMesh solo, lontani e alti, sopra e dietro le vette. Si disegnano come
+// le vette (vetta.tres) in fondo alla profondità, e ancora più in fondo di loro: il terreno, le vette e ogni altra cosa le coprono
+// sempre, solo il cielo sta dietro; il taglio della camera e la nebbia non le toccano. La profondità resta in ordine di distanza
+// (punto.z fisso, diviso per la distanza), quindi i cubi si coprono fra loro come cubi opachi.
+// Ogni nuvola si muove intera (il suo mezzo è in INSTANCE_CUSTOM.xy, il fondo in .z): niente TIME, di quanto il vento le ha portate
+// (spostamento) lo calcola DayLight dall'ora di gioco, che è di tutti, già dentro il giro del campo. Al bordo del campo, e se il vento
+// la porta sopra il luogo, la nuvola rimpicciolisce tutta insieme verso il suo fondo. I colori dell'ora li mette DayLight da dati/luce.json:
+// in ombra in basso e alla luce in cima, sfumando con la quota, e un poco più chiari sopra che sui fianchi.
 uniform vec3 luce : source_color = vec3(1.0);
 uniform vec3 ombra : source_color = vec3(0.73, 0.77, 0.83);
 uniform vec2 vento = vec2(0.94, 0.34);
 uniform float spostamento = 0.0; // metri lungo il vento, da 0 al giro del campo (due volte raggio)
-uniform float raggio = 60.0; // il mezzo lato del campo, in metri
-uniform float lontano = 100.0; // il taglio della camera
+uniform float raggio = 300.0; // il mezzo lato del campo, in metri
+uniform float spessore = 12.0; // quanto è alta una nuvola, in metri: la sfumatura va dal fondo a qui
 
-varying float lato;
+const float DAVANTI = 0.00005; // più in fondo delle vette (0.0005), ma prima del cielo (0)
+
+varying float quota;
+varying float sopra;
 
 void vertex() {
 	vec2 mezzo = INSTANCE_CUSTOM.xy;
+	float fondo = INSTANCE_CUSTOM.z;
 	float lungo = dot(mezzo, vento);
 	float ora = mod(lungo + spostamento + raggio, 2.0 * raggio) - raggio;
 	vec2 spinta = vento * (ora - lungo);
-	vec3 dove = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz + vec3(spinta.x, 0.0, spinta.y);
-	float bordo = smoothstep(raggio, raggio * 0.8, abs(ora));
-	float vicino = smoothstep(lontano, lontano * 0.85, distance(dove, CAMERA_POSITION_WORLD));
-	VERTEX = VERTEX * bordo * vicino + inverse(mat3(MODEL_MATRIX)) * vec3(spinta.x, 0.0, spinta.y);
-	lato = NORMAL.y;
+	vec2 adesso = mezzo + spinta;
+	float quanta = smoothstep(raggio, raggio * 0.8, abs(ora)) * smoothstep(raggio * 0.3, raggio * 0.45, length(adesso));
+
+	vec3 origine = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+	vec3 centro = origine + vec3(mezzo.x, fondo, mezzo.y);
+	vec3 posto = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	quota = clamp((posto.y - centro.y) / spessore + 0.15, 0.0, 1.0);
+	posto = centro + (posto - centro) * quanta + vec3(spinta.x, 0.0, spinta.y);
+	sopra = max(NORMAL.y, 0.0);
+
+	vec4 punto = PROJECTION_MATRIX * (VIEW_MATRIX * vec4(posto, 1.0));
+	punto.z = DAVANTI;
+	POSITION = punto;
 }
 
 void fragment() {
-	ALBEDO = mix(ombra, luce, 0.5 + 0.5 * lato);
+	ALBEDO = mix(ombra, luce, clamp(quota + 0.15 * sopra, 0.0, 1.0));
 }
 "

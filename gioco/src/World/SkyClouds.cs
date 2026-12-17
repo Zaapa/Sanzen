@@ -1,12 +1,11 @@
 using Godot;
-using Sanzen.Boot;
 using Sanzen.Core.Data.Graphics;
 
 namespace Sanzen.World;
 
 /// <summary>
 /// Le nuvole a voxel dei luoghi all'aperto (SNZ-271): i cubi di <see cref="CloudField"/> in un <c>MultiMesh</c> solo, senza ombra, che lo
-/// shader <c>materiali/nuvola_voxel.tres</c> muove col vento. Le forme si fanno una volta; i colori e di quanto il vento le ha portate li
+/// shader <c>materiali/nuvola_voxel.tres</c> muove col vento e disegna dietro al terreno e alle vette: una chiamata di disegno in tutto. Le forme si fanno una volta; i colori e di quanto il vento le ha portate li
 /// dà <see cref="DayLight"/> dall'ora di gioco, che è di tutti; al chiuso, dove il sole non c'è, il nodo è spento e non costa niente.
 /// </summary>
 public partial class SkyClouds : MultiMeshInstance3D
@@ -18,7 +17,7 @@ public partial class SkyClouds : MultiMeshInstance3D
     private static readonly StringName WindName = "vento";
     private static readonly StringName ShiftName = "spostamento";
     private static readonly StringName RadiusName = "raggio";
-    private static readonly StringName FarName = "lontano";
+    private static readonly StringName ThicknessName = "spessore";
 
     private CloudSettings? _shaped;
     private ShaderMaterial _material = null!;
@@ -29,11 +28,7 @@ public partial class SkyClouds : MultiMeshInstance3D
         _material = (ShaderMaterial)MaterialOverride.Duplicate();
         MaterialOverride = _material;
         Multimesh = new MultiMesh { Mesh = Multimesh.Mesh, TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData = true };
-        GraphicsOptions.Changed += Reach;
-        Reach();
     }
-
-    public override void _ExitTree() => GraphicsOptions.Changed -= Reach;
 
     /// <summary>Fa le nuvole di <paramref name="settings"/>; con le stesse di prima non rifà niente.</summary>
     public void Shape(CloudSettings settings)
@@ -51,14 +46,16 @@ public partial class SkyClouds : MultiMeshInstance3D
         {
             var cube = cubes[index];
             Multimesh.SetInstanceTransform(index, new Transform3D(Basis.Identity.Scaled(Vector3.One * size), new Vector3(cube.X, cube.Y, cube.Z)));
-            Multimesh.SetInstanceCustomData(index, new Color(cube.CloudX, cube.CloudZ, 0f, 0f));
+            Multimesh.SetInstanceCustomData(index, new Color(cube.CloudX, cube.CloudZ, cube.CloudBottom, 0f));
         }
 
         var (radius, wind) = ((float)settings.VoxelRadius, settings.Wind);
         _material.SetShaderParameter(WindName, new Vector2(wind.X, wind.Y));
         _material.SetShaderParameter(RadiusName, radius);
+        _material.SetShaderParameter(ThicknessName, CloudField.MaxLayers * size);
 
-        // Lo shader le sposta per tutto il campo: il motore non deve scartarle guardando dov'erano all'inizio.
+        // Lo shader le sposta per tutto il campo e le disegna oltre il taglio della camera: il riquadro le contiene tutte, e anche la camera,
+        // così il motore non le scarta mai.
         var top = (float)settings.VoxelHeightMax + ((CloudField.MaxLayers + 1) * size);
         CustomAabb = new Aabb(new Vector3(-radius - (8 * size), 0f, -radius - (8 * size)), new Vector3((2 * radius) + (16 * size), top, (2 * radius) + (16 * size)));
     }
@@ -72,13 +69,4 @@ public partial class SkyClouds : MultiMeshInstance3D
 
     /// <summary>Di quanti metri il vento le ha portate, da <see cref="CloudSettings.VoxelShift"/>. Non crea memoria.</summary>
     public void Carry(float metres) => _material.SetShaderParameter(ShiftName, metres);
-
-    // Le nuvole spariscono prima del taglio della camera della grafica scelta, invece di sparire a metà.
-    private void Reach()
-    {
-        if (GraphicsOptions.Data is { } data && GraphicsOptions.Values is { } values)
-        {
-            _material.SetShaderParameter(FarName, (float)data.RangeOf(values.ViewDistance).CameraFar);
-        }
-    }
 }
