@@ -47,6 +47,7 @@ public class GameParametersTests
         Assert.Equal(3, parameters.Dungeon.ReturnProtectionSeconds);
         Assert.True(parameters.Player.MaxHealth > 0);
         Assert.Equal(KnockoutParameters.EnemiesIgnore, parameters.Knockout.Enemies); // SNZ-210: di base i nemici lasciano stare chi è KO
+        Assert.True(parameters.Toasts is { MaxLines: >= 2, Seconds: > 0 }, "SNZ-269: gli avvisi piccoli hanno una pila e una durata");
     }
 
     [Fact]

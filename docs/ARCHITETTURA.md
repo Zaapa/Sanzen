@@ -263,6 +263,8 @@
 > `category` obbligatoria in `ricette.json`, testi `recipe_category.<id>.name`; riquadri delle ricette e posti delle icone della stessa misura,
 > col tipo `CraftingScreen` nel tema «Forgia».
 
+> **Versione 1.61** (17/12/2026, card SNZ-269): gli avvisi piccoli (§7.3, il tema «Forgia»): `UI/ToastStack` (scena `toast_stack.tscn` in `TestPlay`, tipo `ToastPanel` del tema), riusabile per ogni messaggio breve; la pila e il riassunto («e altri 5 oggetti») sono la regola `Core/Rules/Toasts` (area nuova di §11.4, senza dipendenze), i numeri `toasts.*` in `parametri.json`. Per ora li usa solo il deposito nella grande cassa, al posto del `LevelNotice`.
+
 ## 0. Requisiti che guidano l'architettura
 
 1. **Lavoro agentico**: chi sviluppa sono agenti che leggono e scrivono file di testo. Servono formati
@@ -2065,9 +2067,8 @@ Le regole della sintassi:
   rombo di chi gioca, che sta nelle impostazioni del suo PC). Armi, armature e gioielli (armature `neck`) restano. Ogni pila va prima sopra le
   pile uguali della cassa, poi nel primo posto libero; ciò che non entra resta dov'era. Decide l'ospite (`MatchItems.Deposits.cs`, ogni 15 passi
   della fisica): sposta, salva una volta, dice a chi è arrivato i cambi del suo zaino (`InventoryUpdate`, come gli altri scambi) e l'avviso
-  (`DepositNotice`, 31: la cassa, che cosa è entrato e che cosa no; RPC `ShowDeposit`), e a tutti la cassa (`ChestContents`). L'avviso a
-  schermo è un `LevelNotice` breve: «Depositati: 12 Minerale di ferro, 3 Erba medicinale», con «Non entrano nella cassa: …» o «La grande cassa è
-  piena: …» (`group_chest.*` in `testi.csv`, `UI/DepositNoticeText`). A chi entra in partita l'ospite dice le grandi casse che ci sono
+  (`DepositNotice`, 31: la cassa, che cosa è entrato e che cosa no; RPC `ShowDeposit`), e a tutti la cassa (`ChestContents`). Dal SNZ-269 l'avviso a
+  schermo non è più una scritta grande: è un avviso piccolo per oggetto («Minerale di ferro ×12 → grande cassa», e «…: non entra e resta nello zaino» per ciò che non è entrato), nella pila in alto a destra (`UI/ToastStack`, `UI/DepositToasts`, `toast.*` in `testi.csv`). A chi entra in partita l'ospite dice le grandi casse che ci sono
   (`WelcomeChests`). **Fucina e laboratorio** contano e consumano anche i materiali della grande cassa del luogo in cui sta chi lavora
   (decisione della persona del 17/12): gli ingredienti dicono quanti ce ne sono fra zaino e cassa (`CraftingRules.Count`/`HasMaterials` con la
   riserva, `IRecipeWork.Reserve`), e lavorare toglie prima dallo zaino, poi dalla cassa ciò che manca (`CraftingRules.Craft` con la riserva,
@@ -3199,7 +3200,7 @@ Sanzen.Core/
 ├─ Rules/
 │  ├─ Stats/ · Inventory/ · Time/                       aree di base
 │  └─ Combat/ (abilità, effetti, danno) · Ai/ · Characters/ · Crafting/ · Economy/ ·
-│     Building/ · World/ (regioni, nodi, distruttibili) · Dungeon/ · Death/ · Evolution/
+│     Building/ · World/ (regioni, nodi, distruttibili) · Dungeon/ · Death/ · Evolution/ · Toasts/
 │                                                       aree di funzione
 ├─ Sim/          GameState (uno stato per area), ISimSystem, SimulationBuilder
 ├─ Save/         modello, serializzazione, Migrations/

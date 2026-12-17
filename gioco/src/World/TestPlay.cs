@@ -137,6 +137,9 @@ public partial class TestPlay : Node3D
 
     public LevelNotice LevelNotice => GetNode<LevelNotice>("LevelNotice");
 
+    /// <summary>Gli avvisi piccoli in un angolo (SNZ-269).</summary>
+    public ToastStack Toasts => GetNode<ToastStack>("ToastStack");
+
     public CombatHud Hud => GetNode<CombatHud>("CombatHud");
 
     public OffscreenMarks Marks => GetNode<OffscreenMarks>("OffscreenMarks");

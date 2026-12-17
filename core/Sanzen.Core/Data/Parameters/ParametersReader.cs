@@ -148,7 +148,30 @@ internal static class ParametersReader
             RequirePositive(parameters.Death.BedClearance, Path(nameof(GameParameters.Death), nameof(DeathParameters.BedClearance)), Report);
             RequirePositive(parameters.Death.VoidDepth, Path(nameof(GameParameters.Death), nameof(DeathParameters.VoidDepth)), Report);
             CheckKnockout(parameters.Knockout, Report);
+            CheckToasts(parameters.Toasts, Report);
             return errors.Count > before ? null : parameters;
+        }
+    }
+
+    /// <summary>SNZ-269: almeno una riga, la durata maggiore di 0, la dissolvenza non oltre la durata e il ritardo non negativo.</summary>
+    private static void CheckToasts(ToastParameters toasts, Action<string, string, string> report)
+    {
+        string Field(string name) => Path(nameof(GameParameters.Toasts), name);
+
+        if (toasts.MaxLines < 1)
+        {
+            report(Field(nameof(ToastParameters.MaxLines)), ContentErrorCodes.OutOfRange, $"{toasts.MaxLines} < 1");
+        }
+
+        RequirePositive(toasts.Seconds, Field(nameof(ToastParameters.Seconds)), report);
+        if (!(toasts.FadeSeconds >= 0 && toasts.FadeSeconds <= toasts.Seconds))
+        {
+            report(Field(nameof(ToastParameters.FadeSeconds)), ContentErrorCodes.OutOfRange, $"{toasts.FadeSeconds.ToString(CultureInfo.InvariantCulture)} ∉ [0, {toasts.Seconds.ToString(CultureInfo.InvariantCulture)}]");
+        }
+
+        if (!(toasts.StaggerSeconds >= 0))
+        {
+            report(Field(nameof(ToastParameters.StaggerSeconds)), ContentErrorCodes.OutOfRange, $"{toasts.StaggerSeconds.ToString(CultureInfo.InvariantCulture)} < 0");
         }
     }
 
