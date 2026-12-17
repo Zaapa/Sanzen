@@ -52,6 +52,7 @@ public partial class CombatProbe
         await WaitStep("n-dario-fermo");
         await WaitUntil(() => IdOf(Dario) is { } id && Fighters.TryGet(id, out _), StepTimeoutSec);
         var dario = Fighter(Dario);
+        await HearOnTheHost();
 
         // Uno stadio che lascia sempre qualcosa: il bottino si vede di sicuro.
         var content = _main.Simulation!.Content;
@@ -247,6 +248,7 @@ public partial class CombatProbe
         await Enter(Dario);
         await WalkTo(DarioAt);
         Step("n-dario-fermo");
+        await SeeHeardOnDario();
         var born = (await WaitStep("n-nato")).Split(' ');
         var entity = int.Parse(born[0], CultureInfo.InvariantCulture);
         var id = Guid.Parse(born[1]);
@@ -271,6 +273,7 @@ public partial class CombatProbe
         Play!.Camera.SetLook(0f, 0f);
         Check(await WaitUntil(() => foe.GlobalPosition.DistanceTo(start) > 1.5f, 15), $"il nemico si muove: da {start} a {foe.GlobalPosition}");
         Check(await WaitUntil(() => foe.AttacksShown > 0, 15), $"lo vede preparare l'attacco ({foe.AttacksShown}, {foe.Clip})");
+        Check(await WaitUntil(() => foe.Awareness == new Awareness(AwarenessSign.Alarmed, 1), 2), $"e sopra di lui l'icona piena dell'allarme, come sull'ospite ({foe.Awareness})");
         var away = await LookAwayFrom(foe);
         var (shown, warned) = (foe.AttacksShown, false);
         await WaitUntil(

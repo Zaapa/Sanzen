@@ -31,7 +31,7 @@ namespace Sanzen.Gameplay.Enemies;
 /// <para>L'aspetto può avere, accanto a <c>Model</c>, un secondo <see cref="AnimationPlayer"/>, <c>Glow</c>, con animazioni degli stessi
 /// nomi (le luci che pulsano, SNZ-175): parte insieme a quella del modello, se ce l'ha.</para>
 /// </summary>
-public partial class Enemy : CharacterBody3D, IShownGestures
+public partial class Enemy : CharacterBody3D, IShownGestures, IShownMark
 {
     /// <summary>Il tipo di entità replicata; il testo è <c>specie/stadio/identità</c>.</summary>
     public const string Kind = "enemy";
@@ -119,9 +119,16 @@ public partial class Enemy : CharacterBody3D, IShownGestures
 
     /// <summary>
     /// L'icona sopra di lui (SNZ-222): chi lo fa pensare la ricava dal cervello a ogni passo (<see cref="Core.Rules.Ai.Awareness.Of"/>); sugli altri PC
-    /// arriva con lo stato del nemico, quando la rete la porta. La mostra <see cref="UI.AwarenessMarks"/>.
+    /// arriva con lo stato del nemico, nel byte di <see cref="Mark"/> (SNZ-234). La mostra <see cref="UI.AwarenessMarks"/>.
     /// </summary>
     public Awareness Awareness { get; set; }
+
+    /// <summary>L'icona in un byte (<see cref="IShownMark"/>, <see cref="Core.Rules.Ai.Awareness.Pack"/>): così la porta la rete.</summary>
+    public byte Mark
+    {
+        get => Awareness.Pack();
+        set => Awareness = Awareness.Unpack(value);
+    }
 
     /// <summary>Il suo posto, dove torna; lo dà chi lo fa nascere, se no è dove nasce.</summary>
     public Vector3 Home

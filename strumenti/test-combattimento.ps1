@@ -9,7 +9,8 @@
 #   carla    entra tardi, e manda richieste e un rapporto che non devono passare
 #   bruna-2  la stessa cartella di bruna: rientra protetta, con le pozioni che ha l'ospite
 # Poi, in una partita a parte su porte proprie (SNZ-21), i nemici in rete:
-#   ospite-nemici  fa nascere un nemico, che insegue e colpisce Dario; poi lo uccide: resta il corpo col bottino (SNZ-214)
+#   ospite-nemici  fa sentire un rumore a un nemico girato dall'altra parte: Dario ne vede l'icona dell'attenzione (SNZ-234); poi
+#                  fa nascere un nemico, che insegue e colpisce Dario; poi lo uccide: resta il corpo col bottino (SNZ-214)
 #   dario          con la rete lenta: lo vede comparire, muoversi, attaccare (con l'avviso alle spalle), perdere vita solo
 #                  quando lo dice l'ospite, morire, sparire e lasciare il corpo; spostarlo o farlo pensare da qui non serve
 #   enea           con la rete lenta: vede lo stesso corpo; con Dario prende insieme la stessa pila (la prende uno solo), poi il corpo si svuota e sparisce

@@ -254,6 +254,10 @@
 > Svuotato sparisce sfumando (`enemies.fadeSeconds`); senza bottino non c'è corpo e il nemico sparisce dopo `enemies.corpseSeconds`; non frugato,
 > nella regione dura `enemies.corpseDays`, nel dungeon fino al reset. Il salvataggio passa alla versione 12 (§8.2), `protocolVersion` a 30 (il
 > testo dell'entità `corpse`, sopra il 29 di SNZ-220). Le zone di bottino dei piani restano pile a terra.
+>
+> **Versione 1.59** (17/12/2026, card SNZ-234, rete): l'icona dell'attenzione dei nemici arriva anche ai client (§7.5 «I nemici», «L'icona
+> dell'attenzione»; §6.3). Il byte di `Awareness.Pack` viaggia con lo stato replicato del nemico, `NetMark` di `ReplicatedBody`, solo quando
+> cambia; `protocolVersion` a 31.
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -653,6 +657,8 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
 
 - Fisica e logica dell'ospite a **30 tick/s**; stato delle entità mobili inviato a **20 Hz**,
   interpolato sul client con 100 ms di ritardo; eventi (colpi, morti, raccolte) come RPC affidabili.
+- Ciò che cambia di rado viaggia a parte, solo quando cambia: il segno sopra un nemico (l'icona dell'attenzione, un byte, SNZ-234) è una
+  proprietà `OnChange` dello stesso sincronizzatore, al più a 20 Hz (§7.5 «L'icona dell'attenzione»).
 - Il criterio di T-010 (vedersi muovere entro mezzo secondo in rete domestica) sta largamente in questi
   numeri.
 - ENet, di suo, scarta per qualche secondo i pacchetti non affidabili verso un peer che risponde più lento del solito,
@@ -2077,7 +2083,11 @@ combattente di `Sim/EnemyCombatants` (vita, danno, riduzione e abilità dello st
   `awareness.alertFill`, andando a vedere fino a `awareness.investigateFill` (meno di 1); quando insegue il punto esclamativo e l'arco rosso, pieno; cercando il punto di
   domanda cenere, con l'arco che si svuota nel tempo della ricerca; poi sparisce. È l'attenzione del nemico verso il gruppo, la stessa per tutti (i rumori non dicono chi li
   ha fatti); ognuno la vede entro `awareness.showDistance` metri dal suo personaggio. Per viaggiare con lo stato del nemico sta in un byte (`Awareness.Pack`/`Unpack`: il
-  segno nei due bit alti, quanto è piena in 64 gradini): il campo nello stato replicato è del Developer rete, e finché non c'è i client non hanno l'icona.
+  segno nei due bit alti, quanto è piena in 64 gradini). **In rete** (SNZ-234, `protocolVersion` 31, che con gli slot di SNZ-209 è diventato 33 in pre-dev) il nemico è un `IShownMark`: il suo `Mark` è quel byte, e
+  `ReplicatedBody` lo pubblica in `NetMark`, una proprietà a parte dello stesso `MultiplayerSynchronizer`, con la nascita e poi solo quando cambia
+  (`ReplicationMode.OnChange`, al più a 20 Hz con `DeltaInterval`), coi peer del filtro di visibilità dello stato. Sul client arriva subito, senza
+  l'interpolazione della posizione, in `Enemy.Mark`, che la scrive in `Enemy.Awareness`: `AwarenessMarks` la legge come sull'ospite. Calmo, il nemico non
+  manda niente; mentre l'icona cresce o si svuota cambia al più 20 volte al secondo, un byte di valore per volta (più l'intestazione del sincronizzatore).
 - **L'attacco**: il cervello lo chiede entro `enemies.attackReach` della portata dell'attacco, la prima abilità dello stadio (con la strada del balzo: `EnemyAttack.Reach`);
   se l'abilità è pronta il nemico si ferma e prepara il colpo, girato verso il bersaglio, fino all'istante dell'abilità (`windupSeconds` in `abilita.json`, l'istante
   del colpo dell'animazione `attack` in `asset/ELENCO.md`; senza, `enemies.windupSeconds`), poi colpisce con la sua abilità come i giocatori (`AbilityCaster`,
