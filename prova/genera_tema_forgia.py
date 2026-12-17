@@ -368,7 +368,10 @@ def forgia():
     # sono tasti trasparenti sopra gli oggetti: si vede solo il focus color brace (col controller) e la luce sotto il mouse.
     # Il margine delle icone (SNZ-81): l'icona di un oggetto sta a icon_margin px dal bordo della cella, uguale sui quattro lati e per
     # ogni misura (al più l'80% del lato di una cella); lo stesso negli slot dell'avatar e nei pulsanti della pila a terra.
-    t.tipo('InventoryGrid', costanti={'cell_size': CELLA, 'tile_inset': 3, 'held_icon_alpha': 45, 'icon_margin': MARGINE_ICONA})
+    # Il suggerimento (SNZ-251): col mouse fermo su un oggetto, i suoi dettagli compaiono dopo tip_delay_ms millisecondi.
+    t.tipo('InventoryGrid', costanti={'cell_size': CELLA, 'tile_inset': 3, 'held_icon_alpha': 45, 'icon_margin': MARGINE_ICONA, 'tip_delay_ms': 400})
+    # Il pannello di un contenitore aperto (SNZ-240, il corpo): la sua griglia ha almeno min_rows righe.
+    t.tipo('ContainerPanel', costanti={'min_rows': 4})
     # Gli slot dell'equipaggiamento intorno all'avatar e quelli della cintura: ferro dei posti, margini stretti per l'icona.
     slot = tasti(
         normale=scatola('#261e1a', bordo=(2, 2, 2, 4), colore_bordo='#4e3e35', raggio=3, margini=(MARGINE_ICONA, MARGINE_ICONA)),

@@ -97,6 +97,7 @@ public static class InventoryScreenCheck
         failures.AddRange(await OnlyTheOpenedCorpse(host, screen, potion, weapon));
         failures.AddRange(await LanguageChangeKeepsTheFocus(host, screen, carried));
         failures.AddRange(await InventoryGridCheck.Run(host, screen, carried, content, armor));
+        failures.AddRange(await InventoryCommandsCheck.Run(host, screen, carried, screen.Exchange!, armor));
 
         await Send(host, KeyPress(Godot.Key.Escape, physical: false));
         if (screen.Visible)
@@ -386,7 +387,7 @@ public static class InventoryScreenCheck
         await StatsSettle(host);
         if (carried.Equipment.Weapon?.ItemId != weapon.Id || stats.Rounded(StatId.Damage) != unarmed + weapon.Damage)
         {
-            failures.Add($"schermata dell'inventario: col controller l'arma non si indossa o il danno del combattente ({unarmed} → {stats.Rounded(StatId.Damage)}) non la conta: «{screen.WeaponButton.TooltipText}» · «{screen.MessageLabel.Text}»");
+            failures.Add($"schermata dell'inventario: col controller l'arma non si indossa o il danno del combattente ({unarmed} → {stats.Rounded(StatId.Damage)}) non la conta: «{screen.Figure.WornText(EquipmentSlot.Weapon)}» · «{screen.MessageLabel.Text}»");
         }
 
         failures.AddRange(ShownStatsAreTheCombatants(screen, stats, "con l'arma indossata"));
@@ -431,7 +432,7 @@ public static class InventoryScreenCheck
         await Send(host, KeyPress(Godot.Key.Enter, physical: false));
         if (carried.Equipment.Weapon is not null || !carried.Inventory.Slots.Any(pile => pile?.ItemId == weapon.Id) || screen.Details.Item is not null)
         {
-            failures.Add($"schermata dell'inventario: con la tastiera l'arma non si toglie: «{screen.WeaponButton.TooltipText}» · «{screen.MessageLabel.Text}»");
+            failures.Add($"schermata dell'inventario: con la tastiera l'arma non si toglie: «{screen.Figure.WornText(EquipmentSlot.Weapon)}» · «{screen.MessageLabel.Text}»");
         }
 
         await StatsSettle(host);

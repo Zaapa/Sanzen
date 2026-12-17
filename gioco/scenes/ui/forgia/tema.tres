@@ -2161,6 +2161,7 @@ InventoryGrid/constants/cell_size = 64
 InventoryGrid/constants/tile_inset = 3
 InventoryGrid/constants/held_icon_alpha = 45
 InventoryGrid/constants/icon_margin = 7
+InventoryGrid/constants/tip_delay_ms = 400
 ContainerPanel/constants/min_rows = 4
 EquipSlot/base_type = &"Button"
 EquipSlot/fonts/font = ExtResource("alegreya_bold")
