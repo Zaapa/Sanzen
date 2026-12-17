@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bu5ywjpykuvn"
+path="res://.godot/imported/amb_insegna_bottega_vuota.bbmodel-80cf0ad65dfe9806e76045369e5561f3.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_insegna_bottega_vuota.bbmodel"
+dest_files=["res://.godot/imported/amb_insegna_bottega_vuota.bbmodel-80cf0ad65dfe9806e76045369e5561f3.scn"]
+
+[params]
+

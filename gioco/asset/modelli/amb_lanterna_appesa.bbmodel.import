@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://ot7np1dv2ri7"
+path="res://.godot/imported/amb_lanterna_appesa.bbmodel-88b94eac95090e482e21bb906c906988.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_lanterna_appesa.bbmodel"
+dest_files=["res://.godot/imported/amb_lanterna_appesa.bbmodel-88b94eac95090e482e21bb906c906988.scn"]
+
+[params]
+

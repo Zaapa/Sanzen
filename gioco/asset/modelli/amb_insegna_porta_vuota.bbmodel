@@ -1,0 +1,410 @@
+{
+	"ai_agents": "claude-code",
+	"ai_used": true,
+	"elements": [
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						9,
+						11,
+						57,
+						13
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						28,
+						8,
+						30,
+						21
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						15,
+						16,
+						63,
+						29
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						6,
+						18,
+						54,
+						31
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						16,
+						25,
+						64,
+						27
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						56,
+						2,
+						58,
+						15
+					]
+				}
+			},
+			"from": [
+				-24,
+				0,
+				-2
+			],
+			"locked": false,
+			"name": "cornice",
+			"origin": [
+				0.0,
+				6.5,
+				-1.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				24,
+				13,
+				0
+			],
+			"type": "cube",
+			"uuid": "1c1e201b-d904-5ade-96af-81e8f67f3b0a"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						3,
+						43,
+						48.0,
+						44
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						31,
+						33,
+						32,
+						43.0
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						1,
+						36,
+						46.0,
+						46.0
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						3,
+						35,
+						48.0,
+						45.0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						1,
+						44,
+						46.0,
+						45
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						39,
+						33,
+						40,
+						43.0
+					]
+				}
+			},
+			"from": [
+				-22.5,
+				1.5,
+				-3
+			],
+			"locked": false,
+			"name": "fondo",
+			"origin": [
+				0.0,
+				6.5,
+				-2.5
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				22.5,
+				11.5,
+				-2
+			],
+			"type": "cube",
+			"uuid": "d01a2c62-2021-5709-adca-5e7a65c7c839"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						54,
+						39,
+						56,
+						42
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						56,
+						33,
+						59,
+						35
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						62,
+						46,
+						64,
+						48
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						50,
+						44,
+						52,
+						46
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						53,
+						44,
+						55,
+						47
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						61,
+						39,
+						64,
+						41
+					]
+				}
+			},
+			"from": [
+				-20,
+				13,
+				-3
+			],
+			"locked": false,
+			"name": "staffa_1",
+			"origin": [
+				-19.0,
+				14.0,
+				-1.5
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				-18,
+				15,
+				0
+			],
+			"type": "cube",
+			"uuid": "80335e37-5712-598c-a8e2-a126f94d2b60"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						61,
+						36,
+						63,
+						39
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						59,
+						40,
+						62,
+						42
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						57,
+						33,
+						59,
+						35
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						58,
+						39,
+						60,
+						41
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						48,
+						38,
+						50,
+						41
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						56,
+						36,
+						59,
+						38
+					]
+				}
+			},
+			"from": [
+				18,
+				13,
+				-3
+			],
+			"locked": false,
+			"name": "staffa_2",
+			"origin": [
+				19.0,
+				14.0,
+				-1.5
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				20,
+				15,
+				0
+			],
+			"type": "cube",
+			"uuid": "26411707-3252-58a2-a4ef-d2a6721e6822"
+		}
+	],
+	"groups": [
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"name": "pezzo",
+			"origin": [
+				0,
+				0,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"uuid": "21f1b6c9-a5dc-52bd-b10c-0c6543c39b76",
+			"visibility": true
+		}
+	],
+	"meta": {
+		"box_uv": false,
+		"format_version": "5.0",
+		"model_format": "free"
+	},
+	"name": "amb_insegna_porta_vuota",
+	"outliner": [
+		{
+			"children": [
+				"1c1e201b-d904-5ade-96af-81e8f67f3b0a",
+				"d01a2c62-2021-5709-adca-5e7a65c7c839",
+				"80335e37-5712-598c-a8e2-a126f94d2b60",
+				"26411707-3252-58a2-a4ef-d2a6721e6822"
+			],
+			"uuid": "21f1b6c9-a5dc-52bd-b10c-0c6543c39b76"
+		}
+	],
+	"resolution": {
+		"height": 48,
+		"width": 64
+	},
+	"textures": [
+		{
+			"folder": "",
+			"height": 48,
+			"id": "0",
+			"internal": true,
+			"name": "amb_insegna_porta_vuota.png",
+			"relative_path": "amb_insegna_porta_vuota.png",
+			"render_mode": "default",
+			"saved": true,
+			"uuid": "4756ed54-c883-5e77-bf69-59936042daa6",
+			"uv_height": 48,
+			"uv_width": 64,
+			"visible": true,
+			"width": 64,
+			"wrap_mode": "limited"
+		}
+	]
+}

@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://jk85na8coxex"
+path="res://.godot/imported/amb_insegna_bottega_taverna.bbmodel-a70287306be6204bce889e670d1c7bb8.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_insegna_bottega_taverna.bbmodel"
+dest_files=["res://.godot/imported/amb_insegna_bottega_taverna.bbmodel-a70287306be6204bce889e670d1c7bb8.scn"]
+
+[params]
+

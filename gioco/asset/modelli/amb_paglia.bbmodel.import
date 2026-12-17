@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://j2hyvjtd2ger"
+path="res://.godot/imported/amb_paglia.bbmodel-5c9710a9378e498eddfc91d031b22803.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_paglia.bbmodel"
+dest_files=["res://.godot/imported/amb_paglia.bbmodel-5c9710a9378e498eddfc91d031b22803.scn"]
+
+[params]
+

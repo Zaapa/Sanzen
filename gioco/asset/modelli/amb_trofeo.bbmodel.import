@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://gnraltkeixpu"
+path="res://.godot/imported/amb_trofeo.bbmodel-6d620efaf8eaeb4a74e871f2c108bb32.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_trofeo.bbmodel"
+dest_files=["res://.godot/imported/amb_trofeo.bbmodel-6d620efaf8eaeb4a74e871f2c108bb32.scn"]
+
+[params]
+

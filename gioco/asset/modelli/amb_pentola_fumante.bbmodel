@@ -1,0 +1,687 @@
+{
+	"ai_agents": "claude-code",
+	"ai_used": true,
+	"elements": [
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						8,
+						26,
+						14,
+						32
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						5,
+						17,
+						11,
+						19
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						2,
+						20,
+						8,
+						22
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						7,
+						24,
+						13,
+						26
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						10,
+						26,
+						16,
+						32
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						6,
+						19,
+						12,
+						21
+					]
+				}
+			},
+			"from": [
+				-3,
+				0,
+				-3
+			],
+			"locked": false,
+			"name": "fornello",
+			"origin": [
+				0.0,
+				1.0,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				3,
+				2,
+				3
+			],
+			"type": "cube",
+			"uuid": "b444edfd-2c4c-5e54-b8e9-aba67488db10"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 1,
+					"uv": [
+						12,
+						4,
+						16,
+						8
+					]
+				},
+				"east": {
+					"texture": 1,
+					"uv": [
+						12,
+						3,
+						16,
+						4
+					]
+				},
+				"north": {
+					"texture": 1,
+					"uv": [
+						6,
+						12,
+						10,
+						13
+					]
+				},
+				"south": {
+					"texture": 1,
+					"uv": [
+						2,
+						11,
+						6,
+						12
+					]
+				},
+				"up": {
+					"texture": 1,
+					"uv": [
+						4,
+						5,
+						8,
+						9
+					]
+				},
+				"west": {
+					"texture": 1,
+					"uv": [
+						12,
+						1,
+						16,
+						2
+					]
+				}
+			},
+			"from": [
+				-2,
+				2,
+				-2
+			],
+			"locked": false,
+			"name": "braci",
+			"origin": [
+				0.0,
+				2.5,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				2,
+				3,
+				2
+			],
+			"type": "cube",
+			"uuid": "925e1e52-6d69-5ef2-a5d6-69bb7b8898c6"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						4,
+						0,
+						9.0,
+						5.0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						11,
+						8,
+						16.0,
+						12
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						9,
+						3,
+						14.0,
+						7
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						4,
+						12,
+						9.0,
+						16
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						7,
+						6,
+						12.0,
+						11.0
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						2,
+						5,
+						7.0,
+						9
+					]
+				}
+			},
+			"from": [
+				-2.5,
+				3,
+				-2.5
+			],
+			"locked": false,
+			"name": "pentola",
+			"origin": [
+				0.0,
+				5.0,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				2.5,
+				7,
+				2.5
+			],
+			"type": "cube",
+			"uuid": "6df197db-b3cb-5458-b31e-a3043d52fb14"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						4,
+						12,
+						7.0,
+						15.0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						1,
+						11,
+						4.0,
+						12
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						12,
+						5,
+						15.0,
+						6
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						9,
+						1,
+						12.0,
+						2
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						13,
+						1,
+						16.0,
+						4.0
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						9,
+						3,
+						12.0,
+						4
+					]
+				}
+			},
+			"from": [
+				-1.5,
+				7,
+				-1.5
+			],
+			"locked": false,
+			"name": "coperchio",
+			"origin": [
+				0.0,
+				7.5,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				1.5,
+				8,
+				1.5
+			],
+			"type": "cube",
+			"uuid": "a74e8794-98eb-5883-850a-7e7875930f63"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						3,
+						39,
+						5,
+						41
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						12,
+						42,
+						14,
+						44
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						11,
+						45,
+						13,
+						47
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						5,
+						41,
+						7,
+						43
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						8,
+						33,
+						10,
+						35
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						6,
+						36,
+						8,
+						38
+					]
+				}
+			},
+			"from": [
+				-1,
+				8,
+				-1
+			],
+			"locked": false,
+			"name": "vapore_1",
+			"origin": [
+				0.0,
+				9.0,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				1,
+				10,
+				1
+			],
+			"type": "cube",
+			"uuid": "e6d8b05f-6434-5a05-9d4f-db04465cd247"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						1,
+						42,
+						4,
+						45.0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						10,
+						46,
+						13.0,
+						48
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						1,
+						45,
+						4,
+						47
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						5,
+						36,
+						8,
+						38
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						0,
+						39,
+						3,
+						42.0
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						10,
+						33,
+						13.0,
+						35
+					]
+				}
+			},
+			"from": [
+				-2,
+				10,
+				-1.5
+			],
+			"locked": false,
+			"name": "vapore_2",
+			"origin": [
+				-0.5,
+				11.0,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				1,
+				12,
+				1.5
+			],
+			"type": "cube",
+			"uuid": "c1f9fc86-9a38-5cee-8c97-de1db4a338d5"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						11,
+						41,
+						13.0,
+						43
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						11,
+						37,
+						13,
+						39
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						1,
+						44,
+						3.0,
+						46
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						4,
+						46,
+						6.0,
+						48
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						6,
+						39,
+						8.0,
+						41
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						2,
+						33,
+						4,
+						35
+					]
+				}
+			},
+			"from": [
+				-0.5,
+				13,
+				-1
+			],
+			"locked": false,
+			"name": "vapore_3",
+			"origin": [
+				0.5,
+				14.0,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				1.5,
+				15,
+				1
+			],
+			"type": "cube",
+			"uuid": "ea5c8bfd-d9fb-533d-8abe-7b9e422e8afb"
+		}
+	],
+	"groups": [
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"name": "pezzo",
+			"origin": [
+				0,
+				0,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"uuid": "36c976ad-27df-580e-9718-e8b9e0e2371b",
+			"visibility": true
+		}
+	],
+	"meta": {
+		"box_uv": false,
+		"format_version": "5.0",
+		"model_format": "free"
+	},
+	"name": "amb_pentola_fumante",
+	"outliner": [
+		{
+			"children": [
+				"b444edfd-2c4c-5e54-b8e9-aba67488db10",
+				"925e1e52-6d69-5ef2-a5d6-69bb7b8898c6",
+				"6df197db-b3cb-5458-b31e-a3043d52fb14",
+				"a74e8794-98eb-5883-850a-7e7875930f63",
+				"e6d8b05f-6434-5a05-9d4f-db04465cd247",
+				"c1f9fc86-9a38-5cee-8c97-de1db4a338d5",
+				"ea5c8bfd-d9fb-533d-8abe-7b9e422e8afb"
+			],
+			"uuid": "36c976ad-27df-580e-9718-e8b9e0e2371b"
+		}
+	],
+	"resolution": {
+		"height": 48,
+		"width": 16
+	},
+	"textures": [
+		{
+			"folder": "",
+			"height": 48,
+			"id": "0",
+			"internal": true,
+			"name": "amb_pentola_fumante.png",
+			"relative_path": "amb_pentola_fumante.png",
+			"render_mode": "default",
+			"saved": true,
+			"uuid": "0aa4dfa7-1639-5d3d-ba64-94d2103521cd",
+			"uv_height": 48,
+			"uv_width": 16,
+			"visible": true,
+			"width": 16,
+			"wrap_mode": "limited"
+		},
+		{
+			"folder": "",
+			"height": 16,
+			"id": "1",
+			"internal": true,
+			"name": "amb_pentola_fumante_emissivo.png",
+			"relative_path": "amb_pentola_fumante_emissivo.png",
+			"render_mode": "emissive",
+			"saved": true,
+			"uuid": "609f3254-1f38-5657-b731-4f28762b385f",
+			"uv_height": 16,
+			"uv_width": 16,
+			"visible": true,
+			"width": 16,
+			"wrap_mode": "limited"
+		}
+	]
+}

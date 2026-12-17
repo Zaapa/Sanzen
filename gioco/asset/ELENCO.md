@@ -326,6 +326,54 @@ della pianta stampa quelle che ha fatto. Case e torre hanno il fronte a +Z (a su
 | `amb_parapetto` · `amb_parapetto_lungo` · `amb_parapetto_angolo` | 24 · 24 · 72 | Parapetto alto 1 m e spesso 0,375, lungo X sul mezzo della cella, pietra delle mura con la cimasa: 1 m, 2 m (verso +X, l'origine nella prima cella) e l'angolo, un pilastrino col cappello che unisce un tratto da −X e uno da +Z. Ferma chi cammina, non la camera. |
 | `amb_lanterna_strada` | 144 | Palo di ferro alto 3 m su un dado di pietra, con la lanterna a quattro vetri accesi sopra. La luce, calda, forza 1,6 e portata 7, senza ombra, va in `socket_luce` a 3,25 m; il pezzo si smette di disegnare a 18 m. |
 
+### Le botteghe dei mestieri e l'androne (SNZ-158)
+
+Le botteghe sono edifici nello stile approvato di SNZ-109, montati coi suoi pezzi a cella, uno per mestiere, in
+`gioco/livelli/edifici/`: `citta_fabbro`, `citta_alchimista`, `citta_erborista`, `citta_bottega` (la generica) e `citta_bottega_chiusa`
+(sfitta: il banco senza merce, senza mantovana né luci), sulla piccola di 14 × 14 m (interno 12 × 12, porta di 4 m), e `citta_taverna`
+sulla grande di 21 × 14 (interno 19 × 12, porta di 5 m). Ognuno ha dentro il banco, il mercante, gli arredi, le vetrine, le due insegne
+e le luci: in città si cambia la bottega di un lotto cambiando il nome nella sua riga di `edifici`. Dal rifacimento approvato dalla
+persona il 17/12 la stanza è chiusa da un soffitto d'assi a 4,125 m (`amb_soppalco` coi travetti lungo Z) con quattro travi maestre a
+vista (`amb_trave` a 3,75 m), così l'intonaco arriva alle travi e il tetto non si vede da dentro; gli arredi del mestiere stanno
+ammassati contro i muri (sui fianchi al più 0,9 m, sul fondo al più 1,15, fra il banco e i fianchi restano 2 m) e la luce è calda: le
+lanterne appese alle travi, la forgia del fabbro e il focolare della taverna. Le misure sono quelle della pianta
+di SNZ-141, revisione 2 (§12): la porta alta 4 m e senza gradino, il banco a 7 m dalla porta, il tetto che sporge di 1 m sullo sporto e
+sul retro e non di lato. Li scrive `prova/genera_botteghe.py`, che si rilancia uguale, col luogo di prova
+`gioco/livelli/prova/botteghe_campione.livello`, che li ricopia in fila coi fronti a sud (un edificio non ne contiene altri). I pezzi
+qui sotto sono solo quelli che a SNZ-109 mancano, coi suoi materiali e le sue grane.
+
+| Pezzo | Triangoli | Uso |
+|---|---|---|
+| `amb_vetrina_fabbro` · `_erborista` · `_alchimista` · `_taverna` · `_bottega` | 168 · 132 · 168 · 156 · 84 | La merce dietro il vetro di `amb_finestra`, nello stesso posto e con gli stessi gradi: spade, elmo e ferro di cavallo; vasi d'erbe e un mazzo; ampolle colorate e una candela; boccali, bottiglia e pane; rotoli di stoffa e un cesto (la bottega generica). Sta sul davanzale, nel vano del muro: non ferma. |
+| `amb_insegna_bottega_fabbro` · `_erborista` · `_alchimista` · `_taverna` · `_bottega` · `_vuota` | 288 · 528 · 432 · 768 · 480 · 72 | L'insegna del mestiere: la tavola appesa al braccio di `amb_insegna_fabbro`, col muro a +Z, e il segno di 9 × 9 dai due lati, senza scritte: martello e incudine, rametto nel vaso, ampolla, boccale, bilancia; la vuota è della bottega chiusa. Si posa sul pilastro a est della porta, col bordo basso a 3 m. Non ferma. |
+| `amb_insegna_porta_fabbro` · `_erborista` · `_alchimista` · `_taverna` · `_bottega` · `_vuota` | 156 · 276 · 228 · 396 · 252 · 48 | La tavola dell'insegna sopra la porta (§12): 3 × 0,8 m col muro a +Z, cornice scura, fondo chiaro, due staffe di ferro e lo stesso segno di 9 × 9 verso la strada. Nel mezzo della porta, a 4 m, sul giro di legno sotto il tetto. Non ferma. |
+| `amb_tendina_porta` | 84 | La mantovana della porta, una cella di vano: il bastone sotto l'architrave a 4 m e una fascia di stoffa rossa piena fino a 3,375 m, con la banda ricamata e gli smerli fino a 3,31. Sta sul filo di fuori del muro: da dentro si vede in fondo al vano, come una tenda, e non sopra la testa. Nel mezzo di ogni cella della porta, a terra. Non ferma. |
+| `amb_tettoia_dehors` | 120 | La tettoia dei tavoli fuori della taverna, 5 × 6 m: quattro pali, due correnti e la falda di tegole, bassa a −X (libera fino a 3,25 m) e alta a +X. Origine nel mezzo; fermano i pali. |
+| `amb_arco_androne` | 120 | Una bocca dell'androne sotto il Belvedere: il vano di 5 × 4 m in un muro di pietra chiara largo 7, spesso 1 e alto 6, con gli stipiti di legno e l'architrave di trave scura. La faccia a vista è a −Z, come `amb_contenimento`; l'origine nel mezzo del vano, a terra, a metà del muro. Fermano i piedritti e il muro sopra il vano. |
+| `amb_lanterna_appesa` | 132 | Una lanterna di ferro coi vetri accesi (`_emissivo.png`), alta 1 m con la catena: l'origine sotto il piatto. Si appende a una trave maestra delle botteghe a 2,95 m, con la catena che finisce dentro la trave: sopra la testa di chi salta. La luce, calda (`#ffb066`), forza 1,4, portata 6,5, che trema e senza ombra, sta in `pezzi.json`; si spegne a 14 m. Non ferma. |
+| `amb_botti` | 264 | Tre botti coricate a piramide sul loro cavalletto, i fondi verso la sala e la spina in quelle sotto: due celle verso +X, il muro a +Z, alte 1,8 m e profonde 0,875. Ferma come un mobile. |
+| `amb_merce_ammassata` | 108 | La merce di una bottega ammassata contro il muro (+Z), due celle verso +X: due casse una sull'altra, un sacco legato, tre rotoli di stoffa in piedi e un barilotto. Alta 1,125 m, profonda 0,875. Ferma come un mobile. |
+| `amb_giare` | 108 | Tre giare di cotto con le erbe che spuntano, contro il muro (+Z), una cella: alte 0,94 m con le erbe, profonde 0,94. Ferma come un mobile. |
+| `amb_tenda_retro` | 72 | La tenda del retrobottega (secondo giro del 17/12), per il vano di 4 m nel tramezzo dietro il mercante: il bastone a 3,75 m, la balza sopra i 3,25 e i due teli raccolti ai lati coi lacci; in mezzo restano 3 m. L'origine nella prima cella, verso +X. Non ferma. |
+| `amb_palchetto` | 120 | Il palco del magazzino: assi appese al soffitto con due tiranti di ferro e due mensole al muro (+Z), profondo 1,25 m e lungo due celle verso +X; posato a 3 m, il piano è a 3,125, e sopra casse, un sacco e un barilotto fino a 3,625, sotto la trave. Non ferma: sta sopra la testa di chi salta. |
+| `amb_scala_pioli` | 120 | Una scala a pioli dritta contro il muro (+Z), alta 3,125 m, accanto ad `amb_palchetto`: larga 0,75. Non ferma. |
+| `amb_scaffale_alto_ferri` | 444 | Uno scaffale di due celle verso +X, contro il muro (+Z), profondo 0,5 m e alto fino al soffitto delle botteghe (4,125 m): sei ripiani pieni di ferri, attrezzi, cuoio e rame. Ferma come un mobile. |
+| `amb_scaffale_alto_vasi` | 444 | Lo stesso scaffale, pieno di vasi di cotto, erbe, fiori e cera. |
+| `amb_scaffale_alto_libri` | 444 | Lo stesso scaffale, pieno di libri, bocce viola e verdi, cera e oro. |
+| `amb_scaffale_alto_merce` | 468 | Lo stesso scaffale, pieno di stoffe, tela, lino e cotto. |
+| `amb_scaffale_alto_dispensa` | 444 | Lo stesso scaffale, pieno di cotto, pane, cera, rame e tela. |
+| `amb_vetrata_ambra` | 96 | I vetri colorati del lunotto di una finestra di due celle, accesi (`_emissivo.png`): si posano sull'origine di `amb_finestra`, come `amb_finestra_vetro`, appena dentro il vetro e sotto l'architrave (da 1,94 a 2,125 m sopra il davanzale della cella), a piombo. La luce del giorno che passa, calda (`#ffcf8a`), forza 1,5, portata 6, senza ombra, sta in `pezzi.json` (`daylight`: di notte è spenta); si spegne a 14 m. Non ferma. |
+| `amb_vetrata_verde` | 96 | La stessa, coi vetri verdi (l'erborista). |
+| `amb_vetrata_viola` | 96 | La stessa, coi vetri viola (l'alchimista). |
+| `amb_cartello` | 36 | Una lavagnetta dei prezzi appesa al muro (+Z), una cella: la cornice e l'ardesia coi segni di gesso, senza scritte; l'orlo di sotto a y = 0. Non ferma. |
+| `amb_mappa` | 36 | Una mappa delle terre attorno, di pergamena fra due bastoni, appesa al muro (+Z): larga 1,5 m e alta 1, la costa e tre città. Non ferma. |
+| `amb_trofeo` | 144 | Un trofeo di caccia al muro (+Z): la tavola scura, la testa di cervo, le corna. L'origine sotto la tavola. Non ferma. |
+| `amb_paglia` | 156 | Paglia (o segatura) sparsa sulle assi, due celle per due verso +X e +Z: ciuffi alti un voxel. Non ferma. |
+| `amb_assi_rappezzo` | 36 | Un rappezzo del pavimento: tre assi nuove, due chiare e una scura, lunghe due celle verso +X, un voxel sopra le vecchie. Non ferma. |
+| `amb_gatto` | 96 | Un gatto rosso che dorme acciambellato, lungo 0,6 m: la testa sulle zampe a −X, la coda attorno. Non ferma. |
+| `amb_pentola_fumante` | 84 | Una pentola di rame su un fornelletto di braci accese (`_emissivo.png`), col vapore fermo sopra il coperchio, da posare su un piano: alta 0,94 m. Non ferma. |
+| `amb_fogli` | 60 | Fogli sparsi, il calamaio e la penna, da posare su un banco: alti due voxel. Non ferma. |
+
 ### La conca: montagna, cascata, laghetto e fuoco (SNZ-136)
 
 Li scrivono `prova/genera_conca.py`, `prova/genera_roccia.py` (le masse di roccia e la loro grana) e `prova/genera_conca_luogo.py`: si lancia il primo. Fanno modelli, righe

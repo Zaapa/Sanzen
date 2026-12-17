@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://dg6kx03rgwwx"
+path="res://.godot/imported/amb_pentola_fumante.bbmodel-aa927bffcf475df2b3d8583f9c4b9c19.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_pentola_fumante.bbmodel"
+dest_files=["res://.godot/imported/amb_pentola_fumante.bbmodel-aa927bffcf475df2b3d8583f9c4b9c19.scn"]
+
+[params]
+

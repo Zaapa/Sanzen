@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bcivpyrfu7gb"
+path="res://.godot/imported/amb_fogli.bbmodel-6fd1115ecdde024cd2fe301d0632348d.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_fogli.bbmodel"
+dest_files=["res://.godot/imported/amb_fogli.bbmodel-6fd1115ecdde024cd2fe301d0632348d.scn"]
+
+[params]
+

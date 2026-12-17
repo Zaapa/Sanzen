@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://b4a7twv63dgm"
+path="res://.godot/imported/amb_insegna_porta_vuota.bbmodel-d83750ac435f6d0e44e880372cc699f7.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_insegna_porta_vuota.bbmodel"
+dest_files=["res://.godot/imported/amb_insegna_porta_vuota.bbmodel-d83750ac435f6d0e44e880372cc699f7.scn"]
+
+[params]
+

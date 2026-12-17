@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://i0vhs3ceaij"
+path="res://.godot/imported/amb_insegna_bottega_alchimista.bbmodel-6f18f0905d003cf5f4f263536c1ebde6.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_insegna_bottega_alchimista.bbmodel"
+dest_files=["res://.godot/imported/amb_insegna_bottega_alchimista.bbmodel-6f18f0905d003cf5f4f263536c1ebde6.scn"]
+
+[params]
+
