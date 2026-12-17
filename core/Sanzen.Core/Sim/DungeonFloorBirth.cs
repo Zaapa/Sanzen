@@ -13,7 +13,8 @@ public sealed record BornFloor(FloorLayout Layout, Level Level);
 /// prove: i gruppi di stanze dei temi da <c>gruppo.json</c> e dai <c>.livello</c> (la forma dei pezzi è <see cref="LevelOutline"/>), la
 /// composizione col compositore del bioma (<see cref="Simulation.ComposeFloor"/>) e il luogo messo insieme da <see cref="FloorAssembly"/>, coi
 /// pezzi del tema, il bottino del piano e le varianti d'arredo: i punti <c>bottino</c> dalla tabella del piano in <c>bottino_piani.json</c>,
-/// quella delle stanze o, nel vicolo col premio e nella zona segreta, quella del premio (SNZ-227); senza tabella, il bottino del tema. Se i pezzi di una composizione non stanno nel mondo senza sovrapporsi si prova la
+/// quella delle stanze o, nel vicolo col premio e nella zona segreta, quella del premio (SNZ-227); senza tabella, il bottino del tema. I
+/// distruttibili sono quelli della raccolta (<c>raccolta.json</c>, SNZ-34) se i dati ne hanno; se no gli oggetti del tema, che non si rompono. Se i pezzi di una composizione non stanno nel mondo senza sovrapporsi si prova la
 /// composizione del tentativo dopo, fino a <see cref="Attempts"/>; oltre è l'errore <see cref="DungeonErrorCodes.NoPlace"/>.
 /// <para>È il punto di composizione fra le regole del dungeon e i luoghi (<c>Sim</c> usa <c>Levels</c>, §11.4): chi lo usa dà solo i file.</para>
 /// </summary>
@@ -84,7 +85,8 @@ public sealed class DungeonFloorBirth(Simulation simulation, LevelLibrary levels
         }
 
         var dressing = new FloorDressing(theme.Pieces.Wall.Value, theme.Pieces.Floor.Value, theme.Pieces.Ceiling.Value,
-            [.. theme.Pieces.BreakablesOrNone.Select(piece => piece.Value)], [.. theme.LootOrNone.Select(loot => new FloorLoot(loot.ItemId.Value, loot.Count, loot.Weight))]);
+            [.. theme.Pieces.BreakablesOrNone.Select(piece => piece.Value)], [.. theme.LootOrNone.Select(loot => new FloorLoot(loot.ItemId.Value, loot.Count, loot.Weight))],
+            simulation.Content.Gatherings.All.Any(one => one.Kind == GatheringKind.Breakable));
         var table = simulation.Content.FloorLoot.All.FirstOrDefault(one => one.IsOn(floor));
         var normal = LootOf(table?.Room);
         var prize = LootOf(table?.Prize);

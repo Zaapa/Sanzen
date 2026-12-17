@@ -250,7 +250,8 @@ public sealed class MatchCombat(
         // La carica la dice il client (SNZ-20): fra 0 e 1, e non più di quanta ne ha caricata dal suo tiro di prima (col margine della rete, come la
         // ricarica), così scritta a mano non vale più di un tiro carico del tutto né lo è a ogni ricarica.
         var since = member.Combatant.Abilities.SinceUse(abilityId) + EarlySeconds;
-        var draw = (float)ShotCharge.Bound(request.Draw, since, simulation.Content.Parameters.Combat.ChargeSeconds);
+        var combatParameters = simulation.Content.Parameters.Combat;
+        var draw = (float)ShotCharge.Bound(request.Draw, since, combatParameters.ChargeSeconds, combatParameters.LeastCharge);
         member.Caster.Draw = draw;
         if (member.Caster.Cast(abilityId, aim, match.PositionOf(peer), tolerance, EarlySeconds) is { IsSuccess: true })
         {

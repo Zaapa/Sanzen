@@ -20,9 +20,10 @@ public sealed record FloorLoot(string Item, int Count, int Weight);
 
 /// <summary>
 /// Ciò che il tema del piano dà a chi lo mette insieme (SNZ-186): il muro che chiude un'uscita non usata, pavimento e soffitto dei raccordi, gli
-/// oggetti dei punti <c>distruttibile</c> e il bottino.
+/// oggetti dei punti <c>distruttibile</c> e il bottino. Con <paramref name="Gathered"/> i punti <c>distruttibile</c> pieni restano marcatori
+/// senza oggetto: li mostra e li fa rompere la raccolta (SNZ-34, <c>raccolta.json</c>), come negli altri luoghi.
 /// </summary>
-public sealed record FloorDressing(string Wall, string Floor, string Ceiling, IReadOnlyList<string> Breakables, IReadOnlyList<FloorLoot> Loot);
+public sealed record FloorDressing(string Wall, string Floor, string Ceiling, IReadOnlyList<string> Breakables, IReadOnlyList<FloorLoot> Loot, bool Gathered = false);
 
 /// <summary>
 /// Un piano del dungeon nel mondo (SNZ-170, ARCHITETTURA §7.5): dai pezzi composti (<c>FloorLayout</c>, SNZ-39) un solo luogo, con ogni stanza
@@ -255,7 +256,12 @@ public static class FloorAssembly
 
                     break;
                 case LevelMarkerKind.Breakable:
-                    if (part.Breakables.ElementAtOrDefault(breakable++) && dressing.Breakables.Count > 0)
+                    var full = part.Breakables.ElementAtOrDefault(breakable++);
+                    if (full && dressing.Gathered)
+                    {
+                        markers.Add(turned);
+                    }
+                    else if (full && dressing.Breakables.Count > 0)
                     {
                         var random = new LevelRandom(seed, BreakableDraw, turned.X, turned.Layer, turned.Z);
                         var piece = dressing.Breakables[random.Below(dressing.Breakables.Count)];

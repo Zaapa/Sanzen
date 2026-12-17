@@ -40,6 +40,7 @@ public sealed class ContentCatalog
         new ContentFile<FaceActionId, FaceActionDef>("azioni_faccia.json"),
         new ContentFile<RoomTypeId, RoomTypeDef>("tipologie_stanze.json"),
         new ContentFile<FloorLootId, FloorLootDef>("bottino_piani.json"),
+        new ContentFile<GatheringId, GatheringDef>("raccolta.json"),
     ]);
 
     public IReadOnlyList<ContentFile> Files { get; }

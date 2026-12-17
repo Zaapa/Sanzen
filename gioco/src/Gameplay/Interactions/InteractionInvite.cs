@@ -34,6 +34,7 @@ public partial class InteractionInvite : CanvasLayer
     // Il nome dell'azione una volta sola: un testo al suo posto diventerebbe uno StringName a ogni fotogramma (ARCHITETTURA §9.2).
     private static readonly StringName ActionName = Action;
 
+
     private Label? _label;
     private InteractionSpot? _held;
 
@@ -164,8 +165,12 @@ public partial class InteractionInvite : CanvasLayer
 
         for (var index = 0; index < _spots.Count; index++)
         {
-            into.Add(_spots[index]);
-            reaches.Add(Reach);
+            // Un posto che adesso non invita (SNZ-34: un nodo consumato, un distruttibile rotto) non entra nella scelta.
+            if (_spots[index].Offered?.Invoke() != false)
+            {
+                into.Add(_spots[index]);
+                reaches.Add(Reach);
+            }
         }
 
         if (Nearby?.Invoke() is not { } nearby)
@@ -175,7 +180,7 @@ public partial class InteractionInvite : CanvasLayer
 
         for (var index = 0; index < nearby.Count; index++)
         {
-            if (IsInstanceValid(nearby[index]) && nearby[index].IsInsideTree())
+            if (IsInstanceValid(nearby[index]) && nearby[index].IsInsideTree() && nearby[index].Offered?.Invoke() != false)
             {
                 into.Add(nearby[index]);
                 reaches.Add(Reach);

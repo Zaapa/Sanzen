@@ -100,7 +100,7 @@ public sealed class TrainingDummyCheck
         // In città due, messi con due righe; e tornando al campo c'è ancora.
         await GoTo("citta", new Vector3(32f, 0f, 35f));
         var there = Level.GetChildren().OfType<TrainingDummy>().ToList();
-        Expect(there.Count == 2 && there.All(other => other.Combatant is not null) && Fighters.All.Select(fighter => fighter.Id).Distinct().Count() == 4, $"con due righe nella città ce ne sono {there.Count}");
+        Expect(there.Count == 2 && there.All(other => other.Combatant is not null) && Fighters.All.Where(fighter => !IsGathering(fighter)).Select(fighter => fighter.Id).Distinct().Count() == 4, $"con due righe nella città ce ne sono {there.Count}");
         if (there.Count == 2)
         {
             await Strike(there[1], Vector3.Back);
@@ -321,6 +321,9 @@ public sealed class TrainingDummyCheck
 
         bool IsComing() => _main.GameEvents.IsBlowComing?.Invoke(dummy.Combatant!.Id) == true;
     }
+
+    // I distruttibili della raccolta (SNZ-34) combattono anche loro, dalla parte degli oggetti: qui non contano.
+    private bool IsGathering(Combatant fighter) => _main.Gathering.Looks.Keys.Any(key => Sanzen.Core.Rules.World.GatheringSpots.CombatantIdOf(key) == fighter.Id);
 
     private async Task GoTo(string place, Vector3 at)
     {

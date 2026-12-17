@@ -1,0 +1,53 @@
+using System;
+using System.Collections.Generic;
+using Godot;
+using Sanzen.Core.Data.Definitions;
+using Sanzen.Core.Data.Localization;
+using Sanzen.Core.Data.Registries;
+using Sanzen.Core.Levels;
+using Sanzen.Core.Rules.World;
+using Sanzen.Gameplay.Interactions;
+
+namespace Sanzen.Gameplay.Gathering;
+
+/// <summary>
+/// I nodi di risorse e gli oggetti distruttibili dei luoghi (SNZ-34, ARCHITETTURA §11.3): una per marcatore, <c>nodo_minerale</c>,
+/// <c>nodo_erba</c> e <c>distruttibile</c>, in ogni luogo che li offre (non in città, <see cref="PlaceUse"/>) e con gli stessi marcatori
+/// anche nella regione. Sul marcatore sta il suo aspetto (<see cref="GatheringLook"/>). Un nodo intero invita a raccogliere la sua
+/// risorsa, «Raccogli» e il suo nome, e usarlo è chiederlo a chi decide (<see cref="GatheringBoard.Use"/>); consumato non invita. Un
+/// distruttibile non invita mai: si colpisce (<see cref="GatheringMark"/>).
+/// </summary>
+/// <param name="marker">Il marcatore: un nodo o un distruttibile.</param>
+/// <param name="content">I dati, con <c>raccolta.json</c> e i pezzi.</param>
+/// <param name="board">I posti e i segni di questo PC.</param>
+public sealed class GatheringInteraction(LevelMarkerKind marker, ContentDb content, GatheringBoard board) : IInteraction
+{
+    /// <summary>Il testo dell'invito, con <c>{name}</c>, il nome della risorsa.</summary>
+    public const string GatherKey = "interaction.gather";
+
+    private readonly GatheringKind _kind = GatheringMarkers.KindOf(marker) ?? throw new ArgumentException($"{marker} non è un nodo né un distruttibile.", nameof(marker));
+    private readonly GatheringSpots _choice = new(content.Gatherings.All, null);
+
+    public LevelMarkerKind Marker => marker;
+
+    /// <summary>Le tre interazioni della raccolta, una per marcatore.</summary>
+    public static IEnumerable<IInteraction> All(ContentDb content, GatheringBoard board) =>
+        [new GatheringInteraction(LevelMarkerKind.OreNode, content, board), new GatheringInteraction(LevelMarkerKind.HerbNode, content, board), new GatheringInteraction(LevelMarkerKind.Breakable, content, board)];
+
+    public InteractionSpot Create(LevelMarker marker)
+    {
+        ArgumentNullException.ThrowIfNull(marker);
+        var look = GatheringLook.Create(marker, _kind, board, _choice, content);
+        var spot = InteractionSpot.At(marker, () => Invitation(look), () => board.Use(look.Key));
+        spot.Offered = () => _kind != GatheringKind.Breakable && look.Definition is not null && look.IsWhole;
+        spot.AddChild(look);
+        return spot;
+    }
+
+    private static string Invitation(GatheringLook look)
+    {
+        var item = look.Definition is { Loot.Count: > 0 } definition ? definition.Loot[0].ItemId.Value : string.Empty;
+        var name = TranslationServer.Translate(ContentTextKeys.NameKey(ContentTextKeys.ItemType, item)).ToString();
+        return TextTemplate.Fill(TranslationServer.Translate(GatherKey).ToString(), new Dictionary<string, string> { ["name"] = name });
+    }
+}

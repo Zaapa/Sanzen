@@ -83,6 +83,9 @@ public sealed class ContentDb
     /// <summary>Il bottino dei piani del dungeon (SNZ-227): le tabelle delle stanze e del premio per piano.</summary>
     public Registry<FloorLootId, FloorLootDef> FloorLoot => Registry<FloorLootId, FloorLootDef>();
 
+    /// <summary>I nodi di risorse e gli oggetti distruttibili dei luoghi (SNZ-34).</summary>
+    public Registry<GatheringId, GatheringDef> Gatherings => Registry<GatheringId, GatheringDef>();
+
     /// <summary>Il registro delle definizioni <typeparamref name="TDef"/>; un tipo che il catalogo non ha è un difetto.</summary>
     public Registry<TId, TDef> Registry<TId, TDef>()
         where TId : struct, IContentId<TId>

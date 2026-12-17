@@ -79,8 +79,26 @@ public class FloorAssemblyTests
         });
         var placed = level.Markers.Where(marker => marker.Kind == LevelMarkerKind.Breakable).ToList();
         Assert.Equal(layout.Rooms.Sum(room => room.Breakables.Count(full => full)), placed.Count);
-        Assert.All(placed, marker => Assert.Contains(level.Copies, copy => copy.Piece == marker.Id && copy.X == marker.X + 0.5f && copy.Z == marker.Z + 0.5f));
-        Assert.All(placed, marker => Assert.Contains(marker.Id, breakables));
+
+        // I distruttibili sono quelli della raccolta (SNZ-34): il marcatore senza oggetto, e nessun pezzo del tema messo sopra.
+        Assert.Contains(LevelSample.Content.Gatherings.All, one => one.Kind == GatheringKind.Breakable);
+        Assert.All(placed, marker => Assert.Null(marker.Id));
+        Assert.DoesNotContain(level.Copies, copy => breakables.Contains(copy.Piece) && placed.Any(marker => copy.X == marker.X + 0.5f && copy.Z == marker.Z + 0.5f));
+    }
+
+    [Fact]
+    public void WithoutTheGathering_FullBreakablePoints_GetAPieceOfTheTheme()
+    {
+        var dressing = new FloorDressing("muro_pietra_scura", "pavimento_pietra_scura", "soffitto_pietra_scura", ["vaso"], []);
+        var room = RealRooms.Library.Get("rv_ingresso");
+        var points = room.Markers.Count(marker => marker.Kind == LevelMarkerKind.Breakable);
+        var level = FloorAssembly.Build("prova/piano_1", "roccia_viva", 1,
+            [new FloorPart("rv_ingresso", 0, [null, null], [false], [.. Enumerable.Repeat(true, points)])], [], dressing, RealRooms.Library.Get)!;
+
+        var placed = level.Markers.Where(marker => marker.Kind == LevelMarkerKind.Breakable).ToList();
+        Assert.Equal(points, placed.Count);
+        Assert.All(placed, marker => Assert.Equal("vaso", marker.Id));
+        Assert.All(placed, marker => Assert.Contains(level.Copies, copy => copy.Piece == "vaso" && copy.X == marker.X + 0.5f && copy.Z == marker.Z + 0.5f));
     }
 
     [Fact]

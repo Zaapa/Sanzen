@@ -53,7 +53,7 @@ public class RecipeDefinitionTests
         using var data = new TestDataDirectory().WriteEmptyFiles(ContentCatalog.Standard)
             .Write("oggetti.json", """{ "entries": [ { "id": "test_ore", "kind": "resource", "maxStack": 10 } ] }""")
             .Write("job.json", """{ "entries": [ { "id": "test_smith" } ] }""")
-            .Write("strutture.json", """{ "entries": [ { "id": "test_forge" } ] }""")
+            .Write("strutture.json", """{ "entries": [ { "id": "test_forge", "job": "test_smith", "cost": [ { "itemId": "test_ore", "quantity": 1 } ], "visual": "test_forge" } ] }""")
             .Write("ricette.json", """
                 { "entries": [
                   { "id": "test_bad", "structureId": "test_nowhere", "job": "test_nobody",

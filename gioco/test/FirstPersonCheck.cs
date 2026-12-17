@@ -199,6 +199,24 @@ public static class FirstPersonCheck
             trial.Go(Dungeon);
             await Frames(host, 90);
             Third("nel dungeon, sotto il soffitto");
+
+            // Ogni edificio di gioco/livelli/edifici (SNZ-219), aperto come con --luogo: al punto di arrivo, in mezzo alla stanza, la prima persona.
+            var buildings = play.Levels.All.Where(level => level.Kind == LevelKind.Building && level.File.Contains("edifici", StringComparison.Ordinal)).Select(level => level.Name).Order(StringComparer.Ordinal).ToList();
+            if (buildings.Count == 0)
+            {
+                failures.Add("prima persona: non c'è nessun edificio da visitare");
+            }
+
+            foreach (var building in buildings)
+            {
+                trial.Go(building);
+                await Frames(host, 90);
+                GD.Print($"[test-citta] edificio {building}: arrivo {player.GlobalPosition - trial.Shown!.Position}, prima persona {camera.IsFirstPerson}");
+                if (!camera.FirstPersonHere || !camera.IsIndoors || !camera.IsFirstPerson)
+                {
+                    failures.Add($"prima persona, nell'edificio {building}: luogo da prima persona {camera.FirstPersonHere}, dentro {camera.IsIndoors}, prima persona {camera.IsFirstPerson}");
+                }
+            }
         }
         finally
         {

@@ -176,6 +176,40 @@ public static class ShotCheck
             main.World.RemoveChild(companion);
             companion.Free();
         }
+
+        // 6. Rilasciato dopo una carica breve, sotto il minimo dei parametri, e a metà carica (SNZ-224): la freccia parte subito, col minimo dei parametri
+        // la prima, con la carica che c'è la seconda; non aspetta la corda tesa.
+        var least = (float)content.Parameters.Combat.LeastCharge;
+        var (shortCharge, shortFired, shortDraw, shortOk) = await ShootAt(host, main, testPlay, dummy, 0.05f);
+        if (shortCharge is < 0.05f or >= 0.2f || !shortOk || shortFired != 1 || Math.Abs(shortDraw - least) > 0.001f)
+        {
+            failures.Add($"tiro: rilasciato a carica {shortCharge:0.00} il tiro (riuscito {shortOk}) fa partire {shortFired} frecce con carica {shortDraw:0.00}: attesa una freccia subito, col minimo dei parametri ({least:0.00})");
+        }
+
+        var (halfCharge, halfFired, halfDraw, halfOk) = await ShootAt(host, main, testPlay, dummy, 0.45f);
+        if (halfCharge is < 0.45f or >= 0.9f || !halfOk || halfFired != 1 || halfDraw < halfCharge - 0.05f || halfDraw >= 0.9f)
+        {
+            failures.Add($"tiro: rilasciato a carica {halfCharge:0.00} il tiro (riuscito {halfOk}) fa partire {halfFired} frecce con carica {halfDraw:0.00}: attesa una freccia subito, con la carica che c'era");
+        }
+    }
+
+    /// <summary>
+    /// Passata la ricarica, mira al nemico, tende finché la carica arriva a <paramref name="until"/> e rilascia: la carica al rilascio, le frecce
+    /// nuove partite entro mezzo secondo, la carica con cui sono partite e se il tiro è riuscito.
+    /// </summary>
+    private static async Task<(float Charge, int Fired, float Draw, bool Succeeded)> ShootAt(Node host, Main main, TestPlay testPlay, Node3D dummy, float until)
+    {
+        main.Simulation!.Tick(new SimTick(0, 60));
+        var combat = testPlay.PlayerCombat;
+        var known = Shots(main).ToHashSet();
+        await Aim(host, testPlay, dummy, 0f);
+        Input.ActionPress(AttackAction);
+        var bow = testPlay.Player.GetChildren().OfType<BowAim>().FirstOrDefault();
+        await Until(host, () => (bow?.Charge ?? 0f) >= until, 240);
+        var charge = bow?.Charge ?? 0f;
+        Input.ActionRelease(AttackAction);
+        await Until(host, () => Shots(main).Any(shot => !known.Contains(shot)), 30);
+        return (charge, Shots(main).Count(shot => !known.Contains(shot)), combat.Caster.LastDraw, combat.LastShot is { IsSuccess: true });
     }
 
     /// <summary>
