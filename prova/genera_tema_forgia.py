@@ -349,7 +349,7 @@ def forgia():
     t.tipo('HudStaminaBar', base='ProgressBar', stili={
         'background': t.risorsa(scatola('#0f0a08', 0.85, bordo=1, colore_bordo=FERRO_BORDO, raggio=2, margini=(0, 2)), 'hud_stamina_track'),
         'fill': t.risorsa(scatola('#e0ac4b', raggio=2, margini=(0, 0)), 'hud_stamina')})
-    t.tipo('HudBars', costanti={'width': 480, 'separation': 4, 'margin_bottom': 36})
+    t.tipo('HudBars', costanti={'width': 480, 'separation': 4, 'margin_bottom': 36, 'label_gap': 10})
     t.tipo('QuickRombo', costanti={'slot_size': 72, 'gap': 6, 'margin': 32})
 
     # I posti dell'inventario e il tasto della pozione: ferro più piccolo, stessi stati.

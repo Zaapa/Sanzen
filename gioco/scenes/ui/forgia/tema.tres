@@ -2136,6 +2136,7 @@ HudStaminaBar/styles/fill = SubResource("StyleBoxFlat_hud_stamina")
 HudBars/constants/width = 480
 HudBars/constants/separation = 4
 HudBars/constants/margin_bottom = 36
+HudBars/constants/label_gap = 10
 QuickRombo/constants/slot_size = 72
 QuickRombo/constants/gap = 6
 QuickRombo/constants/margin = 32

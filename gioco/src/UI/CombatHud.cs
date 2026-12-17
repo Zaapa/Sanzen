@@ -12,7 +12,7 @@ namespace Sanzen.UI;
 
 /// <summary>
 /// L'HUD del combattimento (T-018, rifatto in SNZ-220, nel tema «Forgia» di SNZ-75): in basso al centro la vita del personaggio di
-/// questo PC in una barra sottile, coi numeri sopra, e sotto la resistenza dello scudo per chi ce l'ha; nell'angolo in basso a destra
+/// questo PC in una barra sottile, coi numeri «x/y» a destra sulla stessa riga, senza scritta, e sotto la resistenza dello scudo per chi ce l'ha; nell'angolo in basso a destra
 /// il rombo delle quattro scorciatoie (<see cref="QuickBarKeeper"/>: su, destra, giù, sinistra), ognuna con l'icona del suo oggetto,
 /// quante se ne hanno e il tasto. Un posto che adesso non si può usare è spento. Le misure stanno nel tema (<c>HudBars</c>,
 /// <c>QuickRombo</c>). Solo presentazione: vita, resistenza e scorciatoie le dice Sanzen.Core.
@@ -34,7 +34,7 @@ public partial class CombatHud : CanvasLayer
     private bool _quickShown;
     private Control? _rombo;
 
-    public Label HealthLabel => GetNode<Label>("Bars/Health");
+    public Label HealthLabel => GetNode<Label>("Bars/HealthBar/Health");
 
     /// <summary>La barra della vita, piena quanto la vita.</summary>
     public ProgressBar HealthBar => GetNode<ProgressBar>("Bars/HealthBar");
@@ -183,6 +183,7 @@ public partial class CombatHud : CanvasLayer
         bars.OffsetBottom = -bars.GetThemeConstant("margin_bottom", BarsType);
         bars.OffsetTop = bars.OffsetBottom;
         HealthBar.CustomMinimumSize = new Vector2(width, 0);
+        HealthLabel.OffsetLeft = bars.GetThemeConstant("label_gap", BarsType);
         StaminaBar.CustomMinimumSize = new Vector2(width, 0);
 
         var rombo = Rombo;
