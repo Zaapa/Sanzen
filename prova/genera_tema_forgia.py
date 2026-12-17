@@ -75,12 +75,18 @@ class Tema:
     def __init__(self):
         self.esterni = []
         self.interni = []
+        # Le risorse col loro nome (SNZ-220): dopo le numerate, così un nome nuovo non sposta i numeri delle altre.
+        self.nominate = []
         self.voci = []
 
-    def risorsa(self, risorsa):
+    def risorsa(self, risorsa, nome=None):
         tipo, righe = risorsa
-        ident = f'{tipo}_{len(self.interni) + 1}'
-        self.interni.append((ident, tipo, righe))
+        if nome:
+            ident = f'{tipo}_{nome}'
+            self.nominate.append((ident, tipo, righe))
+        else:
+            ident = f'{tipo}_{len(self.interni) + 1}'
+            self.interni.append((ident, tipo, righe))
         return f'SubResource("{ident}")'
 
     def carattere(self, chiave, peso=None, spaziatura=0):
@@ -123,11 +129,11 @@ class Tema:
             self.v(f'{nome}/styles/{chiave}', self.risorsa(valore) if isinstance(valore, tuple) else valore)
 
     def scrivi(self, percorso):
-        righe = [f'[gd_resource type="Theme" load_steps={len(self.esterni) + len(self.interni) + 1} format=3]', '']
+        righe = [f'[gd_resource type="Theme" load_steps={len(self.esterni) + len(self.interni) + len(self.nominate) + 1} format=3]', '']
         for chiave in self.esterni:
             righe.append(f'[ext_resource type="FontFile" path="{FONT[chiave]}" id="{chiave}"]')
         righe.append('')
-        for ident, tipo, contenuto in self.interni:
+        for ident, tipo, contenuto in self.interni + self.nominate:
             righe.append(f'[sub_resource type="{tipo}" id="{ident}"]')
             righe += contenuto
             righe.append('')
@@ -156,7 +162,8 @@ CELLA = 64
 MARGINE_ICONA = 7
 
 MISURA = {'testo': 26, 'tasto': 28, 'titolo': 104, 'intestazione': 40, 'sotto': 30, 'piccola': 24, 'hud': 26, 'posto': 24,
-          'segno': 24, 'codice': 28, 'annuncio': 56, 'invito': 30, 'danno': 34}
+          'segno': 24, 'codice': 28, 'annuncio': 56, 'invito': 30,
+          'invito_piccolo': 24, 'danno': 34}
 
 
 def tasti(normale, fuoco, premuto, spento, sopra=None, premuto_sopra=None):
@@ -335,6 +342,15 @@ def forgia():
     t.tipo('ForgeBand', base='Panel', stili={'panel': scatola('#211714', bordo=(0, 3, 0, 5), colore_bordo='#4d3b33', margini=(0, 0))})
     t.tipo('HealthBar', base='ProgressBar', stili={'background': scatola('#0f0a08', bordo=2, colore_bordo=FERRO_BORDO, raggio=2, margini=(0, 0)),
                                                    'fill': scatola('#c23b24', bordo=(0, 3, 0, 0), colore_bordo='#f0703f', raggio=2, margini=(0, 0))})
+    # L'HUD (SNZ-220): la vita sottile e la fatica sotto, al centro in basso, e il rombo delle quattro scorciatoie nell'angolo.
+    t.tipo('HudHealthBar', base='ProgressBar', stili={
+        'background': t.risorsa(scatola('#0f0a08', 0.85, bordo=1, colore_bordo=FERRO_BORDO, raggio=2, margini=(0, 3)), 'hud_track'),
+        'fill': t.risorsa(scatola('#c23b24', bordo=(0, 1, 0, 0), colore_bordo='#f0703f', raggio=2, margini=(0, 0)), 'hud_health')})
+    t.tipo('HudStaminaBar', base='ProgressBar', stili={
+        'background': t.risorsa(scatola('#0f0a08', 0.85, bordo=1, colore_bordo=FERRO_BORDO, raggio=2, margini=(0, 2)), 'hud_stamina_track'),
+        'fill': t.risorsa(scatola('#e0ac4b', raggio=2, margini=(0, 0)), 'hud_stamina')})
+    t.tipo('HudBars', costanti={'width': 480, 'separation': 4, 'margin_bottom': 36})
+    t.tipo('QuickRombo', costanti={'slot_size': 72, 'gap': 6, 'margin': 32})
 
     # I posti dell'inventario e il tasto della pozione: ferro più piccolo, stessi stati.
     posto = tasti(
@@ -345,7 +361,7 @@ def forgia():
         premuto_sopra=scatola('#47291b', bordo=(2, 4, 2, 2), colore_bordo=BRACE, raggio=3, margini=(16, 10, 16, 8)),
         spento=scatola('#1a1512', bordo=2, colore_bordo='#2a221e', raggio=3, margini=(16, 8, 16, 10)))
     t.tipo('SlotButton', base='Button', stili=posto, carattere=grassetto, misura=MISURA['posto'])
-    t.tipo('PotionSlot', base='Button', stili=posto, carattere=grassetto, misura=MISURA['hud'])
+    t.tipo('QuickSlot', base='Button', stili=posto, carattere=grassetto, misura=MISURA['posto'])
 
     # La griglia dell'inventario (SNZ-81): la misura di una cella, quanto si vede (in centesimi) l'icona di un oggetto preso, il fondo incassato di ogni cella, il riquadro di un oggetto alla
     # sua misura (e preso, più spento), il numero della pila e dove andrebbe l'oggetto preso, verde se entra e rosso se no. Le celle
@@ -398,6 +414,24 @@ def forgia():
     t.tipo('KnockoutPainter', colori={'light': colore('#f6e8d2'), 'dark': colore('#160d09', 0.78), 'danger': colore('#e2503a'), 'rescue': colore('#f2a640'),
                                        'track': colore('#3a2118')},
            costanti={'ring_size': 76, 'ring_width': 9})
+
+    # L'attenzione dei nemici (SNZ-222, AwarenessPainter): il segno sopra chi ha notato (notice), è in allarme (alarm) o cerca (search).
+    t.tipo('AwarenessPainter', colori={'light': colore('#f6e8d2'), 'dark': colore('#160d09', 0.82), 'track': colore('#3a2118'), 'notice': colore('#f2a640'),
+                                        'alarm': colore('#e2503a'), 'search': colore('#a99d8f')},
+           costanti={'mark_size': 34, 'ring_width': 5})
+
+    # L'invito d'interazione (SNZ-217): piccolo, a destra del mirino (offset_x, offset_y dal centro dello schermo), una riga per ogni cosa a
+    # portata e al più rows righe; la scelta col ferro acceso a sinistra e il simbolo del tasto, le altre più spente e senza tasto.
+    t.tipo('InviteList', base='VBoxContainer', costanti={'separation': 4, 'rows': 4, 'offset_x': 44, 'offset_y': -19, 'key_gap': 10})
+    t.tipo('InviteRow', base='PanelContainer', stili={'panel': scatola('#17110e', 0.55, raggio=3, margini=(8, 2, 12, 2))})
+    t.tipo('InviteRowChosen', base='PanelContainer', stili={'panel': scatola('#17110e', 0.85, bordo=(3, 0, 0, 0), colore_bordo=BRACE, raggio=3,
+                                                                             margini=(8, 2, 12, 2))})
+    t.tipo('InviteText', base='Label', carattere=grassetto, misura=MISURA['invito_piccolo'],
+           colori={'font_color': SPENTO_CHIARO, 'font_outline_color': SCURO, 'font_shadow_color': trasparente}, costanti={'outline_size': 4})
+    t.tipo('InviteTextChosen', base='Label', carattere=grassetto, misura=MISURA['invito_piccolo'],
+           colori={'font_color': TASTO_FUOCO, 'font_outline_color': SCURO, 'font_shadow_color': trasparente}, costanti={'outline_size': 4})
+    t.tipo('InviteKey', base='Label', carattere=grassetto, misura=MISURA['invito_piccolo'], colori={'font_color': SCURO},
+           stili={'normal': scatola('#f6c47e', bordo=(1, 1, 1, 3), colore_bordo='#b8612a', raggio=4, margini=(8, 0, 8, 0))})
     t.scrivi(USCITA)
 
 

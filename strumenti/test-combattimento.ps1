@@ -9,16 +9,17 @@
 #   carla    entra tardi, e manda richieste e un rapporto che non devono passare
 #   bruna-2  la stessa cartella di bruna: rientra protetta, con le pozioni che ha l'ospite
 # Poi, in una partita a parte su porte proprie (SNZ-21), i nemici in rete:
-#   ospite-nemici  fa nascere un nemico, che insegue e colpisce Dario; poi lo uccide: bottino, e sparisce
+#   ospite-nemici  fa nascere un nemico, che insegue e colpisce Dario; poi lo uccide: resta il corpo col bottino (SNZ-214)
 #   dario          con la rete lenta: lo vede comparire, muoversi, attaccare (con l'avviso alle spalle), perdere vita solo
-#                  quando lo dice l'ospite, morire, lasciare il bottino e sparire; spostarlo o farlo pensare da qui non serve
+#                  quando lo dice l'ospite, morire, sparire e lasciare il corpo; spostarlo o farlo pensare da qui non serve
+#   enea           con la rete lenta: vede lo stesso corpo; con Dario prende insieme la stessa pila (la prende uno solo), poi il corpo si svuota e sparisce
 # La rete lenta e' un passacarte UDP dentro il processo del client. I processi si aspettano coi file di
 # <Cartella>/passi. Esce con 0 se ogni processo chiude con 0, senza righe d'errore del motore.
 #
 # Parametri:
-#   -Porta       porta UDP dell'ospite (default 52240; mai la 27450 del gioco). Usa le porte fino a Porta+19: da Porta+11
-#                quelle della partita dei nemici, da Porta+15 quelle della partita della morte.
-#   -Ritardo     millisecondi di ritardo di ogni verso, per aldo, bruna e bruna-2 (default 75).
+#   -Porta       porta UDP dell'ospite (default 52240; mai la 27450 del gioco). Usa le porte fino a Porta+22: da Porta+11
+#                quelle della partita dei nemici (e da Porta+20 quelle di Enea), da Porta+15 quelle della partita della morte.
+#   -Ritardo     millisecondi di ritardo di ogni verso, per aldo, bruna, bruna-2, dario, enea ed elio (default 75).
 #   -Cartella    dove vanno salvataggi e passi (default build/prove-combattimento; si svuota a ogni corsa).
 #   -TimeoutSec  tetto di tempo della prova (default 200); allo scadere chiude i processi per PID.
 #   -SenzaImport salta compilazione e importazione (se appena fatte).
@@ -33,8 +34,8 @@ param(
 . "$PSScriptRoot/comune.ps1"
 Initialize-Ambiente
 
-if ($Porta -le 27450 -and $Porta + 19 -ge 27450) { throw 'La prova non usa la porta del gioco (27450): scegli un''altra -Porta.' }
-if ($Porta -lt 1024 -or $Porta -gt 65515) { throw "Porta fuori intervallo: $Porta" }
+if ($Porta -le 27450 -and $Porta + 22 -ge 27450) { throw 'La prova non usa la porta del gioco (27450): scegli un''altra -Porta.' }
+if ($Porta -lt 1024 -or $Porta -gt 65512) { throw "Porta fuori intervallo: $Porta" }
 if ($Ritardo -lt 1) { throw "Ritardo non ammesso: $Ritardo" }
 if ($Cartella -eq '') { $Cartella = Join-Path $script:Build 'prove-combattimento' }
 $Cartella = [System.IO.Path]::GetFullPath($Cartella)
@@ -91,7 +92,8 @@ try {
     $processi += $nemici
     Wait-Passo 'n-aperta' 60 $nemici
     $nemici += Start-Copia 'dario' 'dario' ($Porta + 12) $Ritardo ($Porta + 11)
-    $processi += $nemici[1]
+    $nemici += Start-Copia 'enea' 'enea' ($Porta + 20) $Ritardo ($Porta + 11)
+    $processi += $nemici[1..2]
     $limite = (Get-Date).AddSeconds($TimeoutSec + 15)
     foreach ($voce in $nemici) {
         $restano = [int][Math]::Max(0, ($limite - (Get-Date)).TotalMilliseconds)
@@ -130,7 +132,7 @@ foreach ($voce in $processi) {
     Write-Host "$($voce.Nome): codice $uscita, $($errori.Count) righe d'errore del motore"
     if ($uscita -ne 0 -or $errori.Count -gt 0) { $codice = 1 }
 }
-if ($processi.Count -lt 10) { $codice = 1 }
+if ($processi.Count -lt 11) { $codice = 1 }
 
 Write-Host "test-combattimento: codice $codice"
 exit $codice

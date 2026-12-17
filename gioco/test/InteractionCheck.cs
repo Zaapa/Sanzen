@@ -146,6 +146,7 @@ public static class InteractionCheck
         }
 
         TranslationServer.SetLocale(locale);
+        failures.AddRange(await TheList(host, play, trial, invite, blacksmith));
 
         // Con una schermata aperta non c'è.
         var screen = new Button { Name = "OpenScreen" };
@@ -173,6 +174,149 @@ public static class InteractionCheck
         companion.QueueFree();
         return failures;
     }
+
+    // SNZ-217: l'invito porta il simbolo del tasto, quello del dispositivo usato per ultimo; con due cose a portata è un elenco di due
+    // righe, la rotellina (o la croce) sposta la scelta senza andare oltre, e «interact» usa quella evidenziata. Con una sola, la rotellina passa.
+    private static async Task<List<string>> TheList(Node host, TestPlay play, LevelTrial trial, InteractionInvite invite, InteractionSpot blacksmith)
+    {
+        var failures = new List<string>();
+        var viewport = play.GetViewport();
+        var witness = new InputWitness { Name = "InputWitness" };
+        play.AddChild(witness);
+        await PutPlayer(host, play, blacksmith.GlobalPosition + new Vector3(0f, 0f, -BeforeTheCounter));
+        if (!Wheel(viewport, witness, MouseButton.WheelDown))
+        {
+            failures.Add("invito: con una cosa sola a portata la rotellina non arriva al gioco");
+        }
+
+        var devices = play.Player.Devices;
+        devices.KeyboardMouseUsed();
+        invite.Refresh();
+        if (KeyOf(invite)?.Text != "E")
+        {
+            failures.Add($"invito: con mouse e tastiera il tasto accanto all'invito è «{KeyOf(invite)?.Text}», atteso «E»");
+        }
+
+        devices.GamepadUsed();
+        invite.Refresh();
+        if (KeyOf(invite)?.Text != "X")
+        {
+            failures.Add($"invito: col controller il tasto accanto all'invito è «{KeyOf(invite)?.Text}», atteso «X» (il pulsante a sinistra)");
+        }
+
+        devices.KeyboardMouseUsed();
+
+        // Una seconda cosa, accanto al personaggio, a portata insieme al fabbro.
+        var extra = InteractionSpot.On("Extra", () => "Prova accanto", () => { });
+        trial.Shown!.AddChild(extra);
+        extra.GlobalPosition = play.Player.GlobalPosition + new Vector3(0.8f, 0f, 0.6f);
+        var nearby = invite.Nearby;
+        invite.Nearby = () => [extra];
+        var used = new List<InteractionSpot>();
+        blacksmith.Used += used.Add;
+        extra.Used += used.Add;
+        try
+        {
+            invite.Refresh();
+            var rows = invite.FindChildren("Row*", nameof(PanelContainer), true, false).OfType<PanelContainer>().Count(row => row.Visible);
+            var first = invite.Chosen;
+            var second = first == blacksmith ? extra : blacksmith;
+            if (rows != 2 || first is null)
+            {
+                return [.. failures, $"invito: con il fabbro e un'altra cosa a portata l'elenco ha {rows} righe, attese 2 (scelto {first?.Name})"];
+            }
+
+            var passed = Wheel(viewport, witness, MouseButton.WheelDown);
+            await Frames(host, 1);
+            if (invite.Chosen != second || invite.Label.Text != second.Invitation() || passed)
+            {
+                failures.Add($"invito: la rotellina in giù non sposta la scelta su {second.Name} (scelto {invite.Chosen?.Name}, «{invite.Label.Text}»), o arriva al gioco ({passed})");
+            }
+
+            Input.ActionPress(InteractionInvite.Action);
+            await Frames(host, 2);
+            Input.ActionRelease(InteractionInvite.Action);
+            await Frames(host, 1);
+            if (used.Count != 1 || used[0] != second)
+            {
+                failures.Add($"invito: «{InteractionInvite.Action}» non usa la scelta evidenziata, {second.Name} ({string.Join(", ", used.Select(spot => spot.Name))})");
+            }
+
+            Wheel(viewport, witness, MouseButton.WheelUp);
+            await Frames(host, 1);
+            if (invite.Chosen != first)
+            {
+                failures.Add($"invito: la rotellina in su non riporta la scelta su {first.Name} ({invite.Chosen?.Name})");
+            }
+
+            viewport.PushInput(new InputEventJoypadButton { ButtonIndex = JoyButton.DpadDown, Pressed = true });
+            viewport.PushInput(new InputEventJoypadButton { ButtonIndex = JoyButton.DpadDown, Pressed = false });
+            await Frames(host, 1);
+            if (invite.Chosen != second || KeyOf(invite)?.Text != "X")
+            {
+                failures.Add($"invito: la croce in giù non sposta la scelta su {second.Name} col tasto del controller ({invite.Chosen?.Name}, «{KeyOf(invite)?.Text}»)");
+            }
+
+            failures.AddRange(await NoAllocations(host, play, trial, invite, extra));
+        }
+        finally
+        {
+            blacksmith.Used -= used.Add;
+            invite.Nearby = nearby;
+            trial.Shown!.RemoveChild(extra);
+            extra.Free();
+            devices.KeyboardMouseUsed();
+            invite.Refresh();
+            play.RemoveChild(witness);
+            witness.Free();
+        }
+
+        return failures;
+    }
+
+    // Con l'elenco aperto, lontano dai mercanti e con due cose dal testo fisso, l'invito non alloca a ogni fotogramma (SNZ-217).
+    private static async Task<List<string>> NoAllocations(Node host, TestPlay play, LevelTrial trial, InteractionInvite invite, InteractionSpot extra)
+    {
+        var other = InteractionSpot.On("Other", () => "Prova di fronte", () => { });
+        trial.Shown!.AddChild(other);
+        try
+        {
+            await PutPlayer(host, play, trial.Arrival!.Value);
+            (extra.GlobalPosition, other.GlobalPosition) = (play.Player.GlobalPosition + new Vector3(0.8f, 0f, 0.6f), play.Player.GlobalPosition + new Vector3(-0.6f, 0f, -0.8f));
+            IReadOnlyList<InteractionSpot> both = [extra, other];
+            invite.Nearby = () => both;
+            await Frames(host, 2);
+            var probe = new AllocationProbe();
+            play.AddChild(probe);
+            await probe.Finished;
+            var (rows, frames, steps, bytes) = (invite.ShownRows, probe.Frames, probe.Steps, probe.Bytes);
+            play.RemoveChild(probe);
+            probe.Free();
+            GD.Print($"[test-game] invito con l'elenco: {frames} fotogrammi e {steps} passi allocano {bytes} byte");
+            return rows == 2 && bytes < CameraCheck.MaxFrameBytes * (frames + steps)
+                ? []
+                : [$"invito: con l'elenco aperto ({rows} righe) {frames} fotogrammi e {steps} passi allocano {bytes} byte, al più {CameraCheck.MaxFrameBytes} l'uno"];
+        }
+        finally
+        {
+            trial.Shown!.RemoveChild(other);
+            other.Free();
+        }
+    }
+
+    // La rotellina, premuta e lasciata: vero se è arrivata al gioco (a chi la sente fra gli input che nessuno ha preso). Fuori dalla
+    // finestra, perché non la prendano i riquadri dell'interfaccia sotto il puntatore.
+    private static bool Wheel(Viewport viewport, InputWitness witness, MouseButton button)
+    {
+        var (at, before) = (new Vector2(-50f, -50f), witness.Wheels);
+        viewport.PushInput(new InputEventMouseButton { ButtonIndex = button, Pressed = true, Position = at, GlobalPosition = at, Factor = 1f });
+        viewport.PushInput(new InputEventMouseButton { ButtonIndex = button, Pressed = false, Position = at, GlobalPosition = at, Factor = 1f });
+        return witness.Wheels != before;
+    }
+
+    // Il simbolo del tasto accanto alla scelta, se c'è.
+    private static Label? KeyOf(InteractionInvite invite) =>
+        invite.FindChildren("Key", nameof(Label), true, false).OfType<Label>().FirstOrDefault(label => label.IsVisibleInTree());
 
     private static async Task<List<string>> TheTownRule(Node host, TestPlay play, LevelTrial trial, List<InteractionSpot> chests)
     {

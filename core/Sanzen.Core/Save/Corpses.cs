@@ -38,6 +38,22 @@ public static class Corpses
     }
 
     /// <summary>
+    /// Il nemico <paramref name="enemyId"/>, della specie e dello stadio di <paramref name="enemy"/>, muore in <paramref name="where"/> il giorno
+    /// <paramref name="gameDay"/> (SNZ-214): un corpo nuovo, <paramref name="corpseId"/>, con dentro il bottino <paramref name="items"/>, tirato
+    /// alla sua morte. Senza bottino non resta niente da salvare: la partita è com'era.
+    /// </summary>
+    public static Campaign Fall(Campaign campaign, Guid enemyId, CorpseEnemy enemy, CharacterLocation where, int gameDay, Guid corpseId, IReadOnlyList<ItemStack> items)
+    {
+        ArgumentNullException.ThrowIfNull(campaign);
+        ArgumentNullException.ThrowIfNull(enemy);
+        ArgumentNullException.ThrowIfNull(where);
+        ArgumentNullException.ThrowIfNull(items);
+        return items.Count == 0
+            ? campaign
+            : campaign with { Corpses = [.. Of(campaign), new CampaignCorpse(corpseId, enemyId, where, gameDay, [.. items], enemy)] };
+    }
+
+    /// <summary>
     /// Qualcuno ha preso dal corpo <paramref name="corpseId"/> (SNZ-43): gli resta <paramref name="left"/>, e se non gli resta niente sparisce.
     /// Un corpo che non c'è lascia la partita com'è.
     /// </summary>
@@ -60,13 +76,14 @@ public static class Corpses
 
     /// <summary>
     /// Il giorno <paramref name="today"/>: i corpi fuori dal dungeon morti da <paramref name="days"/> giorni o più spariscono, con ciò che
-    /// portano; quelli nel dungeon restano fino al suo reset (T-041). L'esito è la partita e chi è sparito.
+    /// portano, e quelli dei nemici da <paramref name="enemyDays"/> (SNZ-214); quelli nel dungeon restano fino al suo reset (T-041). L'esito è
+    /// la partita e chi è sparito.
     /// </summary>
-    public static (Campaign Campaign, IReadOnlyList<CampaignCorpse> Gone) Expire(Campaign campaign, int today, int days, Func<string, bool> isDungeon)
+    public static (Campaign Campaign, IReadOnlyList<CampaignCorpse> Gone) Expire(Campaign campaign, int today, int days, int enemyDays, Func<string, bool> isDungeon)
     {
         ArgumentNullException.ThrowIfNull(campaign);
         ArgumentNullException.ThrowIfNull(isDungeon);
-        var gone = Of(campaign).Where(corpse => today - corpse.GameDay >= days && !isDungeon(corpse.Location.LocationId)).ToList();
+        var gone = Of(campaign).Where(corpse => today - corpse.GameDay >= (corpse.Enemy is null ? days : enemyDays) && !isDungeon(corpse.Location.LocationId)).ToList();
         return gone.Count == 0 ? (campaign, gone) : (campaign with { Corpses = [.. Of(campaign).Except(gone)] }, gone);
     }
 }

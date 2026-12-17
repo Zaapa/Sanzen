@@ -15,7 +15,7 @@ namespace Sanzen.Core.Tests.Rules.Ai;
 // costante, e la accorcia se il bersaglio è più vicino, così il colpo cade poco prima di lui; la portata conta la strada.
 public class EnemyAttackTests
 {
-    private static readonly EnemyParameters Enemies = new(WalkShare: 0.5, ArriveDistance: 0.5, AlertSeconds: 1, SearchSeconds: 4, WindupSeconds: 0.45, CorpseSeconds: 2, LootSpread: 1, AttackReach: 0.9);
+    private static readonly EnemyParameters Enemies = new(WalkShare: 0.5, ArriveDistance: 0.5, AlertSeconds: 1, SearchSeconds: 4, WindupSeconds: 0.45, CorpseSeconds: 2, LootSpread: 1, AttackReach: 0.9, CorpseDays: 3, FadeSeconds: 0.6, Awareness: new(AlertFill: 0.5, InvestigateFill: 0.9, ShowDistance: 20));
 
     // La strada della clip del balzo (asset/ELENCO.md): 2,5 m da 0,3 a 0,467 s, 0,5 m da 0,467 a 0,8 s; morde a 0,467 s.
     private static readonly LungeDef Leap = new([new LungeStep(0.3, 0.467, 2.5), new LungeStep(0.467, 0.8, 0.5)], StopShort: 0.5);

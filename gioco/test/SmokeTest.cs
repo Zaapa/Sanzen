@@ -78,6 +78,7 @@ public partial class SmokeTest : Node
         failures.AddRange(await TrainingDummyCheck.Run(this, scene));
         failures.AddRange(await GatheringCheck.Run(this, scene));
         failures.AddRange(await EnemyCheck.Run(this, scene));
+        failures.AddRange(await AwarenessCheck.Run(this, scene));
         failures.AddRange(await DeathCheck.Run(this, scene));
         failures.AddRange(await KnockoutCheck.Run(this, scene));
         failures.AddRange(await FallCheck.Run(this, scene));

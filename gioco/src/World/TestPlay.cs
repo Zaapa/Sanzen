@@ -150,6 +150,9 @@ public partial class TestPlay : Node3D
     /// <summary>I sensi e il bottino dei nemici (SNZ-21).</summary>
     public EnemyPack Enemies => GetNode<EnemyPack>(EnemyPack.NodeName);
 
+    /// <summary>Le icone sopra i nemici che stanno per notarci (SNZ-222); prima che la scena abbia il personaggio non ci sono.</summary>
+    public AwarenessMarks? Awareness => GetNodeOrNull<AwarenessMarks>(AwarenessMarks.NodeName);
+
     /// <summary>Chi esegue i comandi della console di prova (SNZ-213).</summary>
     public DebugCommands Commands => GetNode<DebugCommands>(DebugCommands.NodeName);
 
@@ -483,7 +486,6 @@ public partial class TestPlay : Node3D
         Hud.Bind(combatant, PlayerCombat);
     }
 
-    // I nemici (SNZ-21): chi c'è da vedere e da sentire, in che luogo, e come nascono i nemici e il loro bottino.
     // Da dove parte il numero del danno di qualcuno (SNZ-225): sopra gli occhi di un nemico, che ha la sua altezza; sopra la testa (e il nome) di un
     // personaggio, di questo PC o di un compagno, e di ciò che si può solo colpire; null per chi qui non si vede.
     private Vector3? NumberPlace(LocalPlay play, Guid id)
@@ -512,6 +514,7 @@ public partial class TestPlay : Node3D
         return play.Simulation.State.Combat.TryGet(id, out var one) ? new Vector3(one.Position.X, one.Position.Y, one.Position.Z) + above : null;
     }
 
+    // I nemici (SNZ-21): chi c'è da vedere e da sentire, in che luogo, e come nascono i nemici e il corpo col loro bottino (SNZ-214).
     private void BindEnemies(LocalPlay play)
     {
         var pack = Enemies;
@@ -521,8 +524,16 @@ public partial class TestPlay : Node3D
         pack.FillPlayers = FillFighters;
         pack.Spawn = (detail, at, yaw) => Match is { } match && match.SpawnEntity(Enemy.Kind, match.FloorUnder(at), yaw, false, detail) is var id and > 0
             && match.Entities.TryGetValue(id, out var born) ? born as Enemy : null;
-        pack.Drop = (pile, at) => Match?.SpawnEntity(GroundItem.Kind, Match.FloorUnder(at), 0f, true, CharacterWire.PileToText(pile));
+        pack.Fall = (dead, loot) => Match?.Deaths?.EnemyFell(dead.Combatant.Id, dead.Species.Id, dead.Stage.Id, dead.GlobalPosition, dead.GlobalRotation.Y, loot);
         pack.AttackBegun = WarnOfAttack;
+        if (Awareness is null)
+        {
+            // Le icone sopra chi sta per notarci (SNZ-222), su ogni PC.
+            var marks = GameScenes.Instantiate<AwarenessMarks>(AwarenessMarks.Scene);
+            marks.Name = AwarenessMarks.NodeName;
+            (marks.Camera, marks.Viewer, marks.Pack, marks.Parameters) = (Camera, Player, pack, play.Simulation.Content.Parameters.Enemies.Awareness);
+            AddChild(marks);
+        }
     }
 
     // Un nemico prepara un attacco: chi sta entro la sua portata ha l'avviso finché arriva il colpo, se il nemico è fuori schermo (SNZ-94), e prende l'arma in mano.

@@ -21,7 +21,8 @@ namespace Sanzen.Gameplay.Enemies;
 /// se un muro li copre, e i rumori che fanno (i passi, la corsa, lo scatto, l'atterraggio; i colpi che arrivano e le frecce che si
 /// piantano), e li dà a ogni nemico (<see cref="Enemy.Think"/>), che decide col suo cervello. Chi si mette in allerta avvisa i vicini
 /// entro il suo <c>senses.alertRadius</c>, al passo dopo. Ognuno sa dove stanno gli altri (SNZ-223), per combattere senza ammassarsi. Quanto rumore fa un corpo, e se arriva, lo dice Sanzen.Core
-/// (<see cref="Noise"/>). Quando un nemico muore cade il suo bottino (<see cref="LootTable"/>), e lo fa nascere chi compone la scena.
+/// (<see cref="Noise"/>). Quando un nemico muore si tira il suo bottino (<see cref="LootTable"/>), che resta nel suo corpo (SNZ-214): il corpo
+/// lo fa nascere chi compone la scena.
 /// Sui client non fa niente: lì i nemici li muove l'ospite.
 /// </summary>
 public partial class EnemyPack : Node
@@ -66,8 +67,11 @@ public partial class EnemyPack : Node
     /// <summary>Fa nascere per tutti un nemico col testo <see cref="Enemy.DetailOf"/>, dove e girato come detto; <c>null</c> se non nasce.</summary>
     public Func<string, Vector3, float, Enemy?>? Spawn { get; set; }
 
-    /// <summary>Lascia a terra, per tutti, una pila nel punto detto.</summary>
-    public Action<ItemPile, Vector3>? Drop { get; set; }
+    /// <summary>Un nemico è morto col bottino detto, già tirato (SNZ-214): chi compone la scena ne fa il corpo, per tutti.</summary>
+    public Action<Enemy, IReadOnlyList<ItemPile>>? Fall { get; set; }
+
+    /// <summary>Il caso del bottino, un numero fra 0 (compreso) e 1 alla volta: le prove lo scelgono.</summary>
+    public Func<double>? Roll { get; set; }
 
     /// <summary>Un nemico comincia a preparare un attacco, su ogni PC: chi compone la scena accende l'avviso a chi può prenderlo.</summary>
     public Action<Enemy>? AttackBegun { get; set; }
@@ -378,10 +382,10 @@ public partial class EnemyPack : Node
         }
     }
 
-    // Il bottino del nemico morto, sparso attorno al corpo.
+    // Il bottino del nemico morto, tirato adesso, resta nel suo corpo (SNZ-214).
     private void OnEnemyKilled(EnemyKilled kill)
     {
-        if (!IsDeciding || _simulation is null || Drop is null || kill.EnemyId is not { } id)
+        if (!IsDeciding || _simulation is null || kill.EnemyId is not { } id)
         {
             return;
         }
@@ -392,15 +396,11 @@ public partial class EnemyPack : Node
             return;
         }
 
-        var spread = (float)_simulation.Content.Parameters.Enemies.LootSpread;
-        foreach (var (item, quantity) in LootTable.Roll(dead.Stage.Loot, _random.NextDouble))
-        {
-            var angle = (float)(_random.NextDouble() * Math.Tau);
-            var away = new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle)) * (spread * (float)_random.NextDouble());
-            Drop(new ItemPile(Guid.NewGuid(), item, quantity), dead.GlobalPosition + away);
-        }
-
-        GD.Print($"[nemici] {dead.Species.Id}/{dead.Stage.Id} ucciso da {kill.KillerId:D}");
+        var items = _simulation.Content.Items;
+        var rolled = LootTable.Roll(dead.Stage.Loot, Roll ?? _random.NextDouble);
+        var loot = LootTable.Piles(rolled, item => items.TryGet(item, out var known) ? known.MaxStack : 1, Guid.NewGuid);
+        Fall?.Invoke(dead, loot);
+        GD.Print($"[nemici] {dead.Species.Id}/{dead.Stage.Id} ucciso da {kill.KillerId:D}: {loot.Count} pile di bottino");
     }
 
     private void Unbind()

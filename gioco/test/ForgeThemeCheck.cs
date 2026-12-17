@@ -349,8 +349,8 @@ public static class ForgeThemeCheck
             new(MarkKind.CompanionInView, new ScreenBox(1180f, 400f, 200f, 44f)) { Text = "Brunilde", Health = 0.65f },
             new(MarkKind.CompanionAway, new ScreenBox(1730f, 470f, 180f, 56f)) { Text = "Aldo · 42 m", Direction = new System.Numerics.Vector2(1f, 0f), Health = -1f },
         ];
-        invite.Label.Text = TextTemplateFill("interaction.talk", "name", "Brunilde");
-        invite.Label.Visible = true;
+        // SNZ-217: due cose a portata, la prima scelta col suo tasto.
+        invite.ShowSample([TextTemplateFill("interaction.talk", "name", "Brunilde"), TextTemplateFill("interaction.pick_up", "name", "Pozione")], 0);
         await Frames(host, 2);
         failures.AddRange(await Look(host, shots, main, main, "hud", "l'HUD"));
         crosshair.Visible = shown;
@@ -589,7 +589,7 @@ public static class ForgeThemeCheck
             }
 
             var outside = Visible(root)
-                .Where(control => control.Size is { X: > 0f, Y: > 0f } && !view.Grow(1f).Encloses(control.GetGlobalRect()))
+                .Where(control => control.Size is { X: > 0f, Y: > 0f } && Seen(control) is { } seen && !view.Grow(1f).Encloses(seen))
                 .Select(control => $"{control.Name} {control.GetGlobalRect()}")
                 .ToList();
             if (outside.Count > 0)
@@ -600,6 +600,28 @@ public static class ForgeThemeCheck
 
         await Resize(host, Base);
         return failures;
+    }
+
+    // Ciò che si vede di un Control: dentro una ScrollContainer solo la parte nella sua finestra, perché il resto si scorre (SNZ-217: lo schema
+    // dei comandi delle opzioni ha più righe di quante ne stanno); nulla se è tutto fuori dalla finestra.
+    private static Rect2? Seen(Control control)
+    {
+        var rect = control.GetGlobalRect();
+        for (var parent = control.GetParent(); parent is not null; parent = parent.GetParent())
+        {
+            if (parent is ScrollContainer scroll)
+            {
+                var window = scroll.GetGlobalRect();
+                if (!window.Intersects(rect))
+                {
+                    return null;
+                }
+
+                rect = window.Intersection(rect);
+            }
+        }
+
+        return rect;
     }
 
     private static IEnumerable<Control> Visible(Node node)

@@ -237,6 +237,11 @@ public class GameParametersTests
     [InlineData("\"windupSeconds\": 0.5", "\"windupSeconds\": 0", "enemies.windupSeconds", ContentErrorCodes.OutOfRange)]
     [InlineData("\"lootSpread\": 1.0", "\"lootSpread\": -1", "enemies.lootSpread", ContentErrorCodes.OutOfRange)]
     [InlineData("\"attackReach\": 0.9", "\"attackReach\": 1.2", "enemies.attackReach", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"corpseDays\": 3", "\"corpseDays\": 0", "enemies.corpseDays", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"fadeSeconds\": 0.6", "\"fadeSeconds\": 0", "enemies.fadeSeconds", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"alertFill\": 0.5", "\"alertFill\": 0.95", "enemies.awareness.alertFill", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"investigateFill\": 0.9", "\"investigateFill\": 1", "enemies.awareness.investigateFill", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"showDistance\": 20.0", "\"showDistance\": 0", "enemies.awareness.showDistance", ContentErrorCodes.OutOfRange)]
     [InlineData("\"run\": 10.0", "\"run\": -2", "noise.run", ContentErrorCodes.OutOfRange)]
     [InlineData("\"wallShare\": 0.5", "\"wallShare\": 1.5", "noise.wallShare", ContentErrorCodes.OutOfRange)]
     [InlineData("\"respawnSeconds\": 5.0", "\"respawnSeconds\": 0", "death.respawnSeconds", ContentErrorCodes.OutOfRange)]
@@ -266,6 +271,15 @@ public class GameParametersTests
         var death = LoadParameters(TestParameters.Valid).Death;
 
         Assert.Equal((5.0, 2, 0.4f, 25f), (death.RespawnSeconds, death.CorpseDays, death.BedClearance, death.VoidDepth));
+    }
+
+    // SNZ-214: quanti giorni resta nella regione il corpo di un nemico non frugato, e in quanto sparisce quello svuotato.
+    [Fact]
+    public void Load_ReadsTheEnemyCorpseParameters()
+    {
+        var enemies = LoadParameters(TestParameters.Valid).Enemies;
+
+        Assert.Equal((2.0, 3, 0.6), (enemies.CorpseSeconds, enemies.CorpseDays, enemies.FadeSeconds));
     }
 
     // SNZ-203: quanto si resta KO, quanto si tiene premuto per rianimare, da che distanza, con quanta vita ci si rialza, come si striscia e i nemici.
