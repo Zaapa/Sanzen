@@ -81,8 +81,8 @@ public partial class CombatProbe : Node
     private bool _immortal;
 
     // Le prove di mira, portata e scatto colpiscono appena la ricarica finisce, più di quanto la stamina dei dati consenta (SNZ-246): qui la stamina
-    // dei personaggi torna piena a ogni fotogramma, tranne mentre si prova lo scudo, che la spende. Gli attacchi che la finiscono li provano
-    // StaminaTests e StaminaCheck.
+    // dei personaggi torna piena a ogni fotogramma, tranne mentre si prova lo scudo, che la spende, e mentre Aldo la finisce con la rete lenta
+    // (StaminaUnderTheNet, StaminaOfAldo). Gli stessi attacchi da soli li provano StaminaTests e StaminaCheck.
     private bool _tireless = true;
     private int _hits;
     private Main _main = null!;
@@ -215,6 +215,7 @@ public partial class CombatProbe : Node
         // 2. Aldo prova la mira: il nemico si cura a ogni fotogramma, e si contano i colpi. Per i muri lo si sposta.
         _immortal = true;
         Step("mira");
+        await StaminaOfAldo(aldo);
         foreach (var (asked, moved, place) in new[] { ("aldo-muro", "dietro-il-muro", BehindTheWall), ("aldo-stipite", "dietro-lo-stipite", BehindTheJamb), ("aldo-muri-fatti", "al-suo-posto", DummyAt) })
         {
             await WaitStep(asked);
@@ -474,7 +475,113 @@ public partial class CombatProbe : Node
         _tireless = true;
     }
 
+    /// <summary>
+    /// SNZ-246: Aldo, dietro la sua rete lenta, finisce la stamina e va avanti a colpire. Qui la stamina dei personaggi non torna da sé: alla fine
+    /// quella del suo combattente sull'ospite è quella che Aldo vede, entro <see cref="StaminaTolerance"/>, con lo scudo alzato che la tiene ferma.
+    /// </summary>
+    private async Task StaminaOfAldo(Combatant aldo)
+    {
+        await WaitStep("aldo-stamina");
+        _tireless = false;
+        aldo.Stamina?.Refill();
+        Step("stamina-via");
+        var told = double.Parse(await WaitStep("aldo-stamina-ferma"), CultureInfo.InvariantCulture);
+        var here = aldo.Stamina?.Current ?? -1;
+        Check(Math.Abs(here - told) <= StaminaTolerance && aldo.Guard?.IsRaised == true,
+            $"la stamina di Aldo sull'ospite è {here:0.##}, Aldo la vede {told:0.##} (scarto al più {StaminaTolerance}, scudo alzato {aldo.Guard?.IsRaised})");
+        Step("stamina-vista");
+        await WaitStep("aldo-stamina-fatta");
+        _tireless = true;
+    }
+
     // ---------------------------------------------------------------- Aldo
+
+    // SNZ-246: di quanto possono differire la stamina di Aldo e quella del suo combattente sull'ospite, a scudo alzato: lo scudo la ferma su Aldo
+    // subito e sull'ospite quando arriva lo stato, un passo dopo l'altro (20 al secondo per 1/30 di secondo, più il passo del motore).
+    private const double StaminaTolerance = 4;
+
+    /// <summary>
+    /// SNZ-246, con la rete lenta. Tenendo premuto l'attacco Aldo finisce la stamina e va avanti, più piano (combat.spentSlowdown): nessun rifiuto,
+    /// né qui né dall'ospite. Aspetta la barra piena e colpisce: l'ospite accetta. Poi un colpo che l'ospite rifiuta (chiesto prima della ricarica):
+    /// la stamina che aveva speso torna. Con lo scudo alzato, che la ferma, la stamina di qui e quella dell'ospite coincidono.
+    /// </summary>
+    private async Task StaminaUnderTheNet(List<string> refused)
+    {
+        const string shield = "shield";
+        var pool = Own.Stamina!;
+        var parameters = _main.Simulation!.Content.Parameters.Combat;
+        var slowRhythm = parameters.HeldAttackSeconds * parameters.SpentSlowdown;
+        _tireless = false;
+        Step("aldo-stamina");
+        await WaitStep("stamina-via");
+        pool.Refill();
+        await WaitUntil(() => Own.Abilities.IsReady(Strike), 2);
+        await AimAt(DummyAt);
+        var before = refused.Count;
+        var failed = new List<string>();
+        var since = Play!.PlayerCombat.Strikes;
+        HoldStaminaAttack(true); // il primo colpo parte premendo, poi la sequenza
+        var until = Time.GetTicksMsec() + 15000;
+        while (!pool.IsSpent && Time.GetTicksMsec() < until)
+        {
+            await AimAt(DummyAt);
+        }
+
+        var (spent, atSpent) = (pool.IsSpent, Play.PlayerCombat.Strikes);
+        Log($"stamina finita dopo {atSpent - since} colpi");
+        until = Time.GetTicksMsec() + (ulong)(((slowRhythm * 3) + 0.1) * 1000);
+        while (Time.GetTicksMsec() < until)
+        {
+            await AimAt(DummyAt);
+        }
+
+        var (slow, holding) = (Play.PlayerCombat.Strikes - atSpent, Play.PlayerCombat.IsHoldingAttack);
+        HoldStaminaAttack(false);
+        Check(spent && holding && slow is >= 2 and <= 3,
+            $"stamina finita con la rete lenta: tenendo premuto per {(slowRhythm * 3) + 0.1:0.#} s ancora {slow} colpi (2 o 3, uno ogni {slowRhythm:0.#} s), sequenza accesa {holding}");
+
+        // Piena, si colpisce al passo di sempre, e l'ospite accetta.
+        var full = await WaitUntil(() => !pool.IsSpent && pool.Current >= pool.Definition.Max, 8);
+        await Delay(0.3);
+        await AimAt(DummyAt);
+        var again = Play.PlayerCombat.Attack();
+        if (again is not { IsSuccess: true })
+        {
+            failed.Add(again?.Errors[0].Code ?? "nessun attacco");
+        }
+
+        await Delay(0.6);
+        Check(full && failed.Count == 0 && refused.Count == before,
+            $"dopo la barra piena il colpo parte ({string.Join(", ", failed)}), e l'ospite non ha rifiutato niente ({string.Join(", ", refused.Skip(before))})");
+
+        // Un colpo chiesto prima della ricarica: qui parte e spende, l'ospite lo rifiuta, e la stamina torna com'era.
+        await AimAt(DummyAt);
+        var (kept, cooldown) = (pool.Current, Own.Abilities.RemainingCooldown(Strike));
+        Play.PlayerCombat.Attack();
+        Own.Abilities.CancelCooldown(Strike);
+        var early = Play.PlayerCombat.Attack();
+        var told = await WaitUntil(() => refused.Count > before, 2);
+        Check(early is { IsSuccess: true } && told && refused.Skip(before).All(each => each.EndsWith(CombatErrorCodes.AbilityNotReady, StringComparison.Ordinal)),
+            $"un colpo chiesto prima della ricarica: parte qui ({early?.IsSuccess}, stamina {kept:0.#} poi {pool.Current:0.#}, ricarica {cooldown:0.##}), l'ospite lo rifiuta ({string.Join(", ", refused.Skip(before))})");
+        refused.RemoveRange(before, refused.Count - before);
+
+        // Lo scudo alzato la ferma qui e sull'ospite: la si confronta.
+        Input.ActionPress(shield);
+        var raised = await WaitUntil(() => Play.PlayerCombat.IsGuarding, 0.5);
+        await Delay(1.0);
+        Step("aldo-stamina-ferma", pool.Current.ToString("R", CultureInfo.InvariantCulture));
+        await WaitStep("stamina-vista");
+        Input.ActionRelease(shield);
+        Check(raised, "lo scudo si alza, per fermare la stamina");
+        _tireless = true;
+        Step("aldo-stamina-fatta");
+
+        static void HoldStaminaAttack(bool pressed)
+        {
+            Input.ParseInputEvent(new InputEventAction { Action = "attack", Pressed = pressed, Strength = pressed ? 1f : 0f });
+            Input.FlushBufferedEvents();
+        }
+    }
 
     // SNZ-190: verso il nemico di prova, lo scudo alzato un attimo prima di vedere il colpo, e poi tenuto da prima. Qui si vede ciò che ha deciso l'ospite.
     // Quanto prima di vedere il colpo Aldo alza lo scudo (SNZ-193). Sull'ospite lo scudo conta da quando lo stato arriva, ma la pedina lo mostra
@@ -636,6 +743,9 @@ public partial class CombatProbe : Node
         // 2c. Tenendo premuto l'attacco (SNZ-221): i colpi proseguono da soli, ognuno con la richiesta all'ospite di sempre, e tutti a segno;
         // rilasciando non ne parte più nessuno.
         await HeldStrikes(refused);
+
+        // 2d. La stamina con la rete lenta (SNZ-246): la finisce, va avanti più piano, aspetta la barra piena e riattacca; e un rifiuto la restituisce.
+        await StaminaUnderTheNet(refused);
 
         // 3. Vicinissimo, con la vista girata di lato: gli stessi bersagli di chi gioca da solo.
         await NearStrikes();
@@ -910,7 +1020,8 @@ public partial class CombatProbe : Node
         Step("bruna-facce");
         var ownFaces = FacesOf(CharacterFace.Of(Play!.Player)!);
         Check(Enemy?.Id == id, "il nemico di prova è quello dell'ospite");
-        await WaitStep("aldo-muro"); // a metà: tutta la mira di Aldo dura più dell'attesa di un passo
+        await WaitStep("aldo-stamina-fatta"); // a un terzo, e a metà: tutta la mira di Aldo dura più dell'attesa di un passo
+        await WaitStep("aldo-muro");
         await WaitStep("aldo-mira");
         Check(aldoGestures.Count > 40 && aldoGestures[0]?.StartsWith(CharacterMotion.Attack, StringComparison.Ordinal) == true
               && (BareHanded.ShowsWeapon

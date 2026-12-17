@@ -53,6 +53,17 @@ public class ShotChargeTests
     }
 
     [Fact]
+    public void Step_WithTheStaminaSpent_RisesSlowdownTimesMoreSlowly()
+    {
+        // SNZ-246: chargeSeconds 1 nei parametri di prova; con la stamina finita la corda si tende in 2 s se il rallentamento è 2.
+        var charge = new ShotCharge(Content.Parameters.Combat);
+
+        charge.Step(true, 0.5, slowdown: 2);
+
+        Assert.Equal(0.25, charge.Value, 6);
+    }
+
+    [Fact]
     public void Cancel_ForgetsTheCharge()
     {
         var charge = new ShotCharge(Content.Parameters.Combat);

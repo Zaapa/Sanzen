@@ -13,12 +13,16 @@ public sealed class ShotCharge(CombatParameters parameters)
     /// <summary>Quanto è carico, da 0 a 1.</summary>
     public double Value { get; private set; }
 
-    /// <summary>Un passo: tendendo (<paramref name="drawing"/>) la carica sale, se no resta com'è.</summary>
-    public void Step(bool drawing, double seconds)
+    /// <summary>
+    /// Un passo: tendendo (<paramref name="drawing"/>) la carica sale, se no resta com'è. Con la stamina finita sale <paramref name="slowdown"/> volte
+    /// più piano (SNZ-246, <see cref="StaminaPool.Slowdown"/>).
+    /// </summary>
+    public void Step(bool drawing, double seconds, double slowdown = 1)
     {
+        ArgumentOutOfRangeException.ThrowIfLessThan(slowdown, 1);
         if (drawing && seconds > 0)
         {
-            Value = Math.Min(1, Value + (seconds / _parameters.ChargeSeconds));
+            Value = Math.Min(1, Value + (seconds / (_parameters.ChargeSeconds * slowdown)));
         }
     }
 

@@ -37,7 +37,8 @@
     "chargeSeconds": 0.8,
     "leastCharge": 0.2,
     "heldAttackSeconds": 0.6,
-    "heldAttackWindowSeconds": 0.25
+    "heldAttackWindowSeconds": 0.25,
+    "spentSlowdown": 2.0
   },
   "progression": {
     "shareRadius": 15.0,

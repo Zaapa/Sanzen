@@ -34,6 +34,7 @@ percorso (`sezione.campo`).
 | `combat.chargeSeconds` | In quanto si tende del tutto la corda, da quando la posa è presa: la carica dà la velocità del proiettile | secondi | > 0, al più 5 | 0.8 | SNZ-20 |
 | `combat.leastCharge` | Sotto questa carica, rilasciando, il tiro non parte | parte | da 0 a meno di 1 | 0.2 | SNZ-20 |
 | `combat.heldAttackSeconds` | Il ritmo dei colpi tenendo premuto l'attacco di mischia: quanto dopo un colpo parte il prossimo. Sotto la ricarica dell'attacco base (`cooldownSeconds` in `abilita.json`) aspetta la ricarica; sopra i `ComboSeconds` delle animazioni (1 s) la fila ricomincia dal primo colpo | secondi | > 0, al più 2 | 0.6 | SNZ-221 (l'attacco tenuto) |
+| `combat.spentSlowdown` | Quanto più piano si attacca con la stamina finita (la persona, 17/12: «Più piano, non fermo»): la ricarica dell'attacco, il ritmo dei colpi tenuti e la carica del tiro durano tante volte tanto, finché la stamina non è tornata piena. Col 2: un colpo tenuto ogni 1,2 s invece di 0,6, una freccia ogni 0,6 s invece di 0,3 | volte | da 1 a 5 | 2.0 | SNZ-246 (la stamina degli attacchi) |
 | `combat.heldAttackWindowSeconds` | La finestra: per quanto, da quando il colpo dopo è dovuto, lo si richiede se le regole non lo lasciano partire (la ricarica, chi barcolla); passata, la sequenza si ferma e si ripreme | secondi | da 0 a `heldAttackSeconds` | 0.25 | SNZ-221 |
 | `progression.shareRadius` | Distanza entro la quale un personaggio, nello stesso luogo, riceve l'esperienza di un nemico ucciso | metri | numero > 0 | 15.0 | T-014 (esperienza e livello) |
 | `progression.experiencePerKill` | Esperienza di base di un nemico ucciso: oggi vale per ogni nemico (vedi sotto) | punti esperienza | intero > 0 | 25 | T-014 |
@@ -274,7 +275,7 @@ Le abilità stanno in `abilita.json`: `targeting` (`shape` `self`, o `melee_arc`
 |---|---|---|
 | `abilita.json` | `basic_strike` | `melee_arc`, `range` 1.8, `arcDegrees` 100, `cooldownSeconds` 0.5, un `damage` con `scale` 1 |
 | `abilita.json` | `basic_strike`, `arrow_shot` | `staminaCost` 20 il colpo, 25 la freccia (SNZ-246): la stamina che costa usarla a chi ne ha; 0 se manca, al più 10000 |
-| `classi.json` | `warrior`, `archer` | `stamina`: `max` 100, `perSecond` 20 (SNZ-246). A zero è finita: gli attacchi che costano non partono finché non torna piena; torna di `perSecond` al secondo, non a scudo alzato. Lo scudo del guerriero (`guard.staminaPerBlock` 25) spende la stessa |
+| `classi.json` | `warrior`, `archer` | `stamina`: `max` 100, `perSecond` 20 (SNZ-246). A zero è finita finché non torna piena: gli attacchi partono più piano (`combat.spentSlowdown`) e non spendono, lo scudo non si alza; torna di `perSecond` al secondo, non a scudo alzato. Lo scudo del guerriero (`guard.staminaPerBlock` 25) spende la stessa |
 | `classi.json` | `warrior`, `archer` | `basicAttack`: `basic_strike` (l'arciere avrà il suo proiettile con T-020) |
 | `classi.json` | `warrior`, `archer` | `visual`: la scena coi pezzi addosso; `showsWeapon` `true` per il guerriero, `false` per l'arciere finché colpisce da vicino (SNZ-5) |
 | `oggetti.json` | `healing_potion` | `heal` 30: la cura della pozione, applicata con l'effetto `heal` |

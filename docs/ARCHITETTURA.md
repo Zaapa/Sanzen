@@ -427,6 +427,10 @@ Com'è fatto (`gioco/src/Net/MatchCombat`, uno per PC; le RPC sono di `MatchSync
 - **La ricarica** la tiene l'ospite. Una richiesta può anticiparla di 250 ms (`NetTiming.CooldownMarginMsec`), perché la
   rete porta un messaggio più in fretta del precedente; l'anticipo si aggiunge alla ricarica dopo, quindi non si
   colpisce più spesso.
+- **La stamina** (SNZ-246) la tiene l'ospite, e il client la spende da sé al `Begin`, un ritardo di rete prima: lo stesso margine vale per lei
+  (`StaminaPool.Attack`). Finita ma piena entro il margine conta come tornata; e l'attacco subito dopo quello che l'ha finita per meno di quanta ne
+  torna nel margine ha la ricarica di sempre, perché il client, che la conta a passi diversi, può averla vista ancora non finita. Un rifiuto
+  dell'ospite restituisce al client, con la ricarica, anche la stamina che quell'attacco aveva speso (`MatchCombat.Receive(AbilityRefusal)`).
 - **Da morti** (vita 0) l'ospite non accetta niente: né colpi né pozioni, e nemmeno posizione, direzione, raccolta,
   lascio e dono. Chi si sposta torna dov'è caduto (`MoveAuthority`, `canMove`); la direzione non conta; le richieste sugli
   oggetti hanno una risposta senza parole. Ricevere un oggetto si può ancora, e ciò che si riceve da morti resta dopo la rinascita (SNZ-42).
@@ -1571,10 +1575,14 @@ non fa niente. `PlayerCombatants` gli dà uno `ShieldGuard` (`Core/Rules/Combat`
 **La stamina** (SNZ-246). La classe che ha `stamina` in `classi.json` (`max`, `perSecond`) ne ha una sola, uno `StaminaPool`
 (`Core/Rules/Combat`) su `Combatant.Stamina`, che spendono gli attacchi e lo scudo (che la vuole: `guard` senza `stamina` è un errore dei dati).
 Ogni abilità costa il suo `staminaCost` di `abilita.json` (0 se manca): `AbilityService.Use`, e sul client `Begin`, lo tolgono; a zero la stamina
-è finita e un'abilità che costa è rifiutata con `combat_out_of_stamina`, finché non è tornata piena (la regola dello scudo); un attacco che costa
-più di quanta ne resta parte e la finisce. Torna di `perSecond` al secondo, tranne a scudo alzato. Decide l'ospite (`WhyNot`), il client la
-spende da sé come la vedrà l'ospite, senza messaggi nuovi. Chi non ha stamina, come i nemici, attacca senza spendere. L'HUD la mostra nella
-barra sotto la vita (`HudStaminaBar`), spenta mentre è finita (`HudStaminaBarSpent`).
+è finita finché non è tornata piena, e un attacco che costa più di quanta ne resta parte e la finisce. **Senza stamina si attacca più piano, non
+si sta fermi** (la persona, 17/12/2026: «Più piano, non fermo»): finita, un attacco che costa parte lo stesso e non spende, ma la sua ricarica dura
+`combat.spentSlowdown` volte tanto (`StaminaPool.Slowdown`), e così il ritmo dei colpi tenuti (`HeldAttack.Struck`) e la carica del tiro
+(`ShotCharge.Step`; l'ospite la limita col tempo rallentato). Il rallentamento è quello di prima dell'attacco: quello che la finisce ha la ricarica
+di sempre. Lo scudo invece resta giù finché non è tornata piena (la regola di SNZ-190). Torna di `perSecond` al secondo, tranne a scudo alzato.
+Decide l'ospite (`Use`, con la ricarica rallentata); il client la spende da sé come la vedrà l'ospite, senza messaggi nuovi, col margine di rete
+del §6.1. Chi non ha stamina, come i nemici, attacca senza spendere. L'HUD la mostra nella barra sotto la vita (`HudStaminaBar`), spenta mentre è
+finita (`HudStaminaBarSpent`).
 
 Come si vede: `ShieldMotion` (in `CharacterMotion`, `IsGuarding`) mette busto, testa e braccia nelle pose `shield_raise`, `shield_hold`,
 `shield_lower` sopra il passo, e quando il colpo arriva a schermo (`BlowShow`) `shield_block` o `shield_parry`; durante un colpo il braccio dello

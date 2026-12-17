@@ -231,6 +231,8 @@ public class GameParametersTests
     [InlineData("\"heldAttackSeconds\": 0.7", "\"heldAttackSeconds\": 3", "combat.heldAttackSeconds", ContentErrorCodes.OutOfRange)]
     [InlineData("\"heldAttackWindowSeconds\": 0.2", "\"heldAttackWindowSeconds\": -0.1", "combat.heldAttackWindowSeconds", ContentErrorCodes.OutOfRange)]
     [InlineData("\"heldAttackWindowSeconds\": 0.2", "\"heldAttackWindowSeconds\": 0.8", "combat.heldAttackWindowSeconds", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"spentSlowdown\": 3.0", "\"spentSlowdown\": 0.5", "combat.spentSlowdown", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"spentSlowdown\": 3.0", "\"spentSlowdown\": 6", "combat.spentSlowdown", ContentErrorCodes.OutOfRange)]
     [InlineData("\"lowHealthShare\": 0.25", "\"lowHealthShare\": 25", "face.lowHealthShare", ContentErrorCodes.OutOfRange)]
     [InlineData("[\"neutral\", \"ajar\", \"open\"]", "[\"open\"]", "face.talkMouths", ContentErrorCodes.InvalidValue)]
     [InlineData("\"walkShare\": 0.5", "\"walkShare\": 0", "enemies.walkShare", ContentErrorCodes.OutOfRange)]

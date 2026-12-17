@@ -27,9 +27,9 @@ public sealed class AbilityService(Registry<AbilityId, AbilityDef> abilities, Fu
 
     /// <summary>
     /// <paramref name="caster"/> usa <paramref name="abilityId"/> su <paramref name="targets"/>. Non si usa da
-    /// morti (<see cref="CombatErrorCodes.CasterDead"/>), barcollando (<see cref="CombatErrorCodes.Staggered"/>, SNZ-190), con la stamina finita se
-    /// l'abilità costa (<see cref="CombatErrorCodes.OutOfStamina"/>, SNZ-246) né durante la ricarica (<see cref="CombatErrorCodes.AbilityNotReady"/>); un'abilità
-    /// che il registro non ha è un difetto. Usata, spende il suo <see cref="AbilityDef.StaminaCost"/> dalla stamina di chi la usa, se ne ha.
+    /// morti (<see cref="CombatErrorCodes.CasterDead"/>), barcollando (<see cref="CombatErrorCodes.Staggered"/>, SNZ-190) né durante la ricarica
+    /// (<see cref="CombatErrorCodes.AbilityNotReady"/>); un'abilità che il registro non ha è un difetto. Usata, spende il suo <see cref="AbilityDef.StaminaCost"/>
+    /// dalla stamina di chi la usa, se ne ha (SNZ-246); con la stamina finita non spende, e la sua ricarica dura <see cref="StaminaPool.Slowdown"/> volte tanto.
     /// L'esito dice su chi si sono applicati gli effetti (anche nessuno: un colpo a vuoto ricarica lo stesso).
     /// </summary>
     /// <param name="caster">Chi la usa.</param>
@@ -37,7 +37,8 @@ public sealed class AbilityService(Registry<AbilityId, AbilityDef> abilities, Fu
     /// <param name="targets">Chi c'è nella sua forma.</param>
     /// <param name="earlySeconds">
     /// Di quanti secondi si può anticipare la ricarica: 0, tranne che per la richiesta di un client, che la rete può
-    /// portare un po' prima. L'anticipo si paga con la ricarica seguente, quindi non si colpisce più spesso.
+    /// portare un po' prima. L'anticipo si paga con la ricarica seguente, quindi non si colpisce più spesso. Vale anche per la stamina: finita, ma piena
+    /// entro questo tempo, conta come già tornata (<see cref="StaminaPool.Anticipate"/>), perché il client l'ha spesa un ritardo di rete prima.
     /// </param>
     public Result<AbilityUse> Use(Combatant caster, AbilityId abilityId, IReadOnlyList<Combatant> targets, double earlySeconds = 0)
     {
@@ -57,9 +58,9 @@ public sealed class AbilityService(Registry<AbilityId, AbilityDef> abilities, Fu
             _ => [.. targets.Where(target => target != caster && !target.Health.IsDead).Distinct()],
         };
 
-        caster.Abilities.StartCooldown(abilityId, ability.CooldownSeconds + caster.Abilities.RemainingCooldown(abilityId));
+        var (cooldown, _) = Pay(caster, ability, earlySeconds);
+        caster.Abilities.StartCooldown(abilityId, cooldown + caster.Abilities.RemainingCooldown(abilityId));
         caster.Abilities.MarkUsed(abilityId);
-        caster.Stamina?.Spend(ability.StaminaCost);
         foreach (var (effect, handler) in steps)
         {
             foreach (var target in affected)
@@ -96,7 +97,8 @@ public sealed class AbilityService(Registry<AbilityId, AbilityDef> abilities, Fu
 
     /// <summary>
     /// Sul client: <paramref name="caster"/> comincia a usare un'abilità che deciderà l'ospite. Gli stessi no di
-    /// <see cref="Use"/>, e la ricarica e la stamina partono subito, come le vedrà l'ospite; gli effetti no.
+    /// <see cref="Use"/>, e la ricarica e la stamina partono subito, come le vedrà l'ospite; gli effetti no. L'esito dice la stamina spesa, da
+    /// restituire (<see cref="StaminaPool.Refund"/>) se l'ospite rifiuta.
     /// </summary>
     public Result<AbilityUse> Begin(Combatant caster, AbilityId abilityId)
     {
@@ -107,9 +109,9 @@ public sealed class AbilityService(Registry<AbilityId, AbilityDef> abilities, Fu
             return Refused(why, abilityId);
         }
 
-        caster.Abilities.StartCooldown(abilityId, ability.CooldownSeconds);
-        caster.Stamina?.Spend(ability.StaminaCost);
-        return Result<AbilityUse>.Success(new AbilityUse(abilityId, []));
+        var (cooldown, spent) = Pay(caster, ability, 0);
+        caster.Abilities.StartCooldown(abilityId, cooldown);
+        return Result<AbilityUse>.Success(new AbilityUse(abilityId, []) { Stamina = spent });
     }
 
     /// <summary>
@@ -126,9 +128,20 @@ public sealed class AbilityService(Registry<AbilityId, AbilityDef> abilities, Fu
         caster.Health.IsDead ? CombatErrorCodes.CasterDead
         : caster.Health.IsDown ? CombatErrorCodes.CasterDown
         : caster.IsStaggered ? CombatErrorCodes.Staggered
-        : ability.StaminaCost > 0 && caster.Stamina is { IsSpent: true } ? CombatErrorCodes.OutOfStamina
         : caster.Abilities.RemainingCooldown(abilityId) > earlySeconds ? CombatErrorCodes.AbilityNotReady
         : null;
+
+    // La stamina di un attacco che costa (SNZ-246, StaminaPool.Attack): la ricarica, più lunga se è finita, e la spesa, nessuna se è finita.
+    private static (double Cooldown, StaminaSpent Spent) Pay(Combatant caster, AbilityDef ability, double earlySeconds)
+    {
+        if (ability.StaminaCost <= 0 || caster.Stamina is not { } pool)
+        {
+            return (ability.CooldownSeconds, default);
+        }
+
+        var (slowdown, spent) = pool.Attack(ability.StaminaCost, earlySeconds);
+        return (ability.CooldownSeconds * slowdown, spent);
+    }
 
     /// <summary>
     /// Un effetto solo, fuori da un'abilità, col suo gestore registrato: lo usano gli oggetti che hanno il loro
@@ -153,4 +166,8 @@ public sealed class AbilityService(Registry<AbilityId, AbilityDef> abilities, Fu
 }
 
 /// <summary>Un'abilità usata e su chi si sono applicati i suoi effetti.</summary>
-public sealed record AbilityUse(AbilityId AbilityId, IReadOnlyList<Guid> Targets);
+public sealed record AbilityUse(AbilityId AbilityId, IReadOnlyList<Guid> Targets)
+{
+    /// <summary>La stamina che è costata a chi l'ha usata (SNZ-246): sul client, da restituire se l'ospite la rifiuta.</summary>
+    public StaminaSpent Stamina { get; init; }
+}

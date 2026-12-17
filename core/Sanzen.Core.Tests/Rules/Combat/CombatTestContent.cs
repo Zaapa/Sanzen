@@ -23,6 +23,9 @@ internal static class CombatTestContent
 
     /// <summary>Un colpo senza ricarica che costa 20 di stamina (SNZ-246).</summary>
     public static readonly AbilityId Heavy = new("test_heavy");
+
+    /// <summary>Un colpo con mezzo secondo di ricarica che costa 20 di stamina (SNZ-246): con la stamina finita la ricarica è più lunga.</summary>
+    public static readonly AbilityId Swing = new("test_swing");
     public static readonly ItemId Potion = new("test_potion");
     public static readonly ItemId Elixir = new("test_elixir");
 
@@ -41,6 +44,8 @@ internal static class CombatTestContent
           { "id": "test_shot", "targeting": { "shape": "projectile", "projectile": "test_arrow", "launchHeight": 1.5 }, "cooldownSeconds": 0.5,
             "effects": [ { "type": "damage" } ] },
           { "id": "test_heavy", "targeting": { "shape": "melee_arc", "range": 2, "arcDegrees": 90 }, "cooldownSeconds": 0, "staminaCost": 20,
+            "effects": [ { "type": "damage" } ] },
+          { "id": "test_swing", "targeting": { "shape": "melee_arc", "range": 2, "arcDegrees": 90 }, "cooldownSeconds": 0.5, "staminaCost": 20,
             "effects": [ { "type": "damage" } ] }
         ] }
         """;

@@ -193,7 +193,7 @@ public partial class PlayerCombat : Node
 
         _wasAiming = IsAiming;
         _bow?.IsHeld = IsAiming;
-        _charge?.Step(_bow is { IsDrawing: true }, delta);
+        _charge?.Step(_bow is { IsDrawing: true }, delta, Slowdown);
         _bow?.Charge = (float)(_charge?.Value ?? 0);
         if (IsAiming && !_weapon.IsDrawn)
         {
@@ -301,11 +301,15 @@ public partial class PlayerCombat : Node
 
     private void StrikeHeld()
     {
+        var slowdown = Slowdown; // quello di prima del colpo, come la sua ricarica
         if (Attack() is { IsSuccess: true })
         {
-            _held?.Struck();
+            _held?.Struck(slowdown);
         }
     }
+
+    // Con la stamina finita si attacca più piano (SNZ-246): il ritmo dei colpi tenuti e la carica del tiro, come la ricarica.
+    private double Slowdown => Combatant?.Stamina?.Slowdown ?? 1;
 
     /// <summary>L'attacco base della classe verso la mira; <c>null</c> se la classe non ne ha, se è un tiro (parte rilasciando) o se adesso non si può mirare.</summary>
     public Result<AbilityUse>? Attack()

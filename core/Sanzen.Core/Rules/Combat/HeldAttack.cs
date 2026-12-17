@@ -25,8 +25,15 @@ public sealed class HeldAttack(CombatParameters parameters)
     /// <summary>Il tasto è stato premuto: la sequenza comincia, e il primo colpo è dovuto subito (lo chiede il clic).</summary>
     public void Press() => (IsOn, _untilDue) = (true, 0);
 
-    /// <summary>Un colpo della sequenza è partito: il prossimo è dovuto fra <see cref="CombatParameters.HeldAttackSeconds"/>.</summary>
-    public void Struck() => _untilDue = _parameters.HeldAttackSeconds;
+    /// <summary>
+    /// Un colpo della sequenza è partito: il prossimo è dovuto fra <see cref="CombatParameters.HeldAttackSeconds"/>, per <paramref name="slowdown"/> se
+    /// è partito con la stamina finita (SNZ-246, <see cref="StaminaPool.Slowdown"/>, come la sua ricarica).
+    /// </summary>
+    public void Struck(double slowdown = 1)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(slowdown, 1);
+        _untilDue = _parameters.HeldAttackSeconds * slowdown;
+    }
 
     /// <summary>
     /// Passano <paramref name="seconds"/> secondi, col tasto tenuto (<paramref name="isHeld"/>) o no, e con chi colpisce libero di farlo

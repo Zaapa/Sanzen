@@ -27,7 +27,7 @@ public static class PlayerCombatants
             [StatId.Damage] = parameters.Player.Damage,
         });
         stats.SetSource(ModifierSources.Class, characterClass.Modifiers.Select(modifier => StatModifier.From(modifier, ModifierSources.Class)));
-        var stamina = characterClass.Stamina is { } staminaDef ? new StaminaPool(staminaDef) : null;
+        var stamina = characterClass.Stamina is { } staminaDef ? new StaminaPool(staminaDef, parameters.Combat.SpentSlowdown) : null;
         var combatant = new Combatant(characterId, CombatTeam.Players, stats, characterClass.BasicAttack is { } attack ? [attack] : [])
         {
             Tags = characterClass.Tags,

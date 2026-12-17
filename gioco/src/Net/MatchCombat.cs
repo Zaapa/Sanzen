@@ -70,6 +70,9 @@ public sealed class MatchCombat(
     private readonly List<Guid> _toldIds = [];
     private int _lastNumber;
     private AbilityId _lastAbility;
+
+    // La stamina che l'ultima richiesta ha speso sul client (SNZ-246): se l'ospite la rifiuta, torna.
+    private StaminaSpent _lastSpent;
     private long _tick;
     private int _untilDelay;
 
@@ -227,7 +230,7 @@ public sealed class MatchCombat(
         var begun = simulation.Abilities.Begin(own, abilityId);
         if (begun.IsSuccess && match.HostInWorld)
         {
-            _lastAbility = abilityId;
+            (_lastAbility, _lastSpent) = (abilityId, begun.Value.Stamina);
             match.RequestAbility(new AbilityRequest(++_lastNumber, abilityId.Value, aim.Yaw, aim.Pitch, draw));
         }
 
@@ -279,10 +282,13 @@ public sealed class MatchCombat(
         var tolerance = simulation.Content.Parameters.Combat.RemoteReachTolerance;
         var (member, abilityId, aim) = (_members[peer], new AbilityId(request!.AbilityId), new AimDirection(request.Yaw, request.Pitch));
         // La carica la dice il client (SNZ-20): fra 0 e 1, e non più di quanta ne ha caricata dal suo tiro di prima (col margine della rete, come la
-        // ricarica), così scritta a mano non vale più di un tiro carico del tutto né lo è a ogni ricarica.
+        // ricarica), così scritta a mano non vale più di un tiro carico del tutto né lo è a ogni ricarica. Con la stamina finita la corda si tende più
+        // piano (SNZ-246), col margine della rete anche per lei.
         var since = member.Combatant.Abilities.SinceUse(abilityId) + EarlySeconds;
         var combatParameters = simulation.Content.Parameters.Combat;
-        var draw = (float)ShotCharge.Bound(request.Draw, since, combatParameters.ChargeSeconds, combatParameters.LeastCharge);
+        member.Combatant.Stamina?.Anticipate(EarlySeconds);
+        var chargeSeconds = combatParameters.ChargeSeconds * (member.Combatant.Stamina?.SlowdownWithin(EarlySeconds) ?? 1);
+        var draw = (float)ShotCharge.Bound(request.Draw, since, chargeSeconds, combatParameters.LeastCharge);
         member.Caster.Draw = draw;
         if (member.Caster.Cast(abilityId, aim, match.PositionOf(peer), tolerance, EarlySeconds) is { IsSuccess: true })
         {
@@ -592,7 +598,7 @@ public sealed class MatchCombat(
         }
     }
 
-    /// <summary>L'ospite non ha accettato una richiesta: se è l'ultima, la ricarica che aveva fatto partire non c'è più.</summary>
+    /// <summary>L'ospite non ha accettato una richiesta: se è l'ultima, la ricarica che aveva fatto partire non c'è più, e la stamina che aveva speso torna.</summary>
     public void Receive(AbilityRefusal? refusal)
     {
         if (refusal is null)
@@ -603,7 +609,12 @@ public sealed class MatchCombat(
         if (refusal.Number == _lastNumber)
         {
             // Sul client i soli combattenti sono i nemici e il personaggio di questo PC.
-            simulation.State.Combat.All.FirstOrDefault(combatant => combatant.Team == CombatTeam.Players)?.Abilities.CancelCooldown(_lastAbility);
+            if (simulation.State.Combat.All.FirstOrDefault(combatant => combatant.Team == CombatTeam.Players) is { } own)
+            {
+                own.Abilities.CancelCooldown(_lastAbility);
+                own.Stamina?.Refund(_lastSpent);
+                _lastSpent = default;
+            }
         }
 
         GD.Print($"{Tag} l'ospite non ha accettato la richiesta {refusal.Number} ({refusal.Code})");

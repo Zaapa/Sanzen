@@ -15,15 +15,15 @@ namespace Sanzen.Tests;
 
 /// <summary>
 /// Livello 2 della stamina degli attacchi (SNZ-246), dalla scena principale coi dati veri. Con la classe che colpisce da vicino si tiene premuto
-/// <c>attack</c> finché la stamina finisce: la sequenza si ferma da sola, la barra è vuota e spenta, un clic non colpisce; quando la barra è tornata
-/// piena un clic colpisce di nuovo. Con la classe che tira si tirano frecce di fila finché le regole non dicono <c>combat_out_of_stamina</c>, e la
-/// barra si vede anche per lei. Da soli decide l'ospite, cioè questo PC. Nessuna classe scritta qui: si scelgono dalla forma dell'attacco base.
+/// <c>attack</c> finché la stamina finisce, e la barra è vuota e spenta; tenendo ancora, i colpi continuano più piano (la persona, 17/12: «Più piano,
+/// non fermo»: uno ogni <c>heldAttackSeconds</c> × <c>spentSlowdown</c>); quando la barra è tornata piena un clic colpisce e la barra scende. Con la
+/// classe che tira si tirano frecce di fila finché la stamina finisce, e poi ancora, non più di quante ne lascia la ricarica rallentata; la barra si
+/// vede anche per lei. Da soli decide l'ospite, cioè questo PC. Nessuna classe scritta qui: si scelgono dalla forma dell'attacco base.
 /// </summary>
 public static class StaminaCheck
 {
     private const string AttackAction = "attack";
     private const string SpentVariation = "HudStaminaBarSpent";
-    private const string OutOfStamina = "combat_out_of_stamina";
     private const double MostSeconds = 30;
     private const int MostShots = 60;
 
@@ -49,7 +49,7 @@ public static class StaminaCheck
             {
                 if (await Enter(host, main, melee, failures) is { } play)
                 {
-                    await (melee ? Strike(host, play, failures) : Shoot(host, play, failures));
+                    await (melee ? Strike(host, play, main.Simulation!.Content, failures) : Shoot(host, play, main.Simulation!.Content, failures));
                 }
             }
             finally
@@ -102,8 +102,8 @@ public static class StaminaCheck
         return play;
     }
 
-    // Da vicino: tenendo premuto finché la stamina finisce.
-    private static async Task Strike(Node host, TestPlay play, List<string> failures)
+    // Da vicino: tenendo premuto finché la stamina finisce, e poi ancora.
+    private static async Task Strike(Node host, TestPlay play, ContentDb content, List<string> failures)
     {
         var combat = play.PlayerCombat;
         var bar = play.Hud.StaminaBar;
@@ -115,37 +115,37 @@ public static class StaminaCheck
             }
         }
 
+        var parameters = content.Parameters.Combat;
+        var slowRhythm = parameters.HeldAttackSeconds * parameters.SpentSlowdown;
         var steps = (int)Math.Ceiling(MostSeconds * Engine.PhysicsTicksPerSecond);
         var lowest = bar.Value;
         Attack(pressed: true);
         var step = 0;
-        for (; step < steps && (step < 2 || combat.IsHoldingAttack); step++)
+        for (; step < steps && bar.ThemeTypeVariation != SpentVariation; step++)
         {
             await Physics(host, 1);
             lowest = Math.Min(lowest, bar.Value);
         }
 
         var strikes = combat.Strikes;
-        GD.Print($"[test-game] stamina: tenendo premuto {strikes} colpi in {step / (double)Engine.PhysicsTicksPerSecond:0.#} s, poi la sequenza si ferma ({!combat.IsHoldingAttack}), la barra scende a {lowest}");
-        Expect(!combat.IsHoldingAttack && step < steps,
-            $"tenendo premuto per {step / (double)Engine.PhysicsTicksPerSecond:0.#} s la sequenza è ancora accesa ({combat.IsHoldingAttack}) dopo {strikes} colpi: attesa ferma quando la stamina finisce");
+        GD.Print($"[test-game] stamina: tenendo premuto {strikes} colpi in {step / (double)Engine.PhysicsTicksPerSecond:0.#} s, poi la stamina finisce (barra a {lowest})");
         Expect(lowest <= 0 && bar.ThemeTypeVariation == SpentVariation,
-            $"a stamina finita la barra scende al più a {lowest} e ha l'aspetto «{bar.ThemeTypeVariation}»: attese vuota e «{SpentVariation}»");
+            $"tenendo premuto per {step / (double)Engine.PhysicsTicksPerSecond:0.#} s ({strikes} colpi) la barra scende al più a {lowest} con l'aspetto «{bar.ThemeTypeVariation}»: attese vuota e «{SpentVariation}»");
 
-        // Col tasto ancora tenuto non parte niente; rilasciato, un clic non colpisce.
-        await Seconds(host, 1);
+        // A stamina finita, col tasto ancora tenuto, i colpi continuano più piano: uno ogni heldAttackSeconds × spentSlowdown.
+        var window = (slowRhythm * 3) + 0.1;
+        await Seconds(host, window);
+        var slow = combat.Strikes - strikes;
+        GD.Print($"[test-game] stamina: finita, in {window:0.#} s ancora {slow} colpi, sequenza accesa {combat.IsHoldingAttack}");
+        Expect(combat.IsHoldingAttack && slow is >= 2 and <= 3 && bar.ThemeTypeVariation == SpentVariation,
+            $"a stamina finita, tenendo premuto per {window:0.#} s, {slow} colpi (attesi 2 o 3, uno ogni {slowRhythm:0.#} s), sequenza accesa {combat.IsHoldingAttack}, barra «{bar.ThemeTypeVariation}»");
         Attack(pressed: false);
-        await Physics(host, 2);
-        Attack(pressed: true);
-        await Physics(host, 2);
-        Attack(pressed: false);
-        await Physics(host, 2);
-        Expect(combat.Strikes == strikes, $"a stamina finita partono ancora {combat.Strikes - strikes} colpi (attesi 0)");
 
-        // Quando la barra è tornata piena si colpisce di nuovo.
+        // Quando la barra è tornata piena si colpisce al passo di sempre, e la barra scende.
         await Until(host, () => bar.Value >= bar.MaxValue, MostSeconds);
         Expect(bar.Value >= bar.MaxValue && bar.ThemeTypeVariation != SpentVariation,
             $"dopo l'attesa la barra è a {bar.Value} di {bar.MaxValue} con l'aspetto «{bar.ThemeTypeVariation}»: attese piena e accesa");
+        strikes = combat.Strikes;
         var full = bar.Value;
         Attack(pressed: true);
         await Physics(host, 2);
@@ -154,11 +154,12 @@ public static class StaminaCheck
         Expect(combat.Strikes == strikes + 1 && bar.Value < full, $"a barra piena un clic dà {combat.Strikes - strikes} colpi (atteso 1) e la barra va da {full} a {bar.Value}");
     }
 
-    // Da lontano: frecce di fila finché le regole non le rifiutano.
-    private static async Task Shoot(Node host, TestPlay play, List<string> failures)
+    // Da lontano: frecce di fila finché la stamina finisce, e poi ancora, più piano.
+    private static async Task Shoot(Node host, TestPlay play, ContentDb content, List<string> failures)
     {
         var combat = play.PlayerCombat;
         var bar = play.Hud.StaminaBar;
+        var cooldown = content.Abilities.Get(combat.Combatant!.Abilities.Abilities.First()).CooldownSeconds;
         var full = bar.Value;
         var lowest = full;
         async Task Watch(int frames)
@@ -170,35 +171,44 @@ public static class StaminaCheck
             }
         }
 
-        var shots = 0;
-        string? refused = null;
-        for (var shot = 0; shot < MostShots && refused is null; shot++)
+        // Un tiro a ogni tentativo: tende per 4 passi, rilascia, aspetta 2 passi; vero se è partito.
+        async Task<bool> Try(int pause)
         {
             Attack(pressed: true);
             await Watch(4);
             Attack(pressed: false);
             await Watch(2);
-            if (combat.LastShot is { IsSuccess: true })
-            {
-                shots++;
-            }
-            else if (combat.LastShot is { } last)
-            {
-                refused = last.Errors[0].Code;
-            }
-
-            await Watch((int)Math.Ceiling(0.3 * Engine.PhysicsTicksPerSecond));
+            var shot = combat.LastShot is { IsSuccess: true };
+            await Watch(pause);
+            return shot;
         }
 
-        GD.Print($"[test-game] stamina: {shots} frecce di fila, poi il rifiuto «{refused}», la barra scende a {lowest} di {full}");
-        if (refused != OutOfStamina || shots == 0)
+        var shots = 0;
+        for (var shot = 0; shot < MostShots && bar.ThemeTypeVariation != SpentVariation; shot++)
         {
-            failures.Add($"stamina (frecce): {shots} frecce di fila, poi il rifiuto «{refused}»: atteso «{OutOfStamina}» dopo almeno una freccia, entro {MostShots}");
+            shots += await Try((int)Math.Ceiling(cooldown * Engine.PhysicsTicksPerSecond)) ? 1 : 0;
         }
 
-        if (lowest > 0 || bar.ThemeTypeVariation != SpentVariation || full <= 0)
+        GD.Print($"[test-game] stamina: {shots} frecce di fila, poi la stamina finisce, la barra scende a {lowest} di {full}");
+        if (lowest > 0 || bar.ThemeTypeVariation != SpentVariation || full <= 0 || shots == 0)
         {
-            failures.Add($"stamina (frecce): la barra va da {full} al più a {lowest}, al rifiuto con l'aspetto «{bar.ThemeTypeVariation}»: attese vuota e «{SpentVariation}»");
+            failures.Add($"stamina (frecce): {shots} frecce di fila, la barra va da {full} al più a {lowest} con l'aspetto «{bar.ThemeTypeVariation}»: attese vuota e «{SpentVariation}»");
+        }
+
+        // Finita, si tira ancora ma più piano: tentando senza sosta per 3 s, partono al più quante ne lascia la ricarica rallentata.
+        const double window = 3;
+        var slowCooldown = cooldown * content.Parameters.Combat.SpentSlowdown;
+        var (late, tries) = (0, 0);
+        for (var until = Engine.GetPhysicsFrames() + (ulong)(window * Engine.PhysicsTicksPerSecond); Engine.GetPhysicsFrames() < until; tries++)
+        {
+            late += await Try(0) ? 1 : 0;
+        }
+
+        var most = (int)Math.Floor(window / slowCooldown) + 1;
+        GD.Print($"[test-game] stamina: finita, in {window} s {late} frecce su {tries} tentativi (al più {most}, una ogni {slowCooldown:0.##} s)");
+        if (late < 1 || late > most || bar.ThemeTypeVariation != SpentVariation)
+        {
+            failures.Add($"stamina (frecce): a stamina finita, in {window} s {late} frecce su {tries} tentativi: attese da 1 a {most} (una ogni {slowCooldown:0.##} s), barra «{bar.ThemeTypeVariation}»");
         }
     }
 
