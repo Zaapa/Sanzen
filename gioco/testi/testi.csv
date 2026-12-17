@@ -422,7 +422,7 @@ inventory.enemy_corpse,Resti: {name},Remains: {name}
 inventory.corpse_take_all,Prendi tutto,Take everything
 inventory.chest,La cassa,The crate
 inventory.put_in_chest,Metti nella cassa,Put in the crate
-error.inventory_full,Inventario pieno,Inventory full
+error.inventory_full,Lo zaino è pieno,Your backpack is full
 error.item_wrong_class,Non adatta alla tua classe,Not suited to your class
 error.item_not_equippable,Questo oggetto non si indossa,This item cannot be worn
 error.item_wrong_slot,Non va in questo posto,It does not go in this slot

@@ -19,7 +19,7 @@ namespace Sanzen.Tests;
 /// Livello 2 di T-015, dalla scena principale coi dati veri e la cartella di prova (<c>--saves-dir</c>): una
 /// partita col personaggio di questo PC, «Continua», e nella scena di prova l'inventario che si apre e si
 /// chiude col tasto e col controller, i posti del parametro, il comando di prova (build di debug), «Non adatta
-/// alla tua classe», indossare arma e armatura, lasciare a terra, «Inventario pieno» raccogliendo, i testi in
+/// alla tua classe», indossare arma e armatura, lasciare a terra, «Lo zaino è pieno» raccogliendo, i testi in
 /// due lingue; poi il salvataggio a ogni cambio e il ricaricamento della partita con lo stesso inventario.
 /// Le armi si scelgono dai registri, coi tags della classe: nessun ID scritto qui.
 /// </summary>
@@ -218,9 +218,9 @@ public static class InventoryCheck
         screen.FillButton.EmitSignal(BaseButton.SignalName.Pressed);
         screen.GroundButtons[0].GrabFocus();
         Press(screen, "ui_accept");
-        if (screen.MessageLabel.Text != "Inventario pieno" || screen.GroundButtons.Count != 1)
+        if (screen.MessageLabel.Text != "Lo zaino è pieno" || screen.GroundButtons.Count != 1)
         {
-            yield return $"inventario: raccogliendo con l'inventario pieno il messaggio è «{screen.MessageLabel.Text}», atteso «Inventario pieno», e l'oggetto resta a terra";
+            yield return $"inventario: raccogliendo con l'inventario pieno il messaggio è «{screen.MessageLabel.Text}», atteso «Lo zaino è pieno», e l'oggetto resta a terra";
         }
 
         if (Focus(screen) != screen.GroundButtons.FirstOrDefault())
@@ -229,9 +229,9 @@ public static class InventoryCheck
         }
 
         Localization.SetLanguage("en", persist: false);
-        if (screen.MessageLabel.Text != "Inventory full")
+        if (screen.MessageLabel.Text != "Your backpack is full")
         {
-            yield return $"inventario: in inglese il messaggio è «{screen.MessageLabel.Text}», atteso «Inventory full»";
+            yield return $"inventario: in inglese il messaggio è «{screen.MessageLabel.Text}», atteso «Your backpack is full»";
         }
 
         Localization.SetLanguage("it", persist: false);

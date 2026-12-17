@@ -42,7 +42,7 @@ public partial class ItemsProbe : Node
     private const string HostName = "Ospite";
     private const string Aldo = "Aldo";
     private const string Bruna = "Bruna";
-    private const string FullMessage = "Inventario pieno";
+    private const string FullMessage = "Lo zaino è pieno";
     private const string DoesNotFitMessage = "Lì non entra";
     private const double StepTimeoutSec = 40;
     private static readonly ItemId Ore = new("iron_ore");

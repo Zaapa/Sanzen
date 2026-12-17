@@ -18,8 +18,9 @@ namespace Sanzen.UI;
 /// margine del riquadro) e i colori vengono dal tema, tipo <c>InventoryGrid</c>.</para>
 /// <para>Dalla SNZ-240 la griglia mostra anche un contenitore da cui si prende (<see cref="Arranges"/> falso): lì non si riordina niente,
 /// A, Invio e il doppio clic prendono la pila (<see cref="Activated"/>), e una pila trascinata fuori va a <see cref="DroppedOutside"/>.</para>
-/// <para>Dalla SNZ-251, nello zaino Maiusc + clic chiede di indossare subito la pila (<see cref="QuickEquipRequested"/>), e la pila trascinata
-/// col mouse ha la sua icona sotto il puntatore (<see cref="DragIcon"/>), anche fuori dalla griglia.</para>
+/// <para>Dalla SNZ-251, nello zaino Maiusc + clic chiede di usare subito la pila (<see cref="QuickEquipRequested"/>), e la pila trascinata
+/// col mouse ha la sua icona sotto il puntatore (<see cref="DragIcon"/>), anche fuori dalla griglia. Dalla SNZ-262, in un contenitore
+/// Maiusc + clic chiede la pila (<see cref="Activated"/>), come il doppio clic.</para>
 /// </summary>
 public partial class InventoryGrid : Control
 {
@@ -55,10 +56,13 @@ public partial class InventoryGrid : Control
     /// <summary>Una pila è stata presa, o lasciata.</summary>
     public event Action? HeldChanged;
 
-    /// <summary>Nello zaino, Maiusc + clic su una pila: la si vuole indossare subito (o lo si sente dire perché no). Il posto della pila.</summary>
+    /// <summary>
+    /// Nello zaino, Maiusc + clic su una pila: la si vuole usare subito, indossarla o, con una cassa aperta, metterla dentro (SNZ-262); o lo
+    /// si sente dire perché no. Il posto della pila.
+    /// </summary>
     public event Action<int>? QuickEquipRequested;
 
-    /// <summary>In un contenitore (<see cref="Arranges"/> falso) si chiede la pila di questo posto: con A, Invio o il doppio clic.</summary>
+    /// <summary>In un contenitore (<see cref="Arranges"/> falso) si chiede la pila di questo posto: con A, Invio, il doppio clic o Maiusc + clic.</summary>
     public event Action<int>? Activated;
 
     /// <summary>
@@ -346,12 +350,19 @@ public partial class InventoryGrid : Control
     {
         switch (@event)
         {
-            case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true, ShiftPressed: true } quick when Arranges && CellAt(quick.Position) is { } cell:
-                // Maiusc + clic: indossa subito, senza prendere la pila.
+            case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true, ShiftPressed: true } quick when CellAt(quick.Position) is { } cell:
+                // Maiusc + clic, senza prendere la pila: nello zaino la si usa subito (chi ascolta decide come), in un contenitore la si
+                // chiede (SNZ-262).
                 AcceptEvent();
                 (_pressedCell, _pressTook) = (null, false);
                 Release();
                 _cells[cell].GrabFocus();
+                if (!Arranges)
+                {
+                    Activate(cell);
+                    break;
+                }
+
                 Select(cell);
                 if (_inventory?.CoveredBy(cell) is { } anchor)
                 {
