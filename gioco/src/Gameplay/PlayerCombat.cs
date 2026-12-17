@@ -284,16 +284,16 @@ public partial class PlayerCombat : Node
         return use;
     }
 
-    /// <summary>L'ultimo tiro rilasciato, com'è andato: <c>null</c> se la carica era poca o non si poteva mirare.</summary>
+    /// <summary>L'ultimo tiro rilasciato, com'è andato: <c>null</c> se non si poteva mirare.</summary>
     public Result<AbilityUse>? LastShot { get; private set; }
 
-    // Rilasciando: con abbastanza carica il tiro parte verso il punto sotto il mirino, dall'altezza da cui parte il proiettile. Chi decide lo fa partire
-    // davvero (AbilityCaster.Cast); se decide l'ospite, qui si vede partire lo stesso.
+    // Rilasciando: il tiro parte sempre (SNZ-224), con la carica che c'è e non meno del minimo dei parametri, verso il punto sotto il mirino, dall'altezza da cui
+    // parte il proiettile. Chi decide lo fa partire davvero (AbilityCaster.Cast); se decide l'ospite, qui si vede partire lo stesso.
     private void Loose()
     {
         var charge = _charge?.Release();
         var player = GetParent<PlayerController>();
-        if (charge is not { } draw || _bow is not { IsDrawing: true } || _class?.BasicAttack is not { } basicAttack
+        if (charge is not { } draw || _bow is not { IsHeld: true, HasBow: true } || _class?.BasicAttack is not { } basicAttack
             || Caster.TargetingOf(basicAttack) is not { } targeting || player.FaceAim((float)targeting.LaunchHeight) is not { } aim)
         {
             LastShot = null;
