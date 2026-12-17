@@ -68,12 +68,14 @@ public class FloorAssemblyTests
     {
         var (layout, level) = RealRooms.Floor(FirstDungeon, 5, 1);
         var theme = FirstDungeon.ThemeOn(1)!;
+        var table = LevelSample.Content.FloorLoot.All.First(one => one.IsOn(1));
         var breakables = theme.Pieces.BreakablesOrNone.Select(piece => piece.Value).ToList();
 
         Assert.Equal(layout.Rooms.Sum(room => room.Loot.Count(full => full)), level!.Markers.Count(marker => marker.Kind == LevelMarkerKind.Loot));
         Assert.All(level.Markers.Where(marker => marker.Kind == LevelMarkerKind.Loot), marker =>
         {
-            Assert.Contains(theme.LootOrNone, loot => loot.ItemId.Value == marker.Id && loot.Count == marker.Count);
+            // Dalla SNZ-227 il bottino viene dalla tabella del piano (FloorLootTablesTests).
+            Assert.Contains(table.Room!.Concat(table.Prize!), loot => loot.ItemId.Value == marker.Id && loot.Count == marker.Count);
         });
         var placed = level.Markers.Where(marker => marker.Kind == LevelMarkerKind.Breakable).ToList();
         Assert.Equal(layout.Rooms.Sum(room => room.Breakables.Count(full => full)), placed.Count);

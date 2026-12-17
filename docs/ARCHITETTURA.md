@@ -2240,9 +2240,11 @@ col nome del bioma; l'unico è `room_graph` (`RoomGraphComposer`).
   tenda di radici o una cascata di cera (pezzi che non fermano) in `rv_tana_radici` e `cr_cappella_colata`, o nella parete accanto all'arco,
   che dall'uscita non si vede, in `rv_fenditura` e `cr_cripta_nascosta`. Lo controlla `prova/controlla_segreti.py` (una sola uscita, il
   bottino solo di là dalla fenditura, la fenditura coperta o fuori vista). Il compositore ne mette una per piano (`secretZones`).
-  **Il bottino per piano** è una proposta di dati, `gioco/dati/bottino_piani.json` (`floors`, `room` per le stanze, `prize` per il vicolo
-  e la zona segreta, voci come `loot`), che il gioco **non legge ancora**: oggi vale il `loot` del tema in `biomi.json` per ogni punto.
-  Leggerla, e il passaggio basso da fare accovacciati o il muro che si rompe con un colpo, sono card per il Developer.
+  **Il bottino per piano** sta in `gioco/dati/bottino_piani.json` (`id`, `floors`, `room` per le stanze, `prize` per il vicolo
+  e la zona segreta, voci come `loot`) e dalla SNZ-227 il gioco lo legge (`DungeonFloorBirth`): ogni punto `bottino` pieno si tira dalla
+  tabella della prima voce che ha il piano, `prize` nei pezzi `reward` e `secret` e `room` negli altri, col seme del piano; senza voce o
+  con la tabella vuota vale il `loot` del tema in `biomi.json`. Il passaggio basso da fare accovacciati o il muro che si rompe con un colpo
+  sono card per il Developer.
 
 - **Al chiuso** (stanze del dungeon, botteghe in cui si entra) ogni cella calpestabile ha un soffitto, e i
   muri arrivano fino a lui: nessuna fessura da cui si veda fuori. Il soffitto c'è sempre: niente tetti che spariscono.
@@ -2497,6 +2499,7 @@ Come sono fatti (SNZ-96):
 | `proiettili.json` | Tipi di proiettile (SNZ-20, §7.6 «I proiettili»): aspetto, velocità per la carica, gravità, misura, che cosa fanno all'impatto, durata, rotazione. Non hanno un nome a schermo |
 | `tipologie_stanze.json` | Le tipologie delle stanze del dungeon (SNZ-168, §7.5): `id`, lato `sideMin`-`sideMax`, corridoi `corridorMin`-`corridorMax`, `ceiling`, passaggi `passageWidth` × `passageHeight`, in metri. Un `.livello` di stanza ne nomina una nella riga `tipo`. Sta qui e non in `parametri.json` perché ha una voce per tipologia, con l'`id` a cui la stanza si riferisce, come i pezzi; entra in `contentHash` |
 | `biomi.json` | Biomi (dalla 1.1): file `.livello` della regione, gruppo di stanze del dungeon, specie e pesi, nodi di risorse, ambiente (aperto o chiuso, luce, nebbia: §7.6). Dal SNZ-39 il dungeon: `composer`, `floors` e `species` (`speciesId`, `weight`, `floors` `[da, a]`); dal SNZ-186 `themes` (`id`, `floors`, `roomGroup`, `surroundings`, `pieces`) al posto di `roomGroup`, §7.5 «La composizione di un piano»; dal SNZ-170, per tema, `pieces.breakables` e `loot` (`itemId`, `count`, `weight`), §7.5 «Il piano nel mondo» |
+| `bottino_piani.json` | Il bottino dei piani del dungeon (SNZ-226, letto dalla SNZ-227, §7.5 «Il piano nel mondo»): `id`, `floors` `[da, a]`, `room` (le stanze) e `prize` (il vicolo col premio e la zona segreta), voci come il `loot` dei temi; ciò che manca lo dà il tema. Entra in `contentHash` |
 
 **`blocksCamera` sui pezzi** (SNZ-103). Ferma la camera **e** i colpi in mischia (§7.3, §11.1): `false` lo si scrive solo
 su un pezzo che non deve fermare né l'una né gli altri, come un cespuglio o un oggetto basso. Su un muro vero (che ferma chi

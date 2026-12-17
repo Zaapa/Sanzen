@@ -12,7 +12,8 @@ public sealed record BornFloor(FloorLayout Layout, Level Level);
 /// La nascita di un piano del dungeon dal seme (SNZ-170, ARCHITETTURA §7.5 «Il piano nel mondo»), in un punto solo per il gioco e per le
 /// prove: i gruppi di stanze dei temi da <c>gruppo.json</c> e dai <c>.livello</c> (la forma dei pezzi è <see cref="LevelOutline"/>), la
 /// composizione col compositore del bioma (<see cref="Simulation.ComposeFloor"/>) e il luogo messo insieme da <see cref="FloorAssembly"/>, coi
-/// pezzi e il bottino del tema e le varianti d'arredo. Se i pezzi di una composizione non stanno nel mondo senza sovrapporsi si prova la
+/// pezzi del tema, il bottino del piano e le varianti d'arredo: i punti <c>bottino</c> dalla tabella del piano in <c>bottino_piani.json</c>,
+/// quella delle stanze o, nel vicolo col premio e nella zona segreta, quella del premio (SNZ-227); senza tabella, il bottino del tema. Se i pezzi di una composizione non stanno nel mondo senza sovrapporsi si prova la
 /// composizione del tentativo dopo, fino a <see cref="Attempts"/>; oltre è l'errore <see cref="DungeonErrorCodes.NoPlace"/>.
 /// <para>È il punto di composizione fra le regole del dungeon e i luoghi (<c>Sim</c> usa <c>Levels</c>, §11.4): chi lo usa dà solo i file.</para>
 /// </summary>
@@ -84,6 +85,9 @@ public sealed class DungeonFloorBirth(Simulation simulation, LevelLibrary levels
 
         var dressing = new FloorDressing(theme.Pieces.Wall.Value, theme.Pieces.Floor.Value, theme.Pieces.Ceiling.Value,
             [.. theme.Pieces.BreakablesOrNone.Select(piece => piece.Value)], [.. theme.LootOrNone.Select(loot => new FloorLoot(loot.ItemId.Value, loot.Count, loot.Weight))]);
+        var table = simulation.Content.FloorLoot.All.FirstOrDefault(one => one.IsOn(floor));
+        var normal = LootOf(table?.Room);
+        var prize = LootOf(table?.Prize);
         var place = floors.PlaceOf(floor);
         for (var attempt = 0; attempt < Attempts; attempt++)
         {
@@ -94,7 +98,8 @@ public sealed class DungeonFloorBirth(Simulation simulation, LevelLibrary levels
             }
 
             var layout = composed.Value;
-            var parts = layout.Rooms.Select(room => new FloorPart(VariantOf(room.Piece, room.Variant), room.Turns, [.. room.Enemies.Select(species => species?.Value)], room.Loot, room.Breakables)).ToList();
+            var parts = layout.Rooms.Select(room => new FloorPart(VariantOf(room.Piece, room.Variant), room.Turns, [.. room.Enemies.Select(species => species?.Value)], room.Loot, room.Breakables,
+                IsPrize(room.Role) ? prize : normal)).ToList();
             var joins = layout.Links.Select(link => new FloorJoin(link.From, (LevelSide)(int)link.FromExit, link.To, (LevelSide)(int)link.ToExit)).ToList();
             if (FloorAssembly.Build(place, theme.Surroundings, unchecked((int)((week * SeedMix) + floor)), parts, joins, dressing, levels.Get) is { } level)
             {
@@ -104,4 +109,11 @@ public sealed class DungeonFloorBirth(Simulation simulation, LevelLibrary levels
 
         return Result<BornFloor>.Failure([new Error(DungeonErrorCodes.NoPlace, $"{place}: {Attempts} composizioni")]);
     }
+
+    // Il vicolo col premio e la zona segreta hanno il bottino del premio; gli altri pezzi quello delle stanze.
+    private static bool IsPrize(RoomRole role) => role is RoomRole.Reward or RoomRole.Secret;
+
+    // Una tabella di bottino_piani.json; se non c'è o è vuota, null: vale il bottino del tema.
+    private static List<FloorLoot>? LootOf(IReadOnlyList<BiomeLootDef>? loot) =>
+        loot is { Count: > 0 } ? [.. loot.Select(one => new FloorLoot(one.ItemId.Value, one.Count, one.Weight))] : null;
 }

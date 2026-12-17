@@ -6,7 +6,8 @@ namespace Sanzen.Core.Levels;
 /// <param name="Enemies">Per ogni punto <c>nemico</c>, nell'ordine del file, la specie che vi compare, o <c>null</c>.</param>
 /// <param name="Loot">Per ogni punto <c>bottino</c>, se è pieno.</param>
 /// <param name="Breakables">Per ogni punto <c>distruttibile</c>, se c'è l'oggetto.</param>
-public sealed record FloorPart(string Level, int Quarter, IReadOnlyList<string?> Enemies, IReadOnlyList<bool> Loot, IReadOnlyList<bool> Breakables);
+/// <param name="LootTable">Il bottino dei punti pieni di questo pezzo (SNZ-227); senza, quello di <see cref="FloorDressing.Loot"/>.</param>
+public sealed record FloorPart(string Level, int Quarter, IReadOnlyList<string?> Enemies, IReadOnlyList<bool> Loot, IReadOnlyList<bool> Breakables, IReadOnlyList<FloorLoot>? LootTable = null);
 
 /// <summary>
 /// Due pezzi che confinano, ognuno col lato dell'uscita che usa, girato col giro del suo <see cref="FloorPart"/>: l'uscita è quella che, girata
@@ -247,7 +248,7 @@ public static class FloorAssembly
 
                     break;
                 case LevelMarkerKind.Loot:
-                    if (part.Loot.ElementAtOrDefault(loot++) && Pick(dressing.Loot, new LevelRandom(seed, LootDraw, turned.X, turned.Layer, turned.Z)) is { } found)
+                    if (part.Loot.ElementAtOrDefault(loot++) && Pick(part.LootTable ?? dressing.Loot, new LevelRandom(seed, LootDraw, turned.X, turned.Layer, turned.Z)) is { } found)
                     {
                         markers.Add(turned with { Id = found.Item, Count = found.Count });
                     }
