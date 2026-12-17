@@ -17,6 +17,8 @@ namespace Sanzen.World;
 /// <see cref="PlaceMap"/>. Mostra quello in cui si trova il personaggio di questo PC, chiunque ce l'abbia messo (il salvataggio, un
 /// viaggio, l'ospite che lo riporta indietro), con l'ambiente e la luce del luogo, le interazioni, «Lotto libero» e le uscite. Un
 /// luogo si costruisce la prima volta che serve e poi resta; l'ospite li costruisce tutti, perché un altro può essere dove lui non è.
+/// <para>Sui lotti del campo base ci sono gli edifici delle strutture costruite (SNZ-26), che dice <see cref="BuiltOn"/>: quando cambiano il
+/// luogo si ricostruisce (<see cref="Rebuild"/>), e chi stava sul lotto va sul bordo, fuori.</para>
 /// <para>Si viaggia da un'uscita con <c>interact</c>, ognuno per conto suo (D-40). In gruppo il client ci va e lo dice con la sua
 /// posizione: l'ospite la accetta solo se partiva dall'uscita ed è dove si arriva (<see cref="PlaceMap.IsTravel"/>), se no lo
 /// riporta dov'era. Nessun messaggio in più.</para>
@@ -31,6 +33,10 @@ public partial class GamePlaces : Node3D, IMatchPlaces
     private static readonly float ArrivalPitch = Mathf.DegToRad(-8f);
 
     private readonly Dictionary<string, LevelPlace> _built = [];
+    private readonly Dictionary<string, string> _builtWith = [];
+
+    // Quanto fuori dal bordo del lotto va chi ci stava sopra quando è nato l'edificio: più di mezzo corpo.
+    private const float OffTheLot = 0.6f;
     private bool _opening;
 
     /// <summary>Dove sta ogni luogo.</summary>
@@ -38,6 +44,11 @@ public partial class GamePlaces : Node3D, IMatchPlaces
 
     /// <summary>Fa qualcosa sotto «Caricamento…», col nome di un luogo: lo dà la scena principale.</summary>
     public required Action<string, Action> Open { get; init; }
+
+    /// <summary>
+    /// Gli edifici sui lotti di un luogo (SNZ-26): il nome del lotto e quello dell'edificio. Senza, nessuno.
+    /// </summary>
+    public Func<string, IReadOnlyDictionary<string, string>>? BuiltOn { get; set; }
 
     /// <summary>Il luogo in cui si trova il personaggio di questo PC; <c>null</c> nella scena di prova.</summary>
     public GamePlace? Current { get; private set; }
@@ -160,6 +171,42 @@ public partial class GamePlaces : Node3D, IMatchPlaces
         }
     }
 
+    /// <summary>
+    /// Ricostruisce il luogo <paramref name="name"/>, se è già costruito e i suoi edifici sui lotti (<see cref="BuiltOn"/>) sono cambiati;
+    /// se il personaggio di questo PC ci stava sopra, va sul bordo del lotto, fuori. Gli altri luoghi restano come sono.
+    /// </summary>
+    public void Rebuild(string name)
+    {
+        if (!_built.TryGetValue(name, out var old) || Signature(name) == _builtWith.GetValueOrDefault(name) || Map.Find(name) is not { } place)
+        {
+            return;
+        }
+
+        var here = ReferenceEquals(Current, place);
+        var gone = Plots.Of(old.Plan.Markers);
+        if (here)
+        {
+            Current = null;
+        }
+
+        _built.Remove(name);
+        RemoveChild(old);
+        old.QueueFree();
+        var level = BuiltOf(place);
+        var at = level.ToLocal(Place.Player.GlobalPosition);
+        foreach (var plot in gone.Where(plot => !level.Plan.Markers.Contains(plot) && Plots.Covers(plot, at.X, at.Z)))
+        {
+            var (x, z) = Plots.Outside(plot, at.X, at.Z, OffTheLot);
+            Place.Player.PutBack(level.ToGlobal(new Vector3(x, at.Y, z)));
+        }
+
+        GD.Print($"[luoghi] {name} ricostruito: {string.Join(", ", (BuiltOn?.Invoke(name) ?? new Dictionary<string, string>()).Select(pair => $"{pair.Value} sul lotto {pair.Key}"))}");
+        if (here)
+        {
+            Follow();
+        }
+    }
+
     public bool IsTravel(Vector3 from, Vector3 to) => Map.IsTravel(ToCore(from), ToCore(to), Reach);
 
     private static Vector3 ToGodot(CoreVector3 vector) => new(vector.X, vector.Y, vector.Z);
@@ -173,7 +220,8 @@ public partial class GamePlaces : Node3D, IMatchPlaces
             return built;
         }
 
-        var level = LevelPlace.Build(Place.Levels!.PlanOf(place.Name));
+        var level = LevelPlace.Build(Place.Levels!.PlanOf(place.Name, BuiltOn?.Invoke(place.Name)));
+        _builtWith[place.Name] = Signature(place.Name);
         level.Position = new Vector3(place.CornerX, 0f, 0f);
         level.Visible = false;
         AddInvites(place, level);
@@ -183,11 +231,20 @@ public partial class GamePlaces : Node3D, IMatchPlaces
         return level;
     }
 
+    // Che cosa c'è sui lotti, scritto in un testo solo: due volte lo stesso, niente da ricostruire.
+    private string Signature(string name) =>
+        string.Join(";", (BuiltOn?.Invoke(name) ?? new Dictionary<string, string>()).OrderBy(pair => pair.Key, StringComparer.Ordinal).Select(pair => $"{pair.Key}={pair.Value}"));
+
     private void AddInvites(GamePlace place, LevelPlace level)
     {
         var invite = GameScenes.Instantiate<InteractionInvite>(InteractionInvite.Scene);
         invite.Spots = [.. Place.Interactions?.Place(level.Plan, level) ?? [], .. place.Exits.Select(exit => SpotOf(exit, level))];
         (invite.Player, invite.Camera, invite.Reach) = (Place.Player, Place.Camera, Reach);
+        foreach (var follower in invite.Spots.Select(spot => spot.GetNodeOrNull<PlotSpotFollower>(nameof(PlotSpotFollower))).OfType<PlotSpotFollower>())
+        {
+            follower.Player = Place.Player;
+        }
+
         invite.CanAct = () => level.Visible && Pointer is not { IsScreenOpen: true } && !Place.PlayerCombat.IsDead && !Place.PlayerCombat.IsDown && Place.OffersRescue?.Invoke() != true;
         level.AddChild(invite);
         var plots = GameScenes.Instantiate<PlotHint>(PlotHint.Scene);

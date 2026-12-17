@@ -105,6 +105,9 @@ public partial class MatchSync : Node
     /// <summary>Le pile che aspettano a terra al campo base (SNZ-198); <c>null</c> se la scena non le segue.</summary>
     public MatchLeftovers? Leftovers { get; set; }
 
+    /// <summary>Le strutture costruite sui lotti del campo base (SNZ-26); le mette <c>Main</c> aprendo la scena. Senza, i client non le sanno.</summary>
+    public MatchBaseCamp? BaseCamp { get; set; }
+
     /// <summary>
     /// Sul client, coi luoghi di prova (SNZ-130): l'ospite porta il gruppo nel luogo di prova col nome dato. Chi lo riceve lo costruisce e
     /// poi chiama l'azione, che mette lì il personaggio di questo PC; senza, ci si va e basta. La mette chi tiene i luoghi di prova.
@@ -603,6 +606,27 @@ public partial class MatchSync : Node
         }
     }
 
+    /// <summary>Il giocatore di questo PC chiede di costruire su un lotto del campo base (SNZ-26); decide l'ospite.</summary>
+    public void RequestBuild(BuildRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (_decides)
+        {
+            Items?.DecideBuild(HostPeer, request);
+        }
+        else if (IsClient && _hostInWorld)
+        {
+            RpcId(HostPeer, MethodName.BuildStructure, request.ToBytes());
+        }
+    }
+
+    /// <summary>Sull'ospite: le strutture del campo base, al client <paramref name="peer"/> (SNZ-26).</summary>
+    public void SendBaseCamp(int peer, BaseCampUpdate update)
+    {
+        ArgumentNullException.ThrowIfNull(update);
+        Send(peer, MethodName.ShowBaseCamp, update.ToBytes());
+    }
+
     /// <summary>Il giocatore di questo PC chiede di prendere da un corpo (SNZ-43); decide l'ospite.</summary>
     public void RequestCorpseTake(CorpseTake take)
     {
@@ -870,6 +894,7 @@ public partial class MatchSync : Node
             Combat?.Welcome(peer);
             Clock?.Welcome(peer);
             Faces?.Welcome(peer);
+            BaseCamp?.Welcome(peer);
         }
     }
 
@@ -1134,6 +1159,25 @@ public partial class MatchSync : Node
         if (IsHost && Session!.IsInWorld(peer))
         {
             Items?.DecideCraft(peer, CraftRequest.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void BuildStructure(byte[] data)
+    {
+        var peer = Multiplayer.GetRemoteSenderId();
+        if (IsHost && Session!.IsInWorld(peer))
+        {
+            Items?.DecideBuild(peer, BuildRequest.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ShowBaseCamp(byte[] data)
+    {
+        if (IsClient)
+        {
+            BaseCamp?.Receive(BaseCampUpdate.FromBytes(data));
         }
     }
 

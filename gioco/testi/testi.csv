@@ -297,6 +297,7 @@ item.iron_breastplate.desc,"Piastre di ferro battuto sul petto e sulla schiena; 
 item.iron_helmet.name,Elmo di ferro,Iron helmet
 item.iron_helmet.desc,"Un elmo forgiato al campo: ferma più colpi del cuoio; lo indossa chiunque.","A helmet forged at the camp: it stops more blows than leather; anyone can wear it."
 structure.forge.name,Fucina,Forge
+structure.laboratory.name,Laboratorio,Laboratory
 recipe.forged_sword.name,Spada forgiata,Forged sword
 recipe.reinforced_bow.name,Arco rinforzato,Reinforced bow
 recipe.iron_breastplate.name,Corazza di ferro,Iron breastplate
@@ -308,6 +309,16 @@ crafting.close,Chiudi,Close
 crafting.crafted,Pronto: {item},Done: {item}
 crafting.crafted_ground,"Pronto: {item}. Non ti entrava, è a terra accanto a te","Done: {item}. It did not fit, it is on the ground next to you"
 crafting.hint,"Scegli una ricetta e premi Lavora (Invio o A) · Esc o B: chiudi","Pick a recipe and press Craft (Enter or A) · Esc or B: close"
+building.title,Costruisci sul lotto,Build on the plot
+building.job,Per chi fa il {job},For the {job}
+building.cost_item,{item} {have}/{need},{item} {have}/{need}
+building.build,Costruisci,Build
+building.close,Chiudi,Close
+building.missing,Ti mancano: {items},You are missing: {items}
+building.missing_item,{item} ×{quantity},{item} ×{quantity}
+building.nothing_left,"Hai già costruito tutto: ogni struttura c'è una volta sola","You have built everything: each structure exists only once"
+building.built,Costruito: {name},Built: {name}
+building.hint,"Scegli una struttura e premi Costruisci (Invio o A) · Esc o B: chiudi","Pick a structure and press Build (Enter or A) · Esc or B: close"
 inventory.title,Inventario,Inventory
 inventory.slot.head,Testa,Head
 inventory.slot.neck,Collana,Neck
@@ -364,6 +375,13 @@ error.crafting_missing_materials,Mancano dei materiali,Some materials are missin
 error.crafting_done,Pronto,Done
 error.crafting_unavailable,"Qui ora non si può lavorare","You cannot work here right now"
 error.crafting_left_on_ground,"Non ti entrava: è a terra accanto a te","It did not fit: it is on the ground next to you"
+error.building_unknown_structure,Questa struttura non esiste,This structure does not exist
+error.building_unknown_plot,Qui non c'è un lotto,There is no plot here
+error.building_plot_taken,"Su questo lotto c'è già una struttura","There is already a structure on this plot"
+error.building_already_built,"Questa struttura c'è già","This structure already exists"
+error.building_missing_cost,Non hai abbastanza per costruirla,You do not have enough to build it
+error.building_unavailable,"Qui ora non si può costruire","You cannot build here right now"
+error.building_done,Costruito,Built
 ability.basic_strike.name,Colpo,Strike
 ability.basic_strike.desc,L'attacco base: un colpo davanti a sé nella direzione dello sguardo.,The basic attack: a blow in front of you in the direction you face.
 ability.arrow_shot.name,Tiro con l'arco,Bow shot
@@ -456,6 +474,7 @@ merchant.blacksmith.name,il fabbro,the blacksmith
 merchant.herbalist.name,l'erborista,the herbalist
 interaction.talk,Parla con {name},Talk to {name}
 interaction.work,Lavora: {name},Work: {name}
+interaction.build,Lotto libero: costruisci,Free plot: build
 interaction.pick_up,Raccogli {name},Pick up {name}
 interaction.corpse,Fruga il corpo di {name},Search the body of {name}
 interaction.rescue,Rianima {name} (tieni premuto),Revive {name} (hold)

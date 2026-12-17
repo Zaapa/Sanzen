@@ -11,12 +11,12 @@ namespace Sanzen.Tests;
 public sealed class MemoryContentSource(IReadOnlyDictionary<string, string> files) : IContentSource
 {
     // I file dei dati che non sono definizioni, e i pezzi, i mercanti, le tipologie delle stanze e le strutture: senza, i luoghi del gioco
-    // avrebbero solo errori (SNZ-108, SNZ-30, SNZ-168, SNZ-27).
-    private static readonly string[] OtherFiles = [ContentLoader.ParametersFile, GraphicsReader.FileName, DaylightReader.FileName, "pezzi.json", "mercanti.json", "tipologie_stanze.json", "strutture.json"];
+    // avrebbero solo errori (SNZ-108, SNZ-30, SNZ-168, SNZ-27). Le strutture costano oggetti e hanno un job (SNZ-26): vengono anche quelli.
+    private static readonly string[] OtherFiles = [ContentLoader.ParametersFile, GraphicsReader.FileName, DaylightReader.FileName, "pezzi.json", "mercanti.json", "tipologie_stanze.json", "strutture.json", "job.json", "oggetti.json"];
 
     /// <summary>
-    /// Ogni file del catalogo vuoto, i parametri, la grafica, la luce, i pezzi, i mercanti, le tipologie delle stanze e le strutture del gioco (letti da <paramref name="dataDirectory"/>),
-    /// salvo i file dati.
+    /// Ogni file del catalogo vuoto, i parametri, la grafica, la luce, i pezzi, i mercanti, le tipologie delle stanze e le strutture del gioco, coi
+    /// job e gli oggetti che le strutture nominano (letti da <paramref name="dataDirectory"/>), salvo i file dati.
     /// </summary>
     public static MemoryContentSource WithEmptyFiles(string dataDirectory, IReadOnlyDictionary<string, string> overrides)
     {
