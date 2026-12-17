@@ -175,7 +175,9 @@ def punti(p, rng, nemici, bottino, distruttibili):
     VANI_CORRENTI[:] = vani(p)
     vietate = getattr(p, 'vietate', set())
     dentro = interne(p.celle, 2) - vietate
-    n = sparsi(rng, dentro, nemici, 4, [], 4.5)
+    # SNZ-242: attorno a un nido, i primi punti nemico sono i suoi, a 2-4 m dal mezzo; gli altri sparsi come sempre.
+    attorno_nido = punti_nido(p, rng, nemici) if getattr(p, 'nido', None) and nemici else []
+    n = attorno_nido + sparsi(rng, dentro, nemici - len(attorno_nido), 4, attorno_nido, 4.5)
     b, tipi = bottino_con_senso(p, rng, bottino, n, dentro, vietate)
     p.tipi_bottino = tipi
     d = sparsi(rng, dentro, distruttibili, 3, n + b, 2.5)
@@ -214,11 +216,12 @@ def riservate_bottino(p, b, tipi):
     return fuori
 
 
-def vesti_bottino(s, p, b, tipi, tema):
+def vesti_bottino(s, p, b, tipi, tema, selvaggia=False):
     """Le zone di bottino (SNZ-226): in fondo a un vicolo cieco un baule contro la roccia, col punto davanti; altrove un mucchio di sassi
-    sotto il punto (e in Cera un mucchio di cera accanto). Sono arredi: il bottino lo mette il piano nel punto, se è pieno."""
+    sotto il punto (e in Cera un mucchio di cera accanto). Sono arredi: il bottino lo mette il piano nel punto, se è pieno. In una stanza
+    selvaggia (SNZ-242) niente baule: il bottino sta su un mucchio di sassi anche in fondo al vicolo."""
     for (i, k), tipo in zip(b, tipi):
-        posto_baule = forziere(p, (i, k))[0] if tipo == 'fondo' else None
+        posto_baule = forziere(p, (i, k))[0] if tipo == 'fondo' and not selvaggia else None
         if posto_baule:
             s.copia('baule', posto_baule)
         s.copia('grotta_sassi', (i + 0.5, 0, k + 0.5, 90 * ((i + k) % 4)))
@@ -234,9 +237,12 @@ def quarto_buio(p, rng):
     return lambda x, z: (x - cx) * sx > 0 and (z - cz) * sz > 0
 
 
-def arreda(s, p, tratti, tema, rng, alto, luci_max, riservate=frozenset()):
+def arreda(s, p, tratti, tema, rng, alto, luci_max, riservate=frozenset(), selvaggia=False, carattere=None):
     """Gli arredi del tema e le luci. Restituisce le luci (x, z) per il conto di §7.6. `riservate`: le celle in cui non va niente a terra
-    (attorno al bottino e al passaggio della stanza segreta)."""
+    (attorno al bottino e al passaggio della stanza segreta). `selvaggia` e `carattere` (SNZ-242, solo Roccia viva): la stanza senza
+    segni di lavoro umano (niente puntelli né torce) e il suo carattere, che cambia che cosa sta lungo le pareti e a terra."""
+    if tema == 'roccia_viva' and carattere:
+        return arreda_selvaggia(s, p, tratti, rng, alto, luci_max, riservate, selvaggia, carattere)
     vietate = getattr(p, 'vietate', set()) | set(riservate)
     buio = quarto_buio(p, rng)
     luci = []
@@ -336,7 +342,7 @@ def conta_luci(nome, celle, luci):
     return peggio
 
 
-def stanza(gruppo, nome, ruolo, tipo, p, tema, seme, nemici=0, bottino=1, distruttibili=2, portale=False, variante=None):
+def stanza(gruppo, nome, ruolo, tipo, p, tema, seme, nemici=0, bottino=1, distruttibili=2, portale=False, variante=None, natura=None):
     t = TIPOLOGIE[tipo]
     alto = t['ceiling']
     cartella = f'stanze/{gruppo}' + ('/varianti' if variante else '')
@@ -347,6 +353,13 @@ def stanza(gruppo, nome, ruolo, tipo, p, tema, seme, nemici=0, bottino=1, distru
             f'Si apre coi comandi di prova: --luogo={nome_file}.']
     if variante:
         note.append(f'Variante d\'arredo {variante} di {nome}: la stessa pianta e gli stessi punti, altri arredi e altre luci.')
+    natura = natura or {}
+    if natura:
+        note.append(f'SNZ-242: {"una stanza selvaggia, senza segni di lavoro umano" if natura.get("selvaggia") else "una stanza in cui è passato qualcuno"}, '
+                    f'carattere «{natura["carattere"]}»' + (f', un nido di {NIDI[p.nido[2]]["chi"]}' if getattr(p, 'nido', None) else '') + '.')
+    for lato_c, linea_c, mezzo_c, _ in getattr(p, 'cunicoli', ()):
+        note.append(f'Cunicolo (SNZ-242): le celle {", ".join(f"{i} {k}" for i, k in celle_cunicolo(lato_c, linea_c, mezzo_c))} (x z, strato 1), '
+                    f'da passare accovacciati. Lo controlla prova/controlla_cunicoli.py.')
     s = Livello(cartella, nome_file, f'{"stanza_ingresso" if ruolo == "entrance" else "stanza_boss" if ruolo == "boss" else "stanza"} {tipo}',
                 (0, 0, p.larga, p.lunga), note, testa=(f'ambiente chiuso {tema}', f'seme {seme}'))
     s.strati = alto + 2
@@ -360,7 +373,16 @@ def stanza(gruppo, nome, ruolo, tipo, p, tema, seme, nemici=0, bottino=1, distru
             nicchie[0] -= 1
             return 'grotta_parete_nicchie'
         return 'grotta_parete_cera' if n % 2 else 'grotta_parete_a'
-    tratti = scava(s, p.celle, {l: m for l, m in p.uscite.items()}, alto=alto, parete4=parete4)
+    tratti = scava(s, p.celle, {l: m for l, m in p.uscite.items()}, alto=alto, parete4=parete4, cunicoli=getattr(p, 'cunicoli', ()))
+    # Il cunicolo: sotto la roccia del pezzo, la scatola invisibile di `limite` ferma chi è in piedi e lascia passare chi è accovacciato.
+    for lato_c, linea_c, mezzo_c, _ in getattr(p, 'cunicoli', ()):
+        for i, k in celle_cunicolo(lato_c, linea_c, mezzo_c):
+            s.copia('limite', (i + 0.5, LIMITE_Y, k + 0.5, 0))
+        if CUNICOLO == 'grotta_arco_alto':
+            # Finché manca il pezzo basso, il vano dell'arco lo chiudono sopra 1,6 m due tele tese, una per faccia: ci si passa
+            # sotto accovacciati (la tela va da 1,25 a 2,9 m sopra la sua copia).
+            s.copia('ragnatela_tesa', posto(lato_c, linea_c, mezzo_c, LIMITE_Y - 1.25))
+            s.copia('ragnatela_tesa', posto(OPPOSTO[lato_c], linea_c + (1 if lato_c in ('est', 'sud') else -1), mezzo_c, LIMITE_Y - 1.25))
 
     # I punti dipendono solo dalla stanza; gli arredi anche dalla variante.
     # La discesa (passaggio): il pozzo di 4 × 4 m al posto del pavimento, con 3 m liberi a nord, da dove si scende, e 2 attorno.
@@ -376,8 +398,10 @@ def stanza(gruppo, nome, ruolo, tipo, p, tema, seme, nemici=0, bottino=1, distru
     tipi = p.tipi_bottino
     rng = random.Random(seme * 7 + (variante or 0) * 1009)
     luci_max = 7 if tipo == 'arena' else 3 if tipo == 'piccola' else 4 if tipo == 'media' else 5
-    luci = arreda(s, p, tratti, tema, rng, alto, luci_max, riservate_bottino(p, b, tipi))
-    vesti_bottino(s, p, b, tipi, tema)
+    luci = arreda(s, p, tratti, tema, rng, alto, luci_max, riservate_bottino(p, b, tipi), natura.get('selvaggia', False), natura.get('carattere'))
+    vesti_bottino(s, p, b, tipi, tema, natura.get('selvaggia', False))
+    if getattr(p, 'nido', None):
+        vesti_nido(s, p, rng, alto, tratti)
     # Il marcatore luce: un chiarore debole accanto al primo vano, dove si entra; il resto resta alla luce d'ambiente.
     vx, vz = vani(p)[0]
     cx, cz = (vx + inizio[0] + 0.5) / 2, (vz + inizio[1] + 0.5) / 2
@@ -520,6 +544,446 @@ def segreta(gruppo, nome, tema, modo, seme):
     print(f'   lato {lato} m, {len(luci)} luci (al più {peggio} entro 20 m), {len(b)} bottino ({", ".join(tipi)}), fenditura {sorted(p.porta)}')
 
 
+# ---- Roccia viva meno artificiale (SNZ-242) --------------------------------------------------------------------------------------------
+# La persona, 17/12/2026, dopo il primo piano: «le stanze sembrano monotone e molto artificiali, mancano zone non toccate dall'uomo, zone
+# che puoi attraversare solo accovacciato, nidi, ragnatele». Nelle stanze di Roccia viva (piani 1-5), Cera resta com'era:
+#  - la pianta perde l'aria squadrata: il bordo ha brecce di 1-3 m a caso col seme (`sbreccia`), controllate con le misure della tipologia;
+#  - in cinque stanze una galleria laterale, separata dalla stanza da 1 m di roccia: ci si entra da un'apertura larga 6 m a un capo, e
+#    all'altro capo un cunicolo basso la unisce alla stanza, una scorciatoia da fare accovacciati (`con_galleria`, `celle_cunicolo`);
+#  - le stanze selvagge non hanno puntelli, torce né bauli: la luce è dei funghi, il bottino sta sui sassi;
+#  - ogni stanza e la sua variante hanno un carattere diverso (frana, radici, umida, funghi), che decide che cosa sta lungo le pareti e a
+#    terra; nei nidi di ragni e di larve nascono i primi punti nemico della stanza, e attorno ai nidi le ragnatele.
+CATALOGO = {v['id'] for v in json.load(open(os.path.join(GIOCO, 'dati', 'pezzi.json'), encoding='utf-8'))['entries']}
+GIOCATORE = json.load(open(os.path.join(GIOCO, 'dati', 'parametri_provvisori.json'), encoding='utf-8'))['player']
+# La scatola che ferma chi è in piedi, nel cunicolo: a metà fra l'altezza da accovacciati e quella in piedi, al sedicesimo di metro.
+LIMITE_Y = math.floor((GIOCATORE['standHeight'] + GIOCATORE['crouchHeight']) / 2 * 16) / 16
+assert GIOCATORE['crouchHeight'] < LIMITE_Y < GIOCATORE['standHeight']
+
+
+def ha(pezzo):
+    return pezzo in CATALOGO
+
+
+# Il pezzo del cunicolo, del Voxel artist: finché non c'è, l'arco alto (il vano si vede più alto di quanto si passa).
+CUNICOLO = next((v for v in ('grotta_cunicolo_alto', 'grotta_cunicolo') if ha(v)), 'grotta_arco_alto')
+OPPOSTO = {'est': 'ovest', 'ovest': 'est', 'nord': 'sud', 'sud': 'nord'}
+
+
+def celle_cunicolo(lato, linea, mezzo):
+    """Le due celle di roccia del vano di un cunicolo messo sulla linea `linea` del lato `lato` (come in `scava`)."""
+    if lato in ('nord', 'sud'):
+        return [(mezzo + d, linea if lato == 'sud' else linea - 1) for d in (-1, 0)]
+    return [(linea if lato == 'est' else linea - 1, mezzo + d) for d in (-1, 0)]
+
+
+def con_galleria(larga, lunga, nucleo, uscite, anse=(), smusso=1, lato='est'):
+    """Una pianta con la galleria laterale (SNZ-242) sul lato `lato`, che non ha uscite: larga 6, lunga quanto il nucleo, separata da
+    1 m di roccia; l'apertura, larga 6, a un capo, e il cunicolo a 3 m dall'altro capo. Sul lato ovest e nord tutto si sposta di 7."""
+    assert lato not in uscite
+    x0, z0, x1, z1 = nucleo
+    sx, sz = (7 if lato == 'ovest' else 0), (7 if lato == 'nord' else 0)
+    sposta = lambda r: (r[0] + sx, r[1] + sz, r[2] + sx, r[3] + sz)
+    x0, z0, x1, z1 = sposta(nucleo)
+    larga, lunga = larga + sx, lunga + sz
+    uscite = {l: m + (sx if l in ('nord', 'sud') else sz) for l, m in uscite.items()}
+    via = {'est': lambda a: a[0] >= x1, 'ovest': lambda a: a[2] <= x0, 'sud': lambda a: a[1] >= z1, 'nord': lambda a: a[3] <= z0}[lato]
+    anse = [a for a in map(sposta, anse) if not via(a)]
+    if lato == 'est':
+        galleria, apertura, cunicolo = (x1 + 1, z0, x1 + 7, z1), (x1, z0, x1 + 1, z0 + 6), ('est', x1, z1 - 3)
+        larga = max(larga, x1 + 8)
+    elif lato == 'ovest':
+        galleria, apertura, cunicolo = (x0 - 7, z0, x0 - 1, z1), (x0 - 1, z0, x0, z0 + 6), ('ovest', x0, z1 - 3)
+    elif lato == 'sud':
+        galleria, apertura, cunicolo = (x0, z1 + 1, x1, z1 + 7), (x0, z1, x0 + 6, z1 + 1), ('sud', z1, x1 - 3)
+        lunga = max(lunga, z1 + 8)
+    else:
+        galleria, apertura, cunicolo = (x0, z0 - 7, x1, z0 - 1), (x0, z0 - 1, x0 + 6, z0), ('nord', z0, x1 - 3)
+    p = Pianta(larga, lunga, (x0, z0, x1, z1), uscite, anse=[*anse, galleria, apertura], smusso=smusso)
+    p.anse = [*anse, galleria]                  # in fondo alla galleria va il bottino di un vicolo cieco
+    p.galleria, p.apertura = galleria, apertura
+    p.cunicoli = [(*cunicolo, CUNICOLO)]
+    return p
+
+
+def quadrati_v(celle, lato):
+    """Come `quadrati`, con le somme dei prefissi: le celle che stanno in un quadrato libero di quel lato."""
+    if not celle:
+        return set()
+    xs, zs = [x for x, _ in celle], [z for _, z in celle]
+    ox, oz, w, h = min(xs), min(zs), max(xs) - min(xs) + 1, max(zs) - min(zs) + 1
+    somme = [[0] * (w + 1) for _ in range(h + 1)]
+    for z in range(h):
+        riga = 0
+        for x in range(w):
+            riga += (ox + x, oz + z) in celle
+            somme[z + 1][x + 1] = somme[z][x + 1] + riga
+    diff = [[0] * (w + 1) for _ in range(h + 1)]
+    for z in range(h - lato + 1):
+        for x in range(w - lato + 1):
+            if somme[z + lato][x + lato] - somme[z][x + lato] - somme[z + lato][x] + somme[z][x] == lato * lato:
+                diff[z][x] += 1
+                diff[z][x + lato] -= 1
+                diff[z + lato][x] -= 1
+                diff[z + lato][x + lato] += 1
+    fuori, sopra = set(), [0] * (w + 1)
+    for z in range(h):
+        riga = 0
+        for x in range(w):
+            riga += diff[z][x]
+            sopra[x] += riga
+            if sopra[x] > 0:
+                fuori.add((ox + x, oz + z))
+    return fuori
+
+
+def valida(celle, tipo):
+    """Le misure della tipologia, la pianta tutta unita e nessun punto in cui due celle si toccano solo di spigolo."""
+    t = TIPOLOGIE[tipo]
+    if not t['sideMin'] <= piu_grande(celle) <= t['sideMax'] or celle - quadrati_v(celle, t['corridorMin']):
+        return False
+    if piu_grande(celle - quadrati_v(celle, t['sideMin'])) > t['corridorMax']:
+        return False
+    primo = min(celle)
+    visti, coda = {primo}, [primo]
+    while coda:
+        i, k = coda.pop()
+        for a, b in INTORNO:
+            if (i + a, k + b) in celle and (i + a, k + b) not in visti:
+                visti.add((i + a, k + b))
+                coda.append((i + a, k + b))
+    if len(visti) != len(celle):
+        return False
+    return not any(((i, k) in celle) == ((i + 1, k + 1) in celle) != ((i + 1, k) in celle) == ((i, k + 1) in celle)
+                   for i, k in {(i + a, k + b) for i, k in celle for a in (-1, 0) for b in (-1, 0)})
+
+
+def protette(p):
+    """Le celle che le brecce non toccano: i lobi delle uscite, l'apertura e il cunicolo della galleria, con un margine."""
+    x0, z0, x1, z1 = p.nucleo
+    fuori = set()
+    for lato, m in p.uscite.items():
+        fuori |= rettangoli({'nord': (m - 5, 0, m + 4, z0 + 2), 'sud': (m - 5, z1 - 2, m + 4, p.lunga), 'ovest': (0, m - 5, x0 + 2, m + 4),
+                             'est': (x1 - 2, m - 5, p.larga, m + 4)}[lato])
+    if getattr(p, 'apertura', None):
+        a0, b0, a1, b1 = p.apertura
+        fuori |= rettangoli((a0 - 2, b0 - 2, a1 + 2, b1 + 2))
+    for lato, linea, mezzo, _ in getattr(p, 'cunicoli', ()):
+        for i, k in celle_cunicolo(lato, linea, mezzo):
+            fuori |= {(i + a, k + b) for a in range(-3, 4) for b in range(-3, 4)}
+    return fuori
+
+
+def sbreccia(p, tipo, seme):
+    """Il bordo meno dritto: brecce nella pianta, da 1 a 3 celle verso l'interno e da 2 a 5 lungo il bordo, a caso col seme; ognuna resta
+    solo se la pianta tiene le misure della tipologia (`valida`). Al più un ottavo delle celle."""
+    rng = random.Random(seme)
+    celle, vietate = set(p.celle), protette(p)
+    tolte, quante = 0, max(4, len(celle) // 45)
+    for _ in range(quante * 10):
+        if tolte >= quante:
+            break
+        bordo = sorted(c for c in celle if any((c[0] + a, c[1] + b) not in celle for a, b in INTORNO) and c not in vietate)
+        if not bordo:
+            break
+        i, k = rng.choice(bordo)
+        a, b = rng.choice([(a, b) for a, b in INTORNO if (i + a, k + b) not in celle])
+        prof, largo = rng.choice((1, 1, 2, 2, 3)), rng.choice((2, 3, 3, 4, 5))
+        lungo = [d - largo // 2 for d in range(largo)]
+        taglio = {(i + d, k - b * q) for d in lungo for q in range(prof)} if a == 0 else {(i - a * q, k + d) for d in lungo for q in range(prof)}
+        taglio &= celle
+        if not taglio or taglio & vietate or len(celle) - len(taglio) < len(p.celle) * 7 // 8:
+            continue
+        if valida(celle - taglio, tipo):
+            celle -= taglio
+            tolte += 1
+    p.celle = celle
+    return tolte
+
+
+# I nidi: chi ci nasce (il nome nelle note) e il pezzo, se il catalogo ce l'ha.
+NIDI = {'ragni': {'chi': 'ragni', 'pezzo': 'nido_ragno'}, 'larve': {'chi': 'larve', 'pezzo': 'nido_larva'}}
+
+
+def scegli_nido(p, tipo_nido, seme):
+    """Dove sta il nido: in fondo alla galleria, se c'è, se no lontano dai vani (fra le celle più lontane, col seme). Il nido dei ragni
+    sta contro una parete dritta (`nido_ragno` ha l'origine sulla linea, come i pezzi da parete): p.nido porta anche il posto della
+    copia. Quello delle larve (`nido_larva`, una buca) sta in mezzo, con 2 m liberi attorno. Le celle del nido non prendono altri punti."""
+    VANI_CORRENTI[:] = vani(p)
+    lontananza = lambda c: min(math.dist(centro(c), v) for v in VANI_CORRENTI)
+    zona = rettangoli(p.galleria) if getattr(p, 'galleria', None) else p.celle
+    if tipo_nido == 'ragni':
+        # Una cella con la roccia da una parte e le due vicine lungo la parete uguali: la parete è dritta per 3 m.
+        ammesse = []
+        for i, k in sorted(zona & p.celle):
+            for (a, b), lato in zip(INTORNO, ('nord', 'ovest', 'sud', 'est')):
+                lungo = [(i + 1, k), (i - 1, k)] if a == 0 else [(i, k + 1), (i, k - 1)]
+                if (i + a, k + b) not in p.celle and all(c in p.celle and (c[0] + a, c[1] + b) not in p.celle for c in lungo) \
+                        and (i - a, k - b) in p.celle and (i - 2 * a, k - 2 * b) in p.celle:
+                    ammesse.append(((i, k), lato))
+        ammesse.sort(key=lambda t: (-lontananza(t[0]), t))
+        (i, k), lato = random.Random(seme).choice(ammesse[:6])
+        linea = {'nord': k, 'sud': k + 1, 'ovest': i, 'est': i + 1}[lato]
+        u = i + 0.5 if lato in ('nord', 'sud') else k + 0.5
+        copia = posto(lato, linea, u)
+        dentro = {'nord': (0, 0.65), 'sud': (0, -0.65), 'ovest': (0.65, 0), 'est': (-0.65, 0)}[lato]
+        mezzo = (copia[0] + dentro[0], copia[2] + dentro[1])
+    else:
+        dentro2 = interne(p.celle, 2) & zona
+        ammesse = sorted(dentro2, key=lambda c: (-lontananza(c), c))[:12]
+        i, k = random.Random(seme).choice(ammesse)
+        mezzo, copia = (i + 0.5, k + 0.5), None
+    p.nido = (mezzo[0], mezzo[1], tipo_nido)
+    p.posto_nido = copia
+    ci, ck = math.floor(mezzo[0]), math.floor(mezzo[1])
+    p.vietate = getattr(p, 'vietate', set()) | {(ci + a, ck + b) for a in (-1, 0, 1) for b in (-1, 0, 1)}
+
+
+def punti_nido(p, rng, nemici):
+    """I punti nemico del nido: 2 in una stanza piccola, 3 nelle altre, a 2-4 m dal mezzo, 2 m l'uno dall'altro, lontano dai vani."""
+    quanti = min(nemici, 2 if len(p.celle) < 450 else 3)
+    nx, nz, _ = p.nido
+    vicine = sorted(c for c in interne(p.celle, 1) - getattr(p, 'vietate', set()) if 1.9 <= math.dist(centro(c), (nx, nz)) <= 4.2)
+    rng.shuffle(vicine)
+    presi = []
+    for c in vicine:
+        if len(presi) == quanti:
+            break
+        if all(math.dist(c, q) >= 2 for q in presi) and all(math.dist(centro(c), v) >= 4 for v in VANI_CORRENTI):
+            presi.append(c)
+    assert len(presi) == quanti, f'nido: {len(presi)} punti su {quanti}'
+    return presi
+
+
+# Che cosa porta ogni carattere: lungo le pareti, a terra contro la roccia, in mezzo. Pesi relativi; un pezzo che il catalogo non ha
+# non conta. `None`: niente.
+CARATTERI = {
+    'frana': {'parete': [('muschio_parete', 2), ('radici_roccia', 1), (None, 3)],
+              'terra': [('massi', 3), ('roccia', 2), ('frana_media', 3), ('frana_piccola', 3), ('grotta_sassi', 2), ('stalagmiti', 2), (None, 1)],
+              'mezzo': [('grotta_sassi', 3), ('stalattiti_lunghe', 2), ('muschio_terra', 1)]},
+    'radici': {'parete': [('radici_pendenti', 4), ('radici_roccia', 4), ('muschio_parete', 2), (None, 1)],
+               'terra': [('radici_terra', 4), ('funghi_piccoli', 2), ('stalagmiti', 1), ('grotta_sassi', 1), (None, 1)],
+               'mezzo': [('radici_terra', 3), ('muschio_terra', 3), ('stalattiti_lunghe', 1)]},
+    'umida': {'parete': [('muschio_parete', 5), ('radici_roccia', 1), (None, 2)],
+              'terra': [('stalagmiti', 3), ('funghi_piccoli', 2), ('grotta_sassi', 2), (None, 2)],
+              'mezzo': [('pozza', 4), ('muschio_terra', 3), ('stalattiti_lunghe', 3)]},
+    'funghi': {'parete': [('muschio_parete', 3), ('radici_roccia', 1), (None, 2)],
+               'terra': [('funghi_piccoli', 5), ('stalagmiti', 2), ('massi', 1), (None, 1)],
+               'mezzo': [('funghi_piccoli', 3), ('muschio_terra', 3), ('stalattiti_lunghe', 2)]},
+}
+ALTI_A_TERRA = {'massi', 'roccia', 'stalagmiti', 'frana_media', 'frana_piccola'}
+
+
+def a_caso(rng, voci):
+    voci = [(v, w) for v, w in voci if v is None or ha(v)]
+    r, tot = rng.random() * sum(w for _, w in voci), 0
+    for v, w in voci:
+        tot += w
+        if r < tot:
+            return v
+    return voci[-1][0]
+
+
+def angoli_stanza(p):
+    """Gli angoli della stanza (un solo quadrato di pianta attorno al punto): il punto e il verso verso la stanza."""
+    xs, zs = [i for i, _ in p.celle], [k for _, k in p.celle]
+    fuori = []
+    for x in range(min(xs), max(xs) + 2):
+        for z in range(min(zs), max(zs) + 2):
+            q = {(-1, -1): (x - 1, z - 1) in p.celle, (1, -1): (x, z - 1) in p.celle, (-1, 1): (x - 1, z) in p.celle, (1, 1): (x, z) in p.celle}
+            pieni = [d for d, v in q.items() if v]
+            if len(pieni) == 1:
+                fuori.append((x, z, pieni[0]))
+    return fuori
+
+
+def arreda_selvaggia(s, p, tratti, rng, alto, luci_max, riservate, selvaggia, carattere):
+    """Gli arredi di Roccia viva dopo SNZ-242: come `arreda`, col carattere della stanza; senza puntelli né torce se è selvaggia; una
+    frana in un angolo se il carattere è «frana»; le ragnatele negli angoli e sul soffitto, se il catalogo le ha."""
+    vietate = getattr(p, 'vietate', set()) | set(riservate)
+    voci = CARATTERI[carattere]
+    buio = quarto_buio(p, rng)
+    luci, usati, a_terra = [], set(), []
+    # I vani delle uscite e le bocche dei cunicoli restano liberi.
+    liberi = vani(p) + [centro(c) for lato, linea, mezzo, _ in getattr(p, 'cunicoli', ()) for c in celle_cunicolo(lato, linea, mezzo)]
+    lontano_vani = lambda x, z, d: all(math.dist((x, z), v) >= d for v in liberi)
+    da_parete = [t for t in tratti if t[4] >= 2]
+    rng.shuffle(da_parete)
+
+    def davanti(lato, linea, u, quanto):
+        return posto(lato, linea + (-quanto if lato in ('sud', 'est') else quanto), u)
+
+    def libero_a_terra(x, z, d=2.5):
+        return all(math.dist((x, z), q) >= d for q in a_terra) and lontano_vani(x, z, 3.5) and (math.floor(x), math.floor(z)) in p.celle - vietate
+
+    if getattr(p, 'nido', None):
+        a_terra.append(p.nido[:2])
+    # Le luci: i funghi lungo le pareti, fuori dal quarto buio; le torce sui puntelli solo dove è passato qualcuno.
+    for pezzo, lato, linea, u, largo in da_parete:
+        if len(luci) >= luci_max:
+            break
+        x, y, z, g = davanti(lato, linea, u, 0.9)
+        if buio(x, z) or not libero_a_terra(x, z, 6) or any(math.dist((x, z), q) < 6 for q in luci):
+            continue
+        if not selvaggia and len(luci) < 2 and rng.random() < 0.5:
+            s.copia('grotta_puntello', posto(lato, linea, u))
+            tx, _, tz, tg = davanti(lato, linea, u, 0.625)
+            s.copia('torcia', (tx, 1.6, tz, tg))
+        else:
+            s.copia('funghi_grappolo', (x, 0, z, g))
+        luci.append((x, z))
+        a_terra.append((x, z))
+        usati.add((lato, linea, u))
+
+    # La frana: massi, rocce e sassi ammucchiati in un angolo lontano dai vani, contro le due pareti.
+    if carattere == 'frana':
+        posti_frana = ((0.5, 0.5), (1.5, 1.5), (2.5, 2.5), (2.6, 0.8), (0.8, 2.6), (3.6, 1.2))
+        angoli = [(x, z, d) for x, z, d in angoli_stanza(p) if lontano_vani(x, z, 6)
+                  and all((math.floor(x + d[0] * a), math.floor(z + d[1] * b)) in p.celle - vietate for a, b in posti_frana)
+                  and all(math.dist((x + d[0] * 1.5, z + d[1] * 1.5), q) >= 3.5 for q in a_terra)]
+        rng.shuffle(angoli)
+        for x, z, (dx, dz) in angoli[:2 if len(p.celle) > 450 else 1]:
+            g = ANGOLO_DENTRO[(dx, dz)]
+            s.copia('roccia', (x + dx * 1.0, 0, z + dz * 1.0, g))
+            s.copia('frana_media' if ha('frana_media') else 'massi', (x + dx * 2.6, 0, z + dz * 0.8, (g + 90) % 360))
+            s.copia('massi', (x + dx * 0.8, 0, z + dz * 2.6, g))
+            s.copia('grotta_sassi', (x + dx * 2.2, 0, z + dz * 2.2, g), (x + dx * 3.6, 0, z + dz * 1.2, (g + 180) % 360))
+            a_terra += [(x + dx * 1.5, z + dz * 1.5), (x + dx * 2.6, z + dz * 0.8), (x + dx * 0.8, z + dz * 2.6)]
+
+    # La frana grande: la roccia crollata contro una parete dritta di 4 m, lontano dai vani, fuori dalla galleria; prende 3,5 × 3,25 m.
+    if carattere == 'frana':
+        galleria = rettangoli(p.galleria) if getattr(p, 'galleria', None) else set()
+        for pezzo, lato, linea, u, largo in da_parete:
+            if largo < 4 or (lato, linea, u) in usati:
+                continue
+            verso = {'nord': (0, 1), 'sud': (0, -1), 'ovest': (1, 0), 'est': (-1, 0)}[lato]
+            x, _, z, g = posto(lato, linea, u)
+            impronta = {(math.floor(x + verso[0] * f + (verso[1] * a)), math.floor(z + verso[1] * f + (verso[0] * a)))
+                        for f in (0.5, 1.5, 2.5, 3.5) for a in (-1.5, -0.5, 0.5, 1.5)}
+            mezzo = (x + verso[0] * 1.6, z + verso[1] * 1.6)
+            if impronta <= p.celle - vietate - galleria and lontano_vani(*mezzo, 7) and all(math.dist(mezzo, q) >= 4 for q in a_terra):
+                s.copia('frana_grande', (x, 0, z, g))
+                a_terra.append(mezzo)
+                usati.add((lato, linea, u))
+                break
+
+    # Lungo le pareti, senza luce.
+    for pezzo, lato, linea, u, largo in da_parete:
+        if (lato, linea, u) in usati or rng.random() < 0.35:
+            continue
+        scelto = a_caso(rng, voci['parete'])
+        if scelto:
+            s.copia(scelto, posto(lato, linea, u, alto - 4 if scelto == 'radici_pendenti' else 0))
+        usati.add((lato, linea, u))
+
+    # A terra, contro la roccia; ciò che ferma lascia 2 m liberi dagli altri e dai vani.
+    for pezzo, lato, linea, u, largo in sorted(da_parete, key=lambda t: rng.random()):
+        x, y, z, g = davanti(lato, linea, u + rng.choice((-0.5, 0.5)) * (largo > 2), 0.7)
+        if not libero_a_terra(x, z):
+            continue
+        scelto = a_caso(rng, voci['terra'])
+        if scelto == 'roccia':
+            x, y, z, g = davanti(lato, linea, u, 0.9)
+            if not libero_a_terra(x, z):
+                continue
+        if scelto:
+            s.copia(scelto, (x, 0, z, (g + 90 * rng.randrange(4)) % 360 if scelto in ALTI_A_TERRA - {'roccia'} else g))
+            a_terra.append((x, z))
+
+    # In mezzo, dove si cammina, solo ciò che non ferma.
+    lontani = sorted(interne(p.celle, 2))
+    rng.shuffle(lontani)
+    messi = []
+    for i, k in lontani:
+        if len(messi) >= max(3, len(p.celle) // 70):
+            break
+        x, z = i + 0.5, k + 0.5
+        if any(math.dist((x, z), q) < 4.5 for q in messi) or not lontano_vani(x, z, 3.5) or (i, k) in vietate:
+            continue
+        scelto = a_caso(rng, voci['mezzo'])
+        s.copia(scelto, (x, alto - 4 if scelto == 'stalattiti_lunghe' else 0, z, 90 * rng.randrange(4)))
+        messi.append((x, z))
+
+    # Qualche ragnatela anche lontano dai nidi: in un angolo o due, alte.
+    ragnatele(s, p, rng, alto, 1 if len(p.celle) < 450 else 2)
+    return luci
+
+
+ANGOLO_DENTRO = {(-1, -1): 0, (-1, 1): 90, (1, 1): 180, (1, -1): 270}      # il quadrato di pianta -> i gradi, come in `scava`
+
+
+def ragnatele(s, p, rng, alto, quante, attorno=None, raggio=7.0, tratti=()):
+    """Le ragnatele del Voxel artist: negli angoli (`ragnatela_angolo`, disegnata per il soffitto di 6 m: la copia scende di quanto il
+    soffitto è più basso), sulle pareti vicine (`ragnatela_parete`) e sotto il soffitto (`ragnatela_soffitto`). `attorno`: solo entro
+    `raggio` m da quel punto."""
+    y = alto - 6
+    vicino = lambda x, z: attorno is None or math.dist((x, z), attorno) <= raggio
+    angoli = [a for a in angoli_stanza(p) if vicino(a[0], a[1])]
+    rng.shuffle(angoli)
+    for x, z, d in angoli[:quante]:
+        s.copia('ragnatela_angolo', (x, y, z, ANGOLO_DENTRO[d]))
+    pareti = [t for t in tratti if vicino(*posto(t[1], t[2], t[3])[::2][:2])]
+    rng.shuffle(pareti)
+    for pezzo, lato, linea, u, largo in pareti[:max(1, quante // 2)]:
+        s.copia('ragnatela_parete', posto(lato, linea, u + rng.choice((-0.5, 0, 0.5)) * (largo > 2)))
+    return len(angoli[:quante])
+
+
+def vesti_nido(s, p, rng, alto, tratti):
+    """Il nido e, per i ragni, le ragnatele fitte attorno: negli angoli e sulle pareti entro 8 m, e due falde sotto il soffitto."""
+    x, z, tipo_nido = p.nido
+    if tipo_nido == 'ragni':
+        s.copia('nido_ragno', p.posto_nido)
+        ragnatele(s, p, rng, alto, 4, attorno=(x, z), raggio=8, tratti=[t for t in tratti if t[4] >= 2])
+        for dx, dz in ((0, 0), (rng.choice((-2.5, 2.5)), rng.choice((-2.5, 2.5)))):
+            if (math.floor(x + dx), math.floor(z + dz)) in p.celle:
+                s.copia('ragnatela_soffitto', (x + dx, alto - 6, z + dz, 90 * rng.randrange(4)))
+    else:
+        s.copia('nido_larva', (x, 0, z, 90 * rng.randrange(4)))
+
+
+# Le stanze di Roccia viva: la galleria col cunicolo (il lato), il nido, se è selvaggia e il carattere della stanza e della variante.
+NATURA = {
+    'ingresso': {'selvaggia': False, 'caratteri': ('umida',)},
+    'passaggio': {'selvaggia': False, 'caratteri': ('radici',)},
+    'premio': {'selvaggia': False, 'caratteri': ('funghi',)},
+    'anse': {'galleria': 'est', 'nido': 'ragni', 'selvaggia': True, 'caratteri': ('frana', 'radici')},
+    'cunicolo': {'galleria': 'ovest', 'nido': 'larve', 'selvaggia': True, 'caratteri': ('radici', 'umida')},
+    'budello': {'galleria': 'sud', 'selvaggia': True, 'caratteri': ('umida', 'frana')},
+    'croce': {'nido': 'ragni', 'selvaggia': True, 'caratteri': ('funghi', 'frana')},
+    'galleria_lunga': {'galleria': 'ovest', 'nido': 'larve', 'selvaggia': True, 'caratteri': ('frana', 'funghi')},
+    'storta': {'selvaggia': False, 'caratteri': ('radici', 'umida')},
+    'pozza': {'selvaggia': True, 'caratteri': ('umida', 'funghi')},
+    'caverna': {'nido': 'larve', 'selvaggia': True, 'caratteri': ('frana', 'radici')},
+    'caverna_doppia': {'galleria': 'est', 'nido': 'ragni', 'selvaggia': True, 'caratteri': ('funghi', 'umida')},
+}
+# Gli argomenti delle piante, per rifarle con la galleria (le stesse di PIANTE).
+ARGOMENTI = {
+    'anse': (22, 22, (4, 4, 18, 18), {'nord': 11, 'sud': 11, 'ovest': 11}, [(18, 7, 20, 14)], 1),
+    'cunicolo': (21, 30, (4, 4, 17, 26), {'nord': 10, 'sud': 10, 'est': 15}, [(2, 7, 4, 13), (2, 18, 4, 24)], 0),
+    'budello': (24, 22, (4, 4, 20, 18), {'ovest': 11, 'est': 11, 'nord': 12}, [(7, 18, 14, 20)], 1),
+    'galleria_lunga': (27, 34, (4, 4, 23, 30), {'nord': 13, 'sud': 13, 'est': 17}, [(2, 9, 4, 16), (2, 20, 4, 27)], 1),
+    'caverna_doppia': (36, 34, (4, 4, 32, 30), {'nord': 18, 'sud': 18, 'ovest': 16}, [(32, 8, 34, 15), (32, 19, 34, 26)], 1),
+}
+
+
+def pianta_roccia_viva(chiave, tipo, pianta, seme):
+    """La pianta di Roccia viva di SNZ-242: la galleria, le brecce e il nido. Senza voce in NATURA (l'arena, che il primo dungeon non usa),
+    la pianta di prima. Ingresso e passaggio tengono misure e uscite (le prove le contano), e prendono solo le brecce."""
+    natura = NATURA.get(chiave)
+    if not natura:
+        return pianta
+    if natura.get('galleria'):
+        larga, lunga, nucleo, uscite, anse, smusso = ARGOMENTI[chiave]
+        p = con_galleria(larga, lunga, nucleo, uscite, anse, smusso, natura['galleria'])
+    else:
+        p = Pianta.__new__(Pianta)
+        p.__dict__.update({k: (set(v) if isinstance(v, set) else list(v) if isinstance(v, list) else v) for k, v in pianta.__dict__.items()})
+    sbreccia(p, tipo, seme * 13 + 5)
+    if natura.get('nido'):
+        scegli_nido(p, natura['nido'], seme * 17 + 3)
+    return p
+
+
 # Le piante di Roccia viva; Cera le specchia.
 PIANTE = {
     'ingresso': ('entrance', 'piccola', Pianta(22, 22, (4, 4, 18, 18), {'nord': 11, 'est': 11}, anse=[(6, 18, 12, 20)])),
@@ -555,8 +1019,10 @@ def gruppo(tema, base_seme):
     os.makedirs(os.path.join(GIOCO, 'livelli', 'stanze', tema, 'varianti'), exist_ok=True)
     voci = []
     for n_stanza, (chiave, (ruolo, tipo, pianta)) in enumerate(PIANTE.items()):
-        p = pianta if tema == 'roccia_viva' else pianta.specchio()
         nome, seme = NOMI[tema][chiave], base_seme + n_stanza
+        p = pianta_roccia_viva(chiave, tipo, pianta, seme) if tema == 'roccia_viva' else pianta.specchio()
+        natura = NATURA.get(chiave, {}) if tema == 'roccia_viva' else {}
+        carattere = lambda v: {'selvaggia': natura['selvaggia'], 'carattere': natura['caratteri'][v % len(natura['caratteri'])]} if natura else None
         nemici, bottino, distruttibili = PUNTI[tipo]
         if ruolo == 'reward':
             nemici, bottino = 0, 3
@@ -565,13 +1031,13 @@ def gruppo(tema, base_seme):
         if ruolo == 'passage':
             bottino = 2                 # come prima di SNZ-226: la discesa la contano le prove (RealRoomGroupsTests)
         print(nome)
-        stanza(tema, nome, ruolo, tipo, p, tema, seme, nemici, bottino, distruttibili, portale=ruolo == 'passage')
+        stanza(tema, nome, ruolo, tipo, p, tema, seme, nemici, bottino, distruttibili, portale=ruolo == 'passage', natura=carattere(0))
         voce = {'id': nome, 'role': ruolo, 'neighbors': VICINI}
         if ruolo == 'room':
             voce['fight'] = chiave not in QUIETE
             voce['variants'] = 2
             print(nome + '_v1')
-            stanza(tema, nome, ruolo, tipo, p, tema, seme, nemici, bottino, distruttibili, variante=1)
+            stanza(tema, nome, ruolo, tipo, p, tema, seme, nemici, bottino, distruttibili, variante=1, natura=carattere(1))
         if ruolo == 'passage':
             voce['apart'] = ['entrance']
             voce['neighbors'] = [v for v in VICINI if v != 'entrance']

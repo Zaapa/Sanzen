@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://deuqwmkrtvrjo"
+path="res://.godot/imported/amb_ragnatela_tesa.bbmodel-0eebc496362ddc77c3ca95907048a789.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_ragnatela_tesa.bbmodel"
+dest_files=["res://.godot/imported/amb_ragnatela_tesa.bbmodel-0eebc496362ddc77c3ca95907048a789.scn"]
+
+[params]
+

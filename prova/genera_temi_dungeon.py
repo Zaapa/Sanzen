@@ -28,10 +28,16 @@ COLORI = {
     'roccia viva, gambo': ['#5d6461', '#79817c', '#99a29a'],
     'roccia viva, lume': ['#2b7f8c', '#45aeb5', '#7fd9d2', '#c6f7ee'],
     'roccia viva, acqua': ['#111c22', '#16252c', '#1d3038', '#2c4950', '#46676b'],
+    # SNZ-242 (prova/genera_temi_selvaggi.py): ragnatele, nidi e gusci.
+    'roccia viva, tela': ['#7c7f7a', '#9a9d96', '#b8bab2', '#d3d4cb'],
+    'roccia viva, uova': ['#8f8a6c', '#aea788', '#c9c2a2', '#e0dabd'],
+    'roccia viva, terra smossa': ['#0e0b09', '#1f1712', '#2a2019', '#362a20', '#45362a', '#55442f'],
+    'roccia viva, guscio': ['#3a3422', '#58502f', '#776c3f', '#998b55'],
     'tema cera, cera': ['#6e604a', '#8a7b5f', '#a69676', '#c0b08c', '#d6c8a3'],
     'tema cera, stoppino': ['#1a1613'],
 }
-CHIAVI = {'muschio': 'muschio vivo', 'radici': 'radici', 'gambo': 'gambo', 'lume': 'lume', 'acqua': 'acqua ferma', 'cera': 'cera vecchia', 'stoppino': 'stoppino'}
+CHIAVI = {'muschio': 'muschio vivo', 'radici': 'radici', 'gambo': 'gambo', 'lume': 'lume', 'acqua': 'acqua ferma', 'cera': 'cera vecchia', 'stoppino': 'stoppino',
+          'tela': 'tela di ragno', 'uova': 'uova di ragno', 'terra smossa': 'terra smossa', 'guscio': 'guscio di larva'}
 for _nome, _toni in COLORI.items():
     T[CHIAVI[_nome.split(', ')[1]]] = [tuple(int(c[i:i + 2], 16) for i in (1, 3, 5)) for c in _toni]
 

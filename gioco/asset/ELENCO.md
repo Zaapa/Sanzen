@@ -395,6 +395,35 @@ gallerie restino punti bui: i funghi piccoli fanno luce solo coi cappelli, e un 
 | `amb_cera_colata_parete_alta` | 272 | 2 × 1, 5,9 m | Cera. La colata a parete per il soffitto di 6 m: la fascia sotto il soffitto e lingue più lunghe. Non ferma. |
 | `amb_grotta_discesa` | 148 | 4 × 4, giù 4 m | La discesa al piano dopo, al posto del pavimento sul marcatore `portale`: un pozzo largo 2 m con dieci gradini che scendono di 2,5 m verso +Z, fino a un ripiano sotto un architrave di roccia, dove è buio. La rampa (`ramp`) e le scatole del pozzo in `pezzi.json`. |
 
+### Le zone selvagge di Roccia viva (SNZ-242)
+
+Li scrive `prova/genera_temi_selvaggi.py` (con gli attrezzi e i colori di `prova/genera_temi_dungeon.py`), poi `strumenti/verifica_modelli --correggi`.
+Stesse regole dei pezzi di SNZ-187: un pezzo da parete ha l'origine sulla linea, la roccia a +Z e il davanti a −Z. Frane e cunicoli sono roccia della
+grotta (`amb_montagna.png`, si istanzia la scena con lo shader); gli altri hanno texture loro, coi colori «roccia viva, tela / uova / terra smossa /
+guscio». **Le ragnatele** sono veli spessi un'unità (il lettore non vuole cubi piatti) di cui si disegnano solo le due facce larghe, con una texture
+RGBA a ritaglio: alfa 0 o 255, mai semitrasparenza vera; dove la tela è fitta, i fili sono a retino, un texel sì e uno no. Quelle d'angolo e di
+soffitto sono disegnate per il soffitto di 6 m delle stanze di Roccia viva: per uno più basso si abbassa la y della copia. **Il cunicolo**: in piedi il
+personaggio è alto 1,8 m, accovacciato 1,45 e largo 0,8; le scatole lasciano libero 1,5 m di larghezza e 1,625 m d'altezza, e la roccia che si vede
+sta tutta fuori dalle scatole (soffitto mosso fra 1,625 e 1,875 m, fianchi fra 0,75 e 1 m dall'asse). Alle bocche il profilo è sempre lo stesso: i
+pezzi si accostano bocca a bocca, e una bocca si apre in una parete come un arco.
+
+| Pezzo | Triangoli | Celle (x × z, alto) | Uso |
+|---|---|---|---|
+| `amb_ragnatela_parete` | 8 | 2 × 0,1, da 1 a 3 m | Una tela tonda con gli strappi e i fili legati alla roccia, e un ciuffo di tela fitta più in basso. Nell'unità davanti alla linea. Non ferma. |
+| `amb_ragnatela_angolo` | 28 | 1,5 × 1,5, da 6 m a 4,4 m | Nell'angolo dentro (l'origine dove le linee si incontrano, la roccia a +X e +Z, come `amb_grotta_angolo_dentro`): una falda stesa sotto la lastra, a gradini in pianta, un velo di traverso da parete a parete che pende in mezzo e uno piccolo più giù. Non ferma. |
+| `amb_ragnatela_soffitto` | 120 | 2,5 × 2, da 6 m a 5,2 m | Tre falde stese a gradini che pendono nel mezzo, cinque fili corti e due prede avvolte. Non ferma. |
+| `amb_ragnatela_tesa` | 4 | 2,25 × 0,1, da 1,25 a 2,9 m | Tesa fra due pareti, attraverso un passaggio di 2 m (il vano di un arco): tonda nel mezzo, legata ai lati e in alto, entra due unità nella roccia. Si passa attraverso. |
+| `amb_nido_ragno` | 378 | 2,5 × 1,3, 2,75 m | Contro la parete: un tappeto di tela fitta, nove sacche di uova avvolte (due appese alla roccia), due falde di tela fitta di sbieco dal pavimento alla parete. Ferma il mucchio delle sacche (0,9 m). I punti di nascita sono marcatori del livello. |
+| `amb_nido_larva` | 1196 | 3,4 × 2,9, 0,6 m | Una buca scura (il fondo, il pavimento non si scava) con la terra smossa attorno, l'orlo fino a 30 cm, zolle girate, cinque gusci rotti e uno grande aperto sull'orlo. Non ferma. |
+| `amb_radici_terra` | 354 | 2,3 × 2,2, 0,2 m | Radici sul pavimento: quattro grosse che si torcono e si assottigliano, coi rami sottili e un tratto staccato da terra. Non fermano. |
+| `amb_frana_piccola` | 100 | 1,5 × 1, 0,55 m | Dieci massi girati della roccia della grotta. Fermano i due grandi (al più 0,5 m); i sassi si attraversano. |
+| `amb_frana_media` | 516 | 3,2 × 2,5, 1,2 m | Un mucchio di roccia a gradini e otto massi mezzi sepolti al piede. Ferma fino a 1 m dove il mucchio è alto. |
+| `amb_frana_grande` | 758 | 3,5 × 3,25, 3,2 m | Contro la parete: la roccia crollata sale fino a 3,2 m sulla linea, coi massi grandi sul pendio e i sassi al piede. Dove il mucchio passa 1,6 m ferma come una parete (fino a 7 m), più in basso fino a 1 m. |
+| `amb_cunicolo_dritto` | 1786 | 4 × 4, 7 m | Un blocco di roccia alto fino alla cima della lastra delle stanze di 6 m, forato da −Z a +Z da un cunicolo largo 1,5 m e alto 1,625 m: si passa solo accovacciati. Ferma i fianchi, il soffitto e il resto del blocco. |
+| `amb_cunicolo_curva` | 1670 | 4 × 4, 7 m | Lo stesso blocco col cunicolo in curva da +Z (sud) a +X (est), attorno all'angolo (2, 2) m; le scatole dei fianchi seguono la curva a passi di 12,5 cm. |
+
+I render per la persona sono in `mockups/proposte/snz-242/pezzi/` (i due `_tagliato` mostrano il cunicolo con la roccia tolta sopra 1,25 m).
+
 ### Il manichino d'allenamento (SNZ-133)
 
 Lo disegna `prova/genera_manichino.py`, animazioni comprese; con `--misure` ne controlla ingombri, distanze e angoli senza scrivere.

@@ -7,6 +7,12 @@ namespace Sanzen.Core.Levels;
 /// </summary>
 public sealed record LevelMeasures
 {
+    /// <summary>Quanto è alto chi cammina in piedi: i dati del personaggio (<c>player.standHeight</c>, SNZ-249); un test lo tiene uguale al file dei dati.</summary>
+    public float StandHeight { get; init; } = 1.8f;
+
+    /// <summary>Quanto è alto da accovacciato (<c>player.crouchHeight</c>): più basso di così non si passa.</summary>
+    public float CrouchHeight { get; init; } = 1.45f;
+
     public int Corridor { get; init; } = 4;
 
     public int DoorWidth { get; init; } = 2;

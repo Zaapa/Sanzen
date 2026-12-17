@@ -2170,6 +2170,15 @@ salire il personaggio è di SNZ-110. Gli arredi li guarda `BuildingMeasuresTests
 parte dalla porta e, a ogni piano, deve arrivare alle scale e accanto a ogni arredo; e fra 1,9 e 2,35 m dal pavimento, a più di 1 m
 dai muri, non ci dev'essere niente a mezz'aria, nemmeno ciò che non ferma la camera.
 
+**I cunicoli** (SNZ-249): il controllo cammina due volte, in piedi (`player.standHeight`) e accovacciato (`player.crouchHeight`, entrambi da
+`parametri_provvisori.json`; i valori di base di `LevelMeasures` sono gli stessi e una prova li tiene uguali). Un marcatore si
+raggiunge se ci si arriva in uno dei due modi, e un bordo aperto o un vuoto contano come sempre. Una parte stretta (non in un quadrato largo
+come il corridoio) col soffitto fra l'altezza da accovacciati (inclusa) e quella in piedi è un **cunicolo**: non è `low_ceiling` né
+`narrow`, e non è una fessura (`prova/controlla_soffitti.py` conta `cunicolo_dritto` e `cunicolo_curva` come roccia). Un soffitto più basso
+dell'altezza da accovacciati, o una frana nel cunicolo, ferma anche l'accovacciato: il bottino di là è `unreachable`. La stanza di prova è
+`gioco/livelli/prova/cunicolo_campione.livello` (`--luogo=cunicolo_campione`), con le prove `LevelCrouchTests`; `prova/controlla_cunicoli.py`
+non chiede di dichiarare le celle dei due pezzi.
+
 **Il campo base** (SNZ-24) è `gioco/livelli/campo/campo_base.livello`, 76 × 81 m, con la casa comune in `edifici/casa_comune.livello`: scritti a
 mano, nessuno script li rigenera. Il bordo è la montagna («La conca», qui sotto): la sua linea va da 4, 13 a 72, 77. Il campo ha un marcatore `inizio`, quattro
 `lotto` e un'`uscita sud` larga 6 verso la città, la sola via, nel passaggio fra le rocce, chiusa dal portone (`montagna_porta`), che si attraversa con l'invito «Vai in città» (§6.4); niente
@@ -2409,6 +2418,26 @@ col nome del bioma; l'unico è `room_graph` (`RoomGraphComposer`).
   con la tabella vuota vale il `loot` del tema in `biomi.json`. Il passaggio basso da fare accovacciati o il muro che si rompe con un colpo
   sono card per il Developer.
 
+- **Le stanze selvagge, i cunicoli e i nidi** (SNZ-242, *proposta del level designer*; la persona, 17/12/2026: «monotone e molto
+  artificiali, mancano zone non toccate dall'uomo, zone che puoi attraversare solo accovacciato, nidi, ragnatele»). Solo in Roccia viva
+  (piani 1-5): Cera resta com'era. `prova/genera_stanze_dungeon.py` apre nel bordo di ogni stanza brecce di 1-3 m, col seme, che restano
+  solo se la pianta tiene le misure della tipologia; ingresso e discesa tengono misure, uscite e numero di punti (le prove li contano).
+  Cinque stanze (`rv_anse`, `rv_cunicolo`, `rv_budello`, `rv_galleria_lunga`, `rv_caverna_doppia`) hanno sul lato senza uscite una
+  **galleria laterale** larga 6 m, separata dalla stanza da 1 m di roccia, con un'apertura di 6 m a un capo e all'altro **il cunicolo**:
+  un vano largo 2 m nella roccia (il pezzo `grotta_cunicolo_alto`, un modulo di parete come l'arco alto; finché il catalogo non lo ha,
+  l'arco alto) con sopra una copia di `limite` a y = 1,625, a metà fra `player.crouchHeight` (1,45) e `player.standHeight` (1,8) di
+  `parametri_provvisori.json`: in piedi non si passa, accovacciati sì. È una scorciatoia: 2 m accovacciati invece di 12-46 in piedi.
+  Per LevelCheck è il vano di una porta (profondo 1 m, la camera ferma a 3 m, `limite` non la ferma), quindi passa i controlli di
+  sempre; il controllo dei cunicoli è `prova/controlla_cunicoli.py`, con le misure del personaggio dai dati (il raggio dalla capsula di
+  `player.tscn`): il soffitto del vano fra le due altezze, la larghezza della capsula, in piedi non ci si entra e accovacciati si esce
+  di là. Le stanze **selvagge** non hanno puntelli, torce né bauli (la luce è dei funghi, il bottino sta sui sassi); ingresso, discesa,
+  `rv_galleria_storta` e il vicolo col premio sì. Ogni stanza e la sua variante hanno un **carattere** diverso (frana, radici, umida,
+  funghi), che sceglie i pezzi lungo le pareti, a terra e in mezzo; la frana è un mucchio di rocce e massi in un angolo. Sei stanze hanno
+  **un nido** (`nido_ragno` o `nido_larva`), in fondo alla galleria o nel punto più lontano dai vani, coi primi 2-3 punti `nemico` della
+  stanza a 2-4 m, e attorno ai nidi dei ragni le ragnatele. La specie di quei punti la sceglie ancora il compositore fra quelle del bioma
+  per il piano (un nido di ragni può far nascere una larva): un punto `nemico` con la sua specie, e un cunicolo più lungo di 2 m o col
+  bottino solo di là (LevelCheck ora cammina anche accovacciato: SNZ-249, qui sopra), sono card per il Developer. La
+  pianta di ogni stanza, vista dall'alto, la disegna `prova/pianta_stanze.py`.
 - **Al chiuso** (stanze del dungeon, botteghe in cui si entra) ogni cella calpestabile ha un soffitto, e i
   muri arrivano fino a lui: nessuna fessura da cui si veda fuori. Il soffitto c'è sempre: niente tetti che spariscono.
 - **Botteghe e strutture** (SNZ-109) sono sempre edifici chiusi, arredati e abitati: non banchi sulla strada. Un interno di

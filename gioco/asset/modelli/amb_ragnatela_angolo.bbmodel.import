@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://ck53c4bdmx5e8"
+path="res://.godot/imported/amb_ragnatela_angolo.bbmodel-9f3c3a4acea43b1cbc95f36e5a492918.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_ragnatela_angolo.bbmodel"
+dest_files=["res://.godot/imported/amb_ragnatela_angolo.bbmodel-9f3c3a4acea43b1cbc95f36e5a492918.scn"]
+
+[params]
+
