@@ -1496,6 +1496,15 @@ Come si vede: `ShieldMotion` (in `CharacterMotion`, `IsGuarding`) mette busto, t
 scudo resta in guardia. La misura dello scudo non conta: para l'angolo dei dati. La parata perfetta non lampeggia (`HitFlash.Parries`); il
 nemico che barcolla interrompe il gesto e ondeggia all'indietro (`Enemy.ShowStagger`, su ogni PC). La resistenza non ha ancora una barra.
 
+**L'attacco tenuto premuto** (SNZ-221; la persona, 17/12/2026: «Per l'attacco del guerriero sto pensando al tenere premuto il tasto invece che
+cliccare più volte»). Un clic è un colpo, come prima; tenendo premuto `attack` con un attacco base di mischia la combo prosegue da sola: un colpo
+ogni `combat.heldAttackSeconds` (0,6 s, dentro i `ComboSeconds` della fila, sopra la ricarica di `basic_strike`). Rilasciando la sequenza finisce:
+il colpo in corso resta, il prossimo non parte. La fermano anche lo scudo alzato, lo scatto, il KO, la morte, la pausa e una schermata col focus, e
+per riprenderla si ripreme. Un colpo dovuto che le regole non lasciano partire (la ricarica, chi barcolla; un domani la resistenza, se l'attacco
+la costerà) si richiede a ogni passo per `combat.heldAttackWindowSeconds` (0,25 s), poi la sequenza si ferma. Il quando è `HeldAttack`
+(`Core/Rules/Combat`); `PlayerCombat` lo chiede come un clic, quindi su un client ogni colpo è la richiesta all'ospite di sempre: nessun
+messaggio nuovo, `protocolVersion` invariato. Il tiro con l'arco non cambia: tenendo si tende.
+
 **Le armi riposte** (card «Armi riposte»). Fuori dal combattimento le mani sono libere: la spada nel fodero al fianco sinistro, lo scudo sulla schiena, l'arco sulla schiena in diagonale,
 dalla spalla sinistra al fianco destro, sotto la faretra che gli passa sopra di traverso.
 - **Quando** lo decide `WeaponDraw` (`Sanzen.Core/Rules/Combat`, lo tiene `PlayerCombat`): si estrae quando si colpisce, si è colpiti (`CombatantDamaged`) o si è presi di mira, cioè un colpo schivato
@@ -1762,7 +1771,7 @@ pausa si ferma col gioco.
   (`foot_dust.tscn`, `wind_trails.tscn`); non crea memoria, si ferma in pausa, non si disegna attorno al mirino e si dirada
   con la distanza visibile come i pezzi (con Bassa metà polvere e nessuna scia). Sta in `ScenePreparation`.
 - Mischiando le pose una suola può finire sotto il pavimento: il corpo si rialza sul punto più basso.
-- **Il colpo con l'arma** sono tre in fila, uno per clic (`HitMotion`): `attack`, fendente da destra in alto; `attack_2`, rovescio orizzontale da sinistra; `attack_3`, il più pesante, dall'alto. Ognuno comincia da dove finisce quello prima, e
+- **Il colpo con l'arma** sono tre in fila, uno per clic o, tenendo premuto, uno ogni `combat.heldAttackSeconds` (SNZ-221) (`HitMotion`): `attack`, fendente da destra in alto; `attack_2`, rovescio orizzontale da sinistra; `attack_3`, il più pesante, dall'alto. Ognuno comincia da dove finisce quello prima, e
   dopo `ComboSeconds` (1 s) senza colpire si riparte; `attack_draw` è il fendente d'estrazione («Le armi riposte»), e dopo di lui si comincia dal primo. Una specie che ha solo `attack` ripete quello. Da fermi è tutto il corpo, con un mezzo passo solo disegnato;
   camminando le gambe continuano, e il bacino aggiunge metà del suo giro. Caricata 0,1 s, taglio 0,1 s, poi la lama si ferma e torna. **Il danno resta al clic**, deciso come prima. Quale dei tre si vede non viaggia: ogni PC lo ricava dai gesti che arrivano, con la
   stessa regola. A cavallo del secondo esatto la rete può farne vedere uno diverso, fino alla pausa dopo.

@@ -33,6 +33,8 @@ percorso (`sezione.campo`).
 | `combat.aimingPace` | A che parte dell'andatura si cammina mirando con un'arma da tiro | parte | > 0, al più 1 | 0.6 | SNZ-20 (il tiro) |
 | `combat.chargeSeconds` | In quanto si tende del tutto la corda, da quando la posa è presa: la carica dà la velocità del proiettile | secondi | > 0, al più 5 | 0.8 | SNZ-20 |
 | `combat.leastCharge` | Sotto questa carica, rilasciando, il tiro non parte | parte | da 0 a meno di 1 | 0.2 | SNZ-20 |
+| `combat.heldAttackSeconds` | Il ritmo dei colpi tenendo premuto l'attacco di mischia: quanto dopo un colpo parte il prossimo. Sotto la ricarica dell'attacco base (`cooldownSeconds` in `abilita.json`) aspetta la ricarica; sopra i `ComboSeconds` delle animazioni (1 s) la fila ricomincia dal primo colpo | secondi | > 0, al più 2 | 0.6 | SNZ-221 (l'attacco tenuto) |
+| `combat.heldAttackWindowSeconds` | La finestra: per quanto, da quando il colpo dopo è dovuto, lo si richiede se le regole non lo lasciano partire (la ricarica, chi barcolla); passata, la sequenza si ferma e si ripreme | secondi | da 0 a `heldAttackSeconds` | 0.25 | SNZ-221 |
 | `progression.shareRadius` | Distanza entro la quale un personaggio, nello stesso luogo, riceve l'esperienza di un nemico ucciso | metri | numero > 0 | 15.0 | T-014 (esperienza e livello) |
 | `progression.experiencePerKill` | Esperienza di base di un nemico ucciso: oggi vale per ogni nemico (vedi sotto) | punti esperienza | intero > 0 | 25 | T-014 |
 | `progression.levelThresholds` | Esperienza **totale** per raggiungere il livello 2, 3, 4…; il livello massimo è il numero delle soglie più 1 | punti esperienza | almeno una; interi > 0, ognuno maggiore del precedente | 100, 250, 450, 700, 1000, 1350, 1750, 2200, 2700 (livello massimo 10) | T-014 |

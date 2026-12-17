@@ -29,6 +29,9 @@ namespace Sanzen.Gameplay;
 /// <para>Chi ha lo scudo nei dati della sua classe (SNZ-190, <see cref="ShieldGuard"/>) lo alza tenendo <c>shield</c> (tasto destro, grilletto
 /// sinistro): le armi escono, si va più piano e i colpi da davanti si parano. Le regole sono del combattente; qui solo il comando tenuto. Su un client
 /// decide l'ospite, che lo sa dallo stato del corpo; le altre classi col tasto destro non fanno niente.</para>
+/// <para>Tenendo premuto l'attacco di mischia i colpi proseguono da soli, al ritmo di <c>combat.heldAttackSeconds</c> (SNZ-221, <see cref="HeldAttack"/>):
+/// ognuno è chiesto a chi decide come un clic, quindi su un client è la stessa richiesta all'ospite di sempre. Rilasciando, alzando lo scudo, scattando,
+/// o quando il comando passa all'interfaccia, la sequenza finisce; il colpo in corso resta.</para>
 /// </summary>
 public partial class PlayerCombat : Node
 {
@@ -51,6 +54,7 @@ public partial class PlayerCombat : Node
     private Func<bool>? _inventoryHeld;
     private bool _triggerDown;
     private WeaponDraw? _weapon;
+    private HeldAttack? _held;
     private GameEvents? _events;
 
     /// <summary>Il combattente del personaggio; <c>null</c> finché non entra in partita.</summary>
@@ -106,6 +110,7 @@ public partial class PlayerCombat : Node
         _ExitTree();
         _weapon = new WeaponDraw(parameters, _class?.ShowsWeapon ?? false);
         _charge = new ShotCharge(parameters);
+        _held = new HeldAttack(parameters);
         GetParent<PlayerController>().AimingPace = (float)parameters.AimingPace;
         _events = events;
         _events.CombatantDamaged += OnDamaged;
@@ -123,6 +128,12 @@ public partial class PlayerCombat : Node
 
     /// <summary>A che parte dell'andatura si cammina adesso: da KO si striscia (SNZ-203), con lo scudo alzato quella della classe (SNZ-190), se no tutta.</summary>
     public float PaceShare => IsDown ? CrawlShare : Combatant?.Guard?.PaceShare ?? 1f;
+
+    /// <summary>Quanti colpi sono partiti da qui (<see cref="Attack"/> riuscito), dal clic o tenendo premuto (SNZ-221).</summary>
+    public int Strikes { get; private set; }
+
+    /// <summary>Vero finché tenendo premuto l'attacco i colpi proseguono da soli (SNZ-221).</summary>
+    public bool IsHoldingAttack => _held?.IsOn ?? false;
 
     /// <summary>La carica del tiro che si sta tendendo, da 0 a 1 (<see cref="ShotCharge"/>).</summary>
     public double Charge => _charge?.Value ?? 0;
@@ -148,6 +159,7 @@ public partial class PlayerCombat : Node
         // Questo nodo gira anche col gioco fermo, per i comandi: il tempo no.
         if (_weapon is null || GetTree().Paused)
         {
+            _held?.Stop();
             return;
         }
 
@@ -196,6 +208,12 @@ public partial class PlayerCombat : Node
             animator.IsGuarding = guard.IsRaised;
         }
 
+        // Tenendo premuto l'attacco (SNZ-221): il prossimo colpo, quando è dovuto.
+        if (_held is not null && _held.Step(delta, holds, !shoots && !IsHelpless && !UiHasFocus && !IsGuarding && !GetParent<PlayerController>().IsDashing))
+        {
+            StrikeHeld();
+        }
+
         // Da KO le armi si ripongono (SNZ-203): a terra, in mano entrerebbero nel pavimento. Da morti restano dove sono.
         _weapon.Step(delta, IsHelpless, !IsDown && (animator.Motion?.IsWeaponInHand ?? false));
         animator.IsWeaponDrawn = _weapon.IsDrawn;
@@ -234,7 +252,7 @@ public partial class PlayerCombat : Node
             var down = @event.IsActionPressed(AttackAction);
             if (down && !_triggerDown && !uiFocused)
             {
-                Attack();
+                PressAttack();
             }
 
             _triggerDown = down;
@@ -249,7 +267,7 @@ public partial class PlayerCombat : Node
         }
         else if (@event.IsActionPressed(AttackAction))
         {
-            Attack();
+            PressAttack();
             GetViewport().SetInputAsHandled();
         }
         else if (@event.IsActionPressed(PotionAction))
@@ -261,6 +279,21 @@ public partial class PlayerCombat : Node
         {
             _weapon?.Toggle();
             GetViewport().SetInputAsHandled();
+        }
+    }
+
+    // Il tasto premuto: un colpo, e se lo si tiene la sequenza prosegue (SNZ-221).
+    private void PressAttack()
+    {
+        _held?.Press();
+        StrikeHeld();
+    }
+
+    private void StrikeHeld()
+    {
+        if (Attack() is { IsSuccess: true })
+        {
+            _held?.Struck();
         }
     }
 
@@ -279,6 +312,7 @@ public partial class PlayerCombat : Node
             player.Strike();
             _weapon?.Strike();
             player.Animator.PlayAttack();
+            Strikes++;
         }
 
         return use;

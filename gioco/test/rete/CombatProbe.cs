@@ -612,6 +612,10 @@ public partial class CombatProbe : Node
         Check(struck >= 20 && _hits == struck && refused.Count == 0,
             $"con la rete lenta, fermo a 2,2 m, appena la ricarica finisce: {_hits} a segno su {struck}, rifiutati {refused.Count} {string.Join(", ", refused.Take(3))}");
 
+        // 2c. Tenendo premuto l'attacco (SNZ-221): i colpi proseguono da soli, ognuno con la richiesta all'ospite di sempre, e tutti a segno;
+        // rilasciando non ne parte più nessuno.
+        await HeldStrikes(refused);
+
         // 3. Vicinissimo, con la vista girata di lato: gli stessi bersagli di chi gioca da solo.
         await NearStrikes();
 
@@ -745,6 +749,33 @@ public partial class CombatProbe : Node
     /// Vicinissimo al nemico, guardando da davanti a 90° di lato: dove il colpo, da solo, lo prende, lo prende anche
     /// deciso dall'ospite, che ha solo la direzione e la posizione buona del client.
     /// </summary>
+    private async Task HeldStrikes(List<string> refused)
+    {
+        var rhythm = _main.Simulation!.Content.Parameters.Combat.HeldAttackSeconds;
+        await WaitUntil(() => Own.Abilities.IsReady(Strike), 2);
+        await AimAt(DummyAt);
+        (_hits, var before) = (0, Play!.PlayerCombat.Strikes);
+        HoldAttack(true);
+        var until = Time.GetTicksMsec() + (ulong)(((rhythm * 3) + 0.1) * 1000);
+        while (Time.GetTicksMsec() < until)
+        {
+            await AimAt(DummyAt);
+        }
+
+        HoldAttack(false);
+        var held = Play.PlayerCombat.Strikes - before;
+        await Delay(rhythm * 3);
+        var after = Play.PlayerCombat.Strikes - before;
+        Check(held >= 3 && after == held && _hits == held && refused.Count == 0,
+            $"tenendo premuto l'attacco con la rete lenta: {held} colpi (almeno 3), {after - held} dopo il rilascio (0), {_hits} a segno sull'ospite, rifiutati {refused.Count}");
+
+        static void HoldAttack(bool pressed)
+        {
+            Input.ParseInputEvent(new InputEventAction { Action = "attack", Pressed = pressed, Strength = pressed ? 1f : 0f });
+            Input.FlushBufferedEvents();
+        }
+    }
+
     private async Task NearStrikes()
     {
         var camera = Play!.GetNode<ThirdPersonCamera>("ThirdPersonCamera");
