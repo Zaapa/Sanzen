@@ -147,6 +147,12 @@ public partial class PlayerCombat : Node
     /// <summary>Quanti colpi sono partiti da qui (<see cref="Attack"/> riuscito), dal clic o tenendo premuto (SNZ-221).</summary>
     public int Strikes { get; private set; }
 
+    /// <summary>
+    /// Vero finché si tiene premuto l'attacco di una classe che colpisce da vicino (SNZ-267): chi la tiene si aggancia al nemico davanti
+    /// (<see cref="LockOnKeeper"/>). Resta vero alzando lo scudo e scattando; non da KO, da morti, con una schermata aperta e per chi tira.
+    /// </summary>
+    public bool WantsLockOn { get; private set; }
+
     /// <summary>Vero finché tenendo premuto l'attacco i colpi proseguono da soli (SNZ-221).</summary>
     public bool IsHoldingAttack => _held?.IsOn ?? false;
 
@@ -175,11 +181,13 @@ public partial class PlayerCombat : Node
         if (_weapon is null || GetTree().Paused)
         {
             _held?.Stop();
+            WantsLockOn = false;
             return;
         }
 
         var shoots = Shoots;
         var holds = Input.IsActionPressed(AttackAction);
+        WantsLockOn = holds && !shoots && _class?.BasicAttack is not null && !IsHelpless && !UiHasFocus;
         IsAiming = !IsHelpless && !UiHasFocus && shoots && holds && GetViewport().GetCamera3D() is World.ThirdPersonCamera { CanAim: true };
         if (shoots && _bow is null)
         {

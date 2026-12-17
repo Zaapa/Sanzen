@@ -423,6 +423,9 @@ def forgia():
                                         'alarm': colore('#e2503a'), 'search': colore('#a99d8f')},
            costanti={'mark_size': 34, 'ring_width': 5})
 
+    # L'aggancio del guerriero (SNZ-267, LockOnPainter): un rombo piccolo e vuoto sul nemico agganciato, color brace sul suo bordo scuro (dark), discreto.
+    t.tipo('LockOnPainter', colori={'mark': colore('#f2a640'), 'dark': colore('#160d09', 0.82)}, costanti={'mark_size': 18, 'line_width': 3})
+
     # L'invito d'interazione (SNZ-217): piccolo, a destra del mirino (offset_x, offset_y dal centro dello schermo), una riga per ogni cosa a
     # portata e al più rows righe; la scelta col ferro acceso a sinistra e il simbolo del tasto, le altre più spente e senza tasto.
     t.tipo('InviteList', base='VBoxContainer', costanti={'separation': 4, 'rows': 4, 'offset_x': 44, 'offset_y': -19, 'key_gap': 10})

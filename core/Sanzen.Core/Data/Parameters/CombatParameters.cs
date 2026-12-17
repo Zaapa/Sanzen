@@ -27,9 +27,15 @@ namespace Sanzen.Core.Data.Parameters;
 /// Quanto più piano si attacca con la stamina finita (SNZ-246, <see cref="Rules.Combat.StaminaPool"/>): la ricarica dell'attacco, il ritmo dei colpi
 /// tenuti e la carica del tiro durano tante volte tanto. In [1, <see cref="MostSpentSlowdown"/>].
 /// </param>
+/// <param name="LockOnRange">
+/// Fin dove, in metri, chi tiene premuto l'attacco di mischia si aggancia al nemico davanti (SNZ-267, <see cref="Rules.Combat.LockOn"/>): maggiore di 0.
+/// </param>
+/// <param name="LockOnKeepRange">Fin dove l'aggancio tiene, in metri: oltre si scioglie. Almeno <paramref name="LockOnRange"/>.</param>
+/// <param name="LockOnArcDegrees">Quanto è largo, in gradi, il davanti in cui si cerca il nemico da agganciare: in (0, 360].</param>
 public sealed record CombatParameters(
     double RemoteReachTolerance, double SheatheAfterSeconds, double DrawSeconds, double DrawGripShare, double DrawClearShare, double HitStopSeconds, double HeavyHitStopSeconds, double HitCameraDegrees,
-    double AimingPace, double ChargeSeconds, double LeastCharge, double HeldAttackSeconds, double HeldAttackWindowSeconds, double SpentSlowdown)
+    double AimingPace, double ChargeSeconds, double LeastCharge, double HeldAttackSeconds, double HeldAttackWindowSeconds, double SpentSlowdown,
+    double LockOnRange, double LockOnKeepRange, double LockOnArcDegrees)
 {
     /// <summary>Oltre, tenere premuto non sembrerebbe più una sequenza.</summary>
     public const double MostHeldAttackSeconds = 2;

@@ -157,6 +157,9 @@ public partial class TestPlay : Node3D
     /// <summary>Le icone sopra i nemici che stanno per notarci (SNZ-222); prima che la scena abbia il personaggio non ci sono.</summary>
     public AwarenessMarks? Awareness => GetNodeOrNull<AwarenessMarks>(AwarenessMarks.NodeName);
 
+    /// <summary>L'aggancio del personaggio di questo PC al nemico (SNZ-267); prima che la scena abbia il personaggio non c'è.</summary>
+    public LockOnKeeper? Lock => GetNodeOrNull<LockOnKeeper>(LockOnKeeper.NodeName);
+
     /// <summary>Chi esegue i comandi della console di prova (SNZ-213).</summary>
     public DebugCommands Commands => GetNode<DebugCommands>(DebugCommands.NodeName);
 
@@ -537,6 +540,16 @@ public partial class TestPlay : Node3D
             marks.Name = AwarenessMarks.NodeName;
             (marks.Camera, marks.Viewer, marks.Pack, marks.Parameters) = (Camera, Player, pack, play.Simulation.Content.Parameters.Enemies.Awareness);
             AddChild(marks);
+        }
+
+        if (Lock is null)
+        {
+            // L'aggancio del guerriero (SNZ-267): solo il personaggio di questo PC.
+            var lockOn = GameScenes.Instantiate<LockOnKeeper>(LockOnKeeper.Scene);
+            lockOn.Name = LockOnKeeper.NodeName;
+            (lockOn.Camera, lockOn.Player, lockOn.Pack) = (Camera, Player, pack);
+            lockOn.Bind(play.Simulation.Content.Parameters.Combat);
+            AddChild(lockOn);
         }
     }
 

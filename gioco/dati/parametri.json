@@ -38,7 +38,10 @@
     "leastCharge": 0.2,
     "heldAttackSeconds": 0.6,
     "heldAttackWindowSeconds": 0.25,
-    "spentSlowdown": 2.0
+    "spentSlowdown": 2.0,
+    "lockOnRange": 7.0,
+    "lockOnKeepRange": 10.0,
+    "lockOnArcDegrees": 120.0
   },
   "progression": {
     "shareRadius": 15.0,
