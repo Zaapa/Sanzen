@@ -6,7 +6,7 @@ namespace Sanzen.Core.Rules.Inventory;
 /// </summary>
 public static class InventoryErrorCodes
 {
-    /// <summary>«Inventario pieno»: nel contenitore di arrivo non entra niente.</summary>
+    /// <summary>«Lo zaino è pieno» (SNZ-262; prima «Inventario pieno»): nel contenitore di arrivo non entra niente.</summary>
     public const string InventoryFull = "inventory_full";
 
     /// <summary>«Non adatta alla tua classe»: l'oggetto chiede tags che la classe non ha.</summary>

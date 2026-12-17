@@ -96,6 +96,7 @@ public static class InventoryScreenCheck
         failures.AddRange(await TakeFromANearbyCorpse(host, screen, potion, weapon));
         failures.AddRange(await OnlyTheOpenedCorpse(host, screen, potion, weapon));
         failures.AddRange(await AnOpenedChest(host, screen, carried, potion, weapon, content));
+        failures.AddRange(await LootCommandsCheck.Run(host, screen, carried, potion, weapon, content));
         failures.AddRange(await LanguageChangeKeepsTheFocus(host, screen, carried));
         failures.AddRange(await InventoryGridCheck.Run(host, screen, carried, content, armor));
         failures.AddRange(await InventoryCommandsCheck.Run(host, screen, carried, screen.Exchange!, armor));

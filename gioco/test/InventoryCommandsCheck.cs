@@ -15,6 +15,7 @@ namespace Sanzen.Tests;
 /// (<c>InventoryGrid/tip_delay_ms</c>), non prima, e muovendosi spariscono. Maiusc + clic sull'armatura nella griglia la indossa nel
 /// busto; un clic da solo sullo slot del busto non la toglie, Maiusc + clic sì. Col controller, Y sulla pila la indossa e Y sullo slot
 /// la toglie. Trascinata fuori dal pannello, la pila segue il cursore (la sua icona sta sotto il puntatore) e lasciata lì va a terra.
+/// Dalla SNZ-262, col controller Y sulla pila a terra la riporta nello zaino.
 /// </summary>
 public static class InventoryCommandsCheck
 {
@@ -119,6 +120,20 @@ public static class InventoryCommandsCheck
         if (inventory.Placed.Any(placed => placed.Pile.ItemId == armor.Id) || !onGround)
         {
             failures.Add($"comandi dell'inventario: lasciata fuori dal pannello l'armatura non va a terra ({Layout(inventory)}, a terra {onGround}, «{screen.MessageLabel.Text}»)");
+        }
+
+        // SNZ-262: col controller Y sulla pila a terra la porta subito nello zaino, come Maiusc + clic (o un clic) col mouse.
+        var armorOnGround = exchange.GroundInReach().ToList().FindIndex(ground => ground.Pile.ItemId == armor.Id);
+        if (armorOnGround >= 0 && armorOnGround < screen.GroundButtons.Count)
+        {
+            var groundButton = screen.GroundButtons[armorOnGround];
+            groundButton.GrabFocus();
+            await Send(host, JoyButton.Y);
+            await Frames(host, 1);
+            if (!inventory.Placed.Any(placed => placed.Pile.ItemId == armor.Id) || exchange.GroundInReach().Any(ground => ground.Pile.ItemId == armor.Id))
+            {
+                failures.Add($"comandi dell'inventario: col controller Y sulla pila a terra non la porta nello zaino ({Layout(inventory)}, «{screen.MessageLabel.Text}»)");
+            }
         }
 
         return failures;

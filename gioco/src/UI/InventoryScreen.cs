@@ -41,7 +41,9 @@ namespace Sanzen.UI;
 /// <see cref="ItemRules"/> e <see cref="Progression"/> e mostra l'esito, col testo <c>error.&lt;codice&gt;</c>.
 /// <para>I comandi comodi (SNZ-251): Maiusc + clic su una pila la indossa subito nel suo posto (come «Indossa», scambiando con ciò che
 /// c'era), su uno slot dell'avatar toglie ciò che c'è; col controller lo fa <c>inventory_quick_equip</c> (Y) sulla cella o sullo slot
-/// col focus. Un clic da solo sceglie e basta. Col mouse il riquadro dei dettagli è un suggerimento: compare quando il puntatore resta
+/// col focus. Dalla SNZ-262, Maiusc + clic (o Y) su una pila di un corpo o di una cassa aperti la chiede subito per lo zaino, su una pila
+/// a terra la raccoglie, e con una cassa aperta una pila dello zaino va nella cassa invece di essere indossata; decide l'ospite, e se
+/// non entra niente si legge «Lo zaino è pieno». Un clic da solo sceglie e basta. Col mouse il riquadro dei dettagli è un suggerimento: compare quando il puntatore resta
 /// fermo su un oggetto per <c>InventoryGrid/tip_delay_ms</c> del tema, e sparisce appena si muove o mentre si trascina; col controller e
 /// la tastiera segue il focus subito, come prima.</para>
 /// </summary>
@@ -691,20 +693,48 @@ public partial class InventoryScreen : Control, IWalkableScreen
         return true;
     }
 
-    /// <summary>Maiusc + clic sulla pila del posto <paramref name="slot"/>: si indossa subito nel suo posto, come con «Indossa».</summary>
+    /// <summary>
+    /// Maiusc + clic sulla pila del posto <paramref name="slot"/>: con una cassa aperta va subito nella cassa, come con «Metti nella
+    /// cassa» (SNZ-262; in un corpo non si mette niente); se no si indossa subito nel suo posto, come con «Indossa».
+    /// </summary>
     private void QuickEquip(int slot)
     {
         _selected = slot;
+        if (_chest is not null && Loot.Visible)
+        {
+            OnSelected((from, _, _) => PutInChest(from));
+            return;
+        }
+
         OnSelected((from, rules, carried) => Apply(rules.Equip(carried.Inventory, from, carried.Equipment, carried.CharacterClass)));
     }
 
-    /// <summary><c>inventory_quick_equip</c> (Y): sulla cella col focus indossa la sua pila, sullo slot col focus toglie ciò che c'è.</summary>
+    /// <summary>
+    /// <c>inventory_quick_equip</c> (Y): sulla cella col focus fa ciò che fa Maiusc + clic, sullo slot col focus toglie ciò che c'è; sulla
+    /// cella di un corpo o di una cassa aperti ne chiede la pila, sulla pila a terra la raccoglie (SNZ-262).
+    /// </summary>
     private void QuickEquipFocused()
     {
         var focus = GetViewport().GuiGetFocusOwner();
         if (Figure.SlotOf(focus) is { } worn)
         {
             Unequip(worn);
+            return;
+        }
+
+        if (Loot.Visible && focus is Button looted && Loot.Grid.Cells.ToList().IndexOf(looted) is var lootCell and >= 0)
+        {
+            if (Loot.Shown?.Grid.CoveredBy(lootCell) is { } lootAnchor && Loot.Shown.SourceOf(lootAnchor) is { } index)
+            {
+                TakeFromCorpse(index);
+            }
+
+            return;
+        }
+
+        if (focus is Button ground && GroundButtons.ToList().IndexOf(ground) >= 0)
+        {
+            ground.EmitSignal(BaseButton.SignalName.Pressed);
             return;
         }
 
