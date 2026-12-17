@@ -5,25 +5,64 @@ using Sanzen.Core.Tests.Support;
 namespace Sanzen.Core.Tests.Save;
 
 /// <summary>
-/// SNZ-216: dalla versione 9 la partita salva i depositi delle strutture di lavorazione (<c>structureStores</c>), ognuno con le sue pile
-/// al loro posto nella griglia della misura scritta in <c>strutture.json</c>. Una partita della versione 8 non ne ha. Una pila senza un
+/// SNZ-216: dalla versione 10 la partita salva i depositi delle strutture di lavorazione, ognuno con le sue pile al loro posto nella griglia
+/// della misura scritta in <c>strutture.json</c>: quello di una struttura costruita col suo lotto del campo base (<c>baseCamp.plots[].store</c>),
+/// gli altri (la Fucina del luogo di prova) in <c>structureStores</c>. Una partita della versione 9 non ne ha. Una pila senza un
 /// posto giusto va nel primo libero del suo deposito, e se non entra aspetta a terra al campo base, come quelle dell'inventario: niente si
-/// perde. Nei contenuti di prova il deposito della Fucina è 3 × 2, la spada 1×2, l'armatura 2×2 e l'erba 1×1; il pozzo non ha deposito.
+/// perde. Nei contenuti di prova il deposito della Fucina è 3 × 2, la spada 1×2, l'armatura 2×2 e l'erba 1×1; il laboratorio non ha deposito.
 /// </summary>
 public sealed class StructureStoresSaveTests
 {
-    private static readonly StructureId Forge = new("forge");
+    private static readonly StructureId Forge = new("test_forge");
 
     private static string SamplesDirectory => Path.Combine(RepositoryPaths.Root, "core", "Sanzen.Core.Tests", "Save", "Campioni");
 
-    [Fact]
-    public void TheVersion8Sample_HasNoStores()
+    [Theory]
+    [InlineData(8)]
+    [InlineData(9)]
+    public void TheSamplesBeforeVersion10_HaveNoStores(int version)
     {
-        var read = CampaignCodec.Read(File.ReadAllText(Path.Combine(SamplesDirectory, "campaign.v8.json")), SaveTestContent.Load());
+        var read = CampaignCodec.Read(File.ReadAllText(Path.Combine(SamplesDirectory, $"campaign.v{version}.json")), SaveTestContent.Load());
 
         Assert.True(read.IsSuccess, string.Join("; ", read.Errors));
-        Assert.True(CampaignSchema.CurrentVersion >= 9);
+        Assert.True(CampaignSchema.CurrentVersion >= 10);
         Assert.Empty(read.Value.StructureStores!);
+    }
+
+    [Fact]
+    public void TheStoreOfABuiltStructure_IsWrittenWithItsPlot_AndReadBackWithTheOthers()
+    {
+        var sword = new PlacedStack(2, 0, new ItemStack(Guid.NewGuid(), new ItemId("iron_sword"), 1));
+        var campaign = SampleCampaigns.WithCharacter(Empty) with
+        {
+            BaseCamp = new CampaignBaseCamp([new CampaignPlot("18_38", Forge)]),
+            StructureStores = [new StructureStore(Forge, [sword])],
+        };
+
+        var text = CampaignCodec.Write(campaign);
+        var json = System.Text.Json.Nodes.JsonNode.Parse(text)!;
+        var read = CampaignCodec.Read(text, SaveTestContent.Load());
+
+        Assert.Single(json["baseCamp"]!["plots"]![0]!["store"]!.AsArray());
+        Assert.Empty(json["structureStores"]!.AsArray());
+        Assert.True(read.IsSuccess, string.Join("; ", read.Errors));
+        Assert.Equal([sword], Assert.Single(read.Value.StructureStores!).Items);
+        Assert.Null(Assert.Single(read.Value.BaseCamp!.Plots).Store);
+    }
+
+    [Fact]
+    public void AStoreOnAPlotWithAnUnknownObject_IsUnreadable_AndNamesThePlot()
+    {
+        var odd = new PlacedStack(0, 0, new ItemStack(Guid.NewGuid(), new ItemId("spada_che_non_esiste"), 1));
+        var campaign = SampleCampaigns.WithCharacter(Empty) with
+        {
+            BaseCamp = new CampaignBaseCamp([new CampaignPlot("18_38", Forge)]),
+            StructureStores = [new StructureStore(Forge, [odd])],
+        };
+
+        var read = CampaignCodec.Read(CampaignCodec.Write(campaign), SaveTestContent.Load());
+
+        Assert.Contains("baseCamp.plots[0].store[0].item", Assert.Single(read.Errors).Detail, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -64,7 +103,7 @@ public sealed class StructureStoresSaveTests
     public void TheStoreOfAStructureThatNoLongerHasOne_WaitsAtTheBaseCamp()
     {
         var herb = new ItemStack(Guid.NewGuid(), new ItemId("healing_herb"), 3);
-        var campaign = SampleCampaigns.WithCharacter(Empty) with { StructureStores = [new StructureStore(new StructureId("well"), [new PlacedStack(0, 0, herb)])] };
+        var campaign = SampleCampaigns.WithCharacter(Empty) with { StructureStores = [new StructureStore(new StructureId("test_lab"), [new PlacedStack(0, 0, herb)])] };
 
         var read = CampaignCodec.Read(CampaignCodec.Write(campaign), SaveTestContent.Load());
 

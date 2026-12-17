@@ -71,7 +71,7 @@ public class RecipeDefinitionTests
         using var data = new TestDataDirectory().WriteEmptyFiles(ContentCatalog.Standard)
             .Write("oggetti.json", """{ "entries": [ { "id": "test_ore", "kind": "resource", "maxStack": 10 } ] }""")
             .Write("job.json", """{ "entries": [ { "id": "test_smith" } ] }""")
-            .Write("strutture.json", """{ "entries": [ { "id": "test_forge" } ] }""")
+            .Write("strutture.json", """{ "entries": [ { "id": "test_forge", "job": "test_smith", "cost": [ { "itemId": "test_ore", "quantity": 1 } ], "visual": "test_forge" } ] }""")
             .Write("ricette.json", """
                 { "entries": [
                   { "id": "test_bad", "structureId": "test_nowhere", "job": "test_nobody",
@@ -128,11 +128,19 @@ public class RecipeDefinitionTests
     public void AStoreHasAtLeastOneColumnAndOneRow()
     {
         using var data = new TestDataDirectory().WriteEmptyFiles(ContentCatalog.Standard)
-            .Write("strutture.json", """{ "entries": [ { "id": "test_flat", "store": { "width": 0, "height": 2 } }, { "id": "test_thin", "store": { "width": 2, "height": -1 } } ] }""");
+            .Write("oggetti.json", """{ "entries": [ { "id": "test_ore", "kind": "resource", "maxStack": 10 } ] }""")
+            .Write("job.json", """{ "entries": [ { "id": "test_smith" } ] }""")
+            .Write("strutture.json", """
+                { "entries": [
+                  { "id": "test_flat", "job": "test_smith", "cost": [ { "itemId": "test_ore", "quantity": 1 } ], "visual": "test_flat", "store": { "width": 0, "height": 2 } },
+                  { "id": "test_thin", "job": "test_smith", "cost": [ { "itemId": "test_ore", "quantity": 1 } ], "visual": "test_thin", "store": { "width": 2, "height": -1 } }
+                ] }
+                """);
 
         var result = ContentLoader.Load(data.Source);
 
-        var errors = result.Errors.OfType<ContentError>().Select(error => $"{error.EntryId} {error.Field} {error.Code}").ToList();
+        var errors = result.Errors.OfType<ContentError>().Where(error => error.Field.StartsWith("store", StringComparison.Ordinal))
+            .Select(error => $"{error.EntryId} {error.Field} {error.Code}").ToList();
         Assert.Equal(["test_flat store.width out_of_range", "test_thin store.height out_of_range"], errors);
     }
 

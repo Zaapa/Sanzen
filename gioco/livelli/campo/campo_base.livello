@@ -786,8 +786,8 @@ roccia 70 0 43.2 10 scala 0.8
 
 marcatori
 inizio 37 1 54
-lotto 18 1 38  // 18 × 16 celle, la strada a est: un edificio si mette in 9 30 270
-lotto 18 1 58  // 18 × 16 celle, la strada a est: un edificio si mette in 9 50 270
-lotto 58 1 38  // 18 × 16 celle, la strada a ovest: un edificio si mette in 49 30 90
-lotto 58 1 58  // 18 × 16 celle, la strada a ovest: un edificio si mette in 49 50 90
+lotto 18 1 38 270  // 18 × 16 celle, la strada a est: un edificio si mette in 9 30 270
+lotto 18 1 58 270  // 18 × 16 celle, la strada a est: un edificio si mette in 9 50 270
+lotto 58 1 38 90  // 18 × 16 celle, la strada a ovest: un edificio si mette in 49 30 90
+lotto 58 1 58 90  // 18 × 16 celle, la strada a ovest: un edificio si mette in 49 50 90
 uscita sud 37 1 80 larga 6  // il passaggio nella roccia verso la città, col portone chiuso

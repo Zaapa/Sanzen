@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://c0ug4c2dmqyxn"
+path="res://.godot/imported/amb_cera_colata_parete.bbmodel-c3ccdfd5a510b001eec5908487276f64.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_cera_colata_parete.bbmodel"
+dest_files=["res://.godot/imported/amb_cera_colata_parete.bbmodel-c3ccdfd5a510b001eec5908487276f64.scn"]
+
+[params]
+

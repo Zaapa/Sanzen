@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://y5jxtx46ctuf"
+path="res://.godot/imported/amb_stalagmiti.bbmodel-e68c4fef92aa9e973076de908c6c3857.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_stalagmiti.bbmodel"
+dest_files=["res://.godot/imported/amb_stalagmiti.bbmodel-e68c4fef92aa9e973076de908c6c3857.scn"]
+
+[params]
+

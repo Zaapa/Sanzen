@@ -107,20 +107,12 @@
       "quantity": 1
     }
   ],
-  "structureStores": [
-    {
-      "structureId": "forge",
-      "items": [
-        {
-          "x": 0,
-          "y": 0,
-          "item": {
-            "itemInstanceId": "18b9c0d1-e2f3-4456-9b23-456789012345",
-            "itemId": "iron_sword",
-            "quantity": 1
-          }
-        }
-      ]
-    }
-  ]
+  "baseCamp": {
+    "plots": [
+      {
+        "plotId": "18_38",
+        "structureId": "test_forge"
+      }
+    ]
+  }
 }

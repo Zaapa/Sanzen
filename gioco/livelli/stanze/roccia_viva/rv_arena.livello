@@ -1,0 +1,331 @@
+sanzen-livello 1
+// SNZ-38: l'arena del boss, tema «Roccia viva», tipologia arena. La scrive prova/genera_stanze_dungeon.py.
+// Si apre coi comandi di prova: --luogo=rv_arena.
+nome rv_arena
+tipo stanza_boss arena
+ambiente chiuso roccia_viva
+seme 3812
+dimensioni 44 12 44
+
+legenda
+g grotta_pavimento
+
+strato 0
+.....................gg.....................
+..................ggggggg...................
+..................ggggggg...................
+..................ggggggg...................
+......gggggggggggggggggggggggggggggggg......
+......gggggggggggggggggggggggggggggggg......
+....gggggggggggggggggggggggggggggggggggg....
+....gggggggggggggggggggggggggggggggggggg....
+....gggggggggggggggggggggggggggggggggggg....
+....gggggggggggggggggggggggggggggggggggg....
+....gggggggggggggggggggggggggggggggggggg....
+....gggggggggggggggggggggggggggggggggggg....
+..gggggggggggggggggggggggggggggggggggggg....
+..gggggggggggggggggggggggggggggggggggggg....
+..gggggggggggggggggggggggggggggggggggggg....
+..gggggggggggggggggggggggggggggggggggggg....
+..gggggggggggggggggggggggggggggggggggggg....
+..gggggggggggggggggggggggggggggggggggggg....
+..gggggggggggggggggggggggggggggggggggggg....
+....gggggggggggggggggggggggggggggggggggg....
+....gggggggggggggggggggggggggggggggggggg....
+....gggggggggggggggggggggggggggggggggggg....
+....gggggggggggggggggggggggggggggggggggg....
+....gggggggggggggggggggggggggggggggggggg....
+....gggggggggggggggggggggggggggggggggggg....
+....gggggggggggggggggggggggggggggggggggggg..
+....gggggggggggggggggggggggggggggggggggggg..
+....gggggggggggggggggggggggggggggggggggggg..
+....gggggggggggggggggggggggggggggggggggggg..
+....gggggggggggggggggggggggggggggggggggggg..
+....gggggggggggggggggggggggggggggggggggggg..
+....gggggggggggggggggggggggggggggggggggggg..
+....gggggggggggggggggggggggggggggggggggg....
+....gggggggggggggggggggggggggggggggggggg....
+....gggggggggggggggggggggggggggggggggggg....
+....gggggggggggggggggggggggggggggggggggg....
+....gggggggggggggggggggggggggggggggggggg....
+....gggggggggggggggggggggggggggggggggggg....
+......gggggggggggggggggggggggggggggggg......
+......gggggggggggggggggggggggggggggggg......
+..................ggggggg...................
+..................ggggggg...................
+..................ggggggg...................
+.....................gg.....................
+
+copie
+grotta_parete_arena_media 25 0 2 90
+grotta_parete_arena_corta 25 0 3.5 90
+grotta_parete_arena_media 25 0 41 90
+grotta_parete_arena_corta 25 0 42.5 90
+grotta_parete_arena_media 38 0 5 90
+grotta_parete_arena_media 38 0 39 90
+grotta_parete_arena_b 40 0 8 90
+grotta_parete_arena_a 40 0 12 90
+grotta_parete_arena_b 40 0 16 90
+grotta_parete_arena_a 40 0 20 90
+grotta_parete_arena_media 40 0 23 90
+grotta_parete_arena_corta 40 0 24.5 90
+grotta_parete_arena_b 40 0 34 90
+grotta_parete_arena_media 40 0 37 90
+grotta_parete_arena_b 42 0 27 90
+grotta_parete_arena_media 42 0 30 90
+grotta_parete_arena_corta 42 0 31.5 90
+grotta_parete_arena_media 19 0 1 180
+grotta_arco_arena 22 0 1 180
+grotta_parete_arena_corta 24.5 0 1 180
+grotta_parete_arena_a 8 0 4 180
+grotta_parete_arena_b 12 0 4 180
+grotta_parete_arena_a 16 0 4 180
+grotta_parete_arena_b 27 0 4 180
+grotta_parete_arena_a 31 0 4 180
+grotta_parete_arena_b 35 0 4 180
+grotta_parete_arena_corta 37.5 0 4 180
+grotta_parete_arena_media 5 0 6 180
+grotta_parete_arena_media 39 0 6 180
+grotta_parete_arena_media 3 0 12 180
+grotta_parete_arena_media 41 0 25 180
+grotta_parete_arena_b 2 0 14 270
+grotta_parete_arena_media 2 0 17 270
+grotta_parete_arena_corta 2 0 18.5 270
+grotta_parete_arena_a 4 0 8 270
+grotta_parete_arena_media 4 0 11 270
+grotta_parete_arena_a 4 0 21 270
+grotta_parete_arena_b 4 0 25 270
+grotta_parete_arena_a 4 0 29 270
+grotta_parete_arena_b 4 0 33 270
+grotta_parete_arena_media 4 0 36 270
+grotta_parete_arena_corta 4 0 37.5 270
+grotta_parete_arena_media 6 0 5 270
+grotta_parete_arena_media 6 0 39 270
+grotta_parete_arena_media 18 0 2 270
+grotta_parete_arena_corta 18 0 3.5 270
+grotta_parete_arena_media 18 0 41 270
+grotta_parete_arena_corta 18 0 42.5 270
+grotta_parete_arena_media 3 0 19 0
+grotta_parete_arena_media 41 0 32 0
+grotta_parete_arena_media 5 0 38 0
+grotta_parete_arena_media 39 0 38 0
+grotta_parete_arena_a 8 0 40 0
+grotta_parete_arena_b 12 0 40 0
+grotta_parete_arena_a 16 0 40 0
+grotta_parete_arena_b 27 0 40 0
+grotta_parete_arena_a 31 0 40 0
+grotta_parete_arena_b 35 0 40 0
+grotta_parete_arena_corta 37.5 0 40 0
+grotta_parete_arena_media 19 0 43 0
+grotta_arco_arena 22 0 43 0
+grotta_parete_arena_corta 24.5 0 43 0
+grotta_angolo_dentro_arena 2 0 12 180
+grotta_angolo_dentro_arena 2 0 19 270
+grotta_angolo_dentro_arena 4 0 6 180
+grotta_angolo_fuori_arena 4 0 12 180
+grotta_angolo_fuori_arena 4 0 19 270
+grotta_angolo_dentro_arena 4 0 38 270
+grotta_angolo_dentro_arena 6 0 4 180
+grotta_angolo_fuori_arena 6 0 6 180
+grotta_angolo_fuori_arena 6 0 38 270
+grotta_angolo_dentro_arena 6 0 40 270
+grotta_angolo_dentro_arena 18 0 1 180
+grotta_angolo_fuori_arena 18 0 4 180
+grotta_angolo_fuori_arena 18 0 40 270
+grotta_angolo_dentro_arena 18 0 43 270
+grotta_angolo_dentro_arena 25 0 1 90
+grotta_angolo_fuori_arena 25 0 4 90
+grotta_angolo_fuori_arena 25 0 40 0
+grotta_angolo_dentro_arena 25 0 43 0
+grotta_angolo_dentro_arena 38 0 4 90
+grotta_angolo_fuori_arena 38 0 6 90
+grotta_angolo_fuori_arena 38 0 38 0
+grotta_angolo_dentro_arena 38 0 40 0
+grotta_angolo_dentro_arena 40 0 6 90
+grotta_angolo_fuori_arena 40 0 25 90
+grotta_angolo_fuori_arena 40 0 32 0
+grotta_angolo_dentro_arena 40 0 38 0
+grotta_angolo_dentro_arena 42 0 25 90
+grotta_angolo_dentro_arena 42 0 32 0
+grotta_soffitto 4 6 7 180
+grotta_soffitto 4 6 11 0
+grotta_soffitto 4 6 15 180
+grotta_soffitto 4 6 19 0
+grotta_soffitto 4 6 23 180
+grotta_soffitto 4 6 27 0
+grotta_soffitto 4 6 31 180
+grotta_soffitto 4 6 35 0
+grotta_soffitto 4 6 39 180
+grotta_soffitto 8 6 3 90
+grotta_soffitto 8 6 7 270
+grotta_soffitto 8 6 11 90
+grotta_soffitto 8 6 15 270
+grotta_soffitto 8 6 19 90
+grotta_soffitto 8 6 23 270
+grotta_soffitto 8 6 27 90
+grotta_soffitto 8 6 31 270
+grotta_soffitto 8 6 35 90
+grotta_soffitto 8 6 39 270
+grotta_soffitto 12 6 3 180
+grotta_soffitto 12 6 7 0
+grotta_soffitto 12 6 11 180
+grotta_soffitto 12 6 15 0
+grotta_soffitto 12 6 19 180
+grotta_soffitto 12 6 23 0
+grotta_soffitto 12 6 27 180
+grotta_soffitto 12 6 31 0
+grotta_soffitto 12 6 35 180
+grotta_soffitto 12 6 39 0
+grotta_soffitto 16 6 3 270
+grotta_soffitto 16 6 7 90
+grotta_soffitto 16 6 11 270
+grotta_soffitto 16 6 15 90
+grotta_soffitto 16 6 19 270
+grotta_soffitto 16 6 23 90
+grotta_soffitto 16 6 27 270
+grotta_soffitto 16 6 31 90
+grotta_soffitto 16 6 35 270
+grotta_soffitto 16 6 39 90
+grotta_soffitto 20 6 3 0
+grotta_soffitto 20 6 7 180
+grotta_soffitto 20 6 11 0
+grotta_soffitto 20 6 15 180
+grotta_soffitto 20 6 19 0
+grotta_soffitto 20 6 23 180
+grotta_soffitto 20 6 27 0
+grotta_soffitto 20 6 31 180
+grotta_soffitto 20 6 35 0
+grotta_soffitto 20 6 39 180
+grotta_soffitto 20 6 43 0
+grotta_soffitto 24 6 3 90
+grotta_soffitto 24 6 7 270
+grotta_soffitto 24 6 11 90
+grotta_soffitto 24 6 15 270
+grotta_soffitto 24 6 19 90
+grotta_soffitto 24 6 23 270
+grotta_soffitto 24 6 27 90
+grotta_soffitto 24 6 31 270
+grotta_soffitto 24 6 35 90
+grotta_soffitto 24 6 39 270
+grotta_soffitto 24 6 43 90
+grotta_soffitto 28 6 3 180
+grotta_soffitto 28 6 7 0
+grotta_soffitto 28 6 11 180
+grotta_soffitto 28 6 15 0
+grotta_soffitto 28 6 19 180
+grotta_soffitto 28 6 23 0
+grotta_soffitto 28 6 27 180
+grotta_soffitto 28 6 31 0
+grotta_soffitto 28 6 35 180
+grotta_soffitto 28 6 39 0
+grotta_soffitto 32 6 3 270
+grotta_soffitto 32 6 7 90
+grotta_soffitto 32 6 11 270
+grotta_soffitto 32 6 15 90
+grotta_soffitto 32 6 19 270
+grotta_soffitto 32 6 23 90
+grotta_soffitto 32 6 27 270
+grotta_soffitto 32 6 31 90
+grotta_soffitto 32 6 35 270
+grotta_soffitto 32 6 39 90
+grotta_soffitto 36 6 3 0
+grotta_soffitto 36 6 7 180
+grotta_soffitto 36 6 11 0
+grotta_soffitto 36 6 15 180
+grotta_soffitto 36 6 19 0
+grotta_soffitto 36 6 23 180
+grotta_soffitto 36 6 27 0
+grotta_soffitto 36 6 31 180
+grotta_soffitto 36 6 35 0
+grotta_soffitto 36 6 39 180
+grotta_soffitto 40 6 7 270
+grotta_soffitto 40 6 11 90
+grotta_soffitto 40 6 15 270
+grotta_soffitto 40 6 19 90
+grotta_soffitto 40 6 23 270
+grotta_soffitto 40 6 27 90
+grotta_soffitto 40 6 31 270
+grotta_soffitto 40 6 35 90
+grotta_soffitto 40 6 39 270
+funghi_grappolo 4.9 0 33 270
+grotta_puntello 35 0 4 180
+torcia 35 1.6 4.625 180
+funghi_grappolo 4.9 0 21 270
+funghi_grappolo 5 0 6.9 180
+funghi_grappolo 27 0 4.9 180
+funghi_grappolo 2.9 0 14 270
+funghi_grappolo 6.9 0 39 270
+muschio_parete 41 0 32 0
+muschio_parete 40 0 23 90
+radici_pendenti 39 6 6 180
+muschio_parete 38 0 39 90
+radici_roccia 42 0 30 90
+radici_pendenti 12 6 4 180
+radici_roccia 40 0 8 90
+muschio_parete 3 0 12 180
+muschio_parete 4 0 36 270
+radici_pendenti 4 6 29 270
+radici_pendenti 40 6 20 90
+muschio_parete 27 0 40 0
+radici_pendenti 18 6 2 270
+muschio_parete 19 0 1 180
+muschio_parete 41 0 25 180
+radici_roccia 5 0 38 0
+radici_roccia 2 0 17 270
+radici_roccia 25 0 2 90
+radici_roccia 31 0 4 180
+muschio_parete 40 0 16 90
+radici_roccia 31 0 40 0
+muschio_parete 40 0 34 90
+muschio_parete 40 0 12 90
+radici_pendenti 4 6 8 270
+muschio_parete 35 0 40 0
+radici_pendenti 16 6 40 0
+muschio_parete 8 0 40 0
+muschio_parete 42 0 27 90
+stalagmiti 6.7 0 5 90
+funghi_piccoli 39.3 0 12.5 90
+grotta_sassi 16.5 0 4.7 180
+grotta_sassi 39 0 37.3 0
+grotta_sassi 2.7 0 17 270
+grotta_sassi 41 0 25.7 180
+massi 4.7 0 11 90
+stalagmiti 34.5 0 39.3 90
+funghi_piccoli 39.3 0 20.5 90
+massi 12.5 0 39.3 0
+stalagmiti 39.3 0 8.5 270
+stalagmiti 5 0 37.3 270
+stalagmiti 39.3 0 34.5 270
+funghi_piccoli 4.7 0 25.5 270
+stalagmiti 30.5 0 4.7 0
+stalagmiti 11.5 0 4.7 0
+funghi_piccoli 4.7 0 28.5 270
+massi 39.3 0 15.5 270
+funghi_piccoli 27.5 0 39.3 0
+grotta_sassi 39.3 0 23 90
+muschio_terra 18.5 0 27.5 180
+pozza 9.5 0 36.5 270
+pozza 16.5 0 6.5 270
+stalattiti_lunghe 9.5 6 17.5 0
+muschio_terra 35.5 0 30.5 180
+muschio_terra 7.5 0 25.5 180
+pozza 36.5 0 17.5 90
+muschio_terra 21.5 0 36.5 180
+muschio_terra 32.5 0 11.5 270
+muschio_terra 13.5 0 25.5 0
+stalattiti_lunghe 28.5 6 26.5 270
+muschio_terra 24.5 0 12.5 90
+stalattiti_lunghe 12.5 6 12.5 180
+muschio_terra 22.5 0 21.5 270
+pozza 28.5 0 17.5 180
+
+marcatori
+uscita sud 21 1 43
+uscita nord 21 1 0
+luce 21 1 40 0.4 8
+inizio 21 1 39
+nemico 17 1 7
+distruttibile 25 1 16
+distruttibile 9 1 11
+distruttibile 37 1 10
+distruttibile 10 1 26

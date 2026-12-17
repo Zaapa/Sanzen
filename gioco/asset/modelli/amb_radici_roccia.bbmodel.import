@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://dnx2u1fxxqvxm"
+path="res://.godot/imported/amb_radici_roccia.bbmodel-6dd9ee7c9e545fa67633917bfa501a60.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_radici_roccia.bbmodel"
+dest_files=["res://.godot/imported/amb_radici_roccia.bbmodel-6dd9ee7c9e545fa67633917bfa501a60.scn"]
+
+[params]
+

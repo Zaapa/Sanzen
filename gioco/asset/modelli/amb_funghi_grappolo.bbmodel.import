@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://62yncav27iin"
+path="res://.godot/imported/amb_funghi_grappolo.bbmodel-9955385b5bebbce4914513cc6c33ac25.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_funghi_grappolo.bbmodel"
+dest_files=["res://.godot/imported/amb_funghi_grappolo.bbmodel-9955385b5bebbce4914513cc6c33ac25.scn"]
+
+[params]
+

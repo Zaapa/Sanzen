@@ -229,6 +229,17 @@
 > **Versione 1.54** (17/12/2026, card SNZ-213, rete): la console dei comandi di prova (§6.1 «La console di prova»): `Core/Common/Commands`,
 > `World/DebugCommands`, `UI/DebugConsole`; in rete `DebugCommandRequest` (22), `DebugCommandOutcome` (23) e `JoinRequest.DebugCommands`,
 > `protocolVersion` 26. La prova `test-console` (§9.6).
+>
+> **Versione 1.55** (17/12/2026, card SNZ-26): si costruisce sui lotti del campo base, pagando (§6.1 «Costruire sui lotti», §7.5, §8.2).
+> `strutture.json` porta per ogni struttura `job`, `cost` (pile di oggetti: le monete sono l'oggetto `coin`) e `visual` (il nome di un
+> `.livello` di `edifici/`); le regole in `Core/Rules/Building`, l'edificio sul lotto in `Levels/Plots.Placement` e `LevelLibrary.PlanOf(nome,
+> costruiti)`; il marcatore `lotto` ha la sua rotazione. Salvataggio alla versione 9 (`baseCamp`), `protocolVersion` 27 coi messaggi
+> `BuildRequest` (24) e `BaseCampUpdate` (25). La prova `test-costruire` (§9.6).
+>
+> **Versione 1.56** (17/12/2026, card SNZ-216 e SNZ-28): la schermata di lavorazione unica col deposito delle strutture (§6.1 «Il deposito
+> delle strutture»): `strutture.json` porta `store`, il prodotto va nel deposito; `protocolVersion` 28 coi messaggi `StoreTake` (26) e
+> `StoreContents` (27); salvataggio alla versione 10, col deposito di una struttura costruita nel suo lotto (§8.2). Il Laboratorio è soli
+> dati, e una pozione può avere `effects` (§6.1 «La pozione»).
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -812,7 +823,10 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
   **Il deposito delle strutture** (SNZ-216, `protocolVersion` 28, dopo il 27 e i tipi 24-25 delle strutture costruite di SNZ-26). Ogni struttura di lavorazione ha in
   `strutture.json` la misura del suo deposito (`store: { width, height }`), una griglia con le regole dell'inventario
   (`Rules/Crafting/StructureStores`, un `CharacterInventory` per struttura). Il prodotto va lì, tutto o niente
-  (`CraftingRules.Craft`), mai nello zaino né a terra. I depositi li tiene chi decide: li rilegge dalla partita (`structureStores`, §8.2)
+  (`CraftingRules.Craft`), mai nello zaino né a terra. Ogni struttura si costruisce una volta sola, quindi il deposito è uno per struttura:
+  quello della Fucina costruita su un lotto è lo stesso che apre l'incudine del luogo di prova («vai fucina»). Sul disco vive con la
+  struttura costruita (`baseCamp.plots[].store`), e solo quello di una struttura non costruita sta in `structureStores` (§8.2); in memoria
+  stanno tutti in `Campaign.StructureStores`, e li sposta `CampaignCodec`. I depositi li tiene chi decide: li rilegge dalla partita
   in `Main.BindLocal` e li riscrive a ogni salvataggio (`Gameplay/StoredItems`). Il client chiede di mettere una pila del deposito nello
   zaino (`StoreTake`, 26: struttura, posto, oggetto e quantità come li vede; RPC `TakeFromStore`); l'ospite, con
   `CraftingRules.TakeFromStore`, la mette nello zaino come una raccolta o risponde di no (`crafting_store_changed` se la pila non è più
@@ -830,6 +844,19 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
   `SessionSeat.DebugCommands`) e li ha anche lui (`DebugCommandPolicy`), la esegue per lui e risponde (`DebugCommandOutcome`, 23: la chiave
   del testo e i valori; RPC `TellDebugOutcome`); se no, risponde di no. «vai» apre il luogo con `LevelTrial` e porta tutti (`Gather`; il
   client lo costruisce con `LevelTrial.Follow`), «dai» passa da `MatchItems.DecideGift`, «ora» e «giorno» da `GameCalendar.MoveTo`.
+
+  **Costruire sui lotti** (SNZ-26, `protocolVersion` 27). Su un lotto libero del campo base E apre `UI/BuildScreen` (`Main.Building`,
+  `scenes/ui/build_screen.tscn`, dall'invito «Lotto libero: costruisci» di `PlotInteraction`, che segue sul lotto il punto più vicino al
+  personaggio): le strutture di `strutture.json` non ancora costruite, nell'ordine del file (`BuildingRules.Choices`), col costo, quanto se
+  ne ha su quanto ne serve. Senza abbastanza la schermata dice «Ti mancano: …» (`BuildingRules.Missing`) e non chiede niente. Se no
+  chiede: il client con `BuildRequest` (24: lotto e struttura; RPC `BuildStructure`), da soli questo PC. Decide l'ospite
+  (`MatchItems.DecideBuild`, `BuildingRules.Build`): la struttura che c'è, il lotto del campo che c'è ed è libero, la struttura non ancora
+  costruita (una volta sola), il costo nell'inventario di chi chiede, che gli toglie pila per pila nell'ordine dei posti. Poi tiene le
+  strutture nella partita (`MatchBaseCamp.Record`), salva una volta, dice i cambi a chi ha pagato e risponde `building_done` (o il codice del
+  rifiuto, `error.<codice>`), e dice a tutti le strutture del campo (`BaseCampUpdate`, 25: la lista lotto-struttura; RPC `ShowBaseCamp`),
+  anche a chi entra dopo. Ognuno ricostruisce il campo (`GamePlaces.Rebuild`) con l'edificio della struttura sul lotto, che toglie il lotto e
+  il suo `lotto_vuoto` e porta il marcatore `struttura` dell'edificio (l'incudine della Fucina, che apre la lavorazione); chi stava sul lotto va
+  sul bordo, fuori (`Plots.Outside`). Le strutture sono del gruppo: stanno nella partita dell'ospite, non nel personaggio.
 
   A terra ogni pila è un'entità replicata (`GroundItem`, tipo `ground_item`) che non cambia mai: se se ne
   raccoglie una parte, il resto è un'entità nuova; chi entra dopo la riceve come ogni entità. Essendo ferma
@@ -1899,6 +1926,7 @@ Le regole della sintassi:
 - **`marcatori`**: `uscita nord|sud|est|ovest <x> <strato> <z> [larga <celle>]` (2 celle se non è scritto, dalla prima verso
   est o verso sud), `luce <x> <strato> <z> <forza> <portata> [ombra]` (una luce senza pezzo), e col solo posto `inizio`,
   `portale`, `ingresso_dungeon`, `nemico`, `bottino`, `distruttibile`, `nodo_minerale`, `nodo_erba`, `lotto`, `letto`, `baule`;
+  `lotto <x> <strato> <z> [0|90|180|270]` ha anche la rotazione dell'edificio che ci si costruisce (SNZ-26; senza, 0);
   `mercante <x> <strato> <z> <mercante>` dice anche chi è, con l'id di `mercanti.json` (SNZ-30), e `struttura <x> <strato> <z> <struttura>`
   quale struttura, con l'id di `strutture.json` (SNZ-27: l'incudine della Fucina, `StructureInteraction`, invito «Lavora: Fucina»). Per ora si
   leggono e si controllano soltanto, salvo il mercante e la struttura: li fanno agire le loro card, con un `IInteraction` (§11.3).
@@ -1920,6 +1948,7 @@ centro della cella, `visibleTo` entro 1000 m. Per ognuno:
 | `seeThrough` | Ci si vede attraverso, come una vetrata. Ciò che ferma lo dicono `blocksWalk` e `blocksCamera`; questo dice al controllo che non nasconde: va bene nel muro di un edificio, non sul bordo di un luogo né in un dungeon | no |
 | `breakable` | Si rompe: il controllo dei luoghi non lo conta | no |
 | `turns` | Una cella senza un giro scritto si gira a caso, col seme | no |
+| `descent` | È la discesa al piano più in basso (SNZ-38): un pozzo senza pavimento, con la sua `ramp` che scende sotto `y = 0` (il file è rifiutato senza). Il controllo dei luoghi non lo conta come buco: le celle che le sue scatole e la sua scala coprono hanno pavimento a quota 0 e al fondo della rampa, sotto lo 0 non cerca fessure nelle loro colonne, e per quella rampa non conta la pendenza massima né il pianerottolo in fondo. Larghezza della scala, soffitto e marcatori valgono come sempre, e un buco senza il pezzo resta `open_edge`. `LevelTrialCheck` fa scendere il personaggio dal marcatore `portale` fino in fondo (per questo l'architrave sul pianerottolo, `grotta_discesa` boxes, parte 0,5 m più in là: la testa di chi scende a 45° non lo urta) | no |
 | `castsShadow` | Se fa ombra: no per terreno, soffitti e ciò che è sparso | sì |
 | `lowShare` | Quante copie restano con la distanza Corta (tre quarti con la Media) | non si dirada |
 | `visibleTo` | Oltre quanti metri non si disegna (arredi piccoli), e dove si spegne la sua luce | sempre; in un edificio la luce si spegne a 14 m |
@@ -2034,6 +2063,10 @@ le due `uscita` della casa, la porta e quella sul laghetto, che **non portano fu
 marcatore sta nel mezzo: l'edificio va con la cella più a nord-ovest 9 celle a ovest e 8 a nord del marcatore, girato di 270 nei due lotti a ovest e di 90 in quelli a est, così la
 porta guarda il fuoco (casa e Laboratorio, profondi 17, nei lotti a ovest partono una cella più a est, per stare a filo della strada). Chi costruisce toglie il `lotto_vuoto` che sta
 lì. Fra due cose che fermano restano almeno 1,2 m, o meno di 0,7: in mezzo il corpo, largo 0,8, si incastra.
+Con SNZ-26 questa regola la fa il codice, non chi scrive il livello: la rotazione sta nel marcatore (`lotto 18 1 38 270`), e `Plots.Placement`
+gira l'edificio della struttura (`visual`), lo mette a filo del lato del lotto verso cui guarda la porta e lo centra sull'altro asse.
+All'avvio `LevelLibrary.Load` controlla che l'edificio di ogni struttura ci sia (`level_unknown_building`) e stia in ogni lotto di ogni luogo
+(`level_outside`), sulla riga del lotto.
 
 - **La casa comune**: davanti, di legno, 22 × 14 m, una sala aperta fino al tetto e quattro camere; dietro, scavate nella montagna, la cucina con la dispensa, la sala delle armi e dei
   trofei e la sorgente calda, con l'uscita sul laghetto («Gli interni nella roccia»). Nessuna stanza ha una funzione o un proprietario. La cucina ha i suoi pezzi (SNZ-138): la stufa con piano e cappa, il paiolo,
@@ -2493,8 +2526,8 @@ Campaign
                   location: { locationId, x, y, z },
                   dungeonLocks: [ { dungeonId, untilResetIndex } ] } ]       (T-044)
   baseCampGround: [ItemStack]                                                (SNZ-198)
-  structureStores: [ { structureId, items: [ { x, y, item: ItemStack } ] } ] (SNZ-216)
-  baseCamp:   { plots: [ { plotId, structureId|null } ], sharedChest: [ItemStack] }  (T-025, T-026)
+  structureStores: [ { structureId, items: [ { x, y, item: ItemStack } ] } ] (SNZ-216, strutture non costruite)
+  baseCamp:   { plots: [ { plotId, structureId|null, store?: [ { x, y, item } ] } ], sharedChest: [ItemStack] }  (T-025, T-026, SNZ-216)
   town:       { reputation: [ { merchantId, points } ] }                      (D-41)
   regions:    [ { regionId, dungeonDiscovered: bool,
                   nodes:      [ { nodeId, depletedUntilMinute|null } ],
@@ -2554,6 +2587,10 @@ l'ha o ne ha una che non c'è, senza toccare il resto.
 di chi è morto, in ogni luogo (le monete sono l'oggetto `coin` fra le pile); la migrazione dalla 6 la mette vuota, e la lettura controlla le pile come quelle
 dell'inventario. Le forme `regions[].corpses` e `dungeons[].corpses` qui sopra restano il progetto di T-041. Un corpo svuotato del tutto
 (SNZ-43, `Corpses.Loot`) esce da `corpses`; uno svuotato in parte vi resta con ciò che gli rimane, senza cambiare versione.
+**La versione 9 (SNZ-26)** aggiunge alla partita `baseCamp: { plots: [ { plotId, structureId } ] }`, le strutture costruite sui lotti del
+campo base: `plotId` è il nome del lotto, `"<x>_<z>"` dal suo marcatore, e `structureId` l'id di `strutture.json`. Ci sono solo i lotti
+costruiti. La migrazione dalla 8 la mette vuota; la lettura rifiuta un lotto senza nome, un lotto o una struttura ripetuti e una struttura che
+i dati non hanno. Un lotto che il campo non ha più si legge, e non mostra niente.
 **La versione 8 (SNZ-198)** porta l'inventario a griglia: `characters[].inventory` è la lista delle pile coi loro posti, `{ x, y, item }`, dove
 `x` e `y` sono la colonna e la riga della cella in alto a sinistra della pila; e la partita ha `baseCampGround`, le pile che aspettano a terra al
 campo base. La migrazione dalla 7 fa delle pile dei posti di prima, nel loro ordine, pile senza posto (`x` e `y` `null`); la lettura
@@ -2562,11 +2599,12 @@ campo base. La migrazione dalla 7 fa delle pile dei posti di prima, nel loro ord
 costa la partita e niente si perde. Le pile di `baseCampGround` le fa nascere a terra al campo base chi decide, appena la scena è pronta
 (`gioco/src/Net/MatchLeftovers`), e la partita si salva senza: da lì sono oggetti a terra come gli altri. Una pila oltre il `maxStack` del suo
 oggetto (un massimo ribassato) si legge com'è, e non cresce più.
-**La versione 9 (SNZ-216)** aggiunge alla partita `structureStores: [ { structureId, items: [ { x, y, item: ItemStack } ] } ]`, i depositi
-delle strutture di lavorazione, con le pile al loro posto nella griglia del deposito (`store` della struttura in `strutture.json`). La
-migrazione dalla 8 la mette vuota. La lettura controlla struttura e pile come quelle dell'inventario; una pila senza un posto giusto va nel
-primo posto libero del suo deposito, e se non entra in `baseCampGround`, come quelle di una struttura che nei dati non ha più un deposito.
-(In develop la 9 è di SNZ-26 e la 10 della raccolta, SNZ-34: all'unione questa diventa la 11.)
+**La versione 10 (SNZ-216)** salva i depositi delle strutture di lavorazione, con le pile al loro posto nella griglia del deposito (`store`
+della struttura in `strutture.json`): quello di una struttura costruita col suo lotto, `baseCamp.plots[].store: [ { x, y, item: ItemStack } ]`
+(manca se è vuoto), quelli delle strutture non costruite (il luogo di prova) in `structureStores: [ { structureId, items: [ { x, y, item } ] } ]`.
+La migrazione dalla 9 mette `structureStores` vuota. La lettura controlla struttura e pile come quelle dell'inventario; una pila senza un
+posto giusto va nel primo posto libero del suo deposito, e se non entra in `baseCampGround`, come quelle di una struttura che nei dati non ha
+più un deposito. Una struttura costruita dopo che il suo deposito si è riempito nel luogo di prova se lo porta sul lotto al primo salvataggio.
 **La versione 3 (T-015)** aggiunge `equipment: { weapon, armor }` (due `ItemStack|null`; la
 migrazione dalla 2 li mette a `null`) e la lettura rifiuta una pila con `quantity` ≤ 0, una pila da più
 di uno di un oggetto che non si impila, e nell'equipaggiamento una pila che non sia un oggetto solo del
@@ -2658,7 +2696,7 @@ giudica nel **collaudo fra case** della persona (R-6), con una lista.
 
 ### 9.6 Comandi (in `strumenti/`, uno script per verbo)
 
-`build` (esportazione Windows in `build/`), `test-core`, `test-game`, `test-net`, `test-oggetti`, `test-combattimento`, `test-incastri`, `test-tempo`, `test-quote` (SNZ-143), `test-gruppo` (SNZ-130), `test-console` (SNZ-213), `test-interfaccia` (SNZ-75: il tema «Forgia» su ogni schermata e, con `-Catture`, le catture in `build/da-guardare/forgia/`, ridipinte senza finestra), `import`, `format`,
+`build` (esportazione Windows in `build/`), `test-core`, `test-game`, `test-net`, `test-oggetti`, `test-combattimento`, `test-incastri`, `test-tempo`, `test-quote` (SNZ-143), `test-gruppo` (SNZ-130), `test-console` (SNZ-213), `test-costruire` (SNZ-26), `test-interfaccia` (SNZ-75: il tema «Forgia» su ogni schermata e, con `-Catture`, le catture in `build/da-guardare/forgia/`, ridipinte senza finestra), `import`, `format`,
 `verifica_modelli` (dalla T-063; non usa Godot), `icone` (SNZ-199; non usa Godot).
 Ogni script lancia Godot solo con `--headless`, legge il percorso da `SANZEN_GODOT`, termina col codice
 d'uscita del test e scrive l'uscita lunga in un file sotto `build/log/`.

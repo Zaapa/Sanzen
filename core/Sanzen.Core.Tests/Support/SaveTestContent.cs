@@ -6,8 +6,8 @@ using Sanzen.Core.Data.Registries;
 namespace Sanzen.Core.Tests.Support;
 
 /// <summary>
-/// I contenuti che citano i salvataggi di prova: una razza (con la vita), una classe, un job e due
-/// oggetti, letti dal disco come nel gioco.
+/// I contenuti che citano i salvataggi di prova: una razza (con la vita), una classe, un job, gli
+/// oggetti e due strutture (SNZ-26), letti dal disco come nel gioco.
 /// </summary>
 public static class SaveTestContent
 {
@@ -17,10 +17,10 @@ public static class SaveTestContent
         new ContentFile<RaceId, TestRaceDef>("razze.json"),
         new ContentFile<ClassId, ClassDef>("classi.json"),
         new ContentFile<JobId, JobDef>("job.json"),
-        new ContentFile<StructureId, StructureDef>("strutture.json"),
         new ContentFile<WearableId, WearableDef>("vestiti.json"),
         new ContentFile<DyeId, DyeDef>("tinte.json"),
         new ContentFile<EyesId, EyesDef>("occhi.json"),
+        new ContentFile<StructureId, StructureDef>("strutture.json"),
     ]);
 
     public static ContentDb Load(int humanMaxHealth = 100)
@@ -36,7 +36,6 @@ public static class SaveTestContent
             .Write("razze.json", $$"""{ "entries": [ { "id": "human", "maxHealth": {{humanMaxHealth}} } ] }""")
             .Write("classi.json", """{ "entries": [ { "id": "warrior" } ] }""")
             .Write("job.json", """{ "entries": [ { "id": "blacksmith" } ] }""")
-            .Write("strutture.json", """{ "entries": [ { "id": "forge", "store": { "width": 3, "height": 2 } }, { "id": "well" } ] }""")
             .Write("vestiti.json", """
                 { "entries": [
                   { "id": "hair_short", "part": "hair", "model": "m", "dye": "hair_brown" }, { "id": "hair_long", "part": "hair", "model": "m", "dye": "hair_black" },
@@ -44,6 +43,11 @@ public static class SaveTestContent
                   { "id": "trousers", "part": "bottom", "model": "m", "dye": "cloth_blue" }, { "id": "shorts", "part": "bottom", "model": "m", "dye": "cloth_red" },
                   { "id": "low_shoes", "part": "shoes", "model": "m", "dye": "cloth_linen" },
                   { "id": "beard_none", "part": "beard", "model": null, "dye": "hair_brown" }, { "id": "beard_full", "part": "beard", "model": "m", "dye": "hair_brown" } ] }
+                """)
+            .Write("strutture.json", """
+                { "entries": [
+                  { "id": "test_forge", "job": "blacksmith", "cost": [ { "itemId": "healing_herb", "quantity": 1 } ], "visual": "test_forge", "store": { "width": 3, "height": 2 } },
+                  { "id": "test_lab", "job": "blacksmith", "cost": [ { "itemId": "healing_herb", "quantity": 2 } ], "visual": "test_lab" } ] }
                 """)
             .Write("occhi.json", """{ "entries": [ { "id": "eyes_large", "model": "m" }, { "id": "eyes_button", "model": "n" } ] }""")
             .Write("tinte.json", """

@@ -3,8 +3,8 @@ using System.Text.Json.Nodes;
 namespace Sanzen.Core.Save.Migrations;
 
 /// <summary>
-/// Dalla versione 8 alla 9 (SNZ-216): la partita salva i depositi delle strutture di lavorazione. Prima il prodotto andava nello zaino:
-/// nessun deposito. (In develop la 9 è di SNZ-26 e la 10 di SNZ-34: all'unione questa diventa la 11.)
+/// Dalla versione 8 alla 9 (SNZ-26): la partita ha il campo base, con le strutture costruite sui lotti (<c>baseCamp.plots</c>). Prima non
+/// se ne costruivano: nasce vuoto.
 /// </summary>
 public sealed class CampaignV8ToV9 : IMigration
 {
@@ -13,6 +13,6 @@ public sealed class CampaignV8ToV9 : IMigration
     public void Apply(JsonObject root)
     {
         ArgumentNullException.ThrowIfNull(root);
-        root.TryAdd("structureStores", new JsonArray());
+        root.TryAdd("baseCamp", new JsonObject { ["plots"] = new JsonArray() });
     }
 }

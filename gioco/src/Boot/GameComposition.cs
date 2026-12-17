@@ -55,8 +55,10 @@ public static class GameComposition
     /// </summary>
     /// <param name="content">I dati del gioco.</param>
     /// <param name="openStructure">Apre la schermata della lavorazione su una struttura (SNZ-27); senza, la struttura invita e non apre niente.</param>
-    public static InteractionCatalog Interactions(ContentDb content, Action<StructureId>? openStructure = null) =>
+    /// <param name="openPlot">Apre la schermata della costruzione su un lotto (SNZ-26); senza, il lotto invita e non apre niente.</param>
+    public static InteractionCatalog Interactions(ContentDb content, Action<StructureId>? openStructure = null, Action<string>? openPlot = null) =>
         new InteractionCatalog((float)content.Parameters.Interaction.Reach)
             .Register(new MerchantInteraction(content))
-            .Register(new StructureInteraction(content, openStructure ?? (_ => { })));
+            .Register(new StructureInteraction(content, openStructure ?? (_ => { })))
+            .Register(new PlotInteraction(openPlot ?? (_ => { })));
 }

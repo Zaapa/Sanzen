@@ -10,6 +10,7 @@ using Sanzen.Core.Data.Loading;
 using Sanzen.Core.Data.Registries;
 using Sanzen.Core.Levels;
 using Sanzen.Core.Net.Protocol;
+using Sanzen.Core.Rules.Building;
 using Sanzen.Core.Rules.Characters;
 using Sanzen.Core.Rules.Crafting;
 using Sanzen.Core.Rules.Inventory;
@@ -69,6 +70,7 @@ public partial class Main : Node3D
     private const string GameMenuScene = "res://scenes/ui/game_menu.tscn";
     private const string InventoryScene = "res://scenes/ui/inventory_screen.tscn";
     private const string CraftingScene = "res://scenes/ui/crafting_screen.tscn";
+    private const string BuildScene = "res://scenes/ui/build_screen.tscn";
     private const string CharacterCreationScene = "res://scenes/ui/character_creation.tscn";
     private static readonly StringName MenuAction = "menu_toggle";
     private const double LastReportSeconds = 0.25;
@@ -166,6 +168,12 @@ public partial class Main : Node3D
     /// </summary>
     public CraftingScreen? Crafting => World.GetChildCount() > 0 ? World.GetChild(0).GetNodeOrNull<CraftingScreen>("CraftingScreen") : null;
 
+    /// <summary>
+    /// La schermata della costruzione del personaggio di questo PC (SNZ-26), chiusa finché qualcuno non la apre su un lotto con
+    /// <see cref="BuildScreen.Open"/>; <c>null</c> senza personaggio.
+    /// </summary>
+    public BuildScreen? Building => World.GetChildCount() > 0 ? World.GetChild(0).GetNodeOrNull<BuildScreen>("BuildScreen") : null;
+
     /// <summary>Il menu in partita (SNZ-93), da quando si è aperto la prima volta; <c>null</c> nel menu principale.</summary>
     public GameMenu? GameMenu => World.GetChildCount() > 0 ? World.GetChild(0).GetNodeOrNull<GameMenu>("GameMenu") : null;
 
@@ -250,7 +258,10 @@ public partial class Main : Node3D
         var began = Time.GetTicksMsec();
         Wardrobe = new Wardrobe(simulation.Content);
         Wardrobe.Prepare();
-        Interactions = GameComposition.Interactions(simulation.Content, structure => Crafting?.Open(structure));
+        Interactions = GameComposition.Interactions(
+            simulation.Content,
+            structure => Crafting?.Open(structure),
+            plot => Building?.Open(plot));
         GD.Print($"[vestiti] {Wardrobe.Tints.Count} materiali tinti pronti in {Time.GetTicksMsec() - began} ms");
         Session.Relay = Simulation.Content.Parameters.Relay;
         ShowMenu(Simulation);
@@ -359,6 +370,9 @@ public partial class Main : Node3D
         {
             // Il tempo riprende da dov'era e lo decide questo PC (SNZ-23). Un client non sa l'ora finché non gliela dice l'ospite.
             simulation.State.Calendar.Decide(campaign.Time.GameDay, campaign.Time.MinuteOfDay, campaign.Time.TotalGameMinutes);
+
+            // Le strutture del campo base le decide questo PC, dalla partita (SNZ-26); un client le sa dall'ospite.
+            _match?.BaseCamp?.Load(campaign);
         }
 
         var progression = simulation.State.Progression;
@@ -405,6 +419,7 @@ public partial class Main : Node3D
             Wardrobe?.Outfits.Wear(rig, local.CharacterClass.Value);
         });
         ShowCrafting(_carried);
+        ShowBuilding(_carried);
 
         // Sull'ospite: chi è già dentro sa che c'è anche il suo personaggio.
         _match?.AnnouncePresent();
@@ -483,6 +498,22 @@ public partial class Main : Node3D
         var content = Simulation!.Content;
         screen.Setup(crafting, new ItemRules(content.Items, content.Parameters.Inventory, Guid.NewGuid), content, carried);
         screen.Work = items;
+        World.GetChild<TestPlay>(0).AddChild(screen);
+    }
+
+    /// <summary>La schermata della costruzione (SNZ-26), chiusa: la apre un lotto libero, e decide <see cref="MatchItems"/>.</summary>
+    private void ShowBuilding(CarriedItems carried)
+    {
+        if (_match?.Items is not { Building: { } building, BaseCamp: { } baseCamp } items)
+        {
+            return;
+        }
+
+        var screen = GameScenes.Instantiate<BuildScreen>(BuildScene);
+        screen.Setup(building, baseCamp.Built, Simulation!.Content, carried);
+        screen.Work = items;
+        baseCamp.Changed += screen.OnBuiltChanged;
+        screen.TreeExiting += () => baseCamp.Changed -= screen.OnBuiltChanged;
         World.GetChild<TestPlay>(0).AddChild(screen);
     }
 
@@ -708,13 +739,34 @@ public partial class Main : Node3D
                 match.ItemPickedUp += match.Faces.ShowPickUp;
                 match.Clock = new MatchClock(match, simulation, () => _carried is not null);
                 var rules = new ItemRules(simulation.Content.Items, simulation.Content.Parameters.Inventory, Guid.NewGuid);
+                // SNZ-26: le strutture si costruiscono sui lotti del campo base.
+                var camp = _map?.All.FirstOrDefault(place => place.Level.Kind == LevelKind.BaseCamp);
+                match.BaseCamp = new MatchBaseCamp(match, simulation.Content, () => Campaign, campaign => CommitHosted(campaign, false))
+                {
+                    Place = camp?.Name,
+                    Plots = camp is null ? [] : [.. Plots.Of(camp.Level.Markers).Select(Plots.IdOf)],
+                };
                 match.Items = new MatchItems(match, rules, () => _carried, SaveCampaign)
                 {
                     Crafting = new CraftingRules(simulation.Content.Recipes, rules, Guid.NewGuid, simulation.Events.Publish),
                     Stores = NewStores(simulation.Content),
+                    Building = new BuildingRules(simulation.Content.Structures, rules),
+                    BaseCamp = match.BaseCamp,
                 };
                 match.StoreStructures = [.. simulation.Content.Structures.All.Where(structure => structure.Store is not null).Select(structure => structure.Id)];
                 _storesOf = null;
+                if (places is not null && camp is not null)
+                {
+                    var baseCamp = match.BaseCamp;
+                    places.BuiltOn = baseCamp.BuildingsOn;
+                    baseCamp.Changed += () =>
+                    {
+                        if (IsInstanceValid(places))
+                        {
+                            places.Rebuild(camp.Name);
+                        }
+                    };
+                }
                 match.Combat = new MatchCombat(match, simulation, GameEvents, rules, () => _carried, TestPlayLocationId,
                     character => MemberCharacters.ProtectionSeconds(character.Location, Places, simulation.Content.Parameters.Dungeon), SaveCampaign);
                 // Il luogo del proprio corpo non è chiuso a nessuno finché non c'è il blocco del morto (SNZ-44).

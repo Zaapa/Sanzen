@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://c1twvjp4bxv5w"
+path="res://.godot/imported/amb_grotta_parete_nicchie.bbmodel-d4ce402476fb71539fcf0cbf56b68646.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_grotta_parete_nicchie.bbmodel"
+dest_files=["res://.godot/imported/amb_grotta_parete_nicchie.bbmodel-d4ce402476fb71539fcf0cbf56b68646.scn"]
+
+[params]
+

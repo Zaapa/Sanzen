@@ -5,6 +5,7 @@ using Godot;
 using Sanzen.Core.Common;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Net.Protocol;
+using Sanzen.Core.Rules.Building;
 using Sanzen.Core.Rules.Combat;
 using Sanzen.Core.Rules.Crafting;
 using Sanzen.Core.Rules.Death;
@@ -32,7 +33,7 @@ namespace Sanzen.Net;
 /// <param name="rules">Le regole dei posti, delle pile e delle distanze.</param>
 /// <param name="carried">Ciò che ha addosso il personaggio di questo PC; <c>null</c> senza personaggio.</param>
 /// <param name="save">Salva la partita (sul client: manda il rapporto all'ospite).</param>
-public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedItems?> carried, Func<Result<Campaign>> save) : IItemExchange, IRecipeWork, ICompanionLocator
+public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedItems?> carried, Func<Result<Campaign>> save) : IItemExchange, IRecipeWork, IStructureBuild, ICompanionLocator
 {
     private const string Tag = "[Sanzen] oggetti:";
 
@@ -64,6 +65,12 @@ public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedIte
     public StructureStores? Stores { get; set; }
 
     public event Action? StoresChanged;
+
+    /// <summary>La costruzione sui lotti (SNZ-26); senza, non si costruisce niente.</summary>
+    public BuildingRules? Building { get; set; }
+
+    /// <summary>Le strutture del campo base e i suoi lotti (SNZ-26); senza, non si costruisce niente.</summary>
+    public MatchBaseCamp? BaseCamp { get; set; }
 
     // ---------------------------------------------------------------- chi c'è intorno
 
@@ -204,6 +211,22 @@ public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedIte
 
         own.Settling = match.IsClient;
         match.RequestStoreTake(new StoreTake(structure.Value, slot, pile.ItemId.Value, pile.Quantity));
+    }
+
+    /// <summary>
+    /// Chiede di costruire <paramref name="structure"/> sul lotto <paramref name="plotId"/> col costo dell'inventario (SNZ-26). Decide chi
+    /// tiene gli inventari: da soli e sull'ospite questo PC, subito; un client manda la richiesta (<see cref="BuildRequest"/>) e il suo
+    /// inventario sta fermo fino alla risposta.
+    /// </summary>
+    public void Build(string plotId, StructureId structure)
+    {
+        if (ReadyToAsk() is not { } own)
+        {
+            return;
+        }
+
+        own.Settling = match.IsClient;
+        match.RequestBuild(new BuildRequest(plotId, structure.Value));
     }
 
     public void TakeFromCorpse(int id, int? slot)
@@ -670,6 +693,54 @@ public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedIte
 
     private static StoreContents ContentsOf(StructureId structure, CharacterInventory store) =>
         new(structure.Value, [.. store.Placed.Select(placed => new NetPlacedItem(placed.X, placed.Y, CharacterWire.ToNet(placed.Pile)))]);
+
+    /// <summary>
+    /// Il peer costruisce una struttura su un lotto del campo base (SNZ-26), con <see cref="BuildingRules"/> sul suo inventario: il costo
+    /// si toglie e la struttura è sul lotto nello stesso passo, e la partita la tiene; poi si salva una volta sola, inventario e campo
+    /// insieme, e solo dopo lo sa chi ha chiesto (i cambi uno per uno e per ultima la risposta) e lo sanno tutti (le strutture). Un no
+    /// (lotto, struttura già costruita, costo, morto) non cambia niente, e ha sempre il suo codice: la riuscita è
+    /// <see cref="IStructureBuild.Built"/>. Una richiesta illeggibile (<c>null</c>) ha lo stesso il suo no.
+    /// </summary>
+    public void DecideBuild(int peer, BuildRequest? request)
+    {
+        if (request is null)
+        {
+            Answer(peer, BuildingErrorCodes.UnknownStructure);
+            return;
+        }
+
+        if (match.IsDead(peer))
+        {
+            Answer(peer, InventoryErrorCodes.Dead);
+            return;
+        }
+
+        if (Building is null || BaseCamp is null || PartyOf(peer) is not { } from)
+        {
+            Answer(peer, IStructureBuild.Unavailable);
+            return;
+        }
+
+        var built = Building.Build(new StructureId(request.StructureId), request.PlotId, BaseCamp.Plots, from.Inventory, BaseCamp.Built);
+        if (!built.IsSuccess)
+        {
+            match.LogRefusal(peer, $"{Tag} il peer {peer} non costruisce {request.StructureId} sul lotto {request.PlotId} ({built.Errors[0]})");
+            Answer(peer, built.Errors[0].Code);
+            return;
+        }
+
+        var changes = from.Member is { } member ? built.Value.Paid.Select(paid => member.Ledger.Took(paid.Slot, paid.Pile)).ToList() : [];
+        BaseCamp.Record();
+        var notSaved = from.Member is { } changed ? match.Session!.Characters!.Store([changed]) : SaveOwn();
+        GD.Print($"{Tag} il peer {peer} costruisce {request.StructureId} sul lotto {request.PlotId}: pagate {built.Value.Paid.Count} pile");
+        foreach (var change in changes)
+        {
+            Tell(peer, change, false, null);
+        }
+
+        Tell(peer, null, true, OwnError(from, notSaved) ?? IStructureBuild.Built);
+        BaseCamp.TellAll();
+    }
 
     /// <summary>Una pila che a un membro non è entrata (<see cref="InventoryLedger"/>): a terra accanto a lui, non persa.</summary>
     public void Spill(int peer, ItemPile pile)

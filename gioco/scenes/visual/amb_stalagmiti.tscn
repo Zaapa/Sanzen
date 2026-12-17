@@ -1,0 +1,9 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_stalagmiti.bbmodel" id="1_model"]
+[ext_resource type="Material" path="res://asset/materiali/roccia_interna.tres" id="2_rock"]
+
+[node name="Stalagmiti" instance=ExtResource("1_model")]
+
+[node name="Mesh" parent="." index="0"]
+surface_material_override/0 = ExtResource("2_rock")

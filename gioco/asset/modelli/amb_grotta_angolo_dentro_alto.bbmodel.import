@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://qgegdk6v8bbt"
+path="res://.godot/imported/amb_grotta_angolo_dentro_alto.bbmodel-4cd663bb99f10d87623ba9c3355f2527.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_grotta_angolo_dentro_alto.bbmodel"
+dest_files=["res://.godot/imported/amb_grotta_angolo_dentro_alto.bbmodel-4cd663bb99f10d87623ba9c3355f2527.scn"]
+
+[params]
+

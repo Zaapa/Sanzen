@@ -1,6 +1,8 @@
 {
   "entries": [
-    { "id": "forge", "store": { "width": 6, "height": 4 } },
-    { "id": "laboratory", "store": { "width": 6, "height": 4 } }
+    { "id": "forge", "job": "blacksmith", "visual": "fucina", "store": { "width": 6, "height": 4 },
+      "cost": [ { "itemId": "coin", "quantity": 60 }, { "itemId": "iron_ore", "quantity": 8 } ] },
+    { "id": "laboratory", "job": "alchemist", "visual": "laboratorio", "store": { "width": 6, "height": 4 },
+      "cost": [ { "itemId": "coin", "quantity": 50 }, { "itemId": "iron_ore", "quantity": 4 }, { "itemId": "healing_potion", "quantity": 2 } ] }
   ]
 }

@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://brsu6nvful8td"
+path="res://.godot/imported/amb_muschio_terra.bbmodel-d48e0f6817f13ba184af7726f8d50f3c.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_muschio_terra.bbmodel"
+dest_files=["res://.godot/imported/amb_muschio_terra.bbmodel-d48e0f6817f13ba184af7726f8d50f3c.scn"]
+
+[params]
+

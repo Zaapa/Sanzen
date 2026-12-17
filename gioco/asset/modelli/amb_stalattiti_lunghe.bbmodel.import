@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://jiulexdtyu5s"
+path="res://.godot/imported/amb_stalattiti_lunghe.bbmodel-03242cd70ac35696444deafc2ac77ac4.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_stalattiti_lunghe.bbmodel"
+dest_files=["res://.godot/imported/amb_stalattiti_lunghe.bbmodel-03242cd70ac35696444deafc2ac77ac4.scn"]
+
+[params]
+

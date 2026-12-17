@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Sanzen.Core.Common;
 using Sanzen.Core.Data.Definitions;
+using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Data.Registries;
 using Sanzen.Core.Save.Migrations;
 
@@ -18,7 +19,18 @@ public static class CampaignCodec
     public static string Write(Campaign campaign)
     {
         ArgumentNullException.ThrowIfNull(campaign);
-        return VersionedJson.Write(campaign with { SchemaVersion = CampaignSchema.CurrentVersion, Corpses = Corpses.Of(campaign), BaseCampGround = campaign.BaseCampGround ?? [], StructureStores = campaign.StructureStores ?? [] });
+        var baseCamp = campaign.BaseCamp ?? CampaignBaseCamp.Empty;
+        var stores = campaign.StructureStores ?? [];
+        var built = baseCamp.Plots.Select(plot => plot.StructureId).ToHashSet();
+        var plots = baseCamp.Plots.Select(plot => plot with { Store = StoreOf(stores, plot.StructureId) }).ToList();
+        return VersionedJson.Write(campaign with
+        {
+            SchemaVersion = CampaignSchema.CurrentVersion,
+            Corpses = Corpses.Of(campaign),
+            BaseCampGround = campaign.BaseCampGround ?? [],
+            BaseCamp = baseCamp with { Plots = plots },
+            StructureStores = stores.Where(store => !built.Contains(store.StructureId)).ToList(),
+        });
     }
 
     /// <summary>
@@ -29,8 +41,11 @@ public static class CampaignCodec
     /// uno che non è del tipo del suo posto (un errore per caso, che nomina il suo campo). Un aspetto che non si può portare non è
     /// un errore: vale quello di partenza (SNZ-121). Neanche una pila dell'inventario senza posto, fuori dalla griglia o sopra un'altra
     /// (SNZ-198): va nel primo posto libero dove entra, in ordine di lettura, e se non entra da nessuna parte aspetta a terra al campo
-    /// base (<see cref="Campaign.BaseCampGround"/>). Lo stesso per le pile di un deposito (SNZ-216), nella griglia del deposito della sua
-    /// struttura; il deposito di una struttura che nei dati non ne ha più uno aspetta tutto al campo base.
+    /// base (<see cref="Campaign.BaseCampGround"/>). Le strutture del campo base (SNZ-26) sono di <c>strutture.json</c>, su lotti col nome, e
+    /// né un lotto né una struttura si ripetono. Le pile di un deposito (SNZ-216), che sul disco sta col lotto della sua struttura o, se non è
+    /// costruita, in <c>structureStores</c>, vanno nella griglia del deposito della loro struttura come quelle dell'inventario; il deposito di
+    /// una struttura che nei dati non ne ha più uno aspetta tutto al campo base. In memoria i depositi stanno tutti in
+    /// <see cref="Campaign.StructureStores"/>.
     /// </summary>
     public static Result<Campaign> Read(string text, ContentDb content)
     {
@@ -47,6 +62,7 @@ public static class CampaignCodec
         RequireNoNull(read.Value.Members, "members", missing);
         RequireNoNull(read.Value.Characters, "characters", missing);
         RequireNoNull(read.Value.BaseCampGround ?? [], "baseCampGround", missing);
+        RequireNoNull(read.Value.BaseCamp?.Plots ?? [], "baseCamp.plots", missing);
         foreach (var (character, index) in read.Value.Characters.Select((character, index) => (character, index)).Where(pair => pair.character is not null))
         {
             RequireNoNull(character.Inventory, $"characters[{index}].inventory", missing);
@@ -59,16 +75,23 @@ public static class CampaignCodec
             }
         }
 
-        var stores = read.Value.StructureStores ?? [];
-        RequireNoNull(stores, "structureStores", missing);
-        foreach (var (store, index) in stores.Select((store, index) => (store, index)).Where(pair => pair.store is not null))
+        // SNZ-216: i depositi delle strutture non costruite stanno in structureStores, quelli delle costruite col loro lotto.
+        RequireNoNull(read.Value.StructureStores ?? [], "structureStores", missing);
+        var stores = (read.Value.StructureStores ?? []).Select((store, index) => (Store: store, Field: $"structureStores[{index}]"))
+            .Where(pair => pair.Store is not null)
+            .Concat((read.Value.BaseCamp?.Plots ?? []).Select((plot, index) => (Plot: plot, Index: index))
+                .Where(pair => pair.Plot is { Store: not null })
+                .Select(pair => (Store: new StructureStore(pair.Plot.StructureId, pair.Plot.Store!), Field: $"baseCamp.plots[{pair.Index}].store")))
+            .ToList();
+        foreach (var (store, field) in stores)
         {
-            RequireNoNull(store.Items, $"structureStores[{index}].items", missing);
-            for (var entry = 0; entry < (store.Items?.Count ?? 0); entry++)
+            var items = store.Items;
+            RequireNoNull(items, Items(field), missing);
+            for (var entry = 0; entry < (items?.Count ?? 0); entry++)
             {
-                if (store.Items![entry] is { Item: null })
+                if (items![entry] is { Item: null })
                 {
-                    missing.Add(new Error(SaveErrorCodes.SaveUnreadable, $"structureStores[{index}].items[{entry}].item: è null"));
+                    missing.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{Items(field)}[{entry}].item: è null"));
                 }
             }
         }
@@ -133,13 +156,19 @@ public static class CampaignCodec
 
         for (var index = 0; index < stores.Count; index++)
         {
-            Check(content, stores[index].StructureId, $"structureStores[{index}].structureId", unknown);
-            for (var item = 0; item < stores[index].Items.Count; item++)
+            var (store, field) = stores[index];
+            if (!field.EndsWith(".store", StringComparison.Ordinal))
             {
-                CheckStack(content, stores[index].Items[item].Item, $"structureStores[{index}].items[{item}].item", unknown);
+                Check(content, store.StructureId, $"{field}.structureId", unknown);
+            }
+
+            for (var item = 0; item < store.Items.Count; item++)
+            {
+                CheckStack(content, store.Items[item].Item, $"{Items(field)}[{item}].item", unknown);
             }
         }
 
+        CheckBaseCamp(content, read.Value.BaseCamp ?? CampaignBaseCamp.Empty, unknown);
         if (unknown.Count > 0)
         {
             return Result<Campaign>.Failure(unknown);
@@ -156,11 +185,12 @@ public static class CampaignCodec
         }).ToList();
         return Result<Campaign>.Success(read.Value with
         {
-            StructureStores = InStores(content, stores, leftOver),
+            StructureStores = InStores(content, stores.Select(pair => pair.Store), leftOver),
             Time = MorningIfNeverRun(read.Value.Time, content),
             Corpses = corpses,
             Characters = placedCharacters,
             BaseCampGround = leftOver,
+            BaseCamp = read.Value.BaseCamp is { } baseCamp ? baseCamp with { Plots = baseCamp.Plots.Select(plot => plot with { Store = null }).ToList() } : CampaignBaseCamp.Empty,
         });
     }
 
@@ -210,7 +240,7 @@ public static class CampaignCodec
     /// diventano una): le pile come quelle dell'inventario (<see cref="InGrid"/>). Il deposito di una struttura che non ne ha più uno va
     /// tutto in <paramref name="leftOver"/>.
     /// </summary>
-    private static List<StructureStore> InStores(ContentDb content, IReadOnlyList<StructureStore> stores, List<ItemStack> leftOver)
+    private static List<StructureStore> InStores(ContentDb content, IEnumerable<StructureStore> stores, List<ItemStack> leftOver)
     {
         var placed = new List<StructureStore>();
         foreach (var group in stores.GroupBy(store => store.StructureId))
@@ -226,6 +256,39 @@ public static class CampaignCodec
         }
 
         return placed;
+    }
+
+    /// <summary>SNZ-216: le pile del deposito di <paramref name="structure"/>, da scrivere col suo lotto; <c>null</c> se non ne ha.</summary>
+    private static IReadOnlyList<PlacedStack>? StoreOf(IReadOnlyList<StructureStore> stores, StructureId structure)
+    {
+        var items = stores.Where(store => store.StructureId == structure).SelectMany(store => store.Items).ToList();
+        return items.Count == 0 ? null : items;
+    }
+
+    /// <summary>Il campo delle pile di un deposito: <c>structureStores[i].items</c>, o <c>baseCamp.plots[i].store</c>.</summary>
+    private static string Items(string field) => field.EndsWith(".store", StringComparison.Ordinal) ? field : $"{field}.items";
+
+    /// <summary>SNZ-26: ogni struttura costruita è nei dati e su un lotto col nome; un lotto ha una struttura sola, e una struttura sta su un lotto solo.</summary>
+    private static void CheckBaseCamp(ContentDb content, CampaignBaseCamp baseCamp, List<Error> unknown)
+    {
+        for (var index = 0; index < baseCamp.Plots.Count; index++)
+        {
+            var (plot, field) = (baseCamp.Plots[index], $"baseCamp.plots[{index}]");
+            if (string.IsNullOrWhiteSpace(plot.PlotId))
+            {
+                unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{field}.plotId: un lotto senza nome"));
+            }
+            else if (baseCamp.Plots.Take(index).Any(earlier => earlier.PlotId == plot.PlotId))
+            {
+                unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{field}.plotId: sul lotto '{plot.PlotId}' c'è già una struttura"));
+            }
+
+            Check(content, plot.StructureId, $"{field}.structureId", unknown);
+            if (baseCamp.Plots.Take(index).Any(earlier => earlier.StructureId == plot.StructureId))
+            {
+                unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{field}.structureId: '{plot.StructureId.Value}' è già costruita"));
+            }
+        }
     }
 
     // SNZ-23: prima che il tempo scorresse ogni partita si salvava alla prima mezzanotte, e riaprirebbe al buio. Oggi una partita nuova

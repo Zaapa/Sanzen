@@ -171,6 +171,25 @@ public sealed class CharacterMessagesTests
         Assert.Null(StoreContents.FromBytes([StoreContents.TypeId, .. System.Text.Encoding.UTF8.GetBytes("{\"structureId\":\"forge\",\"items\":null}")]));
     }
 
+    // SNZ-26: la richiesta di costruire su un lotto e le strutture del campo base vanno e tornano, coi loro numeri di tipo; una richiesta
+    // senza lotto o senza struttura non si legge, e nemmeno un elenco con un buco.
+    [Fact]
+    public void TheBuildRequestAndTheBaseCamp_GoAndComeBack()
+    {
+        var build = new BuildRequest("18_38", "forge");
+        var camp = new BaseCampUpdate([new NetPlot("18_38", "forge"), new NetPlot("58_58", "laboratory")]);
+
+        Assert.Equal(build, BuildRequest.FromBytes(build.ToBytes()));
+        Assert.Equal(camp.Plots, BaseCampUpdate.FromBytes(camp.ToBytes())!.Plots);
+        Assert.Empty(BaseCampUpdate.FromBytes(new BaseCampUpdate([]).ToBytes())!.Plots);
+        Assert.Equal((24, 25), (BuildRequest.TypeId, BaseCampUpdate.TypeId));
+        Assert.Null(BuildRequest.FromBytes(new CraftRequest("iron_helmet").ToBytes()));
+        Assert.Null(BuildRequest.FromBytes([BuildRequest.TypeId, .. System.Text.Encoding.UTF8.GetBytes("{\"plotId\":\"\",\"structureId\":\"forge\"}")]));
+        Assert.Null(BuildRequest.FromBytes([BuildRequest.TypeId, .. System.Text.Encoding.UTF8.GetBytes("{\"plotId\":\"18_38\"}")]));
+        Assert.Null(BaseCampUpdate.FromBytes([BaseCampUpdate.TypeId, .. System.Text.Encoding.UTF8.GetBytes("{\"plots\":[null]}")]));
+        Assert.Null(BaseCampUpdate.FromBytes([BaseCampUpdate.TypeId, .. System.Text.Encoding.UTF8.GetBytes("{\"plots\":[{\"plotId\":\"18_38\"}]}")]));
+    }
+
     // SNZ-94: senza una vita massima la barra del compagno non si può fare; il client scarta il messaggio.
     [Theory]
     [InlineData(10, 0, false)]
