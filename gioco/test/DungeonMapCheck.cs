@@ -164,6 +164,39 @@ public static class DungeonMapCheck
         expect(fastest >= walkSpeed * 0.95f && fastest <= walkSpeed * 1.05f, $"con la mappa in mano si va a {fastest:0.00} m/s, il passo è {walkSpeed} m/s");
         expect(!dashed, "con la mappa in mano si scatta o si salta");
 
+        // Girando il mouse con la mappa in mano (la persona, 17/12/2026, SNZ-264) il modello non sfarfalla: a ogni fotogramma pergamena e mani
+        // sono visibili e, viste dalla camera, restano dove stavano (a fermo e camminando, girando a destra, a sinistra, su e giù).
+        if (scroll is not null)
+        {
+            await Frames(host, 3);
+            foreach (var walking in new[] { false, true })
+            {
+                if (walking)
+                {
+                    Input.ActionPress(MoveUp);
+                }
+
+                var (yaw, pitch) = (play.Camera.LookYaw, play.Camera.LookPitch);
+                // Si guarda a fine fotogramma, dopo la camera e il modello, come li vede lo schermo.
+                var probe = new MapFrameProbe { ProcessPriority = int.MaxValue, Camera = play.Camera, Scroll = scroll };
+                host.AddChild(probe);
+                for (var frame = 0; frame < 120; frame++)
+                {
+                    play.Camera.SetLook(yaw + Mathf.DegToRad(60f * Mathf.Sin(frame * 0.15f)), pitch + Mathf.DegToRad(10f * Mathf.Sin(frame * 0.11f)));
+                    await Frames(host, 1);
+                }
+
+                host.RemoveChild(probe);
+                probe.Free();
+                var (hidden, worst) = (probe.Hidden, probe.Worst);
+                Input.ActionRelease(MoveUp);
+                GD.Print($"[test-game] mappa, mouse {(walking ? "camminando" : "a fermo")}: nascosta in {hidden} fotogrammi, salto massimo {worst:0.000} m");
+                expect(hidden == 0, $"girando il mouse {(walking ? "camminando" : "a fermo")} con la mappa in mano la pergamena sparisce in {hidden} fotogrammi su 120");
+                expect(worst < 0.05f, $"girando il mouse {(walking ? "camminando" : "a fermo")} con la mappa in mano la pergamena salta di {worst:0.000} m da un fotogramma all'altro");
+                await Frames(host, 10);
+            }
+        }
+
         // Una zona segreta non si disegna finché non è scritta la sua parte nascosta (la scrive qui la prova, come se qualcuno ci entrasse).
         var secret = here.Chart.Areas.FirstOrDefault(area => area.Kind == ChartAreaKind.Secret);
         var others = here.Chart.Areas.Where(area => area.Kind != ChartAreaKind.Secret).Select(Center).ToList();

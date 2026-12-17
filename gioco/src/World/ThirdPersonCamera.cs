@@ -1116,7 +1116,9 @@ public partial class ThirdPersonCamera : Camera3D
     {
         // In prima persona il corpo resta indietro quanto la camera: scattando non le passa davanti.
         var away = _indoor >= HalfWay;
-        var yaw = Mathf.LerpAngle(_before.Yaw, _now.Yaw, (float)Engine.GetPhysicsInterpolationFraction());
+        // In prima persona il corpo guarda dove guarda la camera, a ogni fotogramma: il suo giro vero va a passi di fisica e, indietro rispetto agli occhi,
+        // fa ondeggiare mani e pergamena a ogni scatto del mouse (SNZ-264).
+        var yaw = away ? _yaw : Mathf.LerpAngle(_before.Yaw, _now.Yaw, (float)Engine.GetPhysicsInterpolationFraction());
         var shown = _player!.GlobalTransform.AffineInverse() * new Transform3D(new Basis(Vector3.Up, yaw), away ? ShownPosition + _lag + (Vector3.Up * _behind) : ShownPosition);
         foreach (var (node, rest) in _shownParts)
         {
