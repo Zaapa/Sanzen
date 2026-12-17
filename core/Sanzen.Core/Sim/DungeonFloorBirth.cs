@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Sanzen.Core.Common;
 using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Levels;
@@ -32,7 +33,8 @@ public sealed class DungeonFloorBirth(Simulation simulation, LevelLibrary levels
     // Il caso del luogo, dal seme e dal piano: lo stesso su ogni PC.
     private const int SeedMix = 31;
 
-    private readonly Dictionary<string, Result<RoomGroup>> _groups = new(StringComparer.Ordinal);
+    // Più fili possono chiedere gruppi insieme (le prove in parallelo): la cache è sicura fra fili (SNZ-260).
+    private readonly ConcurrentDictionary<string, Result<RoomGroup>> _groups = new(StringComparer.Ordinal);
 
     /// <summary>Il nome del <c>.livello</c> della variante d'arredo: il pezzo, o <c>&lt;pezzo&gt;_v&lt;n&gt;</c> in <c>varianti/</c> (SNZ-38).</summary>
     public static string VariantName(string piece, int variant) => variant == 0 ? piece : $"{piece}_v{variant}";
@@ -51,15 +53,9 @@ public sealed class DungeonFloorBirth(Simulation simulation, LevelLibrary levels
     public Result<RoomGroup> Group(string name)
     {
         ArgumentNullException.ThrowIfNull(name);
-        if (!_groups.TryGetValue(name, out var group))
-        {
-            group = groupFile(name) is { } json
-                ? RoomGroup.Read(name, json, piece => levels.TryGet(piece, out var level) ? ShapeOf(level) : null, simulation.Content.Parameters.Dungeon.Floor)
-                : Result<RoomGroup>.Failure([new Error(DungeonErrorCodes.InvalidGroup, $"{name}/gruppo.json")]);
-            _groups[name] = group;
-        }
-
-        return group;
+        return _groups.GetOrAdd(name, key => groupFile(key) is { } json
+            ? RoomGroup.Read(key, json, piece => levels.TryGet(piece, out var level) ? ShapeOf(level) : null, simulation.Content.Parameters.Dungeon.Floor)
+            : Result<RoomGroup>.Failure([new Error(DungeonErrorCodes.InvalidGroup, $"{key}/gruppo.json")]));
     }
 
     /// <summary>Il piano <paramref name="floor"/> del bioma nella settimana <paramref name="week"/>: lo stesso su ogni PC.</summary>
