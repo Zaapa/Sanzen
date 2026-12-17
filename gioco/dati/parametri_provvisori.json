@@ -24,6 +24,7 @@
     "airAcceleration": 6.0,
     "gravity": 20.0,
     "maxFallSpeed": 20.0,
-    "maxSlopeDegrees": 45.0
+    "maxSlopeDegrees": 45.0,
+    "mapSpeed": 2.5
   }
 }

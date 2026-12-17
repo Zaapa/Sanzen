@@ -111,6 +111,10 @@ internal static class RealRooms
     public static IReadOnlyList<RoomGroup> Groups(BiomeDef biome) => [.. biome.Themes.Select(theme => Group(theme.RoomGroup).Value)];
 
     /// <summary>Il piano <paramref name="floor"/> della settimana <paramref name="week"/>, come lo fa nascere il gioco.</summary>
+    public static BornFloor? Born(BiomeDef biome, long week, int floor) =>
+        Birth.Value.Floor(biome, week, floor) is { IsSuccess: true } born ? born.Value : null;
+
+    /// <summary>Il piano <paramref name="floor"/> della settimana <paramref name="week"/>, come lo fa nascere il gioco.</summary>
     public static (FloorLayout Layout, Level? Level) Floor(BiomeDef biome, long week, int floor) =>
         Birth.Value.Floor(biome, week, floor) is { IsSuccess: true } born ? (born.Value.Layout, born.Value.Level) : (null!, null);
 }

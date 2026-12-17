@@ -14,4 +14,7 @@ public enum Gait
 
     /// <summary>Si va piano, abbassati (SNZ-112): in ogni direzione.</summary>
     Crouch,
+
+    /// <summary>Al passo con la mappa del dungeon in mano (SNZ-243): più piano, e niente corsa.</summary>
+    Map,
 }

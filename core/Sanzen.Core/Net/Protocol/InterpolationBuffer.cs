@@ -80,7 +80,8 @@ public sealed class InterpolationBuffer
             a.IsAirborne,
             a.Jumps,
             a.IsDrawn,
-            a.IsGuarding);
+            a.IsGuarding,
+            a.IsReadingMap);
     }
 
     /// <summary>L'ultimo stato ricevuto con istante non dopo <paramref name="stamp"/>.</summary>

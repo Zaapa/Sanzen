@@ -31,6 +31,7 @@ public static class CampaignCodec
             BaseCamp = baseCamp with { Plots = plots },
             SpentSpots = campaign.SpentSpots ?? [],
             StructureStores = stores.Where(store => !built.Contains(store.StructureId)).ToList(),
+            DungeonMaps = campaign.DungeonMaps ?? [],
         });
     }
 
@@ -84,6 +85,17 @@ public static class CampaignCodec
 
         // SNZ-216: i depositi delle strutture non costruite stanno in structureStores, quelli delle costruite col loro lotto.
         RequireNoNull(read.Value.StructureStores ?? [], "structureStores", missing);
+        RequireNoNull(read.Value.DungeonMaps ?? [], "dungeonMaps", missing);
+        foreach (var (map, index) in (read.Value.DungeonMaps ?? []).Select((map, index) => (map, index)).Where(pair => pair.map is not null))
+        {
+            if (string.IsNullOrEmpty(map.Dungeon))
+            {
+                missing.Add(new Error(SaveErrorCodes.SaveUnreadable, $"dungeonMaps[{index}].dungeon"));
+            }
+
+            RequireNoNull(map.Floors ?? [], $"dungeonMaps[{index}].floors", missing);
+        }
+
         var stores = (read.Value.StructureStores ?? []).Select((store, index) => (Store: store, Field: $"structureStores[{index}]"))
             .Where(pair => pair.Store is not null)
             .Concat((read.Value.BaseCamp?.Plots ?? []).Select((plot, index) => (Plot: plot, Index: index))
@@ -201,6 +213,7 @@ public static class CampaignCodec
             Characters = placedCharacters,
             BaseCampGround = leftOver,
             BaseCamp = read.Value.BaseCamp is { } baseCamp ? baseCamp with { Plots = baseCamp.Plots.Select(plot => plot with { Store = null }).ToList() } : CampaignBaseCamp.Empty,
+            DungeonMaps = [.. (read.Value.DungeonMaps ?? []).Select(map => map with { Floors = [.. (map.Floors ?? []).Select(floor => floor with { Areas = floor.Areas ?? [] })] })],
         });
     }
 

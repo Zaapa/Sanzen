@@ -79,14 +79,16 @@ public sealed class Pace
     /// <param name="parameters">I parametri del movimento.</param>
     /// <param name="seconds">Quanto dura il passo.</param>
     /// <param name="isLow">Si è accovacciati (<see cref="Posture.IsLow"/>): si va piano in ogni direzione.</param>
-    public float Step(Vector2 input, bool wantsToRun, MovementParameters parameters, float seconds, bool isLow = false)
+    /// <param name="readsMap">Si tiene in mano la mappa del dungeon (SNZ-243): si va al passo della mappa, e non si corre.</param>
+    public float Step(Vector2 input, bool wantsToRun, MovementParameters parameters, float seconds, bool isLow = false, bool readsMap = false)
     {
         ArgumentNullException.ThrowIfNull(parameters);
-        Gait = isLow ? Gait.Crouch : Movement.GaitOf(input, wantsToRun && !_slidesBack, _strikeLeft > 0f, parameters);
+        Gait = isLow ? Gait.Crouch : readsMap ? Gait.Map : Movement.GaitOf(input, wantsToRun && !_slidesBack, _strikeLeft > 0f, parameters);
         _strikeLeft = MathF.Max(0f, _strikeLeft - seconds);
         var wanted = parameters.SpeedOf(Gait) - parameters.MoveSpeed;
         var most = parameters.GaitAcceleration * seconds;
-        _fromWalking = MathF.Abs(wanted - _fromWalking) <= most ? wanted : _fromWalking + MathF.CopySign(most, wanted - _fromWalking);
+        // Con la mappa in mano si rallenta subito (SNZ-243): nessuno la legge di corsa.
+        _fromWalking = Gait == Gait.Map || MathF.Abs(wanted - _fromWalking) <= most ? wanted : _fromWalking + MathF.CopySign(most, wanted - _fromWalking);
         _seconds = seconds;
         return Speed = parameters.MoveSpeed + _fromWalking;
     }

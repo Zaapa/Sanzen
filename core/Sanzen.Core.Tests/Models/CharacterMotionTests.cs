@@ -1460,6 +1460,36 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
         };
     }
 
+    // SNZ-243: con la pergamena in mano busto e braccia prendono la posa di map_hold, sfumando, e le gambe camminano come prima; ripostala, la
+    // posa torna quella di prima. Finché map_hold non c'è (la farà il voxel artist), la posa non cambia. Qui map_hold è shield_hold col suo nome.
+    [Fact]
+    public void IsHoldingMap_HoldsTheMapOverTheStep_AndWithoutTheClipNothingChanges()
+    {
+        var withClip = Create(Clips().Select(clip => clip.Name == "shield_hold" ? clip with { Name = "map_hold" } : clip));
+        Assert.True(withClip.IsSuccess, string.Join('\n', withClip.Errors));
+        var (motion, plain, without) = (withClip.Value, Create(), Create());
+        (motion.WalkSpeed, motion.RunSpeed, motion.SlideSeconds, motion.DashSeconds) = (Speed, RunSpeed, SlideSeconds, DashSeconds);
+        (motion.TakeOffSpeed, motion.FlightSeconds) = (TakeOff, 2f * TakeOff / 15f);
+        var (arm, thigh) = (Rig.Find("upper_arm_r"), Rig.Find("thigh_l"));
+        motion.IsHoldingMap = true;
+        without.IsHoldingMap = true;
+        Run(motion, 0.5f, 0f, 2f, () => { });
+        Run(plain, 0.5f, 0f, 2f, () => { });
+        Run(without, 0.5f, 0f, 2f, () => { });
+
+        Assert.Equal(1f, motion.MapWeight);
+        Assert.True(Between(motion.Rotations[arm], plain.Rotations[arm]) > 5f, "le braccia non tengono la pergamena");
+        Assert.True(Between(motion.Rotations[thigh], plain.Rotations[thigh]) < 0.5f, "le gambe non camminano come prima");
+        Assert.Equal(0f, without.MapWeight);
+        Assert.True(Between(without.Rotations[arm], plain.Rotations[arm]) < 0.01f, "senza map_hold la posa è cambiata");
+
+        motion.IsHoldingMap = false;
+        Run(motion, 0.5f, 0f, 2f, () => { });
+        Run(plain, 0.5f, 0f, 2f, () => { });
+        Assert.Equal(0f, motion.MapWeight);
+        Assert.True(Between(motion.Rotations[arm], plain.Rotations[arm]) < 0.5f, "ripostala, le braccia non tornano");
+    }
+
     // Cammina per due secondi e guarda i quattro dopo. Il piede a terra ruota sul punto che appoggia, e il punto
     // cambia quando si alza il tallone: di ogni fotogramma conta quello che tocca terra e si sposta di meno. Dà la
     // somma più grande in un appoggio solo, tolto il ventesimo di secondo in cui il piede arriva o parte.

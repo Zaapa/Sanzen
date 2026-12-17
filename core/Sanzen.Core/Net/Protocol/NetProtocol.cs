@@ -48,9 +48,11 @@ public static class NetProtocol
     /// quella dei corpi dei nemici (SNZ-214: la specie e lo stadio nel testo dell'entità <c>corpse</c>), 30;
     /// quella dell'icona dell'attenzione dei nemici (SNZ-234: il byte di <see cref="Rules.Ai.Awareness.Pack"/> nello stato replicato del nemico), 31;
     /// quella degli otto posti dell'equipaggiamento (SNZ-209: <see cref="NetCharacter.Equipment"/>, un <see cref="NetWornItem"/> per pezzo
-    /// indossato, e i pezzi che si vedono in <see cref="PresentCharacter.Worn"/>), 32; le due insieme, 33.
+    /// indossato, e i pezzi che si vedono in <see cref="PresentCharacter.Worn"/>), 32; le due insieme, 33;
+    /// quella della mappa del dungeon (SNZ-243: <see cref="DungeonMapUpdate"/>, 28, e <see cref="BodyState.IsReadingMap"/>, la pergamena in
+    /// mano, negli stati del proprio personaggio e in quelli delle pedine), 34.
     /// </summary>
-    public const int Version = 33;
+    public const int Version = 34;
 
     /// <summary>La porta UDP di default su cui l'ospite ascolta e che apre sul router.</summary>
     public const int DefaultPort = 27450;

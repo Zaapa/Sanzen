@@ -86,6 +86,7 @@ public sealed class CharacterMotion
     private readonly DashMotion _dash;
     private readonly DrawMotion _draw;
     private readonly ShieldMotion _shield;
+    private readonly MapMotion _map;
     private readonly IReadOnlyDictionary<string, PoseClip> _clips;
     private readonly Soles _soles;
     private readonly int _pelvis;
@@ -152,6 +153,7 @@ public sealed class CharacterMotion
         _dash = new DashMotion(rig, clips.GetValueOrDefault(Dash), clips.GetValueOrDefault(DashBack), settings);
         _draw = new DrawMotion(rig);
         _shield = new ShieldMotion(rig, clips);
+        _map = new MapMotion(rig, clips, settings);
         _posed = new ModelPose[rig.Names.Count];
         _strides = [.. _steps.Select(clip => soles.SpeedOf(clip) * clip.Length * scale)];
     }
@@ -197,6 +199,15 @@ public sealed class CharacterMotion
 
     /// <summary>L'animazione dello scudo che si vede adesso; <c>null</c> se è giù.</summary>
     public string? Shield => _shield.Playing;
+
+    /// <summary>
+    /// Vero se tiene in mano la pergamena con la mappa del dungeon (SNZ-243): busto e braccia con <c>map_hold</c>, sopra il passo. Chi non ha
+    /// <c>map_hold</c> non cambia posa.
+    /// </summary>
+    public bool IsHoldingMap { get; set; }
+
+    /// <summary>Quanto conta la pergamena sulla posa, da 0 a 1.</summary>
+    public float MapWeight => _map.Weight;
 
     /// <summary>Vero se il corpo è basso (SNZ-112): si abbassa e si rialza in <see cref="MotionSettings.CrouchSeconds"/>; chi lo è già quando compare è basso da subito.</summary>
     public bool IsLow { get; set; }
@@ -419,6 +430,7 @@ public sealed class CharacterMotion
         _hits.Step(seconds);
         _draw.Step(seconds, IsWeaponDrawn, IsAttacking, _hits.Drawing, isSliding || IsDashing, IsDead);
         _shield.Step(seconds, IsGuarding && !lies);
+        _map.Step(seconds, IsHoldingMap && !lies);
         _deathTime = lies ? _deathTime + seconds : _dying > 0f ? _deathTime : 0f;
         _dying = Math.Clamp(_dying + ((lies ? seconds : -seconds) / _settings.BlendSeconds), 0f, 1f);
         var crawls = IsDown && _koCrawl is not null && velocity.Length() >= StillSpeed / 4f;
@@ -550,8 +562,8 @@ public sealed class CharacterMotion
 
             // Il bacino ha un conto suo, in TurnTowardsTheWay. Da bassi la testa resta alta come prima del colpo: il busto è piegato.
             (rotation, position) = _air.Pose(bone, Quaternion.Normalize(rotation), position);
-            rotation = _shield.Pose(bone, _draw.Pose(bone, rotation));
-            position = bone == _pelvis ? position : Vector3.Lerp(_shield.Shift(bone, _draw.Shift(bone, position)), _hits.Positions[bone], hit);
+            rotation = _map.Pose(bone, _shield.Pose(bone, _draw.Pose(bone, rotation)));
+            position = bone == _pelvis ? position : Vector3.Lerp(_map.Shift(bone, _shield.Shift(bone, _draw.Shift(bone, position))), _hits.Positions[bone], hit);
             var weight = bone == _pelvis ? 0f : _isOfLegs[bone] ? hitOfLegs : bone == _head ? hit * (1f - low) : hit;
             _rotations[bone] = _draw.PoseOfLeft(bone, weight > 0f ? _shield.PoseOfShield(bone, Quaternion.Slerp(rotation, _hits.Rotations[bone], weight)) : rotation);
             _positions[bone] = position;

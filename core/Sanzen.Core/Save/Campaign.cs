@@ -27,6 +27,10 @@ namespace Sanzen.Core.Save;
 /// sta col suo lotto (<see cref="CampaignPlot.Store"/>), e qui restano solo quelli delle strutture non costruite, come la Fucina del
 /// luogo di prova: è <see cref="CampaignCodec"/> che li sposta.
 /// </param>
+/// <param name="DungeonMaps">
+/// La mappa del gruppo nei dungeon (dalla versione 14, SNZ-243): per dungeon la settimana del seme con cui è scritta e, per piano, le zone
+/// scritte. Una partita di prima non ne ha.
+/// </param>
 /// <param name="Corpses">I corpi rimasti dove qualcuno è morto (SNZ-42, dalla versione 7): <c>null</c> solo in una partita fatta qui e mai riletta, ed equivale a nessuno (<see cref="Save.Corpses.Of"/>).</param>
 public sealed record Campaign(
     int SchemaVersion,
@@ -42,4 +46,5 @@ public sealed record Campaign(
     IReadOnlyList<ItemStack>? BaseCampGround = null,
     CampaignBaseCamp? BaseCamp = null,
     IReadOnlyList<CampaignSpentSpot>? SpentSpots = null,
-    IReadOnlyList<StructureStore>? StructureStores = null);
+    IReadOnlyList<StructureStore>? StructureStores = null,
+    IReadOnlyList<CampaignDungeonMap>? DungeonMaps = null);
