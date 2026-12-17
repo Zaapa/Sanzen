@@ -297,6 +297,16 @@ item.iron_breastplate.name,Corazza di ferro,Iron breastplate
 item.iron_breastplate.desc,"Piastre di ferro battuto sul petto e sulla schiena; la indossa chiunque.","Hammered iron plates on chest and back; anyone can wear it."
 item.iron_helmet.name,Elmo di ferro,Iron helmet
 item.iron_helmet.desc,"Un elmo forgiato al campo: ferma più colpi del cuoio; lo indossa chiunque.","A helmet forged at the camp: it stops more blows than leather; anyone can wear it."
+item.copper_amulet.name,Amuleto di rame,Copper amulet
+item.copper_amulet.desc,"Un disco di rame appeso a un laccio: si porta al collo, e un colpo lo devia appena.","A copper disc on a cord: it hangs at the neck, and barely turns a blow aside."
+item.iron_greaves.name,Schinieri di ferro,Iron greaves
+item.iron_greaves.desc,"Due lastre di ferro sugli stinchi; li indossa chiunque.","Two iron plates over the shins; anyone can wear them."
+item.iron_bracers.name,Bracciali di ferro,Iron bracers
+item.iron_bracers.desc,"Ferro battuto sugli avambracci, al posto dei guanti; li indossa chiunque.","Hammered iron on the forearms, in place of gloves; anyone can wear them."
+item.leather_boots.name,Stivali di cuoio,Leather boots
+item.leather_boots.desc,"Stivali alti e robusti; li indossa chiunque.","Tall, sturdy boots; anyone can wear them."
+item.plain_shield.name,Scudo,Shield
+item.plain_shield.desc,"Uno scudo da tenere nella mano secondaria: lo porta chi combatte da vicino.","A shield for the off hand: it is carried by those who fight up close."
 structure.forge.name,Fucina,Forge
 structure.laboratory.name,Laboratorio,Laboratory
 recipe.forged_sword.name,Spada forgiata,Forged sword
@@ -373,6 +383,8 @@ inventory.corpse_take_all,Prendi tutto,Take everything
 error.inventory_full,Inventario pieno,Inventory full
 error.item_wrong_class,Non adatta alla tua classe,Not suited to your class
 error.item_not_equippable,Questo oggetto non si indossa,This item cannot be worn
+error.item_wrong_slot,Non va in questo posto,It does not go in this slot
+error.character_equipment_refused,Un pezzo indossato non va nel suo posto,A worn piece is not in its slot
 error.not_quick_item,Nel rombo delle scorciatoie vanno solo i consumabili,Only consumables go in the quick slots
 error.nothing_equipped,Non c'è niente da togliere,There is nothing to take off
 error.give_too_far,Il compagno è troppo lontano,Your companion is too far away

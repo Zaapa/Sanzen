@@ -91,7 +91,7 @@ public static class DeathCheck
         var carried = created.Characters[0] with
         {
             Inventory = [new PlacedStack(0, 0, new ItemStack(Guid.NewGuid(), Potion, 2)), new PlacedStack(2, 0, new ItemStack(Guid.NewGuid(), Coin, 15))],
-            Equipment = new CampaignEquipment(new ItemStack(Guid.NewGuid(), weapon.Id, 1), null),
+            Equipment = new CampaignEquipment(Weapon: new ItemStack(Guid.NewGuid(), weapon.Id, 1)),
             Level = 2,
             Experience = 130,
         };

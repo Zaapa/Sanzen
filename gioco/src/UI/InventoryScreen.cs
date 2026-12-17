@@ -108,9 +108,9 @@ public partial class InventoryScreen : Control, IWalkableScreen
 
     public Control TipActions => GetNode<Control>("Tip/Box/Actions");
 
-    public Button WeaponButton => Figure.WeaponSlot;
+    public Button WeaponButton => Figure.SlotButton(EquipmentSlot.Weapon);
 
-    public Button ArmorButton => Figure.ArmorSlot;
+    public Button ChestButton => Figure.SlotButton(EquipmentSlot.Chest);
 
     public Button EquipButton => GetNode<Button>("Tip/Box/Actions/Equip");
 
@@ -168,6 +168,9 @@ public partial class InventoryScreen : Control, IWalkableScreen
 
     /// <summary>Veste l'avatar come il personaggio (aspetto e classe); lo mette <c>Main</c> col guardaroba.</summary>
     public Action<ModularRig>? DressAvatar { get; set; }
+
+    /// <summary>Mette sull'avatar i pezzi di ciò che indossa (SNZ-209); lo si richiama a ogni cambio, e non rifà niente se sono gli stessi.</summary>
+    public Action<ModularRig, CharacterEquipment>? ShowPieces { get; set; }
 
     private Button? FirstSlot => Grid.Cells.Count > 0 ? Grid.Cells[0] : null;
 
@@ -455,6 +458,8 @@ public partial class InventoryScreen : Control, IWalkableScreen
             _dressed = true;
         }
 
+        ShowPieces?.Invoke(Figure.Body, _carried.Equipment);
+
         RebuildGround(_exchange?.GroundInReach() ?? []);
         RebuildCorpses(_exchange?.CorpsesInReach() ?? []);
         RebuildGiveTargets();
@@ -464,8 +469,8 @@ public partial class InventoryScreen : Control, IWalkableScreen
     }
 
     /// <summary>
-    /// Uno slot dell'avatar premuto: con una pila presa la indossa, se è del suo tipo (<see cref="ItemRules.SlotFor"/>), come «Indossa»;
-    /// senza, toglie ciò che c'è.
+    /// Uno slot dell'avatar premuto: con una pila presa la indossa lì, come «Indossa» ma solo se quello è il suo posto (SNZ-209: se no
+    /// «Non va in questo posto», e niente cambia); senza, toglie ciò che c'è.
     /// </summary>
     private void OnEquipmentSlot(EquipmentSlot slot)
     {
@@ -475,15 +480,8 @@ public partial class InventoryScreen : Control, IWalkableScreen
             return;
         }
 
-        if (_content is null || _carried?.Inventory.Slots[held] is not { } pile || ItemRules.SlotFor(_content.Items.Get(pile.ItemId).Kind) != slot)
-        {
-            Grid.Release();
-            ShowMessage(InventoryErrorCodes.NotEquippable);
-            return;
-        }
-
         _selected = held;
-        EquipButton.EmitSignal(BaseButton.SignalName.Pressed);
+        OnSelected((from, rules, carried) => Apply(rules.Equip(carried.Inventory, from, carried.Equipment, carried.CharacterClass, into: slot)));
     }
 
     /// <summary>
@@ -526,6 +524,14 @@ public partial class InventoryScreen : Control, IWalkableScreen
         if (Figure.SlotAt(global) is { } slot)
         {
             OnEquipmentSlot(slot);
+            return true;
+        }
+
+        // SNZ-209: lasciata sull'omino, si indossa nel suo posto, come «Indossa».
+        if (Figure.Avatar.GetGlobalRect().HasPoint(global))
+        {
+            _selected = held;
+            EquipButton.EmitSignal(BaseButton.SignalName.Pressed);
             return true;
         }
 

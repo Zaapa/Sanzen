@@ -32,7 +32,7 @@ public static class SaveTestContent
     /// <summary>I file di questi contenuti, da cambiare.</summary>
     public static TestDataDirectory Data(int humanMaxHealth = 100) =>
         new TestDataDirectory()
-            .Write("oggetti.json", """{ "entries": [ { "id": "iron_sword", "kind": "weapon", "height": 2 }, { "id": "healing_herb", "kind": "resource", "maxStack": 20 }, { "id": "leather_armor", "kind": "armor", "width": 2, "height": 2 } ] }""")
+            .Write("oggetti.json", """{ "entries": [ { "id": "iron_sword", "kind": "weapon", "slot": "weapon", "height": 2 }, { "id": "healing_herb", "kind": "resource", "maxStack": 20 }, { "id": "leather_armor", "kind": "armor", "slot": "chest", "width": 2, "height": 2 }, { "id": "iron_helmet", "kind": "armor", "slot": "head" }, { "id": "iron_boots", "kind": "armor", "slot": "feet" } ] }""")
             .Write("razze.json", $$"""{ "entries": [ { "id": "human", "maxHealth": {{humanMaxHealth}} } ] }""")
             .Write("classi.json", """{ "entries": [ { "id": "warrior" } ] }""")
             .Write("job.json", """{ "entries": [ { "id": "blacksmith" } ] }""")

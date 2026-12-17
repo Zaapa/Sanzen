@@ -23,6 +23,9 @@ public partial class ModularRig : Node3D
 
     // I socket col modulo che ha i colori suoi (la faccia, SNZ-147): la tinta del corpo non lo tocca.
     private readonly HashSet<string> _ownColors = [];
+
+    // I pezzi degli oggetti indossati (SNZ-209): stanno sui socket accanto ai moduli, e Mount non li tocca.
+    private readonly List<Node3D> _pieces = [];
     private ModelTint? _tint;
 
     /// <summary>I moduli di partenza: il nome intero del socket (<c>socket_naso</c>) e il modello da montarci.</summary>
@@ -48,6 +51,12 @@ public partial class ModularRig : Node3D
 
     /// <summary>I pezzi della sua classe (SNZ-5); li scrive <see cref="ClassOutfits"/>.</summary>
     public WornOutfit? Outfit { get; set; }
+
+    /// <summary>Gli ID degli oggetti indossati di cui ha i pezzi addosso (SNZ-209); li scrive <see cref="WornPieces"/>.</summary>
+    public IReadOnlyList<string> WornItems { get; set; } = [];
+
+    /// <summary>La classe che aveva quando <see cref="WornPieces"/> gli ha messo i pezzi: cambiata, i pezzi si rifanno.</summary>
+    public ClassId? WornClass { get; set; }
 
     private Node3D Model => GetNode<Node3D>("Model");
 
@@ -130,6 +139,36 @@ public partial class ModularRig : Node3D
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Mette <paramref name="piece"/> su <paramref name="socket"/> accanto al modulo che c'è, coi suoi colori (SNZ-209: un pezzo di ciò che
+    /// indossa). Se il socket non esiste dà l'errore che lo nomina.
+    /// </summary>
+    public Core.Common.Error? AddPiece(string socket, PackedScene piece)
+    {
+        ArgumentNullException.ThrowIfNull(piece);
+        if (Model.GetNodeOrNull<Marker3D>($"%{socket}") is not { } marker)
+        {
+            return new ModelError(SceneFile, socket, $"il modello {Model.SceneFilePath.GetFile()} non ha questo socket");
+        }
+
+        var added = piece.Instantiate<Node3D>();
+        marker.AddChild(added);
+        _pieces.Add(added);
+        return null;
+    }
+
+    /// <summary>Toglie i pezzi messi con <see cref="AddPiece"/>.</summary>
+    public void TakeOffPieces()
+    {
+        foreach (var piece in _pieces)
+        {
+            piece.GetParent()?.RemoveChild(piece);
+            piece.QueueFree();
+        }
+
+        _pieces.Clear();
     }
 
     /// <summary>Il modulo montato da <see cref="Mount"/> su <paramref name="socket"/>, o <c>null</c>.</summary>

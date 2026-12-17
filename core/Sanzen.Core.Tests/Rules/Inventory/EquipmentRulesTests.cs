@@ -1,3 +1,4 @@
+using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Rules.Inventory;
 using static Sanzen.Core.Tests.Rules.Inventory.InventoryTestContent;
 using static Sanzen.Core.Tests.Rules.Inventory.ItemRulesTests;
@@ -64,7 +65,7 @@ public class EquipmentRulesTests
             rules.Add(inventory, Armor, 1);
             var equipment = new CharacterEquipment();
 
-            Assert.Equal(EquipmentSlot.Armor, rules.Equip(inventory, 0, equipment, characterClass).Value);
+            Assert.Equal(EquipmentSlot.Chest, rules.Equip(inventory, 0, equipment, characterClass).Value);
 
             var bonus = rules.BonusOf(equipment);
             Assert.Equal((3, 0, 0), (bonus.DamageTaken(5), bonus.DamageTaken(2), bonus.DamageTaken(1)));
@@ -105,14 +106,14 @@ public class EquipmentRulesTests
     {
         var rules = NewRules();
         var inventory = NewInventory();
-        var equipment = new CharacterEquipment(weapon: new ItemPile(Id(100), Sword, 1), armor: new ItemPile(Id(200), Armor, 1));
+        var equipment = new CharacterEquipment(new ItemPile(Id(100), Sword, 1), new ItemPile(Id(200), Armor, 1));
 
-        var off = rules.Unequip(equipment, EquipmentSlot.Armor, inventory);
+        var off = rules.Unequip(equipment, EquipmentSlot.Chest, inventory);
 
         Assert.Equal(Id(200), off.Value.ItemInstanceId);
         Assert.Equal(Id(200), inventory.Slots[0]!.ItemInstanceId);
-        Assert.Null(equipment.Armor);
-        Assert.Equal(InventoryErrorCodes.NothingEquipped, rules.Unequip(equipment, EquipmentSlot.Armor, inventory).Errors[0].Code);
+        Assert.Null(equipment[EquipmentSlot.Chest]);
+        Assert.Equal(InventoryErrorCodes.NothingEquipped, rules.Unequip(equipment, EquipmentSlot.Chest, inventory).Errors[0].Code);
         Assert.Equal(EquipmentBonus.None with { Damage = 6 }, rules.BonusOf(equipment));
     }
 
@@ -122,12 +123,12 @@ public class EquipmentRulesTests
         var rules = NewRules();
         var inventory = NewInventory();
         rules.Add(inventory, Sword, Slots);
-        var equipment = new CharacterEquipment(armor: new ItemPile(Id(200), Armor, 1));
+        var equipment = new CharacterEquipment(null, new ItemPile(Id(200), Armor, 1));
 
-        var off = rules.Unequip(equipment, EquipmentSlot.Armor, inventory);
+        var off = rules.Unequip(equipment, EquipmentSlot.Chest, inventory);
 
         Assert.Equal(InventoryErrorCodes.InventoryFull, off.Errors[0].Code);
-        Assert.Equal(Id(200), equipment.Armor!.ItemInstanceId);
+        Assert.Equal(Id(200), equipment[EquipmentSlot.Chest]!.ItemInstanceId);
     }
 
     // Nota della review (n. 1): una pila indossata è sempre di un oggetto solo, così togliere o cambiare
@@ -136,7 +137,7 @@ public class EquipmentRulesTests
     public void AWornPileIsAlwaysOneItem()
     {
         Assert.Throws<ArgumentException>(() => new CharacterEquipment(weapon: new ItemPile(Id(100), Sword, 3)));
-        Assert.Throws<ArgumentException>(() => new CharacterEquipment(armor: new ItemPile(Id(200), Armor, 2)));
+        Assert.Throws<ArgumentException>(() => new CharacterEquipment(null, new ItemPile(Id(200), Armor, 2)));
     }
 
     [Fact]

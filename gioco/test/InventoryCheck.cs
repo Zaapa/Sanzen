@@ -170,12 +170,12 @@ public static class InventoryCheck
         Select(screen, carried, armor);
         screen.EquipButton.EmitSignal(BaseButton.SignalName.Pressed);
         var name = TranslationServer.Translate(ContentTextKeys.NameKey(ContentTextKeys.ItemType, fitting.Id.Value)).ToString();
-        if (carried.Equipment.Weapon?.ItemId != fitting.Id || carried.Equipment.Armor?.ItemId != armor.Id
+        if (carried.Equipment.Weapon?.ItemId != fitting.Id || carried.Equipment[armor.Slot!.Value]?.ItemId != armor.Id
             || !screen.WeaponButton.TooltipText.Contains(name, StringComparison.Ordinal) || screen.WeaponButton.Icon != ItemIcon.Of(fitting.Id)
-            || screen.ArmorButton.Icon != ItemIcon.Of(armor.Id)
+            || screen.Figure.SlotButton(armor.Slot!.Value).Icon != ItemIcon.Of(armor.Id)
             || screen.MessageLabel.Text.Length != 0)
         {
-            yield return $"inventario: arma e armatura non si indossano o non si vedono: «{screen.WeaponButton.TooltipText}» · «{screen.ArmorButton.TooltipText}» · «{screen.MessageLabel.Text}»";
+            yield return $"inventario: arma e armatura non si indossano o non si vedono: «{screen.WeaponButton.TooltipText}» · «{screen.Figure.SlotButton(armor.Slot!.Value).TooltipText}» · «{screen.MessageLabel.Text}»";
         }
     }
 

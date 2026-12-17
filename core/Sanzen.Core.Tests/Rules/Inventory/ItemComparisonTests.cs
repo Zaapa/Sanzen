@@ -1,3 +1,4 @@
+using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Rules.Inventory;
 using static Sanzen.Core.Tests.Rules.Inventory.InventoryTestContent;
 
@@ -28,6 +29,16 @@ public class ItemComparisonTests
         var bare = ItemComparison.Against(Content.Items.Get(Armor), new CharacterEquipment(), Content.Items);
         Assert.Equal([new StatComparison(ComparedStat.Defense, 2, null)], bare);
         Assert.Null(bare[0].Difference);
+    }
+
+    // SNZ-209: un pezzo si confronta con quello del suo posto, l'elmo con l'elmo e non col busto.
+    [Fact]
+    public void APieceIsComparedWithTheOneWornInItsOwnSlot()
+    {
+        var worn = new CharacterEquipment([(EquipmentSlot.Chest, new ItemPile(Id(2), Plate, 1)), (EquipmentSlot.Head, new ItemPile(Id(3), Helmet, 1))]);
+
+        Assert.Equal([new StatComparison(ComparedStat.Defense, 1, 1)], ItemComparison.Against(Content.Items.Get(Helmet), worn, Content.Items));
+        Assert.Equal([new StatComparison(ComparedStat.Defense, 1, null)], ItemComparison.Against(Content.Items.Get(Boots), worn, Content.Items));
     }
 
     [Fact]

@@ -27,7 +27,7 @@ public sealed class CorpsesTests
 
         var corpse = Assert.Single(Corpses.Of(after));
         Assert.Equal((CorpseId, SampleCampaigns.CharacterId, Fallen, 3), (corpse.CorpseId, corpse.CharacterId, corpse.Location, corpse.GameDay));
-        Assert.Equal([aiko.Inventory[0].Item, aiko.Inventory[1].Item, Sword, Armor], corpse.Items);
+        Assert.Equal([aiko.Inventory[0].Item, aiko.Inventory[1].Item, Armor, Sword], corpse.Items); // i pezzi nell'ordine dei posti (SNZ-209)
         var dead = after.Characters[0];
         Assert.Empty(dead.Inventory);
         Assert.Equal(CampaignEquipment.Empty, dead.Equipment);
@@ -116,7 +116,7 @@ public sealed class CorpsesTests
         var empty = new Campaign(CampaignSchema.CurrentVersion, Guid.Parse("13131313-2222-4333-8444-555555555555"), "Prova SNZ-42", 4,
             SampleCampaigns.Morning, "0.1.0", CampaignTime.Start, [], []);
         var one = SampleCampaigns.WithCharacter(empty);
-        var aiko = one.Characters[0] with { Equipment = new CampaignEquipment(Sword, Armor) };
+        var aiko = one.Characters[0] with { Equipment = new CampaignEquipment(Chest: Armor, Weapon: Sword) };
         var bruno = aiko with { CharacterId = Bruno, Name = "Bruno", Inventory = [], Equipment = CampaignEquipment.Empty, Level = 2, Experience = 120 };
         return one with { Characters = [aiko, bruno] };
     }

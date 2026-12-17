@@ -392,7 +392,7 @@ public class GameParametersTests
     public void Load_ParameterErrors_AreReportedTogetherWithDefinitionErrors()
     {
         using var data = new TestDataDirectory().WriteEmptyFiles(ContentCatalog.Standard)
-            .Write("oggetti.json", """{ "entries": [ { "id": "sword", "kind": "weapon", "sharpness": 3 } ] }""")
+            .Write("oggetti.json", """{ "entries": [ { "id": "sword", "kind": "weapon", "slot": "weapon", "sharpness": 3 } ] }""")
             .Write(Parameters, TestParameters.With(maxHealth: 0));
 
         var result = ContentLoader.Load(data.Source);

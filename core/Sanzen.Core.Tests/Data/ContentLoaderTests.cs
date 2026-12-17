@@ -17,7 +17,7 @@ public class ContentLoaderTests
     public void Load_StandardCatalog_BuildsARegistryPerTypeInFileOrder()
     {
         using var data = new TestDataDirectory().WriteEmptyFiles(ContentCatalog.Standard);
-        data.Write(Items, """{ "entries": [ { "id": "sword", "kind": "weapon" }, { "id": "apple", "kind": "product" }, { "id": "mead", "kind": "potion" } ] }""");
+        data.Write(Items, """{ "entries": [ { "id": "sword", "kind": "weapon", "slot": "weapon" }, { "id": "apple", "kind": "product" }, { "id": "mead", "kind": "potion" } ] }""");
 
         var result = ContentLoader.Load(data.Source);
 

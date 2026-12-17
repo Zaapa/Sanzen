@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using Godot;
+using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Rules.Combat;
 using Sanzen.Core.Rules.Inventory;
 using Sanzen.Gameplay;
@@ -12,17 +13,17 @@ namespace Sanzen.UI;
 /// La parte alta dell'inventario (SNZ-81): l'avatar 3D del personaggio, vestito come lui e girevole col mouse, con intorno gli slot
 /// dell'equipaggiamento (a sinistra testa, collana, busto, gambe; a destra guanti, stivali, arma, mano secondaria) e sotto i quattro
 /// posti del rombo delle scorciatoie (SNZ-220, al posto della cintura delle pozioni), su, destra, giù e sinistra, col tasto e il numero:
-/// ci si lascia un consumabile preso dalla griglia. Le regole di oggi hanno due posti, l'arma e l'armatura (<see cref="EquipmentSlot"/>): sono vivi l'arma e il busto,
-/// gli altri slot ci sono ma spenti, finché i dati non avranno oggetti per loro. Nessuna regola: mostra e dice che cosa si preme.
+/// ci si lascia un consumabile preso dalla griglia. Gli otto slot sono gli otto posti delle regole (<see cref="EquipmentSlot"/>, SNZ-209), tutti vivi.
+/// Nessuna regola: mostra e dice che cosa si preme.
 /// </summary>
 public partial class InventoryFigure : VBoxContainer
 {
     private const string CaptionKeyPrefix = "inventory.slot.";
     private const string SlotVariation = "EquipSlot";
 
-    // Gli slot ai fianchi dell'avatar, dall'alto: il testo è inventory.slot.<nome>, il posto delle regole se c'è.
-    private static readonly (string Name, EquipmentSlot? Slot)[] LeftSlots = [("head", null), ("neck", null), ("chest", EquipmentSlot.Armor), ("legs", null)];
-    private static readonly (string Name, EquipmentSlot? Slot)[] RightSlots = [("hands", null), ("feet", null), ("weapon", EquipmentSlot.Weapon), ("offhand", null)];
+    // Gli slot ai fianchi dell'avatar, dall'alto: il testo è inventory.slot.<nome del posto>.
+    private static readonly EquipmentSlot[] LeftSlots = [EquipmentSlot.Head, EquipmentSlot.Neck, EquipmentSlot.Chest, EquipmentSlot.Legs];
+    private static readonly EquipmentSlot[] RightSlots = [EquipmentSlot.Hands, EquipmentSlot.Feet, EquipmentSlot.Weapon, EquipmentSlot.Offhand];
 
     private readonly Dictionary<EquipmentSlot, Button> _worn = [];
     private readonly List<Button> _quick = [];
@@ -42,9 +43,8 @@ public partial class InventoryFigure : VBoxContainer
     [Export]
     public float DegreesPerPixel { get; set; } = 0.6f;
 
-    public Button WeaponSlot => _worn[EquipmentSlot.Weapon];
-
-    public Button ArmorSlot => _worn[EquipmentSlot.Armor];
+    /// <summary>Lo slot di un posto dell'equipaggiamento.</summary>
+    public Button SlotButton(EquipmentSlot slot) => _worn[slot];
 
     /// <summary>I posti del rombo, nell'ordine di <see cref="QuickSlot"/>, col tasto e il numero.</summary>
     public IReadOnlyList<Button> QuickSlots => _quick;
@@ -130,28 +130,20 @@ public partial class InventoryFigure : VBoxContainer
         return null;
     }
 
-    private void AddSlots(VBoxContainer column, (string Name, EquipmentSlot? Slot)[] slots)
+    private void AddSlots(VBoxContainer column, EquipmentSlot[] slots)
     {
-        foreach (var (name, live) in slots)
+        foreach (var slot in slots)
         {
+            var name = EquipmentSlots.Name(slot);
             var cell = new VBoxContainer { Alignment = AlignmentMode.Center };
             cell.AddThemeConstantOverride("separation", 0);
             var button = Slot();
             button.Name = name;
             button.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
-            if (live is { } slot)
-            {
-                button.Pressed += () => SlotPressed?.Invoke(slot);
-                button.FocusEntered += () => SlotPointed?.Invoke(slot, button);
-                button.MouseEntered += () => SlotPointed?.Invoke(slot, button);
-                _worn[slot] = button;
-            }
-            else
-            {
-                button.Disabled = true;
-                button.FocusMode = FocusModeEnum.None;
-            }
-
+            button.Pressed += () => SlotPressed?.Invoke(slot);
+            button.FocusEntered += () => SlotPointed?.Invoke(slot, button);
+            button.MouseEntered += () => SlotPointed?.Invoke(slot, button);
+            _worn[slot] = button;
             cell.AddChild(button);
             cell.AddChild(new Label { Text = CaptionKeyPrefix + name, ThemeTypeVariation = "SmallLabel", HorizontalAlignment = HorizontalAlignment.Center });
             column.AddChild(cell);

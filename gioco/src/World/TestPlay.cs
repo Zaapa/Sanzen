@@ -88,6 +88,10 @@ public partial class TestPlay : Node3D
 
     private PlayerController? _player;
     private ItemRules? _itemRules;
+
+    // Fino a quale cambio dell'equipaggiamento i pezzi addosso sono mostrati (SNZ-209); -1, nessuno.
+    private int _piecesShown = -1;
+    private CarriedItems? _piecesOf;
     private GamePlaces? _places;
     private Result<Campaign>? _lastKillSave;
     private long _tick;
@@ -556,6 +560,13 @@ public partial class TestPlay : Node3D
             combatant.MoveTo(place, position);
             combatant.Face(Player.GlobalRotation.Y); // lo scudo para ciò che ha davanti (SNZ-190)
             Player.Animator.IsArmed = carried.Equipment.Weapon is not null;
+            if (carried.Equipment.Changes != _piecesShown || !ReferenceEquals(carried, _piecesOf))
+            {
+                // I pezzi di ciò che indossa (SNZ-209), solo quando l'equipaggiamento cambia: cercare i nodi a ogni passo allocherebbe.
+                Match?.Wardrobe?.Pieces.Show(Player.GetNode<ModularRig>("Body"), carried.Equipment);
+                (_piecesShown, _piecesOf) = (carried.Equipment.Changes, carried);
+            }
+
             Player.Animator.IsDead = carried.OwnerIsDead = combatant.Health.IsDead;
             Player.Animator.IsDown = combatant.Health.IsDown;
 

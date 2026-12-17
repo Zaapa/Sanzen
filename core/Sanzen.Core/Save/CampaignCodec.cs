@@ -39,7 +39,8 @@ public static class CampaignCodec
     /// recente, <see cref="SaveErrorCodes.SaveUnreadable"/> se è danneggiata, se ha un giorno o un'ora che non esistono, se un personaggio ha un livello
     /// sotto 1 o un'esperienza negativa, se cita un ID che i registri non hanno, se ha una pila con quantità
     /// non maggiore di 0 (o maggiore di 1 per un oggetto che non si impila), o se indossa più di un oggetto o
-    /// uno che non è del tipo del suo posto (un errore per caso, che nomina il suo campo). Un aspetto che non si può portare non è
+    /// uno che non si indossa (un errore per caso, che nomina il suo campo). Un pezzo indossato fuori dal suo posto non è un errore (SNZ-209):
+    /// va nel suo, o nella griglia. Un aspetto che non si può portare non è
     /// un errore: vale quello di partenza (SNZ-121). Neanche una pila dell'inventario senza posto, fuori dalla griglia o sopra un'altra
     /// (SNZ-198): va nel primo posto libero dove entra, in ordine di lettura, e se non entra da nessuna parte aspetta a terra al campo
     /// base (<see cref="Campaign.BaseCampGround"/>). Le strutture del campo base (SNZ-26) sono di <c>strutture.json</c>, su lotti col nome, e
@@ -140,8 +141,10 @@ public static class CampaignCodec
                 CheckStack(content, character.Inventory[entry].Item, $"{field}.inventory[{entry}].item", unknown);
             }
 
-            CheckWorn(content, character.Equipment.Weapon, ItemKind.Weapon, $"{field}.equipment.weapon", unknown);
-            CheckWorn(content, character.Equipment.Armor, ItemKind.Armor, $"{field}.equipment.armor", unknown);
+            foreach (var (slot, stack) in character.Equipment.Worn)
+            {
+                CheckWorn(content, stack, $"{field}.equipment.{EquipmentSlots.Name(slot)}", unknown);
+            }
         }
 
         // SNZ-42: ciò che porta un corpo si rilegge come ciò che porta un personaggio.
@@ -184,7 +187,7 @@ public static class CampaignCodec
         // SNZ-198: neanche una pila senza un posto giusto nella griglia: si rimette a posto, o a terra al campo base.
         var leftOver = new List<ItemStack>(ground);
         var characterGrid = (content.Parameters.Inventory.Width, content.Parameters.Inventory.Height);
-        var placedCharacters = characters.Select(character => character with
+        var placedCharacters = characters.Select(character => InOwnSlots(content, character)).Select(character => character with
         {
             Appearance = Appearances.OrStarting(content, character.Appearance),
             Inventory = InGrid(content, characterGrid, character.Inventory, leftOver),
@@ -198,6 +201,38 @@ public static class CampaignCodec
             BaseCampGround = leftOver,
             BaseCamp = read.Value.BaseCamp is { } baseCamp ? baseCamp with { Plots = baseCamp.Plots.Select(plot => plot with { Store = null }).ToList() } : CampaignBaseCamp.Empty,
         });
+    }
+
+    /// <summary>
+    /// SNZ-209: ogni pezzo indossato nel posto che dicono i suoi dati. Uno che sta nel posto di un altro (l'elmo che nella versione 11 era
+    /// «l'armatura», o un oggetto a cui i dati hanno cambiato posto) va nel suo, se è libero; se no nella griglia, senza un posto, e da lì
+    /// dove entra (<see cref="InGrid"/>). Chi è già al suo posto non si sposta.
+    /// </summary>
+    private static CampaignCharacter InOwnSlots(ContentDb content, CampaignCharacter character)
+    {
+        var equipment = character.Equipment;
+        var astray = equipment.Worn.Where(worn => content.Items.Get(worn.Stack.ItemId).Slot != worn.Slot).ToList();
+        if (astray.Count == 0)
+        {
+            return character;
+        }
+
+        var homeless = new List<PlacedStack>();
+        equipment = astray.Aggregate(equipment, (current, worn) => current.With(worn.Slot, null));
+        foreach (var (_, stack) in astray)
+        {
+            var own = content.Items.Get(stack.ItemId).Slot!.Value;
+            if (equipment[own] is null)
+            {
+                equipment = equipment.With(own, stack);
+            }
+            else
+            {
+                homeless.Add(new PlacedStack(null, null, stack));
+            }
+        }
+
+        return character with { Equipment = equipment, Inventory = [.. character.Inventory, .. homeless] };
     }
 
     /// <summary>
@@ -356,20 +391,15 @@ public static class CampaignCodec
     }
 
     /// <summary>
-    /// Una pila indossata: l'oggetto nei registri, del tipo del suo posto (un'arma nel posto dell'arma,
-    /// un'armatura in quello dell'armatura), e uno solo.
+    /// Una pila indossata: l'oggetto nei registri, uno che si indossa (un'arma o un'armatura), e uno solo. Il posto non conta qui: un pezzo
+    /// fuori dal suo posto lo rimette a posto la lettura (SNZ-209, <see cref="InOwnSlots"/>).
     /// </summary>
-    private static void CheckWorn(ContentDb content, ItemStack? stack, ItemKind kind, string field, List<Error> unknown)
+    private static void CheckWorn(ContentDb content, ItemStack stack, string field, List<Error> unknown)
     {
-        if (stack is null)
-        {
-            return;
-        }
-
         Check(content, stack.ItemId, $"{field}.itemId", unknown);
-        if (content.Items.TryGet(stack.ItemId, out var item) && item.Kind != kind)
+        if (content.Items.TryGet(stack.ItemId, out var item) && !item.IsEquipment)
         {
-            unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{field}.itemId: '{stack.ItemId.Value}' è {item.Kind}, il posto vuole {kind}"));
+            unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{field}.itemId: '{stack.ItemId.Value}' è {item.Kind}, e non si indossa"));
         }
 
         if (stack.Quantity != 1)

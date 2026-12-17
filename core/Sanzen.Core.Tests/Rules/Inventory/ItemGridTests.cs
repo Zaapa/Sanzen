@@ -1,3 +1,4 @@
+using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Rules.Inventory;
 using static Sanzen.Core.Tests.Rules.Inventory.InventoryTestContent;
@@ -156,17 +157,17 @@ public class ItemGridTests
         inventory.Set(0, new ItemPile(Id(100), Spear, 1));
         inventory.Set(1, new ItemPile(Id(200), Ore, 3));
         inventory.Set(3, new ItemPile(Id(201), Ore, 3));
-        var equipment = new CharacterEquipment(armor: new ItemPile(Id(300), Plate, 1));
+        var equipment = new CharacterEquipment(null, new ItemPile(Id(300), Plate, 1));
         var otherSword = new CharacterEquipment(weapon: new ItemPile(Id(301), Axe, 1));
         var before = inventory.Placed;
 
         var refused = rules.Equip(inventory, 0, otherSword, Warrior);
-        var unequip = rules.Unequip(equipment, EquipmentSlot.Armor, inventory);
+        var unequip = rules.Unequip(equipment, EquipmentSlot.Chest, inventory);
 
         Assert.Equal(InventoryErrorCodes.InventoryFull, refused.Errors[0].Code);
         Assert.Equal(Id(301), otherSword.Weapon!.ItemInstanceId);
         Assert.Equal(InventoryErrorCodes.InventoryFull, unequip.Errors[0].Code);
-        Assert.Equal(Id(300), equipment.Armor!.ItemInstanceId);
+        Assert.Equal(Id(300), equipment[EquipmentSlot.Chest]!.ItemInstanceId);
         Assert.Equal(before, inventory.Placed);
     }
 

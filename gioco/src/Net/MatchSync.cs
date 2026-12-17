@@ -690,7 +690,10 @@ public partial class MatchSync : Node
         }
     }
 
-    /// <summary>Sull'ospite: chi c'è adesso col suo personaggio, per tutti; si richiama quando entra o esce qualcuno, o cambia chi ha un'arma.</summary>
+    /// <summary>
+    /// Sull'ospite: chi c'è adesso col suo personaggio, per tutti; si richiama quando entra o esce qualcuno, o cambia chi ha un'arma o che
+    /// cosa indossa (SNZ-209).
+    /// </summary>
     public void AnnouncePresent()
     {
         if (!IsHost || Session?.Characters is not { } characters)
@@ -701,14 +704,14 @@ public partial class MatchSync : Node
         var present = new List<PresentCharacter>();
         if (Items is { HasCharacter: true } && characters.CharacterOf(Session.MemberId) is { } own)
         {
-            present.Add(new PresentCharacter(HostPeer, own.CharacterId, own.Name, Combat?.IsArmed(HostPeer) ?? false, own.CharacterClass.Value, own.Appearance));
+            present.Add(new PresentCharacter(HostPeer, own.CharacterId, own.Name, Combat?.IsArmed(HostPeer) ?? false, own.CharacterClass.Value, own.Appearance, Combat?.WornOf(HostPeer)));
         }
 
         foreach (var seat in Session.JoinedPlayers)
         {
             if (IsInWorld(seat.PeerId) && characters.CharacterOf(seat.MemberId) is { } character)
             {
-                present.Add(new PresentCharacter(seat.PeerId, character.CharacterId, character.Name, Combat?.IsArmed(seat.PeerId) ?? false, character.CharacterClass.Value, character.Appearance));
+                present.Add(new PresentCharacter(seat.PeerId, character.CharacterId, character.Name, Combat?.IsArmed(seat.PeerId) ?? false, character.CharacterClass.Value, character.Appearance, Combat?.WornOf(seat.PeerId)));
             }
         }
 
@@ -979,6 +982,7 @@ public partial class MatchSync : Node
             var body = _avatars[peer].GetNode<ModularRig>("Body");
             Wardrobe?.Dress(body, character.Appearance);
             Wardrobe?.Outfits.Wear(body, character.CharacterClass);
+            Wardrobe?.Pieces.Show(body, character.Worn); // SNZ-209: ciò che indossa, come lo dice l'ospite
         }
     }
 

@@ -4,6 +4,7 @@ using System.Linq;
 using Godot;
 using Sanzen.Boot;
 using Sanzen.Core.Common;
+using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Events;
 using Sanzen.Core.Net.Protocol;
@@ -53,6 +54,9 @@ public sealed class MatchCombat(
 
     // Ogni quanti passi si rimisura il ritardo di chi è collegato.
     private const int DelaySteps = 30;
+
+    // I posti dell'equipaggiamento in ordine, per confrontarli senza allocare (SNZ-209).
+    private static readonly EquipmentSlot[] Slots = Enum.GetValues<EquipmentSlot>();
 
     private readonly Potions _potions = new(simulation.Content.Items, rules, simulation.Abilities);
     private readonly Dictionary<int, Member> _members = [];
@@ -145,7 +149,7 @@ public sealed class MatchCombat(
     {
         for (var index = 0; index < match.Present.Count; index++)
         {
-            if (match.Present[index].Armed != IsArmed(match.Present[index].Peer))
+            if (match.Present[index].Armed != IsArmed(match.Present[index].Peer) || WornHasChanged(match.Present[index]))
             {
                 return true;
             }
@@ -155,8 +159,34 @@ public sealed class MatchCombat(
     }
 
     /// <summary>Sull'ospite: se il personaggio del peer ha un'arma indossata.</summary>
-    public bool IsArmed(int peer) =>
-        (peer == match.OwnPeer ? carried()?.Equipment.Weapon : _members.GetValueOrDefault(peer)?.Worn.Equipment.Weapon) is not null;
+    public bool IsArmed(int peer) => EquipmentOf(peer)?.Weapon is not null;
+
+    /// <summary>Sull'ospite: gli ID di ciò che il personaggio del peer indossa, nell'ordine dei posti (SNZ-209), perché tutti lo vedano.</summary>
+    public IReadOnlyList<string> WornOf(int peer) => EquipmentOf(peer) is { } equipment ? [.. equipment.Worn.Select(worn => worn.Pile.ItemId.Value)] : [];
+
+    private CharacterEquipment? EquipmentOf(int peer) => peer == match.OwnPeer ? carried()?.Equipment : _members.GetValueOrDefault(peer)?.Worn.Equipment;
+
+    // Se ciò che il peer indossa non è più quello detto a tutti; senza allocare, perché si chiede a ogni fotogramma.
+    private bool WornHasChanged(PresentCharacter present)
+    {
+        var equipment = EquipmentOf(present.Peer);
+        var told = present.Worn ?? [];
+        var index = 0;
+        foreach (var slot in Slots)
+        {
+            if (equipment?[slot] is { } pile)
+            {
+                if (index >= told.Count || told[index] != pile.ItemId.Value)
+                {
+                    return true;
+                }
+
+                index++;
+            }
+        }
+
+        return index != told.Count;
+    }
 
     /// <summary>
     /// Da chi decide: se il personaggio del peer è morto. Da morti non ci si muove e non si cede né si raccoglie niente;
