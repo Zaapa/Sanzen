@@ -112,7 +112,9 @@ public partial class GamePlaces : Node3D, IMatchPlaces
         }
 
         Current = place;
-        Place.Camera.EnterPlace(level?.Plan.Level);
+        // Un luogo di prova (--luogo) non è sulla mappa dei luoghi, ma la camera deve saperne il tipo: non lo si toglie per tornare a «nessun luogo».
+        var trial = Place.GetNodeOrNull<LevelTrial>("LevelTrial");
+        Place.Camera.EnterPlace(level?.Plan.Level ?? (place is null && LevelTrial.Covers(Place.Player.GlobalPosition.X) ? trial?.Level?.Plan.Level : null));
         if (level is null)
         {
             return;

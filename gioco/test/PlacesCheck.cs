@@ -55,6 +55,7 @@ public sealed class PlacesCheck
             await check.Travel(Town);
             check.Close();
             await check.OneResumesInTown(campaign);
+            await check.EveryBuildingTrialIsFirstPerson();
             check.Close();
         }
         finally
@@ -83,6 +84,28 @@ public sealed class PlacesCheck
         Expect(hour is > 5 and < 12 && Play.GetNode<DirectionalLight3D>("Sun") is { Visible: true, LightEnergy: > 0.5f }, $"la partita nuova comincia alle {hour}, non di giorno");
         Expect(_main.Campaign!.Characters[0].Location.LocationId == Camp, $"il personaggio nuovo è salvato in {_main.Campaign.Characters[0].Location}");
         return created.CampaignId;
+    }
+
+    // SNZ-219: aprendo un edificio come con --luogo, dal gioco vero (coi luoghi), al punto di arrivo la camera è in prima persona. In fondo: il luogo di prova resta costruito, e non deve pesare sulle misure delle altre prove.
+    private async Task EveryBuildingTrialIsFirstPerson()
+    {
+        var trial = Play.GetNode<LevelTrial>("LevelTrial");
+        var back = Play.Player.GlobalPosition;
+        var buildings = _main.Levels!.All.Where(level => level.Kind == LevelKind.Building && level.File.Contains("edifici", StringComparison.Ordinal)).Select(level => level.Name).Order(StringComparer.Ordinal).ToList();
+        Expect(buildings.Contains("fucina"), $"fra gli edifici non c'è la fucina ({string.Join(", ", buildings)})");
+        foreach (var building in buildings)
+        {
+            // Ogni volta da un luogo del gioco, come chi apre il gioco e poi il luogo di prova.
+            Play.Player.GlobalPosition = back;
+            await Physics(30);
+            trial.Go(building);
+            await Physics(90);
+            Expect(Play.Camera.FirstPersonHere && Play.Camera.IsIndoors && Play.Camera.IsFirstPerson, $"in {building}, aperto col luogo di prova: luogo da prima persona {Play.Camera.FirstPersonHere}, dentro {Play.Camera.IsIndoors}, prima persona {Play.Camera.IsFirstPerson}");
+        }
+
+        Play.Player.GlobalPosition = back;
+        await Physics(30);
+        Expect(Places.Current is not null, "dopo gli edifici non si è tornati su un luogo del gioco");
     }
 
     private async Task APlotSaysItIsFree()
