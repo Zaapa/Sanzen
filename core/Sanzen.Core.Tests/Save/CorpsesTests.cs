@@ -58,7 +58,7 @@ public sealed class CorpsesTests
         var region = Corpses.Die(Party(), SampleCampaigns.CharacterId, Fallen, 3, CorpseId);
         var both = Corpses.Die(region, Bruno, new CharacterLocation("dungeon", 1f, 0f, 1f), 3, Guid.NewGuid());
 
-        var (after, gone) = Corpses.Expire(both, today, 2, place => place == "dungeon");
+        var (after, gone) = Corpses.Expire(both, today, 2, 2, place => place == "dungeon");
 
         Assert.Equal(isGone ? [CorpseId] : [], gone.Select(corpse => corpse.CorpseId));
         Assert.Equal(isGone ? 1 : 2, Corpses.Of(after).Count);

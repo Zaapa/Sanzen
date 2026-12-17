@@ -216,7 +216,7 @@ public partial class Main : Node3D
         // La X della finestra la segue _Notification.
         GetTree().AutoAcceptQuit = false;
         EntityKinds.RegisterStill(GroundItem.Kind, detail => GroundItem.Create(CharacterWire.PileFromText(detail)));
-        EntityKinds.RegisterStill(Corpse.Kind, detail => Corpse.Create(detail, Wardrobe, IsLying));
+        EntityKinds.RegisterStill(Corpse.Kind, detail => Corpse.Create(detail, Wardrobe, IsLying, Simulation?.Content));
         var source = ContentSource ?? new GodotContentSource(DataDirectory);
         var composed = GameComposition.Compose(source, GameEvents);
         var graphics = GraphicsReader.Load(source);
@@ -691,9 +691,11 @@ public partial class Main : Node3D
         return [.. BedSpots.Of(Levels.PlanOf(camp.Name), clearance, movement.Value.StandHeight).Select(spot => new CharacterLocation(camp.Name, spot.X, spot.Y, spot.Z))];
     }
 
-    // Se il personaggio è ancora a terra, morto: il suo corpo non si vede, perché è lui (SNZ-42).
+    // Se il personaggio è ancora a terra, morto: il suo corpo non si vede, perché è lui (SNZ-42). Così il nemico che muore, finché c'è
+    // il suo combattente, cioè finché fa l'animazione della morte (SNZ-214).
     private bool IsLying(Guid characterId) =>
-        (_own is { } own && own.CharacterId == characterId && own.Player.IsDead) || _match?.Combat?.PawnOf(characterId) is { IsDead: true };
+        (_own is { } own && own.CharacterId == characterId && own.Player.IsDead) || _match?.Combat?.PawnOf(characterId) is { IsDead: true }
+        || (Simulation is { } simulation && simulation.State.Combat.TryGet(characterId, out var fighter) && fighter.Team == Sanzen.Core.Rules.Combat.CombatTeam.Enemies);
 
     // Il giorno e l'ora di adesso (SNZ-23): quelli del calendario, se il tempo lo decide questo PC.
     private CampaignTime TimeNow(Campaign campaign) =>

@@ -69,6 +69,7 @@ public partial class CombatProbe
         var foe = Play!.Enemies.Spawn!(Foe.DetailOf(species.Id, stage.Id, Guid.NewGuid()), ElioAt + new Vector3(0f, 0f, -4f), 0f);
         var fallen = Where(Elio);
         foe!.Roll = () => 1; // non schiva il colpo che lo toglie di mezzo (SNZ-223)
+        Play!.Enemies.Roll = () => 1; // e se ne va senza bottino, quindi senza il suo corpo (SNZ-214): qui i corpi sono di Elio
         Damage.Deal(foe.Combatant, elio, elio.Health.Max * 10, _main.Simulation.Events.Publish);
         Damage.Deal(Own, foe.Combatant, foe.Combatant.Health.Max * 10, _main.Simulation.Events.Publish);
         await RunOutTheKnockout(elio);

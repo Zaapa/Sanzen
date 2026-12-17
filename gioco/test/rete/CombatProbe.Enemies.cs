@@ -7,10 +7,13 @@ using Godot;
 using Sanzen.Core.Events;
 using Sanzen.Core.Rules.Ai;
 using Sanzen.Core.Rules.Combat;
+using Sanzen.Core.Rules.Death;
 using Sanzen.Gameplay;
+using Sanzen.Gameplay.Interactions;
 using Foe = Sanzen.Gameplay.Enemies.Enemy;
 using Sanzen.Net;
 using Sanzen.UI;
+using SavedCorpses = Sanzen.Core.Save.Corpses;
 
 namespace Sanzen.Tests.Net;
 
@@ -19,17 +22,22 @@ namespace Sanzen.Tests.Net;
 /// che lascia sempre qualcosa (nessuna specie scritta qui), davanti a Dario: Dario lo vede comparire dove l'ospite l'ha messo, venirgli
 /// incontro e preparare i suoi attacchi, con l'avviso se gli sta alle spalle, e perde la vita che l'ospite decide. Se lo sposta o lo fa
 /// pensare da sé non cambia niente, né qui né sull'ospite; un colpo a vuoto non gli toglie vita, e quello che lo prende cambia la vita
-/// solo quando arriva il <see cref="Sanzen.Core.Net.Protocol.HealthUpdate"/> dell'ospite. Ucciso dall'ospite, Dario lo vede morire,
-/// vede il bottino che l'ospite ha lasciato a terra, e lo vede sparire.
+/// solo quando arriva il <see cref="Sanzen.Core.Net.Protocol.HealthUpdate"/> dell'ospite. Ucciso dall'ospite, Dario lo vede morire e
+/// sparire, senza bottino a terra: resta il suo corpo (SNZ-214), che Dario ed Enea vedono uguale, con lo stesso bottino. Prendono insieme la
+/// stessa pila: la prende uno solo, e lo decide l'ospite; l'altro prende il resto, e il corpo svuotato sparisce sfumando, per tutti e
+/// dalla partita salvata.
 /// </summary>
 public partial class CombatProbe
 {
     private const string Dario = "Dario";
+    private const string Enea = "Enea";
+    private const string Taken = "preso";
 
     // Il nemico guarda verso +Z, verso Dario, a 6 m; l'ospite sta lontano, oltre la sua vista. Niente in mezzo.
     private static readonly Vector3 FoeAt = new(-8f, 0f, -8f);
     private static readonly Vector3 DarioAt = new(-8f, 0f, -2f);
     private static readonly Vector3 HostAside = new(10f, 0f, 10f);
+    private static readonly Vector3 EneaAside = new(9f, 0f, 8.5f);
 
     private async Task RunEnemyHost()
     {
@@ -90,17 +98,107 @@ public partial class CombatProbe
         Check(foe.Combatant.Health.Current == told && told < foe.Combatant.Health.Max && !foe.Combatant.Health.IsDead,
             $"il colpo di Dario: la stessa vita per tutti ({foe.Combatant.Health.Current} qui, {told} da Dario)");
 
-        // L'ospite lo uccide: il bottino cade per tutti, e dopo un poco il nemico sparisce.
+        // L'ospite lo uccide, con ogni voce del bottino (SNZ-214): niente a terra, resta il corpo col bottino, che si vede quando il nemico sparisce.
+        await WaitStep("n-enea-fermo");
+        Play.Enemies.Roll = () => 0;
         Damage.Deal(Own, foe.Combatant, 1000, _main.Simulation.Events.Publish);
         await Delay(0.3);
-        var loot = Match.Entities.Values.OfType<GroundItem>().Count();
-        Check(foe.IsDying && loot > 0, $"ucciso, il nemico cade ({foe.IsDying}) e lascia {loot} pile");
-        Step("n-ucciso", loot.ToString(CultureInfo.InvariantCulture));
-        Check(await WaitUntil(() => !Match.Entities.ContainsKey(entity), 10), "dopo un poco il nemico sparisce");
+        var corpse = EnemyCorpses().FirstOrDefault(each => each.Look.CharacterId == foe.Combatant.Id);
+        var loot = corpse is null ? string.Empty : Signature(corpse);
+        Check(foe.IsDying && corpse is { IsEnemy: true, Visible: false } && corpse.Items.Count == stage.Loot.Count && !Match.Entities.Values.OfType<GroundItem>().Any(),
+            $"ucciso, il nemico cade ({foe.IsDying}) e lascia il corpo, nascosto, con {corpse?.Items.Count} pile su {stage.Loot.Count} ({Match.Entities.Values.OfType<GroundItem>().Count()} a terra)");
+        Check(SavedCorpses.Of(_main.Campaign!).SingleOrDefault() is { Enemy: { } kind } saved && kind.Species == species.Id && saved.Items.Count == stage.Loot.Count,
+            "il corpo del nemico è nella partita, con la specie e il bottino");
+        Step("n-ucciso", loot);
+        Check(await WaitUntil(() => !Match.Entities.ContainsKey(entity), 10) && corpse is not null && await WaitUntil(() => corpse.Visible, 2), "dopo un poco il nemico sparisce, e resta il corpo");
+        if (corpse is null)
+        {
+            return;
+        }
+
+        // Dario ed Enea prendono insieme la prima pila: uno solo l'ha, e lo decide l'ospite.
+        Step("n-corpo", FormatPosition(corpse.GlobalPosition));
+        await WaitStep("n-pronto-dario");
+        await WaitStep("n-pronto-enea");
+        Step("n-via");
+        var (byDario, byEnea) = (await WaitStep("n-preso-dario"), await WaitStep("n-preso-enea"));
+        var winner = byDario == Taken ? Dario : Enea;
+        var first = corpse.Items[0].ItemId;
+        Check(new[] { byDario, byEnea }.Count(answer => answer == Taken) == 1 && new[] { byDario, byEnea }.Contains(CorpseErrorCodes.Changed)
+            && Character(winner)!.Inventory.Any(placed => placed.Item.ItemId == first) && Character(winner == Dario ? Enea : Dario)!.Inventory.All(placed => placed.Item.ItemId != first)
+            && SavedCorpses.Of(_main.Campaign!).SingleOrDefault()?.Items.Count == stage.Loot.Count - 1,
+            $"la stessa pila presa insieme: Dario «{byDario}», Enea «{byEnea}»; al corpo {SavedCorpses.Of(_main.Campaign!).SingleOrDefault()?.Items.Count} pile");
+        Step("n-conteso", winner);
+        await WaitStep("n-vuoto-dario");
+        await WaitStep("n-vuoto-enea");
+        Check(await WaitUntil(() => EnemyCorpses().Count == 0, 3) && SavedCorpses.Of(_main.Campaign!).Count == 0, "svuotato, il corpo sparisce anche sull'ospite e dalla partita");
         await WaitStep("n-fine");
+        await WaitStep("n-fine-enea");
         _main.Session.Leave();
         await Delay(0.5);
     }
+
+    private async Task RunEnea()
+    {
+        await Enter(Enea);
+        await WalkTo(EneaAside);
+        Step("n-enea-fermo");
+        var loot = await WaitStep("n-ucciso");
+        Check(await WaitUntil(() => EnemyCorpses() is [var corpse] && Signature(corpse) == loot, 3), $"Enea vede il corpo col bottino ({string.Join("; ", EnemyCorpses().Select(Signature))}, atteso {loot})");
+        await LootEnemyCorpse(Enea, loot);
+        Step("n-fine-enea");
+        await WaitUntil(() => _main.Session.State != SessionState.Joined, 30);
+    }
+
+    // SNZ-214, su Dario ed Enea: accanto al corpo, l'invito di E e lo stesso bottino; al via la prima pila, insieme; chi non l'ha avuta prende
+    // il resto, e il corpo svuotato sparisce sfumando.
+    private async Task LootEnemyCorpse(string name, string loot)
+    {
+        var at = ParsePosition(await WaitStep("n-corpo"));
+        var items = Match.Items!;
+        await WalkTo(at + (name == Dario ? new Vector3(0.9f, 0f, 0f) : new Vector3(-0.9f, 0f, 0f)));
+        var invite = Play!.GetNodeOrNull<InteractionInvite>(Sanzen.Boot.Main.ItemsInviteName);
+        Check(await WaitUntil(() => items.CorpsesInReach() is [var near] && near.Items.Count == loot.Split(',').Length, 3) && EnemyCorpses() is [{ Visible: true } corpse] && Signature(corpse) == loot,
+            $"{name}, accanto, vede il corpo con lo stesso bottino ({string.Join("; ", EnemyCorpses().Select(Signature))}, atteso {loot})");
+        invite?.Refresh();
+        Check(invite?.Chosen is not null && invite.Label.Text.Length > 0 && !invite.Label.Text.Contains('.', StringComparison.Ordinal), $"{name}: accanto al corpo l'invito di E c'è («{invite?.Label.Text}»)");
+        Step($"n-pronto-{name.ToLowerInvariant()}");
+        await WaitStep("n-via");
+
+        var answers = new List<string?>();
+        items.Answered += answers.Add;
+        var first = items.CorpsesInReach()[0];
+        items.TakeFromCorpse(first.Id, 0);
+        await WaitUntil(() => answers.Count > 0, 5);
+        var got = Mine.Slots.Any(pile => pile?.ItemId == first.Items[0].ItemId);
+        Step($"n-preso-{name.ToLowerInvariant()}", got && answers is [null] ? Taken : answers.FirstOrDefault() ?? "-");
+        var winner = await WaitStep("n-conteso");
+        if (winner != name)
+        {
+            Check(await WaitUntil(() => items.CorpsesInReach() is [var left] && left.Id != first.Id && left.Items.Count == first.Items.Count - 1, 5),
+                $"{name} vede il corpo rinato senza la pila presa da {winner}");
+            answers.Clear();
+            items.TakeFromCorpse(items.CorpsesInReach()[0].Id, null);
+            Check(await WaitUntil(() => answers.Count > 0, 5) && answers is [null], $"{name} prende il resto ({string.Join(", ", answers)})");
+        }
+
+        items.Answered -= answers.Add;
+        var faded = false;
+        var gone = await WaitUntil(
+            () =>
+            {
+                faded |= EnemyCorpses().Any(corpse => corpse.IsFading);
+                return EnemyCorpses().Count == 0;
+            },
+            _main.Simulation!.Content.Parameters.Enemies.FadeSeconds + 3);
+        Check(gone && (faded || winner == name), $"{name}: svuotato, il corpo sparisce (sfuma: {faded})");
+        Step($"n-vuoto-{name.ToLowerInvariant()}");
+    }
+
+    private List<Corpse> EnemyCorpses() => [.. Match.Entities.Values.OfType<Corpse>().Where(corpse => corpse.IsEnemy)];
+
+    // Il bottino di un corpo come testo, uguale per tutti: oggetto e quantità, nell'ordine.
+    private static string Signature(Corpse corpse) => string.Join(",", corpse.Items.Select(pile => string.Create(CultureInfo.InvariantCulture, $"{pile.ItemId.Value}x{pile.Quantity}")));
 
     // Gira la camera finché il nemico non si vede: alle spalle, accanto al personaggio, sta fra lui e la camera.
     private async Task<bool> LookAwayFrom(Node3D body)
@@ -238,11 +336,13 @@ public partial class CombatProbe
         Check(!foe.IsDying && !foe.Combatant.Health.IsDead, "e da qui non muore");
         Step("n-colpito", foe.Combatant.Health.Current.ToString(CultureInfo.InvariantCulture));
 
-        // Lo uccide l'ospite: Dario lo vede morire, vede il bottino e lo vede sparire.
-        var loot = int.Parse(await WaitStep("n-ucciso"), CultureInfo.InvariantCulture);
+        // Lo uccide l'ospite: Dario lo vede morire e sparire, e al suo posto il corpo col bottino, che finché muore non si vede (SNZ-214).
+        var loot = await WaitStep("n-ucciso");
         Check(await WaitUntil(() => foe.IsDying, 3) && foe.Combatant.Health.IsDead, $"lo vede morire ({foe.Combatant.Health.Current}, {foe.Clip})");
-        Check(await WaitUntil(() => Match.Entities.Values.OfType<GroundItem>().Count() == loot, 3), $"vede il bottino: {Match.Entities.Values.OfType<GroundItem>().Count()} pile su {loot}");
+        Check(await WaitUntil(() => EnemyCorpses() is [{ Visible: false } hidden] && Signature(hidden) == loot, 3) && !Match.Entities.Values.OfType<GroundItem>().Any(),
+            $"vede il corpo col bottino ({string.Join("; ", EnemyCorpses().Select(Signature))}, atteso {loot}), nascosto, e niente a terra");
         Check(await WaitUntil(() => !Match.Entities.ContainsKey(entity) && (!IsInstanceValid(foe) || !foe.IsInsideTree()), 10) && !Fighters.TryGet(id, out _), "e lo vede sparire");
+        await LootEnemyCorpse(Dario, loot);
         Step("n-fine");
         await WaitUntil(() => _main.Session.State != SessionState.Joined, 30);
     }

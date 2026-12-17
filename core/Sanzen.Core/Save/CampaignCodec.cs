@@ -147,10 +147,11 @@ public static class CampaignCodec
             }
         }
 
-        // SNZ-42: ciò che porta un corpo si rilegge come ciò che porta un personaggio.
+        // SNZ-42: ciò che porta un corpo si rilegge come ciò che porta un personaggio; SNZ-214: quello di un nemico ha la sua specie e il suo stadio.
         var corpses = Corpses.Of(read.Value);
         for (var index = 0; index < corpses.Count; index++)
         {
+            CheckEnemy(content, corpses[index].Enemy, $"corpses[{index}].enemy", unknown);
             for (var item = 0; item < corpses[index].Items.Count; item++)
             {
                 CheckStack(content, corpses[index].Items[item], $"corpses[{index}].items[{item}]", unknown);
@@ -405,6 +406,21 @@ public static class CampaignCodec
         if (stack.Quantity != 1)
         {
             unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{field}.quantity: {stack.Quantity}, un oggetto indossato è uno solo"));
+        }
+    }
+
+    // SNZ-214: la specie del nemico di un corpo, e uno dei suoi stadi.
+    private static void CheckEnemy(ContentDb content, CorpseEnemy? enemy, string field, List<Error> unknown)
+    {
+        if (enemy is null)
+        {
+            return;
+        }
+
+        Check(content, enemy.Species, $"{field}.species", unknown);
+        if (content.Species.TryGet(enemy.Species, out var species) && species.StageOf(enemy.Stage) is null)
+        {
+            unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{field}.stage: la specie '{enemy.Species.Value}' non ha lo stadio '{enemy.Stage.Value}'"));
         }
     }
 

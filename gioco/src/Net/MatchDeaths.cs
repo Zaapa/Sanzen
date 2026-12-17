@@ -4,10 +4,12 @@ using System.Linq;
 using Godot;
 using Sanzen.Boot;
 using Sanzen.Core.Common;
+using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Events;
 using Sanzen.Core.Net.Protocol;
 using Sanzen.Core.Rules.Characters;
 using Sanzen.Core.Rules.Death;
+using Sanzen.Core.Rules.Inventory;
 using Sanzen.Core.Save;
 using Sanzen.Core.Sim;
 using Sanzen.Gameplay;
@@ -25,6 +27,10 @@ namespace Sanzen.Net;
 /// <para>Un corpo si svuota (SNZ-43) con <see cref="MatchItems"/>, che decide con <see cref="CorpseLoot"/>: qui si trova il corpo di
 /// un'entità (<see cref="Find"/>) e, presa una parte, lo si tiene cambiato nella partita (<see cref="Loot"/>), senza salvare: salva chi
 /// decide, una volta sola, con l'inventario di chi ha preso. Il corpo rinasce per tutti col testo nuovo e un numero nuovo, e vuoto sparisce.</para>
+/// <para>Il nemico ucciso (SNZ-214) lascia il suo corpo col bottino tirato alla morte (<see cref="EnemyFell"/>, <see cref="Corpses.Fall"/>), che si
+/// salva e nasce per tutti come il corpo di un personaggio, con la specie e lo stadio nel testo; senza bottino non lascia niente. Svuotato,
+/// rinasce vuoto per <c>enemies.fadeSeconds</c>, il tempo di sparire sfumando, e poi sparisce. Fuori dal dungeon resta
+/// <c>enemies.corpseDays</c> giorni.</para>
 /// <para>Sul client il personaggio di questo PC si vuota da sé quando l'ospite dice che è morto, con la stessa regola
 /// (<see cref="Belongings.Strip"/>), e lo dice nel rapporto: l'ospite l'ha già vuotato, e finché aspetta di rinascere non tiene i suoi
 /// rapporti (<see cref="HostedCharacters"/>). Il resto lo sa dai messaggi che ci sono già: la vita, la posizione, le entità.</para>
@@ -42,6 +48,9 @@ public sealed class MatchDeaths(MatchSync match, Simulation simulation, GameEven
 
     // Il numero dell'entità di ogni corpo nato qui, e com'è girato.
     private readonly Dictionary<Guid, (int Id, float Yaw)> _entities = [];
+
+    // I corpi dei nemici svuotati che stanno sparendo: il numero dell'entità e quando toglierla, in millisecondi del motore.
+    private readonly List<(int Id, ulong At)> _fading = [];
     private bool _isOpen;
     private bool _corpsesShown;
     private bool _stripped;
@@ -91,11 +100,21 @@ public sealed class MatchDeaths(MatchSync match, Simulation simulation, GameEven
         }
 
         _entities.Clear();
+        _fading.Clear();
     }
 
     /// <summary>Un passo di fisica: chi decide fa nascere i corpi della partita, appena c'è; sul client il personaggio morto si vuota.</summary>
     public void Step()
     {
+        for (var index = _fading.Count - 1; index >= 0; index--)
+        {
+            if (Time.GetTicksMsec() >= _fading[index].At)
+            {
+                match.RemoveEntity(_fading[index].Id);
+                _fading.RemoveAt(index);
+            }
+        }
+
         if (_isOpen && !_corpsesShown && campaign.Current() is { } current)
         {
             _corpsesShown = true;
@@ -184,7 +203,8 @@ public sealed class MatchDeaths(MatchSync match, Simulation simulation, GameEven
             return;
         }
 
-        var (after, gone) = Corpses.Expire(current, started.GameDay, simulation.Content.Parameters.Death.CorpseDays, places.IsDungeon);
+        var parameters = simulation.Content.Parameters;
+        var (after, gone) = Corpses.Expire(current, started.GameDay, parameters.Death.CorpseDays, parameters.Enemies.CorpseDays, places.IsDungeon);
         if (gone.Count == 0)
         {
             return;
@@ -200,6 +220,31 @@ public sealed class MatchDeaths(MatchSync match, Simulation simulation, GameEven
 
         var saved = campaign.Commit(after, true);
         GD.Print($"{Tag} giorno {started.GameDay}: {gone.Count} corpi spariscono; {(saved.IsSuccess ? "partita salvata" : $"partita NON salvata ({saved.Errors[0]})")}");
+    }
+
+    /// <summary>
+    /// Su chi decide (SNZ-214): il nemico <paramref name="enemyId"/>, della specie e dello stadio detti, è morto in <paramref name="at"/>, girato
+    /// di <paramref name="yaw"/>, col bottino <paramref name="loot"/>. Il suo corpo entra nella partita, che si salva, e nasce per tutti; si
+    /// vede quando il nemico, finita l'animazione della morte, sparisce. Senza bottino, o senza partita, niente.
+    /// </summary>
+    public void EnemyFell(Guid enemyId, SpeciesId species, StageId stage, Vector3 at, float yaw, IReadOnlyList<ItemPile> loot)
+    {
+        ArgumentNullException.ThrowIfNull(loot);
+        if (!_isOpen || campaign.Current() is not { } current || loot.Count == 0)
+        {
+            return;
+        }
+
+        var corpseId = Guid.NewGuid();
+        var where = places.LocationOf(at);
+        var fallen = Corpses.Fall(current, enemyId, new CorpseEnemy(species, stage), where, simulation.State.Calendar.Day, corpseId,
+            [.. loot.Select(CarriedItems.ToStack).OfType<ItemStack>()]);
+        var saved = campaign.Commit(fallen, true);
+        GD.Print($"{Tag} il nemico {species.Value}/{stage.Value} lascia il corpo in {where.LocationId} con {loot.Count} pile; {(saved.IsSuccess ? "partita salvata" : $"partita NON salvata ({saved.Errors[0]})")}");
+        if (Corpses.Of(fallen).FirstOrDefault(corpse => corpse.CorpseId == corpseId) is { } corpse)
+        {
+            Show(fallen, corpse, yaw);
+        }
     }
 
     // ---------------------------------------------------------------- svuotare un corpo (SNZ-43)
@@ -256,21 +301,29 @@ public sealed class MatchDeaths(MatchSync match, Simulation simulation, GameEven
         {
             Show(after, still, yaw);
         }
+        else if (corpse.Enemy is not null && Show(after, corpse with { Items = [] }, yaw, false) is var fading and > 0)
+        {
+            // SNZ-214: il corpo del nemico svuotato sparisce sfumando, poi se ne va per tutti.
+            _fading.Add((fading, Time.GetTicksMsec() + (ulong)(simulation.Content.Parameters.Enemies.FadeSeconds * 1000)));
+        }
 
         GD.Print($"{Tag} dal corpo {corpse.CorpseId:D} restano {left.Count} pile{(left.Count == 0 ? ": sparisce" : string.Empty)}");
     }
 
-    private void Show(Campaign current, CampaignCorpse corpse, float yaw)
+    // Il corpo nasce per tutti, col numero della sua entità; se è da tenere, lo si ricorda come il corpo della partita.
+    private int Show(Campaign current, CampaignCorpse corpse, float yaw, bool kept = true)
     {
         var character = current.Characters.FirstOrDefault(character => character.CharacterId == corpse.CharacterId);
         var look = new CorpseLook(corpse.CorpseId, corpse.CharacterId, character?.CharacterClass.Value ?? string.Empty, character?.Appearance, character?.Name ?? string.Empty,
-            [.. corpse.Items.Select(stack => new NetItem(stack.ItemInstanceId, stack.ItemId.Value, stack.Quantity))]);
+            [.. corpse.Items.Select(stack => new NetItem(stack.ItemInstanceId, stack.ItemId.Value, stack.Quantity))], corpse.Enemy?.Species.Value, corpse.Enemy?.Stage.Value);
         var at = match.FloorUnder(places.PointOf(corpse.Location));
         var id = match.SpawnEntity(Corpse.Kind, at, yaw, false, Corpse.TextOf(look));
-        if (id > 0)
+        if (id > 0 && kept)
         {
             _entities[corpse.CorpseId] = (id, yaw);
         }
+
+        return id;
     }
 
     // Girato come quando è caduto: il personaggio di questo PC o la pedina di un altro.

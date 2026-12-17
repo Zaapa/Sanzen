@@ -126,6 +126,7 @@ public partial class CombatProbe : Node
                 "carla" => RunCarla(),
                 "ospite-nemici" => RunEnemyHost(),
                 "dario" => RunDario(),
+                "enea" => RunEnea(),
                 "ospite-morte" => RunDeathHost(),
                 "elio" => RunElio(),
                 "fulvia" => RunFulvia(),

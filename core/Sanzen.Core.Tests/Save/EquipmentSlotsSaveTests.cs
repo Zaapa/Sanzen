@@ -7,7 +7,7 @@ using Sanzen.Core.Tests.Support;
 namespace Sanzen.Core.Tests.Save;
 
 /// <summary>
-/// SNZ-209 nel salvataggio (ARCHITETTURA §8.2, §11.5): la versione 12 porta gli otto posti dell'equipaggiamento. La migrazione dalla 11
+/// SNZ-209 nel salvataggio (ARCHITETTURA §8.2, §11.5): la versione 13 porta gli otto posti dell'equipaggiamento. La migrazione dalla 12
 /// tiene indossate l'arma e l'armatura di prima, l'armatura nel busto; un pezzo che si trova in un posto che non è il suo (l'elmo che prima
 /// era «l'armatura», o un oggetto a cui i dati hanno cambiato posto) va nel suo, o nella griglia se il suo è occupato: non costa la partita
 /// e niente si perde. Il rapporto di un client che indossa un pezzo fuori posto invece non si tiene: decide l'ospite.
@@ -19,10 +19,12 @@ public sealed class EquipmentSlotsSaveTests
 
     private static string SamplesDirectory => Path.Combine(RepositoryPaths.Root, "core", "Sanzen.Core.Tests", "Save", "Campioni");
 
-    [Fact]
-    public void TheVersion11Sample_KeepsItsWeaponAndItsArmorOnTheChest()
+    [Theory]
+    [InlineData("campaign.v11.json")]
+    [InlineData("campaign.v12.json")]
+    public void TheSamplesBeforeTheSlots_KeepTheirWeaponAndTheirArmorOnTheChest(string sample)
     {
-        var text = File.ReadAllText(Path.Combine(SamplesDirectory, "campaign.v11.json"));
+        var text = File.ReadAllText(Path.Combine(SamplesDirectory, sample));
 
         var read = CampaignCodec.Read(text, SaveTestContent.Load());
 
@@ -31,7 +33,7 @@ public sealed class EquipmentSlotsSaveTests
         Assert.Equal("iron_sword", equipment.Weapon?.ItemId.Value);
         Assert.Equal("leather_armor", equipment.Chest?.ItemId.Value);
         Assert.Equal([EquipmentSlot.Chest, EquipmentSlot.Weapon], equipment.Worn.Select(worn => worn.Slot));
-        Assert.Equal(12, read.Value.SchemaVersion);
+        Assert.Equal(CampaignSchema.CurrentVersion, read.Value.SchemaVersion);
     }
 
     [Fact]

@@ -246,6 +246,14 @@
 > colpo) e il combattimento del cervello `chaser` (girare attorno, il fianco e la schiena, tenersi lontano ferito o in svantaggio, non ammassarsi).
 > In rete decide l'ospite: la schivata viaggia come quella del dash (`HealthUpdate.Dodged`) e lo spostamento con la posizione del nemico. Nessun
 > messaggio nuovo, `protocolVersion` invariato.
+>
+> **Versione 1.58** (17/12/2026, card SNZ-214): il nemico ucciso non sparge il bottino a terra, lascia il suo corpo (§7.5 «I nemici», «La morte»;
+> §6.1 «Svuotare un corpo»): il bottino tirato alla morte (`LootTable.Roll`, poi `LootTable.Piles`) entra in un corpo della partita (`Corpses.Fall`,
+> `CampaignCorpse.Enemy`) che si salva, nasce per tutti come l'entità `corpse` con la specie e lo stadio nel testo e si vede, nella posa della fine
+> di `death`, quando il nemico sparisce; E lo fruga come quello di un compagno, con l'invito «Fruga ‹specie›» (`interaction.enemy_corpse`).
+> Svuotato sparisce sfumando (`enemies.fadeSeconds`); senza bottino non c'è corpo e il nemico sparisce dopo `enemies.corpseSeconds`; non frugato,
+> nella regione dura `enemies.corpseDays`, nel dungeon fino al reset. Il salvataggio passa alla versione 12 (§8.2), `protocolVersion` a 30 (il
+> testo dell'entità `corpse`, sopra il 29 di SNZ-220). Le zone di bottino dei piani restano pile a terra.
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -434,6 +442,8 @@ Com'è fatto (`gioco/src/Net/MatchCombat`, uno per PC; le RPC sono di `MatchSync
   entra resta al corpo. Poi toglie dal corpo (`Corpses.Loot`, senza salvare), mette nell'inventario che tiene del membro e salva una volta
   sola; il client riceve un `InventoryUpdate` per pila, la risposta sull'ultimo. Il corpo cambiato rinasce per tutti con un numero nuovo
   (girato com'era), così una richiesta partita prima trova il corpo che non c'è più; vuoto, sparisce. Ciò che si prende è di chi lo prende.
+  Dalla SNZ-214 lo stesso vale per il corpo di un nemico (§7.5 «I nemici»): uguale per tutti, e di due che prendono la stessa pila insieme la
+  prende chi arriva prima all'ospite, l'altro ha `corpse_changed`. Svuotato, rinasce vuoto per `enemies.fadeSeconds`, il tempo di sfumare, e poi sparisce.
 - **Il KO** (SNZ-203) lo decide l'ospite: a vita zero, con un compagno in piedi nella partita (`Combatant.CanGoDown`, che `Knockouts.Allow`
   rifà a ogni passo), il personaggio non muore ma va KO (`PlayerDowned`) per `knockout.seconds`: striscia, e non colpisce, non para, non scatta
   e non beve. Un compagno a `knockout.rescueReach` che tiene premuto il tasto d'interazione per `knockout.rescueSeconds` lo rialza con
@@ -2041,6 +2051,13 @@ combattente di `Sim/EnemyCombatants` (vita, danno, riduzione e abilità dello st
 - **I rumori** (`Rules/Ai/Noise`, `noise` in `parametri.json`): passi, corsa, scatto, scivolata, atterraggio, colpi che arrivano e proiettili che si piantano. Accovacciati
   i passi valgono `noise.crouchShare`: è il gancio della furtività (SNZ-185). Un nemico sente un rumore fino al suo raggio per `senses.hearing`; un muro fra i due (lo strato
   `camera`, misurato da `Gameplay/Enemies/EnemyPack` con un raggio) ne lascia passare `noise.wallShare`.
+- **L'icona dell'attenzione** (SNZ-222, `Core/Rules/Ai/Awareness`, `enemies.awareness` in `parametri.json`): sopra un nemico che sta per notarci un'icona piccola
+  nello stile «Forgia» (`UI/AwarenessMarks`, disegnata da `UI/AwarenessPainter`, tipo di tema `AwarenessPainter`). La ricava chi lo fa pensare dalla memoria del cervello,
+  a ogni passo (`Enemy.Awareness`): calmo, di pattuglia o di ritorno nessuna icona; in allerta il punto di domanda e l'arco color brace che cresce fino a
+  `awareness.alertFill`, andando a vedere fino a `awareness.investigateFill` (meno di 1); quando insegue il punto esclamativo e l'arco rosso, pieno; cercando il punto di
+  domanda cenere, con l'arco che si svuota nel tempo della ricerca; poi sparisce. È l'attenzione del nemico verso il gruppo, la stessa per tutti (i rumori non dicono chi li
+  ha fatti); ognuno la vede entro `awareness.showDistance` metri dal suo personaggio. Per viaggiare con lo stato del nemico sta in un byte (`Awareness.Pack`/`Unpack`: il
+  segno nei due bit alti, quanto è piena in 64 gradini): il campo nello stato replicato è del Developer rete, e finché non c'è i client non hanno l'icona.
 - **L'attacco**: il cervello lo chiede entro `enemies.attackReach` della portata dell'attacco, la prima abilità dello stadio (con la strada del balzo: `EnemyAttack.Reach`);
   se l'abilità è pronta il nemico si ferma e prepara il colpo, girato verso il bersaglio, fino all'istante dell'abilità (`windupSeconds` in `abilita.json`, l'istante
   del colpo dell'animazione `attack` in `asset/ELENCO.md`; senza, `enemies.windupSeconds`), poi colpisce con la sua abilità come i giocatori (`AbilityCaster`,
@@ -2076,7 +2093,16 @@ combattente di `Sim/EnemyCombatants` (vita, danno, riduzione e abilità dello st
 - **Le luci** (SNZ-175): l'aspetto può avere accanto a `Model` un secondo `AnimationPlayer`, `Glow`, con animazioni degli stessi nomi; parte insieme a quella del
   modello, su ogni PC, se ce l'ha. Nel Ragno di Lume fa pulsare le uova e la luce dell'addome, e le spegne alla morte.
 - **La morte**: `EnemyKilled` come per tutti; l'animazione `death`, e dopo `enemies.corpseSeconds` chi decide lo toglie. Il bottino lo tira `Rules/Inventory/LootTable`
-  (ogni voce per conto suo, con `chance` e `count`) e cade a terra, sparso entro `enemies.lootSpread`, come pile da raccogliere. Chi uccide un personaggio se lo ricorda
+  (ogni voce per conto suo, con `chance` e `count`; `Piles` ne fa pile mai oltre `maxStack`) e dalla SNZ-214 non cade a terra: resta nel **corpo del nemico**.
+  Chi decide (`EnemyPack.Fall` → `MatchDeaths.EnemyFell`) lo mette nella partita (`Corpses.Fall`: il morto è il combattente del nemico, `enemy` la specie e lo
+  stadio), salva e lo fa nascere per tutti come entità `corpse` (`CorpseLook.Species`, `Stage`). Il nodo `Gameplay/Corpse` monta l'aspetto dello stadio fermo
+  alla fine della clip `death` e non si vede finché c'è il combattente del nemico che muore (`Main.IsLying`): il passaggio non si nota. Si fruga come quello di un
+  compagno (§6.1 «Svuotare un corpo»), con l'invito `interaction.enemy_corpse` («Fruga ‹nome della specie›», nella lingua di ogni PC). Svuotato, chi decide lo fa
+  rinascere vuoto: sfuma in `enemies.fadeSeconds` (la trasparenza dei pezzi) e poi lo toglie. Senza bottino non c'è corpo. Non frugato resta, anche dopo il
+  salvataggio: nella regione fino a `enemies.corpseDays` giorni (`Corpses.Expire`), nel dungeon fino al reset. Le zone di bottino dei piani restano pile a
+  terra; `enemies.lootSpread` vale ancora per i distruttibili (SNZ-34). Le prove: `EnemyCorpsesTests` (livello 1), in `EnemyCheck` il goblin ucciso → corpo →
+  E → bottino nello zaino → corpo sparito (livello 2), in `test-combattimento` Dario ed Enea vedono lo stesso corpo e prendono insieme la stessa pila: la
+  prende uno solo (livello 3). Chi uccide un personaggio se lo ricorda
   (`Combatant.Victims`), e `PlayerKilled` dice la sua specie, il suo stadio e i tags della classe della vittima.
 - **Dove compaiono**: per ora solo col comando di prova **G** (`TestPlay.SpawnEnemies`), uno per stadio di ogni specie davanti al personaggio (dalla 1.40 anche il
   ragno e la larva); i marcatori `nemico` dei
@@ -2728,9 +2754,12 @@ della struttura in `strutture.json`): quello di una struttura costruita col suo 
 La migrazione dalla 10 mette `structureStores` vuota. La lettura controlla struttura e pile come quelle dell'inventario; una pila senza un
 posto giusto va nel primo posto libero del suo deposito, e se non entra in `baseCampGround`, come quelle di una struttura che nei dati non ha
 più un deposito. Una struttura costruita dopo che il suo deposito si è riempito nel luogo di prova se lo porta sul lotto al primo salvataggio.
-**La versione 12 (SNZ-209)** porta l'equipaggiamento a otto posti, `equipment: { head, neck, chest, legs, hands, feet, weapon, offhand }`,
-ognuno una `ItemStack|null`. La migrazione dalla 11 tiene l'arma dov'è e mette l'armatura nel busto (`chest`): ciò che si indossava resta indossato.
-La lettura (`CampaignCodec.Read`, che conosce i dati) rimette nel suo posto un pezzo che sta nel posto di un altro (l'elmo che nella 11 era
+**La versione 12 (SNZ-214)** aggiunge a un corpo `enemy: { species, stage } | null`: il corpo di un nemico, con dentro il suo bottino; `characterId`
+è allora il combattente del nemico. La migrazione dalla 11 non cambia niente: i corpi salvati sono di personaggi. La lettura controlla specie e stadio
+contro `specie.json`. Fuori dal dungeon sparisce dopo `enemies.corpseDays` giorni, nel dungeon resta fino al reset.
+**La versione 13 (SNZ-209)** porta l'equipaggiamento a otto posti, `equipment: { head, neck, chest, legs, hands, feet, weapon, offhand }`,
+ognuno una `ItemStack|null`. La migrazione dalla 12 tiene l'arma dov'è e mette l'armatura nel busto (`chest`): ciò che si indossava resta indossato.
+La lettura (`CampaignCodec.Read`, che conosce i dati) rimette nel suo posto un pezzo che sta nel posto di un altro (l'elmo che fino alla 12 era
 «l'armatura», o un oggetto a cui i dati hanno cambiato `slot`); se il suo posto è occupato va nella griglia, e da lì dove entra: non costa la
 partita e niente si perde. Un oggetto che non si indossa, o una pila da più di uno, resta illeggibile. Il rapporto di un client
 (`MemberCharacters.Report`) invece non si rimette a posto: un pezzo fuori dal suo posto, o di una classe che non lo porta, e il rapporto non si

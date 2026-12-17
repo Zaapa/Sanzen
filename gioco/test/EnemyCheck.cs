@@ -12,6 +12,7 @@ using Sanzen.Core.Save;
 using Sanzen.Core.Sim;
 using Sanzen.Gameplay;
 using Sanzen.Gameplay.Enemies;
+using Sanzen.Gameplay.Interactions;
 using Sanzen.UI;
 using Sanzen.World;
 
@@ -22,7 +23,7 @@ namespace Sanzen.Tests;
 /// aspetto con le animazioni <c>idle</c>, <c>walk</c>, <c>attack</c> e <c>death</c>; due nemici girati dall'altra parte non si accorgono
 /// di chi sta fermo alle loro spalle, ma lo sentono correre, si girano, lo vedono e lo inseguono, e l'altro lo avvisa; lo raggiungono,
 /// preparano il colpo e gli tolgono vita; il personaggio li colpisce con l'attacco base finché il primo muore: fa l'animazione della
-/// morte, lascia a terra il suo bottino, dà l'esperienza e dopo un poco sparisce. Chi prepara un colpo alle spalle accende l'avviso fuori
+/// morte, dà l'esperienza e dopo un poco sparisce, lasciando il suo corpo col bottino (SNZ-214), che si fruga con E. Chi prepara un colpo alle spalle accende l'avviso fuori
 /// schermo (SNZ-94). Poi (SNZ-175) chi attacca con lo spostamento (<c>lunge</c>) balza in avanti e colpisce, e chi si sposta di lato
 /// quando si stacca lo schiva; le luci di un aspetto con <c>Glow</c> pulsano da vivo e si spengono alla morte. Poi (SNZ-223) chi ha le
 /// tattiche schiva un colpo che vede arrivare, ma non due di fila, e due nemici vicini si dividono attorno al personaggio. Nessuna specie
@@ -231,16 +232,14 @@ public static class EnemyCheck
         await Physics(host, 10);
         Expect(target.IsDying && target.Animation?.CurrentAnimation == "death", $"morto, non fa l'animazione della morte ({target.Animation?.CurrentAnimation})");
         Expect(!play.Enemies.Enemies.Contains(target), "morto, pensa ancora");
-        Expect(Items(play) > items, $"morto, non lascia il bottino ({items} pile a terra prima, {Items(play)} dopo)");
+        Expect(Items(play) == items, $"morto, sparge il bottino a terra ({items} pile a terra prima, {Items(play)} dopo)");
         Expect(main.Simulation.State.Progression.ProgressOf(characterId).Experience > experience, "morto, non dà esperienza");
-        for (var frame = 0; frame < 400 && GodotObject.IsInstanceValid(target) && target.IsInsideTree(); frame++)
-        {
-            await Physics(host, 1);
-        }
-
-        Expect(!GodotObject.IsInstanceValid(target) || !target.IsInsideTree(), "dopo l'animazione della morte non sparisce");
+        await EnemyCorpse(host, main, play, store, campaign.CampaignId, target, Expect);
 
         // SNZ-175: via gli altri, e senza la protezione; poi il balzo e le luci.
+        // SNZ-214: senza bottino il nemico non lascia il corpo, e sparisce dopo l'animazione della morte.
+        play.Enemies.Roll = () => 1;
+        var bodies = Corpses(play).Count;
         foreach (var enemy in play.Enemies.Enemies.ToList())
         {
             enemy.Roll = () => 1; // non schiva (SNZ-223)
@@ -248,12 +247,105 @@ public static class EnemyCheck
         }
 
         await Physics(host, 200);
+        Expect(Corpses(play).Count == bodies && play.Enemies.Enemies.Count == 0, $"senza bottino resta un corpo ({bodies} prima, {Corpses(play).Count} dopo)");
+        play.Enemies.Roll = null;
         hero.Tick(1000);
         await Leap(host, main, play, hero, Expect);
         await Glow(host, main, play, hero, Expect);
         await Dodge(host, main, play, hero, Expect);
         await Split(host, main, play, hero, Expect);
     }
+
+    // SNZ-214: il nemico ucciso lascia il suo corpo col bottino, che non si vede finché lui fa l'animazione della morte; poi resta a terra nella
+    // posa della morte, salvato. Accanto, l'invito dice «Fruga ‹specie›» ed E apre la sua lista; preso tutto, il bottino è nello zaino e il
+    // corpo sparisce sfumando, anche dalla partita salvata.
+    private static async Task EnemyCorpse(Node host, Main main, TestPlay play, CampaignStore store, Guid campaignId, Enemy target, Action<bool, string> expect)
+    {
+        var enemyId = target.Combatant.Id;
+        var corpse = Corpses(play).SingleOrDefault(each => each.Look.CharacterId == enemyId);
+        expect(corpse is not null && corpse.IsEnemy && !corpse.Visible && corpse.Items.Count > 0 && GodotObject.IsInstanceValid(target) && target.IsInsideTree(),
+            $"morto, non lascia il corpo col bottino, nascosto mentre muore ({Corpses(play).Count} corpi, bottino {corpse?.Items.Count}, visibile {corpse?.Visible})");
+        var saved = store.Load(campaignId);
+        var kept = saved.IsSuccess ? Sanzen.Core.Save.Corpses.Of(saved.Value).SingleOrDefault(each => each.CharacterId == enemyId) : null;
+        expect(kept?.Enemy is { } kind && kind.Species == target.Species.Id && kind.Stage == target.Stage.Id && kept.Items.Count == corpse?.Items.Count,
+            $"il corpo del nemico non è nella partita salvata ({(saved.IsSuccess ? Sanzen.Core.Save.Corpses.Of(saved.Value).Count : -1)} corpi)");
+        for (var frame = 0; frame < 400 && GodotObject.IsInstanceValid(target) && target.IsInsideTree(); frame++)
+        {
+            await Physics(host, 1);
+        }
+
+        await Physics(host, 2);
+        expect(!GodotObject.IsInstanceValid(target) || !target.IsInsideTree(), "dopo l'animazione della morte il nemico non sparisce");
+        if (corpse is null || !GodotObject.IsInstanceValid(corpse))
+        {
+            expect(false, "il corpo del nemico non c'è più");
+            return;
+        }
+
+        var pose = corpse.EnemyAnimation;
+        expect(corpse.Visible && pose is not null && pose.AssignedAnimation == "death" && !pose.IsPlaying() && pose.CurrentAnimationPosition >= pose.CurrentAnimationLength - 0.01,
+            $"sparito il nemico, il corpo non si vede a terra nella posa della morte (visibile {corpse.Visible}, {pose?.AssignedAnimation} a {pose?.CurrentAnimationPosition:0.00} di {pose?.CurrentAnimationLength:0.00} s)");
+
+        // Accanto al corpo: l'invito, ed E apre la sua lista.
+        var match = play.GetNode<Sanzen.Net.MatchSync>("Match");
+        var items = match.Items!;
+        var inMemory = play.Play!.Carried!;
+        play.Player.PutBack(corpse.GlobalPosition + new Vector3(0.6f, 0.05f, 0f));
+        await Physics(host, 3);
+        var speciesName = TranslationServer.Translate(Sanzen.Core.Data.Localization.ContentTextKeys.NameKey("species", target.Species.Id.Value)).ToString();
+        var text = Sanzen.Core.Data.Localization.TextTemplate.Fill(TranslationServer.Translate("interaction.enemy_corpse").ToString(), new Dictionary<string, string> { ["name"] = speciesName });
+        var (invite, shown) = Invite(play);
+        expect(invite is not null && shown == text && !text.Contains("interaction.", StringComparison.Ordinal) && !text.Contains("species.", StringComparison.Ordinal),
+            $"accanto al corpo del nemico l'invito è «{shown}», atteso «{text}»");
+        var reach = items.CorpsesInReach();
+        await PressInteract(host);
+        var screen = main.Inventory!;
+        expect(screen.Visible && reach.Count == 1 && reach[0].Name == speciesName && screen.CorpseButtons.Count == reach[0].Items.Count + 1,
+            $"E accanto al corpo del nemico non apre la sua lista ({(screen.Visible ? "aperta" : "chiusa")}, {screen.CorpseButtons.Count} bottoni, {reach.Count} corpi a portata)");
+        screen.Toggle();
+
+        // Preso tutto: il bottino nello zaino, il corpo sparisce sfumando, anche dalla partita salvata.
+        var loot = corpse.Items.Sum(pile => pile.Quantity);
+        var coins = corpse.Items[0].ItemId;
+        var before = inMemory.Inventory.Slots.Where(pile => pile?.ItemId == coins).Sum(pile => pile!.Quantity);
+        var answers = new List<string?>();
+        items.Answered += answers.Add;
+        items.TakeFromCorpse(reach[0].Id, null);
+        await Physics(host, 3);
+        items.Answered -= answers.Add;
+        var after = inMemory.Inventory.Slots.Where(pile => pile?.ItemId == coins).Sum(pile => pile!.Quantity);
+        var fading = Corpses(play).SingleOrDefault(each => each.Look.CharacterId == enemyId);
+        expect(answers.SequenceEqual([null]) && after > before && fading is { IsFading: true } && items.CorpsesInReach().Count == 0,
+            $"preso tutto: risposte {string.Join(", ", answers)}, {coins} {before} -> {after} su {loot}, il corpo {(fading is null ? "non c'è" : fading.IsFading ? "sfuma" : "resta")}");
+        var looted = store.Load(campaignId);
+        expect(looted.IsSuccess && Sanzen.Core.Save.Corpses.Of(looted.Value).All(each => each.CharacterId != enemyId), "svuotato, il corpo del nemico resta nella partita salvata");
+        for (var frame = 0; frame < 200 && Corpses(play).Any(each => each.Look.CharacterId == enemyId); frame++)
+        {
+            await Physics(host, 1);
+        }
+
+        expect(Corpses(play).All(each => each.Look.CharacterId != enemyId), $"svuotato, il corpo del nemico non sparisce dopo {main.Simulation!.Content.Parameters.Enemies.FadeSeconds} s");
+    }
+
+    // L'invito che c'è adesso, fra tutti quelli della partita, e il suo testo; uno solo alla volta.
+    private static (InteractionInvite? Invite, string Text) Invite(TestPlay play)
+    {
+        var invites = play.FindChildren("*", nameof(CanvasLayer), true, false).OfType<InteractionInvite>().ToList();
+        invites.ForEach(invite => invite.Refresh());
+        var chosen = invites.Where(invite => invite.Chosen is not null && invite.Label.Visible).ToList();
+        return chosen.Count == 1 ? (chosen[0], chosen[0].Label.Text) : (null, $"{chosen.Count} inviti: {string.Join(" | ", chosen.Select(invite => invite.Label.Text))}");
+    }
+
+    private static async Task PressInteract(Node host)
+    {
+        Input.ActionPress(InteractionInvite.Action);
+        await host.ToSignal(host.GetTree(), SceneTree.SignalName.ProcessFrame);
+        await host.ToSignal(host.GetTree(), SceneTree.SignalName.ProcessFrame);
+        Input.ActionRelease(InteractionInvite.Action);
+        await host.ToSignal(host.GetTree(), SceneTree.SignalName.ProcessFrame);
+    }
+
+    private static List<Corpse> Corpses(TestPlay play) => [.. play.GetNode<Node>("Match").FindChildren("*", nameof(Node3D), true, false).OfType<Corpse>()];
 
     // SNZ-223: chi ha le tattiche, col suo attacco che si ricarica, vede arrivare il colpo del personaggio e lo schiva, all'indietro: la vita
     // resta, si vede il velo e si allontana. Subito dopo, nel suo tempo di recupero, il colpo lo prende: non schiva di continuo.
