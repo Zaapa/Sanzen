@@ -71,13 +71,13 @@ public class RecipeDefinitionTests
         using var data = new TestDataDirectory().WriteEmptyFiles(ContentCatalog.Standard)
             .Write("oggetti.json", """{ "entries": [ { "id": "test_ore", "kind": "resource", "maxStack": 10 } ] }""")
             .Write("job.json", """{ "entries": [ { "id": "test_smith" } ] }""")
-            .Write("strutture.json", """{ "entries": [ { "id": "test_forge", "job": "test_smith", "cost": [ { "itemId": "test_ore", "quantity": 1 } ], "visual": "test_forge" } ] }""")
+            .Write("strutture.json", """{ "entries": [ { "id": "test_forge", "job": "test_smith", "cost": [ { "itemId": "test_ore", "quantity": 1 } ], "visual": "test_forge", "categories": [ "test_tools" ] } ] }""")
             .Write("ricette.json", """
                 { "entries": [
-                  { "id": "test_bad", "structureId": "test_nowhere", "job": "test_nobody",
+                  { "id": "test_bad", "structureId": "test_nowhere", "job": "test_nobody", "category": "test_tools",
                     "ingredients": [ { "itemId": "test_ore", "quantity": 0 }, { "itemId": "test_ore", "quantity": 1 } ],
                     "product": { "itemId": "test_gold", "quantity": 1 } },
-                  { "id": "test_empty", "structureId": "test_forge", "job": "test_smith", "ingredients": [],
+                  { "id": "test_empty", "structureId": "test_forge", "job": "test_smith", "category": "test_tools", "ingredients": [],
                     "product": { "itemId": "test_ore", "quantity": 0 } }
                 ] }
                 """);
@@ -107,7 +107,57 @@ public class RecipeDefinitionTests
         var result = ContentLoader.Load(data.Source);
 
         var fields = result.Errors.OfType<ContentError>().Where(error => error.Code == ContentErrorCodes.MissingField).Select(error => error.Field).ToList();
-        Assert.Equal(["structureId", "job", "ingredients", "product"], fields);
+        Assert.Equal(["structureId", "job", "category", "ingredients", "product"], fields);
+    }
+
+    [Fact]
+    public void ARecipeCategoryIsOneOfItsStructure_AndAStructureNamesEachCategoryOnce()
+    {
+        // SNZ-253: le schede della lavorazione sono le categorie della struttura, nel suo ordine; ogni ricetta sta in una di quelle.
+        using var data = new TestDataDirectory().WriteEmptyFiles(ContentCatalog.Standard)
+            .Write("oggetti.json", """{ "entries": [ { "id": "test_ore", "kind": "resource", "maxStack": 10 } ] }""")
+            .Write("job.json", """{ "entries": [ { "id": "test_smith" } ] }""")
+            .Write("strutture.json", """
+                { "entries": [
+                  { "id": "test_forge", "job": "test_smith", "cost": [ { "itemId": "test_ore", "quantity": 1 } ], "visual": "test_forge",
+                    "categories": [ "test_tools", "Not An Id", "test_tools" ] }
+                ] }
+                """)
+            .Write("ricette.json", """
+                { "entries": [
+                  { "id": "test_good", "structureId": "test_forge", "job": "test_smith", "category": "test_tools",
+                    "ingredients": [ { "itemId": "test_ore", "quantity": 1 } ], "product": { "itemId": "test_ore", "quantity": 1 } },
+                  { "id": "test_lost", "structureId": "test_forge", "job": "test_smith", "category": "test_potions",
+                    "ingredients": [ { "itemId": "test_ore", "quantity": 1 } ], "product": { "itemId": "test_ore", "quantity": 1 } }
+                ] }
+                """);
+
+        var result = ContentLoader.Load(data.Source);
+
+        var errors = result.Errors.OfType<ContentError>().Where(error => error.Field.StartsWith("categor", StringComparison.Ordinal))
+            .Select(error => $"{error.EntryId} {error.Field} {error.Code}").ToList();
+        Assert.Equal(["test_forge categories[1] invalid_value", "test_forge categories[2] invalid_value", "test_lost category invalid_value"], errors);
+    }
+
+    [Fact]
+    public void RealData_EveryStructureWithRecipesHasCategories_AndEveryCategoryHasARecipe()
+    {
+        // SNZ-253: nessuna scheda vuota; la Fucina separa le armi dalle armature.
+        var content = RealContent();
+        foreach (var structure in content.Structures.All.Where(structure => content.Recipes.All.Any(recipe => recipe.StructureId == structure.Id)))
+        {
+            Assert.NotEmpty(structure.Categories);
+            foreach (var category in structure.Categories)
+            {
+                Assert.True(content.Recipes.All.Any(recipe => recipe.StructureId == structure.Id && recipe.Category == category), $"{structure.Id.Value}: la scheda {category} è vuota");
+            }
+        }
+
+        foreach (var recipe in content.Recipes.All.Where(recipe => recipe.StructureId == Forge))
+        {
+            var kind = content.Items.Get(recipe.Product.ItemId).Kind;
+            Assert.Equal(kind == ItemKind.Weapon ? "weapons" : "armor", recipe.Category);
+        }
     }
 
     [Fact]

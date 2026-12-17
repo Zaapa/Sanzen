@@ -11,9 +11,12 @@ namespace Sanzen.Core.Data.Definitions;
 /// </summary>
 /// <param name="StructureId">La struttura in cui si lavora, da <c>strutture.json</c>.</param>
 /// <param name="Job">Il job di chi la può lavorare, da <c>job.json</c>.</param>
+/// <param name="Category">
+/// La scheda in cui si vede nella schermata della lavorazione (SNZ-253): una delle <c>categories</c> della sua struttura.
+/// </param>
 /// <param name="Ingredients">I materiali che consuma: almeno uno, ognuno una volta sola.</param>
 /// <param name="Product">L'oggetto che dà, e quanti.</param>
-public sealed record RecipeDef(RecipeId Id, StructureId StructureId, JobId Job, IReadOnlyList<RecipeItem> Ingredients, RecipeItem Product)
+public sealed record RecipeDef(RecipeId Id, StructureId StructureId, JobId Job, string Category, IReadOnlyList<RecipeItem> Ingredients, RecipeItem Product)
     : IContentDef<RecipeId>
 {
     public void Validate(ValidationScope scope)
@@ -21,6 +24,11 @@ public sealed record RecipeDef(RecipeId Id, StructureId StructureId, JobId Job, 
         ArgumentNullException.ThrowIfNull(scope);
         scope.RequireReference(StructureId, "structureId");
         scope.RequireReference(Job, "job");
+        if (scope.StructureOf(StructureId) is { } structure && !structure.Categories.Contains(Category, StringComparer.Ordinal))
+        {
+            scope.Report("category", ContentErrorCodes.InvalidValue, $"{Category} ∉ categories di {StructureId.Value}");
+        }
+
         if (Ingredients.Count == 0)
         {
             scope.Report("ingredients", ContentErrorCodes.InvalidValue, "almeno un materiale");

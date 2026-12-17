@@ -24,6 +24,7 @@ public static class ContentTextKeys
     public const string DyeType = "dye";
     public const string EyesType = "eyes";
     public const string MerchantType = "merchant";
+    public const string RecipeCategoryType = "recipe_category";
 
     /// <summary>La chiave del nome di un contenuto: <c>&lt;tipo&gt;.&lt;id&gt;.name</c>.</summary>
     public static string NameKey(string type, string id) => $"{type}.{id}.name";
@@ -50,6 +51,12 @@ public static class ContentTextKeys
         Add(WearableType, db.Wearables, hasDescription: false);
         Add(DyeType, db.Dyes, hasDescription: false);
         Add(EyesType, db.Eyes, hasDescription: false);
+        // SNZ-253: le categorie delle ricette, le schede della lavorazione, una volta sola anche se più strutture le nominano.
+        foreach (var category in db.Structures.All.SelectMany(structure => structure.Categories).Distinct(StringComparer.Ordinal))
+        {
+            keys.Add(new ContentTextKey(RecipeCategoryType, category, NameKey(RecipeCategoryType, category)));
+        }
+
         foreach (var species in db.Species.All)
         {
             foreach (var stage in species.Stages)

@@ -541,7 +541,22 @@ public partial class Main : Node3D
         var content = Simulation!.Content;
         screen.Setup(crafting, new ItemRules(content.Items, content.Parameters.Inventory, Guid.NewGuid), content, carried);
         screen.Work = items;
-        World.GetChild<TestPlay>(0).AddChild(screen);
+        var testPlay = World.GetChild<TestPlay>(0);
+        testPlay.AddChild(screen);
+
+        // SNZ-253: aperta la lavorazione, il rombo dell'HUD non si vede, come con l'inventario; torna alla chiusura.
+        var covered = testPlay.Hud.RomboCovered;
+        testPlay.Hud.RomboCovered = () => (covered?.Invoke() ?? false) || (IsInstanceValid(screen) && screen.Visible);
+
+        // E non si vedono la barra della vita e, sotto, quella della stamina (la colonna Bars); tornano alla chiusura.
+        var hud = testPlay.Hud;
+        screen.VisibilityChanged += () =>
+        {
+            if (IsInstanceValid(hud))
+            {
+                hud.Bars.Visible = !screen.Visible;
+            }
+        };
     }
 
     /// <summary>La schermata della costruzione (SNZ-26), chiusa: la apre un lotto libero, e decide <see cref="MatchItems"/>.</summary>

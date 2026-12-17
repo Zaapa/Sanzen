@@ -395,6 +395,13 @@ public static class ForgeThemeCheck
             failures.AddRange(await ControllerFocusIsEmber(host, null, crafting, "la fucina"));
             crafting.Close();
             await Frames(host, 2);
+
+            // SNZ-253: il Laboratorio, con le sue schede.
+            crafting.Open(new Sanzen.Core.Data.Ids.StructureId("laboratory"));
+            await Frames(host, 3);
+            failures.AddRange(await Look(host, shots, main, crafting, "laboratorio", "il laboratorio"));
+            crafting.Close();
+            await Frames(host, 2);
         }
 
         main.OpenGameMenu();
