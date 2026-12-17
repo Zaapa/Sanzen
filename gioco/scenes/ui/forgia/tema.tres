@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=152 format=3]
+[gd_resource type="Theme" load_steps=153 format=3]
 
 [ext_resource type="FontFile" path="res://asset/font/alegreya_sans/AlegreyaSans-Regular.ttf" id="alegreya"]
 [ext_resource type="FontFile" path="res://asset/font/alegreya_sans/AlegreyaSans-Bold.ttf" id="alegreya_bold"]
@@ -1840,6 +1840,17 @@ corner_radius_top_right = 2
 corner_radius_bottom_right = 2
 corner_radius_bottom_left = 2
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hud_stamina_spent"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+bg_color = Color(0.4157, 0.3216, 0.2667, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
 [resource]
 default_font = ExtResource("alegreya")
 default_font_size = 26
@@ -2133,6 +2144,8 @@ HudHealthBar/styles/fill = SubResource("StyleBoxFlat_hud_health")
 HudStaminaBar/base_type = &"ProgressBar"
 HudStaminaBar/styles/background = SubResource("StyleBoxFlat_hud_stamina_track")
 HudStaminaBar/styles/fill = SubResource("StyleBoxFlat_hud_stamina")
+HudStaminaBarSpent/base_type = &"HudStaminaBar"
+HudStaminaBarSpent/styles/fill = SubResource("StyleBoxFlat_hud_stamina_spent")
 HudBars/constants/width = 480
 HudBars/constants/separation = 4
 HudBars/constants/margin_bottom = 36

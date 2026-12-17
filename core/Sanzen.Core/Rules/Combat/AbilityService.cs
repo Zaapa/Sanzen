@@ -27,8 +27,9 @@ public sealed class AbilityService(Registry<AbilityId, AbilityDef> abilities, Fu
 
     /// <summary>
     /// <paramref name="caster"/> usa <paramref name="abilityId"/> su <paramref name="targets"/>. Non si usa da
-    /// morti (<see cref="CombatErrorCodes.CasterDead"/>), barcollando (<see cref="CombatErrorCodes.Staggered"/>, SNZ-190) né durante la ricarica
-    /// (<see cref="CombatErrorCodes.AbilityNotReady"/>); un'abilità che il registro non ha è un difetto.
+    /// morti (<see cref="CombatErrorCodes.CasterDead"/>), barcollando (<see cref="CombatErrorCodes.Staggered"/>, SNZ-190), con la stamina finita se
+    /// l'abilità costa (<see cref="CombatErrorCodes.OutOfStamina"/>, SNZ-246) né durante la ricarica (<see cref="CombatErrorCodes.AbilityNotReady"/>); un'abilità
+    /// che il registro non ha è un difetto. Usata, spende il suo <see cref="AbilityDef.StaminaCost"/> dalla stamina di chi la usa, se ne ha.
     /// L'esito dice su chi si sono applicati gli effetti (anche nessuno: un colpo a vuoto ricarica lo stesso).
     /// </summary>
     /// <param name="caster">Chi la usa.</param>
@@ -43,7 +44,7 @@ public sealed class AbilityService(Registry<AbilityId, AbilityDef> abilities, Fu
         ArgumentNullException.ThrowIfNull(caster);
         ArgumentNullException.ThrowIfNull(targets);
         var ability = _abilities.Get(abilityId);
-        if (WhyNotNow(caster, abilityId, earlySeconds) is { } why)
+        if (WhyNotNow(caster, abilityId, ability, earlySeconds) is { } why)
         {
             return Refused(why, abilityId);
         }
@@ -58,6 +59,7 @@ public sealed class AbilityService(Registry<AbilityId, AbilityDef> abilities, Fu
 
         caster.Abilities.StartCooldown(abilityId, ability.CooldownSeconds + caster.Abilities.RemainingCooldown(abilityId));
         caster.Abilities.MarkUsed(abilityId);
+        caster.Stamina?.Spend(ability.StaminaCost);
         foreach (var (effect, handler) in steps)
         {
             foreach (var target in affected)
@@ -94,18 +96,19 @@ public sealed class AbilityService(Registry<AbilityId, AbilityDef> abilities, Fu
 
     /// <summary>
     /// Sul client: <paramref name="caster"/> comincia a usare un'abilità che deciderà l'ospite. Gli stessi no di
-    /// <see cref="Use"/>, e la ricarica parte subito; gli effetti no.
+    /// <see cref="Use"/>, e la ricarica e la stamina partono subito, come le vedrà l'ospite; gli effetti no.
     /// </summary>
     public Result<AbilityUse> Begin(Combatant caster, AbilityId abilityId)
     {
         ArgumentNullException.ThrowIfNull(caster);
         var ability = _abilities.Get(abilityId);
-        if (WhyNotNow(caster, abilityId, 0) is { } why)
+        if (WhyNotNow(caster, abilityId, ability, 0) is { } why)
         {
             return Refused(why, abilityId);
         }
 
         caster.Abilities.StartCooldown(abilityId, ability.CooldownSeconds);
+        caster.Stamina?.Spend(ability.StaminaCost);
         return Result<AbilityUse>.Success(new AbilityUse(abilityId, []));
     }
 
@@ -116,13 +119,14 @@ public sealed class AbilityService(Registry<AbilityId, AbilityDef> abilities, Fu
     public string? WhyNot(Combatant caster, AbilityId abilityId, double earlySeconds = 0)
     {
         ArgumentNullException.ThrowIfNull(caster);
-        return caster.Abilities.Abilities.Contains(abilityId) ? WhyNotNow(caster, abilityId, earlySeconds) : CombatErrorCodes.AbilityUnknown;
+        return caster.Abilities.Abilities.Contains(abilityId) ? WhyNotNow(caster, abilityId, _abilities.Get(abilityId), earlySeconds) : CombatErrorCodes.AbilityUnknown;
     }
 
-    private static string? WhyNotNow(Combatant caster, AbilityId abilityId, double earlySeconds) =>
+    private static string? WhyNotNow(Combatant caster, AbilityId abilityId, AbilityDef ability, double earlySeconds) =>
         caster.Health.IsDead ? CombatErrorCodes.CasterDead
         : caster.Health.IsDown ? CombatErrorCodes.CasterDown
         : caster.IsStaggered ? CombatErrorCodes.Staggered
+        : ability.StaminaCost > 0 && caster.Stamina is { IsSpent: true } ? CombatErrorCodes.OutOfStamina
         : caster.Abilities.RemainingCooldown(abilityId) > earlySeconds ? CombatErrorCodes.AbilityNotReady
         : null;
 

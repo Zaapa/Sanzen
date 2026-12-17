@@ -20,6 +20,9 @@ internal static class CombatTestContent
     public static readonly AbilityId Strike = new("test_strike");
     public static readonly AbilityId Rage = new("test_rage");
     public static readonly AbilityId Shot = new("test_shot");
+
+    /// <summary>Un colpo senza ricarica che costa 20 di stamina (SNZ-246).</summary>
+    public static readonly AbilityId Heavy = new("test_heavy");
     public static readonly ItemId Potion = new("test_potion");
     public static readonly ItemId Elixir = new("test_elixir");
 
@@ -36,6 +39,8 @@ internal static class CombatTestContent
           { "id": "test_rage", "targeting": { "shape": "self" }, "cooldownSeconds": 5,
             "effects": [ { "type": "modifier", "stat": "damage", "kind": "multiply", "value": 0.5, "durationSeconds": 3 } ] },
           { "id": "test_shot", "targeting": { "shape": "projectile", "projectile": "test_arrow", "launchHeight": 1.5 }, "cooldownSeconds": 0.5,
+            "effects": [ { "type": "damage" } ] },
+          { "id": "test_heavy", "targeting": { "shape": "melee_arc", "range": 2, "arcDegrees": 90 }, "cooldownSeconds": 0, "staminaCost": 20,
             "effects": [ { "type": "damage" } ] }
         ] }
         """;
@@ -64,7 +69,8 @@ internal static class CombatTestContent
         { "entries": [
           { "id": "test_warrior", "tags": ["melee"], "basicAttack": "test_strike",
             "modifiers": [ { "stat": "damage", "kind": "add", "value": 2 }, { "stat": "max_health", "kind": "multiply", "value": 0.1 } ],
-            "guard": { "arcDegrees": 120, "reduction": 0.75, "stamina": 50, "staminaPerBlock": 20, "staminaPerSecond": 10, "paceShare": 0.5,
+            "stamina": { "max": 50, "perSecond": 10 },
+            "guard": { "arcDegrees": 120, "reduction": 0.75, "staminaPerBlock": 20, "paceShare": 0.5,
               "parrySeconds": 0.2, "parryRearmSeconds": 0.5, "staggerSeconds": 1, "riposteSeconds": 1.5, "riposteScale": 2 } },
           { "id": "test_plain" }
         ] }

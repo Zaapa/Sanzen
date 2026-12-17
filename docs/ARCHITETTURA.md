@@ -1560,13 +1560,21 @@ tiro (T-020) basta scrivere `true`. L'arma che si vede è quella della classe, n
 non fa niente. `PlayerCombatants` gli dà uno `ShieldGuard` (`Core/Rules/Combat`) coi numeri della voce, e le regole stanno lì e in `Damage`:
 - tenendo `shield` lo scudo è alzato: le armi escono e restano fuori (`WeaponDraw.Guard`), non si corre e si cammina a `paceShare`;
 - un colpo da davanti, entro `arcDegrees` rispetto a dove guarda chi para (`Combatant.Yaw`, che il gioco aggiorna come la posizione), perde
-  `reduction` del danno e costa `staminaPerBlock` di resistenza (`stamina` piena); a zero lo scudo si abbassa e non si rialza finché non è
-  tornata piena; a scudo giù torna di `staminaPerSecond`. Da dietro o di lato lo scudo non conta;
+  `reduction` del danno e costa `staminaPerBlock` della stamina della classe (`stamina`, qui sotto); a zero lo scudo si abbassa e non si rialza
+  finché non è tornata piena; a scudo alzato la stamina non torna. Da dietro o di lato lo scudo non conta;
 - **la parata perfetta**: un colpo da davanti entro `parrySeconds` da quando lo scudo si è alzato non fa niente e non costa niente; chi ha colpito
   barcolla per `staggerSeconds` (`Combatant.Stagger`: non usa abilità, `combat_caster_staggered`, e un nemico resta fermo) e il primo colpo di chi
   ha parato entro `riposteSeconds` vale `riposteScale` volte (`Combatant.Riposte`, nell'effetto `damage`). Si riapre solo se lo scudo è stato giù
   per `parryRearmSeconds`: alzarlo e abbassarlo di continuo non la tiene aperta;
 - la schivata del dash viene prima dello scudo; l'esito sta in `CombatantDamaged.Guard`.
+
+**La stamina** (SNZ-246). La classe che ha `stamina` in `classi.json` (`max`, `perSecond`) ne ha una sola, uno `StaminaPool`
+(`Core/Rules/Combat`) su `Combatant.Stamina`, che spendono gli attacchi e lo scudo (che la vuole: `guard` senza `stamina` è un errore dei dati).
+Ogni abilità costa il suo `staminaCost` di `abilita.json` (0 se manca): `AbilityService.Use`, e sul client `Begin`, lo tolgono; a zero la stamina
+è finita e un'abilità che costa è rifiutata con `combat_out_of_stamina`, finché non è tornata piena (la regola dello scudo); un attacco che costa
+più di quanta ne resta parte e la finisce. Torna di `perSecond` al secondo, tranne a scudo alzato. Decide l'ospite (`WhyNot`), il client la
+spende da sé come la vedrà l'ospite, senza messaggi nuovi. Chi non ha stamina, come i nemici, attacca senza spendere. L'HUD la mostra nella
+barra sotto la vita (`HudStaminaBar`), spenta mentre è finita (`HudStaminaBarSpent`).
 
 Come si vede: `ShieldMotion` (in `CharacterMotion`, `IsGuarding`) mette busto, testa e braccia nelle pose `shield_raise`, `shield_hold`,
 `shield_lower` sopra il passo, e quando il colpo arriva a schermo (`BlowShow`) `shield_block` o `shield_parry`; durante un colpo il braccio dello
@@ -2658,7 +2666,7 @@ Come sono fatti (SNZ-96):
 >
 | `specie.json` | Specie e stadi (dalla 1.39): per stadio `visual`, `brain`, `baseStats` (vita, danno, riduzione, velocità), `senses` (vista, sguardo, udito, rinuncia, avviso, rancore), `abilities` (la prima è l'attacco), `loot` (oggetto, quanti, probabilità), `evolveAt` dal secondo; poi la regola della memoria della specie (T-046) |
 | `pezzi.json` | Pezzi d'ambiente: modello o scena, che cosa fermano, ombra, luce, quanto si diradano (§7.5). Non hanno un nome a schermo, quindi nessun testo |
-| `abilita.json` | Abilità (dalla 1.1): id, bersaglio (per un proiettile il suo tipo e `launchHeight`: §7.6), tempo di ricarica, elenco di effetti (§11.3); per l'attacco di un nemico (dalla 1.42) `windupSeconds`, l'istante del colpo, e `lunge`, lo spostamento (§7.5 «I nemici») |
+| `abilita.json` | Abilità (dalla 1.1): id, bersaglio (per un proiettile il suo tipo e `launchHeight`: §7.6), tempo di ricarica, elenco di effetti (§11.3), `staminaCost`, la stamina che costa a chi ne ha (SNZ-246, §7.4 «La stamina»); per l'attacco di un nemico (dalla 1.42) `windupSeconds`, l'istante del colpo, e `lunge`, lo spostamento (§7.5 «I nemici») |
 | `proiettili.json` | Tipi di proiettile (SNZ-20, §7.6 «I proiettili»): aspetto, velocità per la carica, gravità, misura, che cosa fanno all'impatto, durata, rotazione. Non hanno un nome a schermo |
 | `tipologie_stanze.json` | Le tipologie delle stanze del dungeon (SNZ-168, §7.5): `id`, lato `sideMin`-`sideMax`, corridoi `corridorMin`-`corridorMax`, `ceiling`, passaggi `passageWidth` × `passageHeight`, in metri. Un `.livello` di stanza ne nomina una nella riga `tipo`. Sta qui e non in `parametri.json` perché ha una voce per tipologia, con l'`id` a cui la stanza si riferisce, come i pezzi; entra in `contentHash` |
 | `raccolta.json` | I nodi di risorse e gli oggetti distruttibili (SNZ-34, §7.5 «La raccolta»): `id`, `kind` (`ore_node`, `herb_node`, `breakable`: il marcatore su cui sta), `piece` e `spentPiece` (i pezzi di `pezzi.json` intero e consumato o rotto; senza `spentPiece` si vede l'intero schiacciato), `days` (dopo quanti giorni di gioco torna, da 1), `loot` (come quello degli stadi: per un nodo la risorsa nella sua quantità, con `chance` 1; per un distruttibile il piccolo bottino) e, solo per un distruttibile, `health` (la vita). Più voci dello stesso tipo: ogni marcatore ne prende una dalla sua chiave, sempre la stessa |

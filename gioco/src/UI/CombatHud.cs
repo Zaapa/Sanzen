@@ -12,7 +12,7 @@ namespace Sanzen.UI;
 
 /// <summary>
 /// L'HUD del combattimento (T-018, rifatto in SNZ-220, nel tema «Forgia» di SNZ-75): in basso al centro la vita del personaggio di
-/// questo PC in una barra sottile, coi numeri sopra, e sotto la resistenza dello scudo per chi ce l'ha; nell'angolo in basso a destra
+/// questo PC in una barra sottile, coi numeri sopra, e sotto la stamina per chi ce l'ha (SNZ-246), spenta mentre è finita; nell'angolo in basso a destra
 /// il rombo delle quattro scorciatoie (<see cref="QuickBarKeeper"/>: su, destra, giù, sinistra), ognuna con l'icona del suo oggetto,
 /// quante se ne hanno e il tasto. Un posto che adesso non si può usare è spento. Le misure stanno nel tema (<c>HudBars</c>,
 /// <c>QuickRombo</c>). Solo presentazione: vita, resistenza e scorciatoie le dice Sanzen.Core.
@@ -24,13 +24,17 @@ public partial class CombatHud : CanvasLayer
 
     private const string BarsType = "HudBars";
     private const string RomboType = "QuickRombo";
+    private static readonly StringName StaminaType = "HudStaminaBar";
+    private static readonly StringName SpentStaminaType = "HudStaminaBarSpent";
 
     private readonly Button[] _slots = new Button[QuickBar.Size];
     private readonly Label[] _counts = new Label[QuickBar.Size];
     private readonly (ItemId? Item, int Count, bool Usable)[] _shownQuick = new (ItemId?, int, bool)[QuickBar.Size];
     private Combatant? _combatant;
     private PlayerCombat? _player;
-    private (int Current, int Max, int Stamina, string Language)? _shown;
+    private (int Current, int Max, string Language)? _shown;
+    private (int Stamina, bool Spent)? _shownStamina;
+    private ProgressBar? _staminaBar;
     private bool _quickShown;
     private Control? _rombo;
 
@@ -39,8 +43,8 @@ public partial class CombatHud : CanvasLayer
     /// <summary>La barra della vita, piena quanto la vita.</summary>
     public ProgressBar HealthBar => GetNode<ProgressBar>("Bars/HealthBar");
 
-    /// <summary>La barra della resistenza dello scudo: c'è solo per chi ha lo scudo (SNZ-190).</summary>
-    public ProgressBar StaminaBar => GetNode<ProgressBar>("Bars/StaminaBar");
+    /// <summary>La barra della stamina (SNZ-246): c'è solo per chi ne ha; mentre è finita ha l'aspetto <c>HudStaminaBarSpent</c>.</summary>
+    public ProgressBar StaminaBar => _staminaBar ??= GetNode<ProgressBar>("Bars/StaminaBar");
 
     /// <summary>La colonna delle barre, in basso al centro.</summary>
     public VBoxContainer Bars => GetNode<VBoxContainer>("Bars");
@@ -73,6 +77,7 @@ public partial class CombatHud : CanvasLayer
         _combatant = combatant;
         _player = player;
         _shown = null;
+        _shownStamina = null;
         _quickShown = false;
         Visible = true;
         Refresh();
@@ -80,7 +85,7 @@ public partial class CombatHud : CanvasLayer
 
     public override void _Process(double delta) => Refresh();
 
-    /// <summary>Riscrive barre, testi e rombo se vita, resistenza, scorciatoie o lingua sono cambiate.</summary>
+    /// <summary>Riscrive barre, testi e rombo se vita, stamina, scorciatoie o lingua sono cambiate.</summary>
     public void Refresh()
     {
         if (_combatant is null)
@@ -88,9 +93,7 @@ public partial class CombatHud : CanvasLayer
             return;
         }
 
-        var guard = _combatant.Guard;
-        var stamina = guard is null ? -1 : (int)Math.Round(guard.Stamina);
-        var now = (Current: _combatant.Health.Current, Max: _combatant.Health.Max, Stamina: stamina, Language: Localization.Language);
+        var now = (Current: _combatant.Health.Current, Max: _combatant.Health.Max, Language: Localization.Language);
         if (_shown != now)
         {
             _shown = now;
@@ -101,15 +104,36 @@ public partial class CombatHud : CanvasLayer
                 ["current"] = now.Current.ToString(CultureInfo.InvariantCulture),
                 ["max"] = now.Max.ToString(CultureInfo.InvariantCulture),
             });
-            StaminaBar.Visible = guard is not null;
-            if (guard is not null)
-            {
-                StaminaBar.MaxValue = Math.Max(1, guard.Definition.Stamina);
-                StaminaBar.Value = guard.Stamina;
-            }
         }
 
+        RefreshStamina();
         RefreshQuick();
+    }
+
+    // La stamina: la barra si riscrive solo se il suo numero intero o l'essere finita sono cambiati, senza allocare (il nodo e i nomi dell'aspetto
+    // stanno da parte).
+    private void RefreshStamina()
+    {
+        var pool = _combatant!.Stamina;
+        (int Stamina, bool Spent)? now = pool is null ? null : ((int)Math.Round(pool.Current), pool.IsSpent);
+        var bar = StaminaBar;
+        if (_shownStamina == now && bar.Visible == pool is not null)
+        {
+            return;
+        }
+
+        var wasSpent = _shownStamina?.Spent;
+        _shownStamina = now;
+        bar.Visible = pool is not null;
+        if (pool is not null)
+        {
+            bar.MaxValue = Math.Max(1, pool.Definition.Max);
+            bar.Value = pool.Current;
+            if (wasSpent != pool.IsSpent)
+            {
+                bar.ThemeTypeVariation = pool.IsSpent ? SpentStaminaType : StaminaType;
+            }
+        }
     }
 
     // Il rombo: un posto si riscrive solo se il suo oggetto, il suo numero o il poterlo usare sono cambiati.

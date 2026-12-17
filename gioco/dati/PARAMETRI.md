@@ -273,6 +273,8 @@ Le abilità stanno in `abilita.json`: `targeting` (`shape` `self`, o `melee_arc`
 | File | ID | Valori |
 |---|---|---|
 | `abilita.json` | `basic_strike` | `melee_arc`, `range` 1.8, `arcDegrees` 100, `cooldownSeconds` 0.5, un `damage` con `scale` 1 |
+| `abilita.json` | `basic_strike`, `arrow_shot` | `staminaCost` 20 il colpo, 25 la freccia (SNZ-246): la stamina che costa usarla a chi ne ha; 0 se manca, al più 10000 |
+| `classi.json` | `warrior`, `archer` | `stamina`: `max` 100, `perSecond` 20 (SNZ-246). A zero è finita: gli attacchi che costano non partono finché non torna piena; torna di `perSecond` al secondo, non a scudo alzato. Lo scudo del guerriero (`guard.staminaPerBlock` 25) spende la stessa |
 | `classi.json` | `warrior`, `archer` | `basicAttack`: `basic_strike` (l'arciere avrà il suo proiettile con T-020) |
 | `classi.json` | `warrior`, `archer` | `visual`: la scena coi pezzi addosso; `showsWeapon` `true` per il guerriero, `false` per l'arciere finché colpisce da vicino (SNZ-5) |
 | `oggetti.json` | `healing_potion` | `heal` 30: la cura della pozione, applicata con l'effetto `heal` |

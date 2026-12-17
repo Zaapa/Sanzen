@@ -12,6 +12,9 @@ public static class CombatErrorCodes
     /// <summary>Chi vuole usare l'abilità barcolla: una sua botta è stata parata alla perfezione (SNZ-190).</summary>
     public const string Staggered = "combat_caster_staggered";
 
+    /// <summary>La stamina di chi vuole usare l'abilità è finita, e l'abilità costa (SNZ-246): si aspetta che torni piena.</summary>
+    public const string OutOfStamina = "combat_out_of_stamina";
+
     /// <summary>L'abilità si sta ancora ricaricando.</summary>
     public const string AbilityNotReady = "ability_not_ready";
 

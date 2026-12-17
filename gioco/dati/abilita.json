@@ -1,8 +1,8 @@
 {
   "entries": [
-    { "id": "basic_strike", "targeting": { "shape": "melee_arc", "range": 1.8, "arcDegrees": 100 }, "cooldownSeconds": 0.5,
+    { "id": "basic_strike", "targeting": { "shape": "melee_arc", "range": 1.8, "arcDegrees": 100 }, "cooldownSeconds": 0.5, "staminaCost": 20,
       "effects": [ { "type": "damage" } ] },
-    { "id": "arrow_shot", "targeting": { "shape": "projectile", "projectile": "arrow", "launchHeight": 1.5 }, "cooldownSeconds": 0.3,
+    { "id": "arrow_shot", "targeting": { "shape": "projectile", "projectile": "arrow", "launchHeight": 1.5 }, "cooldownSeconds": 0.3, "staminaCost": 25,
       "effects": [ { "type": "damage" } ] },
     { "id": "goblin_slash", "targeting": { "shape": "melee_arc", "range": 1.7, "arcDegrees": 90 }, "cooldownSeconds": 1.4, "windupSeconds": 0.567,
       "effects": [ { "type": "damage" } ] },

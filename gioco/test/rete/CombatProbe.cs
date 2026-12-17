@@ -79,6 +79,11 @@ public partial class CombatProbe : Node
     private bool _finished;
     private bool _dungeon;
     private bool _immortal;
+
+    // Le prove di mira, portata e scatto colpiscono appena la ricarica finisce, più di quanto la stamina dei dati consenta (SNZ-246): qui la stamina
+    // dei personaggi torna piena a ogni fotogramma, tranne mentre si prova lo scudo, che la spende. Gli attacchi che la finiscono li provano
+    // StaminaTests e StaminaCheck.
+    private bool _tireless = true;
     private int _hits;
     private Main _main = null!;
     private DelayedLoopback? _slow;
@@ -153,6 +158,14 @@ public partial class CombatProbe : Node
         if (_immortal && !_finished && Enemy is { } enemy)
         {
             enemy.Health.Restore(1000);
+        }
+
+        if (_tireless && !_finished && _main.Simulation is { } simulation)
+        {
+            foreach (var fighter in simulation.State.Combat.All)
+            {
+                fighter.Stamina?.Refill();
+            }
         }
     }
 
@@ -437,6 +450,7 @@ public partial class CombatProbe : Node
     {
         const int blow = 20;
         Check(aldo.Guard is not null, "sull'ospite il combattente di Aldo ha lo scudo della sua classe");
+        _tireless = false;
         foreach (var (round, isPerfect) in new[] { (0, true), (1, false) })
         {
             await WaitStep($"aldo-scudo-{round}");
@@ -451,11 +465,13 @@ public partial class CombatProbe : Node
             GetTree().ProcessFrame -= See;
             var lost = health - aldo.Health.Current;
             var stamina = aldo.Guard?.Stamina;
-            Check(isUndecided && (isPerfect ? lost == 0 && Enemy!.IsStaggered && shown.Contains("shield_parry") : lost == aldo.Guard?.Reduce(blow) && shown.Contains("shield_block") && stamina < aldo.Guard!.Definition.Stamina)
+            Check(isUndecided && (isPerfect ? lost == 0 && Enemy!.IsStaggered && shown.Contains("shield_parry") : lost == aldo.Guard?.Reduce(blow) && shown.Contains("shield_block") && stamina < aldo.Guard!.Pool.Definition.Max)
                 && shown.Contains("shield_hold"),
                 $"Aldo {(isPerfect ? "alza lo scudo un attimo prima di vedere il colpo: parata perfetta" : "tiene lo scudo alzato: il colpo perde la riduzione")}, decisa {aldo.BlowDelaySeconds * 1000:0} ms dopo (persi {lost} di {blow}, barcolla {Enemy!.IsStaggered}, resistenza {stamina}, la pedina qui fa {string.Join(", ", shown)})");
             Step($"scudo-deciso-{round}", aldo.Health.Current.ToString(CultureInfo.InvariantCulture));
         }
+
+        _tireless = true;
     }
 
     // ---------------------------------------------------------------- Aldo
@@ -471,11 +487,13 @@ public partial class CombatProbe : Node
     {
         const string shield = "shield";
         var flash = Play!.PlayerHitFlash;
+        _tireless = false;
         foreach (var (round, isPerfect) in new[] { (0, true), (1, false) })
         {
             await AimAt(DummyAt);
             await Delay(1.0); // lo scudo giù abbastanza, perché la parata perfetta si riapra
             var (parries, hits) = (flash.Parries, flash.Hits);
+            var staminaBefore = Own.Guard?.Stamina; // i colpi di prima la spendono (SNZ-246): la parata perfetta non ne toglie
             if (!isPerfect)
             {
                 Input.ActionPress(shield);
@@ -496,9 +514,11 @@ public partial class CombatProbe : Node
             var gesture = Play.Player.Animator.Motion?.Shield;
             Input.ActionRelease(shield);
             Check(raised && Own.Health.Current == told && flash.Parries - parries == (isPerfect ? 1 : 0) && flash.Hits - hits == (isPerfect ? 0 : 1)
-                && (!isPerfect || Own.Guard?.Stamina == Own.Guard?.Definition.Stamina),
-                $"{(isPerfect ? "alzando lo scudo un attimo prima di vedere il colpo" : "con lo scudo alzato da prima")}: alzato {raised}, parate {flash.Parries - parries}, lampi {flash.Hits - hits}, vita {Own.Health.Current} (detta {told}), resistenza {Own.Guard?.Stamina}, gesto {gesture}");
+                && (!isPerfect || Own.Guard?.Stamina >= staminaBefore),
+                $"{(isPerfect ? "alzando lo scudo un attimo prima di vedere il colpo" : "con lo scudo alzato da prima")}: alzato {raised}, parate {flash.Parries - parries}, lampi {flash.Hits - hits}, vita {Own.Health.Current} (detta {told}), stamina {Own.Guard?.Stamina} (prima {staminaBefore}), gesto {gesture}");
         }
+
+        _tireless = true;
     }
 
     private async Task DashUnderTheBlows()

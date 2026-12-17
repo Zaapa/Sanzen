@@ -1,8 +1,10 @@
 {
   "entries": [
     { "id": "warrior", "visual": "warrior", "showsWeapon": true, "tags": ["melee"], "basicAttack": "basic_strike",
-      "guard": { "arcDegrees": 120, "reduction": 0.7, "stamina": 100, "staminaPerBlock": 25, "staminaPerSecond": 20, "paceShare": 0.5,
+      "stamina": { "max": 100, "perSecond": 20 },
+      "guard": { "arcDegrees": 120, "reduction": 0.7, "staminaPerBlock": 25, "paceShare": 0.5,
         "parrySeconds": 0.25, "parryRearmSeconds": 0.5, "staggerSeconds": 1.2, "riposteSeconds": 1.5, "riposteScale": 1.5 } },
-    { "id": "archer", "visual": "archer", "showsWeapon": false, "tags": ["ranged"], "basicAttack": "arrow_shot" }
+    { "id": "archer", "visual": "archer", "showsWeapon": false, "tags": ["ranged"], "basicAttack": "arrow_shot",
+      "stamina": { "max": 100, "perSecond": 20 } }
   ]
 }

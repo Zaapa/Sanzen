@@ -115,8 +115,14 @@ public sealed class Combatant
         DodgeSecondsLeft = seconds;
     }
 
-    /// <summary>Lo scudo, se la sua classe para (SNZ-190, <c>guard</c> in <c>classi.json</c>); <c>null</c> se no.</summary>
+    /// <summary>Lo scudo, se la sua classe para (SNZ-190, <c>guard</c> in <c>classi.json</c>); <c>null</c> se no. Spende <see cref="Stamina"/>.</summary>
     public ShieldGuard? Guard { get; init; }
+
+    /// <summary>
+    /// La stamina, se la sua classe ne ha (SNZ-246, <c>stamina</c> in <c>classi.json</c>): la spendono i suoi attacchi (<see cref="AbilityService"/>)
+    /// e lo scudo; <c>null</c> se no, come per i nemici, e allora gli attacchi non costano.
+    /// </summary>
+    public StaminaPool? Stamina { get; init; }
 
     /// <summary>Dove guarda, in radianti, con la convenzione di <see cref="MeleeArc"/> (SNZ-190): lo dice il gioco, come la posizione.</summary>
     public float Yaw { get; private set; }
@@ -172,7 +178,7 @@ public sealed class Combatant
         Position = position;
     }
 
-    /// <summary>Passano <paramref name="deltaSeconds"/> secondi: ricariche, effetti a tempo, protezione e schivata, scudo, barcollare e contrattacco, e i colpi che aspettavano.</summary>
+    /// <summary>Passano <paramref name="deltaSeconds"/> secondi: ricariche, effetti a tempo, protezione e schivata, scudo e stamina, barcollare e contrattacco, e i colpi che aspettavano.</summary>
     public void Tick(double deltaSeconds)
     {
         Abilities.Tick(deltaSeconds);
@@ -181,7 +187,15 @@ public sealed class Combatant
         DodgeSecondsLeft = Math.Max(0, DodgeSecondsLeft - deltaSeconds);
         StaggerSecondsLeft = Math.Max(0, StaggerSecondsLeft - deltaSeconds);
         RiposteSecondsLeft = Math.Max(0, RiposteSecondsLeft - deltaSeconds);
-        Guard?.Tick(deltaSeconds);
+        if (Guard is { } guard)
+        {
+            guard.Tick(deltaSeconds); // la stamina la fa tornare lo scudo, che sa se è alzato
+        }
+        else
+        {
+            Stamina?.Tick(deltaSeconds);
+        }
+
         for (var index = 0; index < _blows.Count; index++)
         {
             var blow = _blows[index];

@@ -33,8 +33,13 @@ public sealed record ClassDef(ClassId Id) : IContentDef<ClassId>
     /// <summary>I modificatori della classe sulle statistiche del personaggio; vuoto se non ne ha.</summary>
     public IReadOnlyList<StatModifierDef> Modifiers { get; init; } = [];
 
-    /// <summary>La parata con lo scudo (SNZ-190): la classe che ce l'ha alza lo scudo col comando <c>shield</c>; <c>null</c> se non para.</summary>
+    /// <summary>La parata con lo scudo (SNZ-190): la classe che ce l'ha alza lo scudo col comando <c>shield</c>; <c>null</c> se non para. Vuole <see cref="Stamina"/>.</summary>
     public GuardDef? Guard { get; init; }
+
+    /// <summary>
+    /// La stamina (SNZ-246): la spendono gli attacchi della classe e lo scudo; <c>null</c> se non ne ha, e allora i suoi attacchi non costano.
+    /// </summary>
+    public StaminaDef? Stamina { get; init; }
 
     public static bool IsValidTag(string? tag) => ContentIdFormat.IsValid(tag);
 
@@ -59,6 +64,14 @@ public sealed record ClassDef(ClassId Id) : IContentDef<ClassId>
             Modifiers[index].Validate(scope, $"modifiers[{index}]");
         }
 
-        Guard?.Validate(scope, "guard");
+        Stamina?.Validate(scope, "stamina");
+        if (Guard is { } guard)
+        {
+            guard.Validate(scope, "guard", Stamina?.Max);
+            if (Stamina is null)
+            {
+                scope.Report("stamina", ContentErrorCodes.MissingField, "lo scudo spende la stamina della classe");
+            }
+        }
     }
 }
