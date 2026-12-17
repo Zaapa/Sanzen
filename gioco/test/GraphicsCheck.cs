@@ -260,7 +260,7 @@ public sealed class GraphicsCheck
 
     private void ThePlaceUses(LocationGraphics place, GraphicsValues values, string when)
     {
-        var (range, shadows, environment) = (Data.RangeOf(values.ViewDistance), Data.DetailOf(values.Shadows), place.Environment);
+        var (range, shadows, environment) = (Data.RangeOf(values.ViewDistance, place.InDungeon), Data.DetailOf(values.Shadows), place.Environment);
         Expect(Near(place.Camera.Far, range.CameraFar) && environment.FogEnabled && environment.FogMode == Godot.Environment.FogModeEnum.Depth && environment.FogDensity == 1f
             && Near(environment.FogDepthBegin, range.FogBegin) && Near(environment.FogDepthEnd, range.FogEnd),
             $"{when} la camera arriva a {place.Camera.Far} m e la nebbia va da {environment.FogDepthBegin} a {environment.FogDepthEnd}; attesi {range}");

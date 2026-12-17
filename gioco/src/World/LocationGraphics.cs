@@ -25,6 +25,9 @@ public partial class LocationGraphics : Node
 
     public DirectionalLight3D Sun => GetNode<DirectionalLight3D>(SunPath);
 
+    /// <summary>Se il luogo è del dungeon: lì la distanza è la più corta fra quella scelta e quella del dungeon (SNZ-266). Lo dice chi cambia luogo, prima di <see cref="Apply"/>.</summary>
+    public bool InDungeon { get; set; }
+
     public override void _Ready()
     {
         GraphicsOptions.Changed += Apply;
@@ -41,7 +44,7 @@ public partial class LocationGraphics : Node
             return;
         }
 
-        var range = data.RangeOf(values.ViewDistance);
+        var range = data.RangeOf(values.ViewDistance, InDungeon);
         Camera.Far = (float)range.CameraFar;
         Environment.FogDepthBegin = (float)range.FogBegin;
         Environment.FogDepthEnd = (float)range.FogEnd;

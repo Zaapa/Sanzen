@@ -35,8 +35,11 @@ public sealed record FloorDressing(string Wall, string Floor, string Ceiling, IR
 /// <param name="Doors">Le celle delle uscite che i confini usano: da lì si entra nel pezzo. Vuoto per un raccordo.</param>
 public sealed record FloorFootprint(int From, int? To, IReadOnlyList<(int X, int Z)> Cells, IReadOnlyList<(int X, int Z)> Doors);
 
-/// <summary>Un piano messo insieme: il luogo e, per la mappa (SNZ-243), il pavimento di ogni pezzo e di ogni raccordo.</summary>
-public sealed record AssembledFloor(Level Level, IReadOnlyList<FloorFootprint> Pieces, IReadOnlyList<FloorFootprint> Tunnels);
+/// <summary>
+/// Un piano messo insieme: il luogo, per la mappa (SNZ-243) il pavimento di ogni pezzo e di ogni raccordo e, per ciò che si disegna (SNZ-266),
+/// le zone dei pezzi e dei raccordi coi loro collegamenti.
+/// </summary>
+public sealed record AssembledFloor(Level Level, IReadOnlyList<FloorFootprint> Pieces, IReadOnlyList<FloorFootprint> Tunnels, FloorSight Sight);
 
 /// <summary>
 /// Un piano del dungeon nel mondo (SNZ-170, ARCHITETTURA §7.5): dai pezzi composti (<c>FloorLayout</c>, SNZ-39) un solo luogo, con ogni stanza
@@ -90,7 +93,7 @@ public static class FloorAssembly
             return null;
         }
 
-        return Assemble(name, surroundings, seed, parts, rooms, tunnels, dressing);
+        return Assemble(name, surroundings, seed, parts, joins, rooms, tunnels, dressing);
     }
 
     // ---------------------------------------------------------------- dove sta ogni pezzo
@@ -180,7 +183,7 @@ public static class FloorAssembly
 
     // ---------------------------------------------------------------- il luogo
 
-    private static AssembledFloor Assemble(string name, string surroundings, int seed, IReadOnlyList<FloorPart> parts, List<Room> rooms, List<Tunnel> tunnels, FloorDressing dressing)
+    private static AssembledFloor Assemble(string name, string surroundings, int seed, IReadOnlyList<FloorPart> parts, IReadOnlyList<FloorJoin> joins, List<Room> rooms, List<Tunnel> tunnels, FloorDressing dressing)
     {
         var pieces = new List<FloorFootprint>();
         var all = rooms.Select(room => room.Rect).Concat(tunnels.Select(tunnel => tunnel.Rect)).ToList();
@@ -241,7 +244,31 @@ public static class FloorAssembly
             legend.TryAdd(piece, 0);
         }
 
-        return new AssembledFloor(new Level(name, name, LevelKind.Room, true, surroundings, width, layers, depth, seed, legend, cells, copies, [], [], markers), pieces, passages);
+        return new AssembledFloor(new Level(name, name, LevelKind.Room, true, surroundings, width, layers, depth, seed, legend, cells, copies, [], [], markers), pieces, passages,
+            SightOf(width, depth, left, top, joins, rooms, tunnels));
+    }
+
+    // Le zone della vista (SNZ-266): i rettangoli dei pezzi, poi quelli dei raccordi; un confine unisce un pezzo al suo raccordo, o i due pezzi attaccati.
+    private static FloorSight SightOf(int width, int depth, int left, int top, IReadOnlyList<FloorJoin> joins, List<Room> rooms, List<Tunnel> tunnels)
+    {
+        var rects = rooms.Select(room => room.Rect).Concat(tunnels.Select(tunnel => tunnel.Rect)).ToList();
+        var zones = rects.Select((rect, id) => new SightZone(id, rect.X0 - left, rect.Z0 - top, rect.X1 - left, rect.Z1 - top)).ToList();
+        var links = new List<(int A, int B)>();
+        foreach (var join in joins.Where(join => join.From >= 0 && join.From < rooms.Count && join.To >= 0 && join.To < rooms.Count))
+        {
+            var tunnel = tunnels.FindIndex(one => (one.From == join.From && one.To == join.To) || (one.From == join.To && one.To == join.From));
+            if (tunnel < 0)
+            {
+                links.Add((join.From, join.To));
+            }
+            else
+            {
+                links.Add((join.From, rooms.Count + tunnel));
+                links.Add((rooms.Count + tunnel, join.To));
+            }
+        }
+
+        return new FloorSight(width, depth, zones, links);
     }
 
     // Il pavimento di un pezzo: le celle dello strato 0, girate e al loro posto, senza quelle delle uscite chiuse; e le uscite usate.

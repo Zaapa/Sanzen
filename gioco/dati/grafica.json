@@ -12,5 +12,9 @@
     "short": { "fogBegin": 44, "fogEnd": 56, "cameraFar": 60 },
     "medium": { "fogBegin": 47, "fogEnd": 72, "cameraFar": 80 },
     "long": { "fogBegin": 50, "fogEnd": 90, "cameraFar": 100 }
+  },
+  "dungeon": {
+    "view": { "fogBegin": 50, "fogEnd": 90, "cameraFar": 100 },
+    "linksSeen": 1
   }
 }

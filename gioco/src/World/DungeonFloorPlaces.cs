@@ -34,6 +34,7 @@ public sealed class DungeonFloorPlaces
     private readonly DungeonFloorBirth _birth;
     private readonly Dictionary<string, LevelPlan> _plans = [];
     private readonly Dictionary<string, FloorChart> _charts = [];
+    private readonly Dictionary<string, FloorSight> _sights = [];
 
     public DungeonFloorPlaces(Simulation simulation, LevelLibrary levels)
     {
@@ -67,6 +68,9 @@ public sealed class DungeonFloorPlaces
     /// <summary>La forma della mappa del piano <paramref name="place"/> (SNZ-243), se il piano è già nato (<see cref="PlanOf"/>); se no <c>null</c>.</summary>
     public FloorChart? ChartOf(string place) => _charts.GetValueOrDefault(place);
 
+    /// <summary>Le zone di ciò che si disegna del piano <paramref name="place"/> (SNZ-266), se il piano è già nato (<see cref="PlanOf"/>); se no <c>null</c>.</summary>
+    public FloorSight? SightOf(string place) => _sights.GetValueOrDefault(place);
+
     /// <summary>
     /// Il piano <paramref name="place"/> pronto da costruire, fatto nascere la prima volta e poi tenuto. Un piano che non nasce (§7.5) è
     /// un'eccezione: chi apre il luogo torna al menu con l'avviso.
@@ -88,7 +92,11 @@ public sealed class DungeonFloorPlaces
         var plan = _levels.PlanOf(born.Value.Level);
         _plans[place] = plan;
         _charts[place] = born.Value.Chart;
-        GD.Print($"[piani] {place}: {plan.Level.Width} × {plan.Level.Depth} m, {plan.Markers.Count(marker => marker.Kind == LevelMarkerKind.Enemy)} nemici");
+        // Le linee di vista fino a dove la nebbia del dungeon copre tutto (SNZ-266); senza grafica.json, solo i collegamenti.
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        var sight = GraphicsOptions.Data is { } graphics ? born.Value.Sight.Seeing(plan.Boxes, (float)graphics.Dungeon.View.FogEnd) : born.Value.Sight;
+        _sights[place] = sight;
+        GD.Print($"[piani] {place}: {plan.Level.Width} × {plan.Level.Depth} m, {plan.Markers.Count(marker => marker.Kind == LevelMarkerKind.Enemy)} nemici, {sight.Zones.Count} zone{(sight.HasSightLines ? $" con le linee di vista in {watch.Elapsed.TotalMilliseconds:0} ms" : string.Empty)}");
         return plan;
     }
 

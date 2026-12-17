@@ -50,10 +50,29 @@ public sealed class GraphicsDataTests
         var data = Load(RealData);
         var longest = ContentLoader.Load(RealData).Value.Abilities.All.Max(ability => ability.Targeting.Range);
 
-        var clear = Enum.GetValues<ViewDistance>().Min(distance => data.RangeOf(distance).FogBegin);
+        var clear = Enum.GetValues<ViewDistance>().Min(distance => Math.Min(data.RangeOf(distance).FogBegin, data.RangeOf(distance, dungeon: true).FogBegin));
 
         Assert.True(longest > 0);
         Assert.True(clear >= Math.Max(longest, AimRange) + CameraBehind, $"la nebbia comincia a {clear} m, l'arma più lunga arriva a {longest} m e la mira a {AimRange}");
+    }
+
+    // SNZ-266: nel dungeon si è fra muri, e da una stanza si vede solo dentro quelle vicine: la vista è la più corta fra quella scelta e quella
+    // del dungeon, e oltre la zona in cui si è si disegnano le zone a non più di linksSeen collegamenti.
+    [Fact]
+    public void InTheDungeon_TheViewIsTheShorterOfTheChosenOneAndTheDungeons()
+    {
+        var data = Load(RealData);
+        var dungeon = data.Dungeon.View;
+
+        Assert.True(dungeon.CameraFar <= data.RangeOf(ViewDistance.Long).CameraFar);
+        Assert.True(data.Dungeon.LinksSeen >= 1);
+        foreach (var distance in Enum.GetValues<ViewDistance>())
+        {
+            var (chosen, inside) = (data.RangeOf(distance), data.RangeOf(distance, dungeon: true));
+            Assert.Equal(chosen, data.RangeOf(distance, dungeon: false));
+            Assert.Equal(new ViewRange(Math.Min(chosen.FogBegin, dungeon.FogBegin), Math.Min(chosen.FogEnd, dungeon.FogEnd), Math.Min(chosen.CameraFar, dungeon.CameraFar)), inside);
+            Assert.True(inside.FogBegin < inside.FogEnd && inside.FogEnd <= inside.CameraFar);
+        }
     }
 
     [Fact]
@@ -76,6 +95,8 @@ public sealed class GraphicsDataTests
     [InlineData("viewDistances.short.fogBegin", "0")]
     [InlineData("viewDistances.short.fogEnd", "20")]
     [InlineData("viewDistances.long.cameraFar", "89")]
+    [InlineData("dungeon.view.cameraFar", "1")]
+    [InlineData("dungeon.linksSeen", "-1")]
     public void AValueOutOfRange_IsAnErrorNamingItsPath(string path, string value)
     {
         var error = Assert.Single(Errors(path, value));
