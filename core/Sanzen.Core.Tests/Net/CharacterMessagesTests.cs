@@ -23,7 +23,7 @@ public sealed class CharacterMessagesTests
          new NetWornItem("offhand", new NetItem(Guid.Parse("c3d4e5f6-a7b8-4901-8cde-f01234567890"), "wooden_shield", 1))]);
 
     [Fact]
-    public void TheProtocolVersion_IsThirtyThree_AndAClientOfThirtyTwoIsRefused()
+    public void TheProtocolVersion_IsThirtySix_AndAClientOfThirtyFiveIsRefused()
     {
         Assert.Equal(37, NetProtocol.Version);
         var host = new HostIdentity("0.1.0", NetProtocol.Version, "impronta");
@@ -230,6 +230,25 @@ public sealed class CharacterMessagesTests
         Assert.Null(BuildRequest.FromBytes([BuildRequest.TypeId, .. System.Text.Encoding.UTF8.GetBytes("{\"plotId\":\"18_38\"}")]));
         Assert.Null(BaseCampUpdate.FromBytes([BaseCampUpdate.TypeId, .. System.Text.Encoding.UTF8.GetBytes("{\"plots\":[null]}")]));
         Assert.Null(BaseCampUpdate.FromBytes([BaseCampUpdate.TypeId, .. System.Text.Encoding.UTF8.GetBytes("{\"plots\":[{\"plotId\":\"18_38\"}]}")]));
+    }
+
+    // SNZ-243: la mappa del gruppo nei dungeon va dall'ospite ai client intera; una illeggibile il client la scarta.
+    [Fact]
+    public void TheDungeonMap_GoesAndComesBack_AndABrokenOneIsNotRead()
+    {
+        var map = new DungeonMapUpdate([new NetDungeonMap("primo_dungeon", 3, [new NetFloorMap(1, [0, 2, 5]), new NetFloorMap(2, [0])])]);
+
+        var read = DungeonMapUpdate.FromBytes(map.ToBytes())!;
+
+        Assert.Equal(28, DungeonMapUpdate.TypeId);
+        Assert.Equal(("primo_dungeon", 3L), (read.Dungeons[0].Dungeon, read.Dungeons[0].Week));
+        Assert.Equal([0, 2, 5], read.Dungeons[0].Floors[0].Areas);
+        Assert.Equal([0], read.Dungeons[0].Floors[1].Areas);
+        Assert.Empty(DungeonMapUpdate.FromBytes(new DungeonMapUpdate([]).ToBytes())!.Dungeons);
+        Assert.Null(DungeonMapUpdate.FromBytes(new BaseCampUpdate([]).ToBytes()));
+        Assert.Null(DungeonMapUpdate.FromBytes([DungeonMapUpdate.TypeId, .. System.Text.Encoding.UTF8.GetBytes("{\"dungeons\":[{\"dungeon\":\"\",\"week\":1,\"floors\":[]}]}")]));
+        Assert.Null(DungeonMapUpdate.FromBytes([DungeonMapUpdate.TypeId, .. System.Text.Encoding.UTF8.GetBytes("{\"dungeons\":[{\"dungeon\":\"d\",\"week\":1,\"floors\":[{\"floor\":1,\"areas\":[-1]}]}]}")]));
+        Assert.Null(DungeonMapUpdate.FromBytes([DungeonMapUpdate.TypeId, .. System.Text.Encoding.UTF8.GetBytes("{\"dungeons\":[null]}")]));
     }
 
     // SNZ-94: senza una vita massima la barra del compagno non si può fare; il client scarta il messaggio.

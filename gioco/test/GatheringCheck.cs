@@ -19,7 +19,8 @@ namespace Sanzen.Tests;
 /// <summary>
 /// Livello 2 della raccolta (SNZ-34), nel campo base vero, da soli: i nodi e i distruttibili dei marcatori ci sono e sono interi; davanti
 /// a un ciuffo d'erba l'invito dice «Raccogli» e il nome, e usarlo mette nello zaino l'erba della voce, cambia l'aspetto e toglie
-/// l'invito; da lontano non si raccoglie; con lo zaino pieno l'erba resta a terra; una cassa colpita si rompe; il salvataggio sa che cosa
+/// l'invito; da lontano non si raccoglie; con lo zaino pieno l'erba resta a terra; una cassa colpita si rompe, e schizza (SNZ-244,
+/// <see cref="ShatterCheck"/>); il salvataggio sa che cosa
 /// è consumato, e passati i giorni della voce tutto torna intero.
 /// </summary>
 public sealed class GatheringCheck
@@ -83,6 +84,7 @@ public sealed class GatheringCheck
         await TooFarGathersNothing(herbs[1]);
         await FullBackpackLeavesItOnTheGround(herbs[1]);
         await ACrateStruckBreaks(crate);
+        _failures.AddRange(ShatterCheck.Run(Play.GetNode<ShatterBursts>(ShatterBursts.NodeName), crate, [.. looks.Where(look => look.Kind == GatheringKind.Breakable)]));
 
         // Passati i giorni della voce più lunga, tutto torna intero, e il salvataggio non ricorda più niente.
         var calendar = _main.Simulation.State.Calendar;

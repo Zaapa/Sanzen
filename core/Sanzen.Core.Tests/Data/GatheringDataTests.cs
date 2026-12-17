@@ -80,6 +80,51 @@ public class GatheringDataTests
         Assert.DoesNotContain(errors, error => error.EntryId == "good");
     }
 
+    // SNZ-244: ogni distruttibile che si rompe, nei dati del gioco, schizza pezzi e polvere.
+    [Fact]
+    public void TheGameData_BreakablesThatBreak_Shatter()
+    {
+        var content = ContentLoader.Load(new DirectoryContentSource(RepositoryPaths.GameData));
+
+        Assert.True(content.IsSuccess, string.Join("\n", content.Errors));
+        var breaking = content.Value.Gatherings.All.Where(entry => entry.Kind == GatheringKind.Breakable && !entry.IsChest).ToList();
+        Assert.NotEmpty(breaking);
+        Assert.All(breaking, entry => Assert.True(entry.Shatter is { Pieces: > 0, Seconds: > 0 }, $"{entry.Id.Value} si rompe senza schegge"));
+        Assert.All(content.Value.Gatherings.All.Where(entry => entry.Kind != GatheringKind.Breakable || entry.IsChest), entry => Assert.Null(entry.Shatter));
+    }
+
+    // SNZ-244: pezzi, durata, forza, misura e colori fuori misura sono errori del loro campo; un nodo o una cassa non si rompono.
+    [Fact]
+    public void AWrongShatter_IsAnErrorOfItsField()
+    {
+        using var data = new TestDataDirectory()
+            .Write("oggetti.json", """{ "entries": [ { "id": "iron_ore", "kind": "resource", "maxStack": 20 } ] }""")
+            .Write("pezzi.json", """{ "entries": [ { "id": "cassa" }, { "id": "nodo_minerale" } ] }""")
+            .Write("raccolta.json", """
+                { "entries": [
+                  { "id": "barrel", "kind": "breakable", "piece": "cassa", "days": 1, "health": 1, "loot": [],
+                    "shatter": { "pieces": 0, "dust": -1, "seconds": 0, "speed": 0, "size": [0.1, 0.1], "colors": 0 } },
+                  { "id": "ore", "kind": "ore_node", "piece": "nodo_minerale", "days": 1, "loot": [ { "itemId": "iron_ore", "count": [1], "chance": 1 } ],
+                    "shatter": { "pieces": 4, "dust": 2, "seconds": 2, "speed": 3, "size": [0.1, 0.1, 0.1], "colors": 2 } },
+                  { "id": "chest", "kind": "breakable", "piece": "cassa", "days": 1, "loot": [], "store": { "width": 2, "height": 2 },
+                    "shatter": { "pieces": 4, "dust": 2, "seconds": 2, "speed": 3, "size": [0.1, 0.1, 0.1], "colors": 2 } },
+                  { "id": "good", "kind": "breakable", "piece": "cassa", "days": 1, "health": 1, "loot": [],
+                    "shatter": { "pieces": 4, "dust": 0, "seconds": 2, "speed": 3, "size": [0.05, 0.05, 0.2], "colors": 3 } }
+                ] }
+                """);
+
+        var errors = ContentLoader.Load(data.Source, Catalog).Errors.OfType<ContentError>().Where(error => error.File == "raccolta.json").ToList();
+
+        foreach (var field in (string[])["pieces", "dust", "seconds", "speed", "size", "colors"])
+        {
+            Assert.Contains(errors, error => error.EntryId == "barrel" && error.Field == $"shatter.{field}" && error.Code == ContentErrorCodes.OutOfRange);
+        }
+
+        Assert.Contains(errors, error => error.EntryId == "ore" && error.Field == "shatter");
+        Assert.Contains(errors, error => error.EntryId == "chest" && error.Field == "shatter");
+        Assert.DoesNotContain(errors, error => error.EntryId == "good");
+    }
+
     // SNZ-254: la grande cassa del gruppo ha la sua griglia, e solo una cassa raccoglie dallo zaino; la regola del deposito ha almeno un
     // tipo e quanti restano non è negativo; la scala è positiva.
     [Fact]

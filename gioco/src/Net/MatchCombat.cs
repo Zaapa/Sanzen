@@ -376,6 +376,11 @@ public sealed class MatchCombat(
         }
 
         member.LastNumber = request.Number;
+        if (match.ReadsMap(peer))
+        {
+            return CombatErrorCodes.MapInHand; // con la pergamena in mano non si attacca (SNZ-243)
+        }
+
         return request.IsFinite ? simulation.Abilities.WhyNot(member.Combatant, new AbilityId(request.AbilityId), EarlySeconds) : CombatErrorCodes.InvalidAim;
     }
 

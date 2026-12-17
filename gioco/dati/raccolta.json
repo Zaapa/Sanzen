@@ -6,8 +6,10 @@
     { "id": "group_chest", "kind": "group_chest", "piece": "cassa", "scale": 1.6, "days": 1, "loot": [], "store": { "width": 10, "height": 8 },
       "deposit": { "kinds": ["resource", "potion", "product"], "keep": [ { "kind": "potion", "count": 5 } ] } },
     { "id": "barrel", "kind": "breakable", "piece": "barile", "spentPiece": "barile_rotto", "days": 2, "health": 1,
-      "loot": [ { "itemId": "coin", "count": [1, 2], "chance": 0.4 }, { "itemId": "healing_potion", "count": [1], "chance": 0.15 } ] },
+      "loot": [ { "itemId": "coin", "count": [1, 2], "chance": 0.4 }, { "itemId": "healing_potion", "count": [1], "chance": 0.15 } ],
+      "shatter": { "pieces": 16, "dust": 10, "seconds": 2, "speed": 3.2, "size": [0.05, 0.05, 0.2], "colors": 3 } },
     { "id": "vase", "kind": "breakable", "piece": "vaso", "spentPiece": "vaso_rotto", "days": 2, "health": 1,
-      "loot": [ { "itemId": "coin", "count": [1, 2], "chance": 0.4 } ] }
+      "loot": [ { "itemId": "coin", "count": [1, 2], "chance": 0.4 } ],
+      "shatter": { "pieces": 14, "dust": 14, "seconds": 2, "speed": 2.8, "size": [0.12, 0.04, 0.1], "colors": 3 } }
   ]
 }

@@ -382,6 +382,9 @@ public partial class Main : Node3D
 
             // Le strutture del campo base le decide questo PC, dalla partita (SNZ-26); un client le sa dall'ospite.
             _match?.BaseCamp?.Load(campaign);
+
+            // La mappa del gruppo nei dungeon la scrive questo PC, dalla partita (SNZ-243); un client la sa dall'ospite.
+            _match?.DungeonMap?.Load(campaign);
         }
 
         var progression = simulation.State.Progression;
@@ -762,6 +765,10 @@ public partial class Main : Node3D
         if (Simulation is not null)
         {
             testPlay.Dummies = new TrainingDummies(Simulation, GameEvents, testPlay.PlaceOfFighter);
+            // SNZ-244: le schegge di ciò che si rompe, su ogni PC.
+            var bursts = GameScenes.Instantiate<ShatterBursts>(ShatterBursts.Scene);
+            (bursts.Name, bursts.Board, bursts.Content) = (ShatterBursts.NodeName, Gathering, Simulation.Content);
+            testPlay.AddChild(bursts);
         }
 
         GamePlaces? places = null;
@@ -792,6 +799,7 @@ public partial class Main : Node3D
                     PlotMarkers = camp is null ? [] : Plots.Of(camp.Level.Markers),
                     Locate = point => _map is { } map && map.At(point.X) is { } place ? (place.Name, point - (place.CornerX * Vector3.Right)) : (null, point),
                 };
+                match.DungeonMap = new MatchDungeonMap(match, () => Campaign, campaign => CommitHosted(campaign, false));
                 match.Items = new MatchItems(match, rules, () => _carried, SaveCampaign)
                 {
                     Crafting = new CraftingRules(simulation.Content.Recipes, rules, Guid.NewGuid, simulation.Events.Publish),

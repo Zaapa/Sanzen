@@ -3,8 +3,8 @@ using System.Text.Json.Nodes;
 namespace Sanzen.Core.Save.Migrations;
 
 /// <summary>
-/// Dalla versione 13 alla 14: un segnaposto che non cambia niente. La 14 è di un'altra card (SNZ-243), che porta la sua migrazione: quando
-/// le due si uniscono vale la sua, e questo file sparisce.
+/// Dalla versione 13 alla 14 (SNZ-243): la partita salva la mappa del gruppo nei dungeon (<c>dungeonMaps</c>, che può mancare). Prima non
+/// c'era: la mappa comincia vuota.
 /// </summary>
 public sealed class CampaignV13ToV14 : IMigration
 {

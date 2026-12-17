@@ -27,6 +27,9 @@ namespace Sanzen.Core.Save;
 /// sta col suo lotto (<see cref="CampaignPlot.Store"/>), e qui restano solo quelli delle strutture non costruite, come la Fucina del
 /// luogo di prova: è <see cref="CampaignCodec"/> che li sposta.
 /// </param>
+/// <param name="DungeonMaps">
+/// La mappa del gruppo nei dungeon (dalla versione 14, SNZ-243): per dungeon la settimana del seme con cui è scritta e, per piano, le zone
+/// scritte. Una partita di prima non ne ha.
 /// <param name="Chests">
 /// Le casse dei luoghi (SNZ-241, dalla versione 15), con ciò che c'è dentro: quelle che qualcuno ha aperto. Nel dungeon ognuna ha la settimana
 /// in cui si è riempita, e a una settimana nuova (il reset) si riempie di nuovo; al campo base resta com'è. <c>null</c> equivale a nessuna.
@@ -47,4 +50,5 @@ public sealed record Campaign(
     CampaignBaseCamp? BaseCamp = null,
     IReadOnlyList<CampaignSpentSpot>? SpentSpots = null,
     IReadOnlyList<StructureStore>? StructureStores = null,
+    IReadOnlyList<CampaignDungeonMap>? DungeonMaps = null,
     IReadOnlyList<CampaignChest>? Chests = null);

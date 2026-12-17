@@ -144,6 +144,15 @@
     }
   ],
   "structureStores": [],
+  "dungeonMaps": [
+    {
+      "dungeon": "primo_dungeon",
+      "week": 1,
+      "floors": [
+        { "floor": 1, "areas": [0, 1, 4] }
+      ]
+    }
+  ],
   "chests": [
     {
       "key": "campo_base/Breakable/19/1/72",

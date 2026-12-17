@@ -49,9 +49,10 @@ public static class NetProtocol
     /// quella dell'icona dell'attenzione dei nemici (SNZ-234: il byte di <see cref="Rules.Ai.Awareness.Pack"/> nello stato replicato del nemico), 31;
     /// quella degli otto posti dell'equipaggiamento (SNZ-209: <see cref="NetCharacter.Equipment"/>, un <see cref="NetWornItem"/> per pezzo
     /// indossato, e i pezzi che si vedono in <see cref="PresentCharacter.Worn"/>), 32; le due insieme, 33;
-    /// quella delle casse che si aprono (SNZ-241: <see cref="ChestRequest"/>, 29, e <see cref="ChestContents"/>, 30, e le RPC che li portano;
-    /// la 34 è di SNZ-243), 35;
-    /// quella della grande cassa del gruppo (SNZ-254: <see cref="DepositNotice"/>, 31, e la RPC che lo porta; la 36 è di SNZ-243), 37.
+    /// quella della mappa del dungeon (SNZ-243: <see cref="DungeonMapUpdate"/>, 28, e <see cref="BodyState.IsReadingMap"/>, la pergamena in
+    /// mano, negli stati del proprio personaggio e in quelli delle pedine), 34; quella delle casse che si aprono (SNZ-241: <see cref="ChestRequest"/>,
+    /// 29, e <see cref="ChestContents"/>, 30, e le RPC che li portano), 35; le due insieme, 36;
+    /// quella della grande cassa del gruppo (SNZ-254: <see cref="DepositNotice"/>, 31, e la RPC che lo porta), 37.
     /// </summary>
     public const int Version = 37;
 

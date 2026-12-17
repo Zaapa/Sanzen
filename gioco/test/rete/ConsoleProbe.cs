@@ -9,6 +9,7 @@ using Sanzen.Boot;
 using Sanzen.Core.Net.Protocol;
 using Sanzen.Core.Save;
 using Sanzen.Core.Sim;
+using Sanzen.Gameplay;
 using Sanzen.Net;
 using Sanzen.Net.Transport;
 using Sanzen.World;
@@ -23,6 +24,8 @@ namespace Sanzen.Tests.Net;
 /// la rifiuta, glielo dice, e il suo inventario non cambia.
 /// <para>SNZ-170: <c>prova</c> scrive «piano 1»; l'ospite va all'ingresso del primo piano del dungeon e ci porta tutti, e ognuno costruisce
 /// lo stesso piano da sé, col solo nome: le stesse misure dell'ospite.</para>
+/// <para>SNZ-243: al piano 1 l'ospite scrive nella mappa del gruppo la zona in cui è arrivato il gruppo, e i due client hanno la stessa mappa;
+/// <c>senza</c> estrae la pergamena, e l'ospite e <c>prova</c> la vedono in mano alla sua pedina.</para>
 /// </summary>
 public partial class ConsoleProbe : Node
 {
@@ -123,6 +126,15 @@ public partial class ConsoleProbe : Node
         Check(built && together, $"«piano 1» chiesto da {With}: l'ospite è in {Trial.Level?.Plan.Level.Name} ({Format(Here)}) e ci sono tutti: {string.Join(", ", peers.Select(peer => $"{peer} in {Format(Match.PositionOf(peer) ?? Vector3.Inf)}"))}");
         Step("ospite-piano", FloorSize());
 
+        // SNZ-243: la mappa del piano la scrive l'ospite, e la sanno tutti; chi estrae la pergamena la mostra a tutti.
+        var written = await WaitUntil(() => KnownHere() != string.Empty, 15);
+        Check(written, "al piano 1 l'ospite non ha scritto nella mappa la zona in cui è arrivato il gruppo");
+        Step("ospite-mappa", KnownHere());
+        await WaitStep($"{Without}-mappa");
+        var held = await WaitUntil(() => peers.Any(Match.ReadsMap) && Match.Avatars.Values.OfType<PlayerAvatar>().Count(HoldsOpenMap) == 1, 15);
+        Check(held, "l'ospite non vede la pergamena in mano a chi l'ha estratta");
+        Step("ospite-vede-mappa");
+
         await WaitStep($"{Without}-fatto");
 
         // Si esce uno alla volta: chi esce mentre l'ospite dice all'altro chi è rimasto farebbe un errore del motore.
@@ -205,13 +217,43 @@ public partial class ConsoleProbe : Node
         await SameFloor(floor);
     }
 
-    // Il piano del gruppo, costruito anche qui dal solo nome: lo stesso dell'ospite.
+    // Il piano del gruppo, costruito anche qui dal solo nome: lo stesso dell'ospite; e la sua mappa, detta dall'ospite (SNZ-243).
     private async Task SameFloor(string floor)
     {
         await Arrive(floor);
         var size = await WaitStep("ospite-piano");
         Check(size == FloorSize(), $"{floor} qui è {FloorSize()}, dall'ospite {size}");
+        var known = await WaitStep("ospite-mappa");
+        var same = await WaitUntil(() => KnownHere() == known, 15);
+        Check(same, $"la mappa del piano qui ha le zone «{KnownHere()}», dall'ospite «{known}»");
+        if (_role == Without)
+        {
+            // Estrae la pergamena: in mano per sé, e gli altri la vedono.
+            Play!.Player.ToggleMap();
+            Check(Play.Player.ReadsMap, "al piano 1 la pergamena non si estrae");
+            Step($"{Without}-mappa");
+            await WaitStep("ospite-vede-mappa");
+            await WaitStep($"{With}-vede-mappa");
+            Play.Player.ToggleMap();
+        }
+        else
+        {
+            await WaitStep($"{Without}-mappa");
+            var seen = await WaitUntil(() => Match.Avatars.Values.OfType<PlayerAvatar>().Count(HoldsOpenMap) == 1, 15);
+            Check(seen, "chi è nel piano non vede la pergamena in mano a chi l'ha estratta");
+            Step($"{With}-vede-mappa");
+        }
     }
+
+    // La pedina con la pergamena in mano, aperta (SNZ-243).
+    private static bool HoldsOpenMap(PlayerAvatar pawn) =>
+        pawn.IsReadingMap && pawn.FindChild("MapScroll", true, false) is MapScroll { Visible: true, Openness: >= 1f };
+
+    // Le zone scritte nella mappa del piano aperto, in ordine: vuoto fuori dai piani.
+    private string KnownHere() =>
+        Trial.Level?.Plan.Level.Name is { } name && Trial.Floors is { Dungeon: { } dungeon } floors && floors.FloorOf(name) is { } floor && Match.DungeonMap is { } map
+            ? string.Join(',', map.Charts.Known(dungeon, DungeonFloorPlaces.Week, floor))
+            : string.Empty;
 
     private string FloorSize() =>
         Trial.Level?.Plan is { } plan ? string.Create(CultureInfo.InvariantCulture, $"{plan.Level.Width}x{plan.Level.Depth} {plan.Pieces.Count} pezzi {plan.Markers.Count} marcatori") : "-";

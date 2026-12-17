@@ -5,8 +5,8 @@ using Sanzen.Core.Rules.Dungeon;
 
 namespace Sanzen.Core.Sim;
 
-/// <summary>Un piano nato dal seme: com'è composto e il luogo che ne viene.</summary>
-public sealed record BornFloor(FloorLayout Layout, Level Level);
+/// <summary>Un piano nato dal seme: com'è composto, il luogo che ne viene e la forma della sua mappa (SNZ-243).</summary>
+public sealed record BornFloor(FloorLayout Layout, Level Level, FloorChart Chart);
 
 /// <summary>
 /// La nascita di un piano del dungeon dal seme (SNZ-170, ARCHITETTURA §7.5 «Il piano nel mondo»), in un punto solo per il gioco e per le
@@ -103,13 +103,31 @@ public sealed class DungeonFloorBirth(Simulation simulation, LevelLibrary levels
             var parts = layout.Rooms.Select(room => new FloorPart(VariantOf(room.Piece, room.Variant), room.Turns, [.. room.Enemies.Select(species => species?.Value)], room.Loot, room.Breakables,
                 IsPrize(room.Role) ? prize : normal)).ToList();
             var joins = layout.Links.Select(link => new FloorJoin(link.From, (LevelSide)(int)link.FromExit, link.To, (LevelSide)(int)link.ToExit)).ToList();
-            if (FloorAssembly.Build(place, theme.Surroundings, unchecked((int)((week * SeedMix) + floor)), parts, joins, dressing, levels.Get) is { } level)
+            if (FloorAssembly.BuildFloor(place, theme.Surroundings, unchecked((int)((week * SeedMix) + floor)), parts, joins, dressing, levels.Get) is { } assembled)
             {
-                return Result<BornFloor>.Success(new BornFloor(layout, level));
+                return Result<BornFloor>.Success(new BornFloor(layout, assembled.Level, ChartOf(layout, assembled)));
             }
         }
 
         return Result<BornFloor>.Failure([new Error(DungeonErrorCodes.NoPlace, $"{place}: {Attempts} composizioni")]);
+    }
+
+    /// <summary>
+    /// La forma della mappa del piano (SNZ-243): le zone dai pavimenti dei pezzi e dei raccordi; nelle zone segrete i punti del bottino stanno
+    /// oltre la fenditura; i segni sono l'<c>inizio</c> dell'ingresso e le discese (i portali).
+    /// </summary>
+    private static FloorChart ChartOf(FloorLayout layout, AssembledFloor assembled)
+    {
+        var level = assembled.Level;
+        var hidden = level.Markers.Where(marker => marker.Kind == LevelMarkerKind.Loot).Select(marker => (marker.X, marker.Z)).ToHashSet();
+        var marks = level.Markers.Select(marker => marker.Kind switch
+        {
+            LevelMarkerKind.Start => (Kind: (ChartMarkKind?)ChartMarkKind.Entrance, marker.X, marker.Z),
+            LevelMarkerKind.Portal => (ChartMarkKind.Descent, marker.X, marker.Z),
+            _ => (null, marker.X, marker.Z),
+        }).Where(mark => mark.Kind is not null).Select(mark => (mark.Kind!.Value, mark.X, mark.Z)).ToList();
+        return FloorChart.Of(level.Width, level.Depth, layout,
+            [.. assembled.Pieces.Select(piece => (piece.Cells, piece.Doors))], [.. assembled.Tunnels.Select(tunnel => tunnel.Cells)], hidden, marks);
     }
 
     // Il vicolo col premio e la zona segreta hanno il bottino del premio; gli altri pezzi quello delle stanze.

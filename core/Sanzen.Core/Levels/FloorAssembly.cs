@@ -26,6 +26,19 @@ public sealed record FloorLoot(string Item, int Count, int Weight);
 public sealed record FloorDressing(string Wall, string Floor, string Ceiling, IReadOnlyList<string> Breakables, IReadOnlyList<FloorLoot> Loot, bool Gathered = false);
 
 /// <summary>
+/// Il pavimento di un pezzo o di un raccordo nel piano messo insieme (SNZ-243, la mappa del dungeon): le celle dello strato 0 su cui si
+/// cammina, in celle dall'angolo del luogo, senza quelle delle uscite chiuse col muro.
+/// </summary>
+/// <param name="From">Il pezzo, nell'ordine di <see cref="FloorPart"/>; per un raccordo, il pezzo da cui parte.</param>
+/// <param name="To">Per un raccordo, il pezzo a cui porta; <c>null</c> per un pezzo.</param>
+/// <param name="Cells">Le celle del pavimento.</param>
+/// <param name="Doors">Le celle delle uscite che i confini usano: da lì si entra nel pezzo. Vuoto per un raccordo.</param>
+public sealed record FloorFootprint(int From, int? To, IReadOnlyList<(int X, int Z)> Cells, IReadOnlyList<(int X, int Z)> Doors);
+
+/// <summary>Un piano messo insieme: il luogo e, per la mappa (SNZ-243), il pavimento di ogni pezzo e di ogni raccordo.</summary>
+public sealed record AssembledFloor(Level Level, IReadOnlyList<FloorFootprint> Pieces, IReadOnlyList<FloorFootprint> Tunnels);
+
+/// <summary>
 /// Un piano del dungeon nel mondo (SNZ-170, ARCHITETTURA §7.5): dai pezzi composti (<c>FloorLayout</c>, SNZ-39) un solo luogo, con ogni stanza
 /// al suo posto e girata, le uscite unite che combaciano senza sovrapporsi, e i muri sulle uscite non usate. Un luogo come gli altri, che
 /// <see cref="LevelLibrary.PlanOf(Level)"/> rende pronto da costruire.
@@ -54,7 +67,11 @@ public static class FloorAssembly
     /// <param name="joins">I confini: un albero che li tocca tutti.</param>
     /// <param name="dressing">I pezzi e il bottino del tema.</param>
     /// <param name="levelOf">Il <c>.livello</c> che ha quel nome.</param>
-    public static Level? Build(string name, string surroundings, int seed, IReadOnlyList<FloorPart> parts, IReadOnlyList<FloorJoin> joins, FloorDressing dressing, Func<string, Level> levelOf)
+    public static Level? Build(string name, string surroundings, int seed, IReadOnlyList<FloorPart> parts, IReadOnlyList<FloorJoin> joins, FloorDressing dressing, Func<string, Level> levelOf) =>
+        BuildFloor(name, surroundings, seed, parts, joins, dressing, levelOf)?.Level;
+
+    /// <summary>Come <see cref="Build"/>, col pavimento di ogni pezzo e di ogni raccordo (SNZ-243): la forma della mappa del piano.</summary>
+    public static AssembledFloor? BuildFloor(string name, string surroundings, int seed, IReadOnlyList<FloorPart> parts, IReadOnlyList<FloorJoin> joins, FloorDressing dressing, Func<string, Level> levelOf)
     {
         ArgumentException.ThrowIfNullOrEmpty(name);
         ArgumentNullException.ThrowIfNull(parts);
@@ -106,7 +123,7 @@ public static class FloorAssembly
                 rooms[to].Quarter = (((int)Opposite(side) - (int)otherExit) % 4 + 4) % 4;
                 rooms[from].Used.Add(exit);
                 rooms[to].Used.Add(otherExit);
-                if (!Attach(rooms[from], rooms[from].Door(exit), rooms[to], rooms[to].Door(otherExit), side, taken, tunnels))
+                if (!Attach(from, rooms[from], rooms[from].Door(exit), to, rooms[to], rooms[to].Door(otherExit), side, taken, tunnels))
                 {
                     return null;
                 }
@@ -118,7 +135,7 @@ public static class FloorAssembly
         return rooms.All(room => room.Corner is not null) ? tunnels : null;
     }
 
-    private static bool Attach(Room from, Door door, Room to, Door other, LevelSide side, List<Rect> taken, List<Tunnel> tunnels)
+    private static bool Attach(int fromIndex, Room from, Door door, int toIndex, Room to, Door other, LevelSide side, List<Rect> taken, List<Tunnel> tunnels)
     {
         var (stepX, stepZ) = Step(side);
         var (startX, startZ) = (from.Corner!.Value.X + door.X, from.Corner.Value.Z + door.Z);
@@ -129,7 +146,7 @@ public static class FloorAssembly
             // Largo come un corridoio (§7.5), col mezzo su quello dell'uscita.
             var doorWidth = Math.Min(door.Width, other.Width);
             var width = Math.Max(Measures.Corridor, doorWidth);
-            var tunnel = new Tunnel(startX, startZ, side, gap, -((width - doorWidth) / 2), width, Math.Min(from.Level.Layers, to.Level.Layers) - 2);
+            var tunnel = new Tunnel(startX, startZ, side, gap, -((width - doorWidth) / 2), width, Math.Min(from.Level.Layers, to.Level.Layers) - 2, fromIndex, toIndex);
             if (taken.Any(one => one.Overlaps(rect)) || (gap > 0 && taken.Any(one => one.Overlaps(tunnel.Rect))))
             {
                 continue;
@@ -163,8 +180,9 @@ public static class FloorAssembly
 
     // ---------------------------------------------------------------- il luogo
 
-    private static Level Assemble(string name, string surroundings, int seed, IReadOnlyList<FloorPart> parts, List<Room> rooms, List<Tunnel> tunnels, FloorDressing dressing)
+    private static AssembledFloor Assemble(string name, string surroundings, int seed, IReadOnlyList<FloorPart> parts, List<Room> rooms, List<Tunnel> tunnels, FloorDressing dressing)
     {
+        var pieces = new List<FloorFootprint>();
         var all = rooms.Select(room => room.Rect).Concat(tunnels.Select(tunnel => tunnel.Rect)).ToList();
         var (left, top) = (all.Min(rect => rect.X0), all.Min(rect => rect.Z0));
         var (width, depth) = (all.Max(rect => rect.X1) - left, all.Max(rect => rect.Z1) - top);
@@ -197,6 +215,7 @@ public static class FloorAssembly
             }
 
             AddMarkers(index, room, part, atX, atZ, seed, dressing, markers, copies);
+            pieces.Add(Footprint(index, room, atX, atZ));
 
             // Le uscite che nessun confine usa si chiudono fino al soffitto (§7.5).
             foreach (var exit in room.Unused)
@@ -211,9 +230,10 @@ public static class FloorAssembly
             }
         }
 
+        var passages = new List<FloorFootprint>();
         foreach (var tunnel in tunnels)
         {
-            AddTunnel(tunnel, left, top, dressing, cells);
+            passages.Add(new FloorFootprint(tunnel.From, tunnel.To, AddTunnel(tunnel, left, top, dressing, cells), []));
         }
 
         foreach (var piece in new[] { dressing.Wall, dressing.Floor, dressing.Ceiling }.Concat(dressing.Breakables))
@@ -221,7 +241,18 @@ public static class FloorAssembly
             legend.TryAdd(piece, 0);
         }
 
-        return new Level(name, name, LevelKind.Room, true, surroundings, width, layers, depth, seed, legend, cells, copies, [], [], markers);
+        return new AssembledFloor(new Level(name, name, LevelKind.Room, true, surroundings, width, layers, depth, seed, legend, cells, copies, [], [], markers), pieces, passages);
+    }
+
+    // Il pavimento di un pezzo: le celle dello strato 0, girate e al loro posto, senza quelle delle uscite chiuse; e le uscite usate.
+    private static FloorFootprint Footprint(int index, Room room, int atX, int atZ)
+    {
+        var closed = room.Unused.SelectMany(exit => room.Door(exit).Cells).ToHashSet();
+        var floor = room.Level.Cells.Where(cell => cell.Layer == 0)
+            .Select(cell => QuarterTurn.CellInPlan(cell.X, cell.Z, room.Level.Width, room.Level.Depth, room.Quarter))
+            .Where(cell => !closed.Contains(cell)).Distinct().Select(cell => (atX + cell.X, atZ + cell.Z)).ToList();
+        var doors = room.Used.SelectMany(exit => room.Door(exit).Cells).Distinct().Select(cell => (atX + cell.X, atZ + cell.Z)).ToList();
+        return new FloorFootprint(index, null, floor, doors);
     }
 
     private static void AddMarkers(int index, Room room, FloorPart part, int atX, int atZ, int seed, FloorDressing dressing, List<LevelMarker> markers, List<LevelCopy> copies)
@@ -298,9 +329,10 @@ public static class FloorAssembly
         return null;
     }
 
-    // Un raccordo dritto, largo quanto l'uscita: pavimento, un muro per parte e il soffitto.
-    private static void AddTunnel(Tunnel tunnel, int left, int top, FloorDressing dressing, List<LevelCell> cells)
+    // Un raccordo dritto, largo quanto l'uscita: pavimento, un muro per parte e il soffitto. Restituisce le celle del pavimento.
+    private static List<(int X, int Z)> AddTunnel(Tunnel tunnel, int left, int top, FloorDressing dressing, List<LevelCell> cells)
     {
+        var floor = new List<(int X, int Z)>();
         var (stepX, stepZ) = Step(tunnel.Side);
         var (acrossX, acrossZ) = (stepZ != 0 ? 1 : 0, stepX != 0 ? 1 : 0);
         for (var step = 1; step <= tunnel.Length; step++)
@@ -321,8 +353,11 @@ public static class FloorAssembly
 
                 cells.Add(new LevelCell(x, 0, z, dressing.Floor, null));
                 cells.Add(new LevelCell(x, tunnel.Height + 1, z, dressing.Ceiling, null));
+                floor.Add((x, z));
             }
         }
+
+        return floor;
     }
 
     // ---------------------------------------------------------------- i pezzi
@@ -339,7 +374,7 @@ public static class FloorAssembly
     /// Un raccordo: dalla prima cella dell'uscita da cui parte, verso il suo lato, per <see cref="Length"/> celle; il pavimento comincia
     /// <see cref="Offset"/> celle di traverso da lei ed è largo <see cref="Width"/>, coi muri ai lati.
     /// </summary>
-    private sealed record Tunnel(int X, int Z, LevelSide Side, int Length, int Offset, int Width, int Height)
+    private sealed record Tunnel(int X, int Z, LevelSide Side, int Length, int Offset, int Width, int Height, int From, int To)
     {
         public Rect Rect
         {

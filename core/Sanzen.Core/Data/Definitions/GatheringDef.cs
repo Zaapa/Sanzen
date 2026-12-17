@@ -48,6 +48,12 @@ public sealed record GatheringDef(GatheringId Id, GatheringKind Kind, PieceId Pi
     /// </summary>
     public ChestDepositDef? Deposit { get; init; }
 
+    /// <summary>
+    /// Che cosa schizza quando si rompe (SNZ-244): i pezzi coi colori del modello e la polvere. Solo un distruttibile che si rompe; senza,
+    /// si rompe senza effetto.
+    /// </summary>
+    public ShatterDef? Shatter { get; init; }
+
     /// <summary>Se è una cassa che si apre (<see cref="Store"/>).</summary>
     public bool IsChest => Store is not null;
 
@@ -83,6 +89,16 @@ public sealed record GatheringDef(GatheringId Id, GatheringKind Kind, PieceId Pi
         if (Deposit is not null && !IsChest)
         {
             scope.Report("deposit", ContentErrorCodes.InvalidValue, "solo una cassa (store) raccoglie dallo zaino");
+        }
+
+        if (Shatter is { } shatter)
+        {
+            if (Kind != GatheringKind.Breakable || IsChest)
+            {
+                scope.Report("shatter", ContentErrorCodes.InvalidValue, "schizza solo un distruttibile che si rompe");
+            }
+
+            shatter.Validate(scope, "shatter");
         }
 
         if (IsChest)

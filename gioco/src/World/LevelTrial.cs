@@ -97,7 +97,12 @@ public partial class LevelTrial : Node
         arguments.Where(argument => argument.StartsWith(Argument, StringComparison.Ordinal) && argument.Length > Argument.Length)
             .Select(argument => argument[Argument.Length..].Trim()).LastOrDefault();
 
-    public override void _Ready() => Callable.From(ArriveIfAsked).CallDeferred();
+    public override void _Ready()
+    {
+        // La mappa del dungeon (SNZ-243): si scrive e si disegna nei piani che questo nodo apre.
+        AddChild(GameScenes.Instantiate<DungeonMapShow>(DungeonMapShow.Scene));
+        Callable.From(ArriveIfAsked).CallDeferred();
+    }
 
     /// <summary>
     /// Apre il luogo <paramref name="name"/> e ci porta il personaggio. Se non c'è, dice quali ci sono e non fa

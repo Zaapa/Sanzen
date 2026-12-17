@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Sanzen.Core.Data.Definitions;
 
 namespace Sanzen.Gameplay.Gathering;
 
@@ -23,6 +24,12 @@ public sealed class GatheringBoard
 
     /// <summary>Chi gioca su questo PC apre la cassa con questa chiave (SNZ-241); la riceve la schermata dell'inventario.</summary>
     public event Action<string>? Opened;
+
+    /// <summary>
+    /// Un distruttibile di un luogo costruito qui si è rotto (SNZ-244): il suo segno se n'è andato mentre il posto c'era. Lo sa ogni PC, perché
+    /// il segno lo toglie l'ospite per tutti; la chiave.
+    /// </summary>
+    public event Action<string>? Broken;
 
     /// <summary>I posti dei luoghi costruiti su questo PC, per chiave.</summary>
     public IReadOnlyDictionary<string, GatheringLook> Looks => _looks;
@@ -65,6 +72,10 @@ public sealed class GatheringBoard
         {
             _marks.Remove(mark.Key);
             Changed?.Invoke(mark.Key);
+            if (mark.Kind == GatheringKind.Breakable && _looks.ContainsKey(mark.Key))
+            {
+                Broken?.Invoke(mark.Key);
+            }
         }
     }
 }

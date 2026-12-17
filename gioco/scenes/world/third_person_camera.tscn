@@ -47,6 +47,7 @@ WeaponFov = 58.0
 WeaponSeconds = 0.22
 WeaponSensitivity = 0.75
 FirstPersonIndoors = true
+MapPitchDegrees = -44.0
 FirstPersonPlaces = PackedStringArray("campo_base", "citta", "edificio")
 
 [node name="Overlay" type="CanvasLayer" parent="."]

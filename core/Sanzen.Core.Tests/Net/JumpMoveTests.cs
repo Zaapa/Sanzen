@@ -262,6 +262,21 @@ public sealed class JumpMoveTests(ITestOutputHelper output)
         Assert.Equal((false, true), (buffer.Sample(150)!.Value.IsGuarding, buffer.Sample(250)!.Value.IsGuarding));
     }
 
+    // SNZ-243: anche la pergamena della mappa in mano viaggia con la posizione, e la vedono le pedine.
+    [Fact]
+    public void IsReadingMap_TravelsWithThePosition()
+    {
+        var host = Standing();
+        Assert.Equal(MoveVerdict.Accepted, host.Submit(0, new BodyState(1033, 0, 0, 0, 0, IsReadingMap: true), 1033, true));
+        Assert.True(host.LastGood.IsReadingMap);
+
+        var buffer = new InterpolationBuffer();
+        buffer.Add(new BodyState(100, 0, 0, 0, 0));
+        buffer.Add(new BodyState(200, 0, 0, 0, 0, IsReadingMap: true));
+        buffer.Add(new BodyState(300, 0, 0, 0, 0, IsReadingMap: true));
+        Assert.Equal((false, true), (buffer.Sample(150)!.Value.IsReadingMap, buffer.Sample(250)!.Value.IsReadingMap));
+    }
+
     [Fact]
     public void Sample_TellsWhoIsInTheAir_FromTheStateBefore()
     {
