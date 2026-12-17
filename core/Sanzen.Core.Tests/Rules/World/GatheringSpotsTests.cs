@@ -155,6 +155,7 @@ public class GatheringSpotsTests
         Assert.Equal(GatheringKind.OreNode, GatheringMarkers.KindOf(LevelMarkerKind.OreNode));
         Assert.Equal(GatheringKind.HerbNode, GatheringMarkers.KindOf(LevelMarkerKind.HerbNode));
         Assert.Equal(GatheringKind.Breakable, GatheringMarkers.KindOf(LevelMarkerKind.Breakable));
+        Assert.Equal(GatheringKind.Chest, GatheringMarkers.KindOf(LevelMarkerKind.Chest));
         Assert.Null(GatheringMarkers.KindOf(LevelMarkerKind.Merchant));
     }
 

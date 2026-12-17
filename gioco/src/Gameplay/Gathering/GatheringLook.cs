@@ -51,7 +51,7 @@ public partial class GatheringLook : Node3D
     /// <summary>Il luogo costruito in cui sta (SNZ-254: chi vi è dentro è arrivato dalla grande cassa); <c>null</c> finché non è in un luogo.</summary>
     public LevelPlace? Level { get; private set; }
 
-    /// <summary>Se adesso è intero, come lo dice l'ospite; una cassa (SNZ-241) non si rompe, ed è sempre intera.</summary>
+    /// <summary>Se adesso è intero, come lo dice l'ospite; un baule o una grande cassa (SNZ-241) non si rompe, ed è sempre intera.</summary>
     public bool IsWhole => Key.Length > 0 && (Definition is { IsChest: true } || _board.IsWhole(Key));
 
     /// <summary>L'aspetto del marcatore <paramref name="marker"/>, di tipo <paramref name="kind"/>.</summary>
@@ -124,7 +124,8 @@ public partial class GatheringLook : Node3D
 
     private void Build()
     {
-        if (Definition is not { } definition || Figure(definition.Piece, (float)definition.Scale) is not { } whole)
+        // SNZ-261: un baule è già nel luogo come pezzo (col suo verso e le sue scatole): il marcatore ci mette solo l'invito.
+        if (Definition is not { } definition || definition.Kind == GatheringKind.Chest || Figure(definition.Piece, (float)definition.Scale) is not { } whole)
         {
             return;
         }

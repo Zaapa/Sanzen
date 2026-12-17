@@ -33,7 +33,7 @@ public class ChestDepositsTests
     [Fact]
     public void TheGameData_HaveAGroupChest_BiggerThanACrate_ThatTakesTheCommonThings()
     {
-        var crate = Content.Gatherings.All.Single(entry => entry is { Kind: GatheringKind.Breakable, IsChest: true });
+        var crate = Content.Gatherings.All.Single(entry => entry.Kind == GatheringKind.Chest);
         var deposits = NewDeposits();
 
         Assert.True(GroupChest.IsChest);

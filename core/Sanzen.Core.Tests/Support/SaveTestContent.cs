@@ -54,7 +54,7 @@ public static class SaveTestContent
             .Write("pezzi.json", """{ "entries": [ { "id": "cassa" }, { "id": "barile" } ] }""")
             .Write("raccolta.json", """
                 { "entries": [
-                  { "id": "test_crate", "kind": "breakable", "piece": "cassa", "days": 1, "loot": [], "store": { "width": 3, "height": 2 }, "draws": [1, 2] },
+                  { "id": "test_crate", "kind": "chest", "piece": "cassa", "days": 1, "loot": [], "store": { "width": 3, "height": 2 }, "draws": [1, 2] },
                   { "id": "test_barrel", "kind": "breakable", "piece": "barile", "days": 1, "health": 1, "loot": [] } ] }
                 """)
             .Write("occhi.json", """{ "entries": [ { "id": "eyes_large", "model": "m" }, { "id": "eyes_button", "model": "n" } ] }""")
