@@ -1,6 +1,7 @@
 sanzen-livello 1
 // SNZ-38: il passaggio al piano dopo (si scende dal marcatore portale), tema «Roccia viva», tipologia media. La scrive prova/genera_stanze_dungeon.py.
 // Si apre coi comandi di prova: --luogo=rv_discesa.
+// SNZ-242: una stanza in cui è passato qualcuno, carattere «radici».
 nome rv_discesa
 tipo stanza media
 ambiente chiuso roccia_viva
@@ -149,24 +150,31 @@ grotta_puntello 22 0 18 90
 torcia 21.375 1.6 18 90
 funghi_grappolo 23.1 0 11 90
 funghi_grappolo 13 0 2.9 180
-radici_roccia 16 0 23 90
-radici_pendenti 10 2 25 0
-radici_roccia 7 0 22 0
-muschio_parete 4 0 7 270
-muschio_parete 1 0 10 270
-radici_pendenti 8 2 3 270
-muschio_parete 24 0 8 90
-radici_pendenti 2 2 9 180
-stalagmiti 21.3 0 14.5 90
-massi 4.7 0 7.5 180
-stalagmiti 9.5 0 2.7 270
-massi 18.5 0 21.3 90
-stalagmiti 6 0 4.7 90
-stalagmiti 7.5 0 21.3 90
-pozza 12.5 0 4.5 180
-pozza 8.5 0 9.5 90
-muschio_terra 19.5 0 7.5 0
-muschio_terra 11.5 0 15.5 180
+radici_roccia 23 0 6 180
+radici_pendenti 17 2 4 180
+radici_roccia 2 0 16 0
+radici_pendenti 16 2 23 90
+radici_pendenti 22 2 14 90
+radici_roccia 10 0 25 0
+radici_pendenti 7 2 22 0
+muschio_parete 18 0 22 0
+radici_roccia 6 0 4 180
+radici_pendenti 4 2 7 270
+radici_pendenti 4 2 18 270
+radici_roccia 2 0 9 180
+radici_pendenti 15 2 3 90
+funghi_piccoli 7.5 0 21.3 0
+funghi_piccoli 17.5 0 4.7 180
+stalagmiti 4.7 0 18.5 0
+funghi_piccoli 21.3 0 14.5 90
+grotta_sassi 9.5 0 2.7 180
+stalagmiti 17.5 0 21.3 90
+funghi_piccoli 6 0 4.7 180
+stalattiti_lunghe 11.5 2 16.5 180
+stalattiti_lunghe 19.5 2 17.5 90
+stalattiti_lunghe 11.5 2 11.5 0
+muschio_terra 6.5 0 16.5 180
+muschio_terra 6.5 0 9.5 270
 baule 22.5 0 6.5 180
 grotta_sassi 22.5 0 7.5 90
 grotta_sassi 13.5 0 15.5 0

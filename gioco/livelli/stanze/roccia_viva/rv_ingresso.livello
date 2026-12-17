@@ -1,6 +1,7 @@
 sanzen-livello 1
 // SNZ-38: l'ingresso del piano, tema «Roccia viva», tipologia piccola. La scrive prova/genera_stanze_dungeon.py.
 // Si apre coi comandi di prova: --luogo=rv_ingresso.
+// SNZ-242: una stanza in cui è passato qualcuno, carattere «umida».
 nome rv_ingresso
 tipo stanza_ingresso piccola
 ambiente chiuso roccia_viva
@@ -124,21 +125,22 @@ funghi_grappolo 4.9 0 11 270
 funghi_grappolo 11.1 0 19 90
 funghi_grappolo 15 0 4.9 180
 muschio_parete 19 0 14 0
+muschio_parete 6 0 4 180
 muschio_parete 14 0 2 90
-radici_pendenti 21 2 8 90
-muschio_parete 11 0 20 0
-muschio_parete 8 0 1 180
+muschio_parete 14 0 18 0
+radici_roccia 8 0 1 180
 muschio_parete 8 0 20 0
-radici_roccia 19 0 7 180
+muschio_parete 7 0 2 270
+muschio_parete 18 0 6 90
+muschio_parete 19 0 7 180
 muschio_parete 18 0 15 90
 muschio_parete 4 0 7 270
-funghi_piccoli 13.5 0 17.3 0
-grotta_sassi 7.5 0 19.3 0
-massi 4.7 0 14.5 270
-grotta_sassi 17.3 0 15 90
-stalagmiti 4.7 0 7.5 180
-stalattiti_lunghe 14.5 2 7.5 180
-stalattiti_lunghe 9.5 2 12.5 180
+grotta_sassi 6.7 0 19 270
+stalagmiti 17.3 0 6 0
+grotta_sassi 13.5 0 17.3 0
+pozza 14.5 0 8.5 180
+pozza 7.5 0 11.5 0
+pozza 13.5 0 15.5 0
 grotta_sassi 13.5 0 10.5 270
 grotta_sassi 8.5 0 7.5 270
 

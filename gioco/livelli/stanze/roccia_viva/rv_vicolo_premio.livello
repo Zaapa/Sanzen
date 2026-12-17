@@ -1,6 +1,7 @@
 sanzen-livello 1
 // SNZ-38: il vicolo col premio, tema «Roccia viva», tipologia piccola. La scrive prova/genera_stanze_dungeon.py.
 // Si apre coi comandi di prova: --luogo=rv_vicolo_premio.
+// SNZ-242: una stanza in cui è passato qualcuno, carattere «funghi».
 nome rv_vicolo_premio
 tipo stanza piccola
 ambiente chiuso roccia_viva
@@ -15,8 +16,8 @@ strato 0
 .....................
 .....................
 .....................
-....ggggggggggggg....
-....ggggggggggggg....
+......gggggggg.......
+....gggggggggg.......
 ..ggggggggggggggg....
 ..ggggggggggggggg....
 ..ggggggggggggggg....
@@ -37,43 +38,50 @@ strato 0
 copie
 grotta_parete_alta_media 13 0 19 90
 grotta_parete_alta_corta 13 0 20.5 90
-grotta_parete_alta_a 17 0 6 90
+grotta_parete_alta_media 14 0 5 90
+grotta_parete_alta_media 17 0 7 90
 grotta_parete_alta_corta 17 0 8.5 90
 grotta_parete_alta_media 17 0 16 90
 grotta_parete_alta_corta 17 0 17.5 90
-grotta_parete_alta_a 19 0 11 90
+grotta_parete_alta_b 19 0 11 90
 grotta_parete_alta_media 19 0 14 90
-grotta_parete_alta_b 6 0 4 180
-grotta_parete_alta_a 10 0 4 180
-grotta_parete_alta_b 14 0 4 180
-grotta_parete_alta_corta 16.5 0 4 180
+grotta_parete_alta_a 8 0 4 180
+grotta_parete_alta_b 12 0 4 180
+grotta_parete_alta_media 5 0 5 180
 grotta_parete_alta_media 3 0 6 180
+grotta_parete_alta_media 15 0 6 180
+grotta_parete_alta_corta 16.5 0 6 180
 grotta_parete_alta_media 18 0 9 180
 grotta_parete_alta_b 2 0 8 270
 grotta_parete_alta_media 2 0 11 270
-grotta_parete_alta_media 4 0 5 270
+grotta_parete_alta_corta 4 0 5.5 270
 grotta_parete_alta_a 4 0 14 270
 grotta_parete_alta_media 4 0 17 270
+grotta_parete_alta_corta 6 0 4.5 270
 grotta_parete_alta_media 6 0 19 270
 grotta_parete_alta_corta 6 0 20.5 270
 grotta_parete_alta_media 3 0 12 0
 grotta_parete_alta_media 18 0 15 0
 grotta_parete_alta_media 5 0 18 0
-grotta_parete_alta_b 15 0 18 0
+grotta_parete_alta_a 15 0 18 0
 grotta_parete_alta_media 7 0 21 0
 grotta_arco_alto 10 0 21 0
 grotta_parete_alta_corta 12.5 0 21 0
 grotta_angolo_dentro_alto 2 0 6 180
 grotta_angolo_dentro_alto 2 0 12 270
-grotta_angolo_dentro_alto 4 0 4 180
+grotta_angolo_dentro_alto 4 0 5 180
 grotta_angolo_fuori_alto 4 0 6 180
 grotta_angolo_fuori_alto 4 0 12 270
 grotta_angolo_dentro_alto 4 0 18 270
+grotta_angolo_dentro_alto 6 0 4 180
+grotta_angolo_fuori_alto 6 0 5 180
 grotta_angolo_fuori_alto 6 0 18 270
 grotta_angolo_dentro_alto 6 0 21 270
 grotta_angolo_fuori_alto 13 0 18 0
 grotta_angolo_dentro_alto 13 0 21 0
-grotta_angolo_dentro_alto 17 0 4 90
+grotta_angolo_dentro_alto 14 0 4 90
+grotta_angolo_fuori_alto 14 0 6 90
+grotta_angolo_dentro_alto 17 0 6 90
 grotta_angolo_fuori_alto 17 0 9 90
 grotta_angolo_fuori_alto 17 0 15 0
 grotta_angolo_dentro_alto 17 0 18 0
@@ -102,31 +110,32 @@ grotta_soffitto 20 2 14 180
 funghi_grappolo 3 0 11.1 0
 grotta_puntello 4 0 17 270
 torcia 4.625 1.6 17 270
-funghi_grappolo 4.9 0 5 270
-radici_pendenti 18 2 9 180
-radici_pendenti 3 2 6 180
-muschio_parete 13 0 19 90
-muschio_parete 19 0 11 90
-muschio_parete 18 0 15 0
+funghi_grappolo 16.1 0 16 90
+muschio_parete 5 0 5 180
 muschio_parete 2 0 8 270
-radici_pendenti 6 2 19 270
-muschio_parete 2 0 11 270
-muschio_parete 17 0 16 90
-radici_pendenti 15 2 18 0
+muschio_parete 4 0 14 270
+radici_roccia 3 0 6 180
+radici_roccia 13 0 19 90
+muschio_parete 15 0 6 180
+radici_roccia 2 0 11 270
+muschio_parete 17 0 7 90
+muschio_parete 7 0 21 0
+radici_roccia 12 0 4 180
 muschio_parete 19 0 14 90
-massi 9.5 0 4.7 180
-stalagmiti 14.5 0 17.3 180
-grotta_sassi 16.3 0 6.5 90
-grotta_sassi 13.5 0 4.7 180
-stalagmiti 4.7 0 14.5 180
-grotta_sassi 18.3 0 14 90
-stalattiti_lunghe 11.5 2 6.5 180
-stalattiti_lunghe 14.5 2 12.5 0
+muschio_parete 15 0 18 0
+stalagmiti 16.3 0 7 270
+funghi_piccoli 18.3 0 14 90
+funghi_piccoli 7.5 0 4.7 180
+stalagmiti 12.5 0 4.7 180
+funghi_piccoli 5 0 5.7 180
+funghi_piccoli 7.5 0 14.5 0
+funghi_piccoli 13.5 0 14.5 270
+funghi_piccoli 6.5 0 8.5 0
 baule 17.5 0 9.5 180
 grotta_sassi 17.5 0 10.5 270
 baule 2.5 0 7.5 270
 grotta_sassi 3.5 0 7.5 180
-grotta_sassi 10.5 0 12.5 180
+grotta_sassi 7.5 0 12.5 270
 
 marcatori
 uscita sud 9 1 21
@@ -134,7 +143,7 @@ luce 9 1 18 0.4 8
 inizio 9 1 17
 bottino 17 1 10
 bottino 3 1 7
-bottino 10 1 12
-distruttibile 11 1 7
-distruttibile 13 1 15
-distruttibile 14 1 11
+bottino 7 1 12
+distruttibile 7 1 15
+distruttibile 11 1 9
+distruttibile 13 1 14
