@@ -2119,7 +2119,7 @@ combattente di `Sim/EnemyCombatants` (vita, danno, riduzione e abilità dello st
     `HealthUpdate.Dodged`, come per il dash. Le clip di schivata e di passo laterale non ci sono ancora (le chiede SNZ-223 al Voxel artist): intanto si vede la camminata.
   - **Il riposizionamento** (`ChaserBrain`, in inseguimento con un bersaglio in vista): col suo attacco carico gli va addosso e lo attacca;
     mentre si ricarica gli gira attorno a `ringMetres`, di `circleStepDegrees` per meta, guardandolo, verso la schiena, e oltre `flankDegrees`
-    dalla sua faccia (90 il fianco, 180 la schiena) resta lì. Ferito (sotto `retreatHealthShare` della vita) o in svantaggio (entro `crowdMetres`
+    dalla sua faccia (90 il fianco, 180 la schiena) resta lì. Ferito (sotto `retreatHealthShare` della vita) sceglie a caso, con probabilità `retreatChance`, se ritirarsi: per al più `retreatSeconds`, e raggiunto torna ad attaccare; dopo, o se rinuncia, non sceglie di nuovo per `retreatPauseSeconds` (SNZ-239). In svantaggio (entro `crowdMetres`
     più giocatori che nemici, lui compreso) si tiene a `retreatMetres` e attacca solo chi gli arriva a tiro. Un altro nemico a meno di
     `spacingMetres` lo spinge via dalla sua meta, e gli fa girare attorno al bersaglio dall'altra parte (a parità decide l'identità): due nemici
     vicini si dividono. Il gioco gli dà dove guarda ogni giocatore (`SensedPlayer.Yaw`), gli altri nemici (`AiPerception.Allies`), la sua vita e

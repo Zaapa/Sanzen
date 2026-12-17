@@ -287,6 +287,7 @@ public partial class Enemy : CharacterBody3D, IShownGestures, IShownMark
         {
             Id = Combatant.Id,
             Tactics = Tactics,
+            Chance = Roll(),
             HealthShare = Combatant.Health.Max > 0 ? (double)Combatant.Health.Current / Combatant.Health.Max : 0,
             IsAttackReady = Combatant.Abilities.IsReady(Stage.Abilities[0]),
         };

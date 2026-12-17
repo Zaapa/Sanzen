@@ -33,6 +33,7 @@ surface_material_override/0 = SubResource("StandardMaterial3D_bundle")
 
 [node name="Label" type="Label3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
+visible = false
 auto_translate_mode = 2
 billboard = 1
 no_depth_test = true

@@ -221,6 +221,18 @@ public static class DeathCheck
         (invite, shown) = Invite(play);
         Expect(items.CorpsesInReach().Count == 0 && ground.Count == 1 && inMemory.Inventory.Slots.All(pile => pile?.ItemId != Potion) && shown == pileText
             && !pileText.Contains("interaction.", StringComparison.Ordinal), $"accanto alla pila ({ground.Count} a terra) l'invito è «{shown}», atteso «{pileText}»");
+        // SNZ-245: il nome della pila si legge solo a portata d'interazione, non da lontano.
+        var lying = play.GetNode<Sanzen.Net.MatchSync>("Match").Entities.Values.OfType<GroundItem>().Single();
+        Expect(lying.Label.Visible && lying.Label.Text == ItemText.Of(ground[0].Pile), $"accanto alla pila il suo nome non si legge ({lying.Label.Visible}, «{lying.Label.Text}»)");
+        var here = play.Player.GlobalPosition;
+        play.Player.GlobalPosition = here + new Vector3((float)content.Parameters.Inventory.PickUpDistance + 6f, 0f, 0f);
+        await Physics(host, 3);
+        Invite(play);
+        Expect(!lying.Label.Visible, "da lontano il nome della pila si legge");
+        play.Player.GlobalPosition = here;
+        await Physics(host, 3);
+        Invite(play);
+        Expect(lying.Label.Visible, "tornati accanto alla pila il nome non si legge");
         await PressInteract(host);
         await Physics(host, 3);
         Expect(items.GroundInReach().Count == 0 && inMemory.Inventory.Slots.Any(pile => pile?.ItemId == Potion && pile.Quantity == 2) && !screen.Visible,

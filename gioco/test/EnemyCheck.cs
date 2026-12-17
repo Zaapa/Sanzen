@@ -254,6 +254,7 @@ public static class EnemyCheck
         await Glow(host, main, play, hero, Expect);
         await Dodge(host, main, play, hero, Expect);
         await Split(host, main, play, hero, Expect);
+        await Wounded(host, main, play, hero, Expect);
     }
 
     // SNZ-214: il nemico ucciso lascia il suo corpo col bottino, che non si vede finché lui fa l'animazione della morte; poi resta a terra nella
@@ -447,6 +448,42 @@ public static class EnemyCheck
             Damage.Deal(hero, foe.Combatant, foe.Combatant.Health.Current, main.Simulation.Events.Publish);
         }
 
+        await Physics(host, 200);
+    }
+
+    // SNZ-239: un nemico con poca vita non fugge per sempre: a 4 m dal personaggio, ferito quasi a morte e deciso a ritirarsi, entro pochi secondi
+    // torna ad attaccarlo (il suo attacco parte, e si ricarica).
+    private static async Task Wounded(Node host, Main main, TestPlay play, Combatant hero, Action<bool, string> expect)
+    {
+        var content = main.Simulation!.Content;
+        var (species, stage) = content.Species.All.SelectMany(each => each.Stages.Select(one => (each, one))).First(pair => pair.one.Tactics is { RetreatHealthShare: > 0 });
+        var name = $"{species.Id}/{stage.Id}";
+        play.Player.PutBack(Start);
+        play.Camera.SetLook(0f, 0f);
+        hero.Protect(1000);
+        await Physics(host, 2);
+        var foe = play.Enemies.Spawn!(Enemy.DetailOf(species.Id, stage.Id, Guid.NewGuid()), Start + new Vector3(0f, 0f, -4f), Mathf.Pi);
+        if (foe is null)
+        {
+            expect(false, $"{name} non nasce");
+            return;
+        }
+
+        foe.Patrol = [];
+        foe.Roll = () => 1;
+        Damage.Deal(hero, foe.Combatant, foe.Combatant.Health.Current - 1, main.Simulation.Events.Publish);
+        foe.Roll = () => 0; // se può scegliere di ritirarsi, si ritira
+        var attackedAt = -1.0;
+        for (var frame = 0; frame < 15 * Engine.PhysicsTicksPerSecond && attackedAt < 0; frame++)
+        {
+            await Physics(host, 1);
+            attackedAt = foe.Combatant.Abilities.IsReady(stage.Abilities[0]) ? -1.0 : (double)frame / Engine.PhysicsTicksPerSecond;
+        }
+
+        GD.Print($"[test-game] {name} con {foe.Combatant.Health.Current}/{foe.Combatant.Health.Max} di vita: attacca dopo {attackedAt:0.0} s");
+        expect(attackedAt is >= 0 and <= 10, $"{name}: con poca vita non torna ad attaccare (vita {foe.Combatant.Health.Current}/{foe.Combatant.Health.Max}, {Modes([foe])})");
+        foe.Roll = () => 1;
+        Damage.Deal(hero, foe.Combatant, foe.Combatant.Health.Current, main.Simulation.Events.Publish);
         await Physics(host, 200);
     }
 

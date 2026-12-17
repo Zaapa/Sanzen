@@ -13,7 +13,7 @@ public class EnemyTacticsDataTests
 {
     private const string Fields = """
         "dodgeChance": 0.3, "dodgeCooldownSeconds": 3, "dodgeMetres": 1.8, "dodgeSeconds": 0.3, "dodgeBackShare": 0.4, "ringMetres": 2.8,
-        "circleStepDegrees": 30, "flankDegrees": 100, "retreatHealthShare": 0.3, "retreatMetres": 6, "crowdMetres": 8, "spacingMetres": 1.6
+        "circleStepDegrees": 30, "flankDegrees": 100, "retreatHealthShare": 0.3, "retreatChance": 0.4, "retreatSeconds": 6, "retreatPauseSeconds": 20, "retreatMetres": 6, "crowdMetres": 8, "spacingMetres": 1.6
         """;
 
     [Fact]
@@ -22,10 +22,13 @@ public class EnemyTacticsDataTests
         var result = Read($$""", "tactics": { {{Fields}} }""");
 
         Assert.True(result.IsSuccess, string.Join("\n", result.Errors));
-        Assert.Equal(new EnemyTactics(0.3, 3, 1.8, 0.3, 0.4, 2.8, 30, 100, 0.3, 6, 8, 1.6), result.Value.Species.Get(new SpeciesId("x_grub")).Stages[0].Tactics);
+        Assert.Equal(new EnemyTactics(0.3, 3, 1.8, 0.3, 0.4, 2.8, 30, 100, 0.3, 0.4, 6, 20, 6, 8, 1.6), result.Value.Species.Get(new SpeciesId("x_grub")).Stages[0].Tactics);
     }
 
     [Theory]
+    [InlineData("\"retreatChance\": 0.4", "\"retreatChance\": 1.5", "retreatChance")]
+    [InlineData("\"retreatSeconds\": 6", "\"retreatSeconds\": 0", "retreatSeconds")]
+    [InlineData("\"retreatPauseSeconds\": 20", "\"retreatPauseSeconds\": -1", "retreatPauseSeconds")]
     [InlineData("\"dodgeChance\": 0.3", "\"dodgeChance\": 1.2", "dodgeChance")]
     [InlineData("\"dodgeCooldownSeconds\": 3", "\"dodgeCooldownSeconds\": 0.1", "dodgeCooldownSeconds")]
     [InlineData("\"dodgeMetres\": 1.8", "\"dodgeMetres\": 0", "dodgeMetres")]

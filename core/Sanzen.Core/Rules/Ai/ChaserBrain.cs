@@ -142,7 +142,8 @@ public sealed class ChaserBrain(EnemyParameters enemies, NoiseParameters noise) 
     // Combatte con le tattiche dello stadio (SNZ-223): attacca se può, se no gira attorno al bersaglio o, ferito o in svantaggio, se ne tiene lontano.
     private AiIntent Fight(AiPerception perception, EnemySelf self, AiMemory memory, SensedPlayer target, double distance, EnemyTactics tactics, bool raisesAlarm)
     {
-        var isWary = self.HealthShare < tactics.RetreatHealthShare || IsOutnumbered(perception, self, tactics.CrowdMetres);
+        memory = Wound(memory, self, tactics, perception.DeltaSeconds, distance);
+        var isWary = memory.RetreatSeconds > 0 || IsOutnumbered(perception, self, tactics.CrowdMetres);
         if (self.IsAttackReady && distance <= self.AttackRange)
         {
             return new AiIntent(memory with { Orbit = 0 }, AiPace.Stand, null, target.Position, target.Id, raisesAlarm);
@@ -165,6 +166,30 @@ public sealed class ChaserBrain(EnemyParameters enemies, NoiseParameters noise) 
         var next = !isCrowded && fromFace >= tactics.FlankDegrees ? bearing : bearing + (orbit * (float)(tactics.CircleStepDegrees * Math.PI / 180));
         var around = Spaced(perception, self, target.Position + (Forward(next) * (float)tactics.RingMetres), tactics.SpacingMetres);
         return Toward(memory with { Orbit = orbit }, self, around, target.Position, tactics.RingMetres, raisesAlarm);
+    }
+
+    // Ferito (SNZ-239): ogni tanto, e a caso, sceglie di ritirarsi, ma per poco; raggiunto da chi lo insegue, o finito il tempo, torna ad attaccare, e
+    // per un po' non sceglie di nuovo. Guarito sopra la soglia, smette.
+    private static AiMemory Wound(AiMemory memory, EnemySelf self, EnemyTactics tactics, double delta, double distance)
+    {
+        var (retreat, pause) = (Math.Max(0, memory.RetreatSeconds - delta), Math.Max(0, memory.PauseSeconds - delta));
+        var isWounded = self.HealthShare < tactics.RetreatHealthShare && tactics.RetreatChance > 0;
+        if (!isWounded || distance <= self.AttackRange)
+        {
+            retreat = 0;
+        }
+
+        if (memory.RetreatSeconds > 0 && retreat <= 0)
+        {
+            pause = tactics.RetreatPauseSeconds;
+        }
+        else if (isWounded && memory.RetreatSeconds <= 0 && pause <= 0)
+        {
+            retreat = self.Chance < tactics.RetreatChance && distance > self.AttackRange ? tactics.RetreatSeconds : 0;
+            pause = retreat > 0 ? 0 : tactics.RetreatPauseSeconds;
+        }
+
+        return memory with { RetreatSeconds = retreat, PauseSeconds = pause };
     }
 
     // Verso la meta guardando il bersaglio: correndo se è più lontana di runBeyond, se no camminando; arrivato, fermo.
