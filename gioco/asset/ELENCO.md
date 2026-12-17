@@ -237,7 +237,7 @@ dell'interfaccia del lavoro a mano (§9 riga 5).
 
 | File | Uso |
 |---|---|
-| `mod_martello_fabbro` (`.png`) | Il martello, nella destra: manico di legno, testa d'acciaio a due bocche (batte da −Y o da +Y). Origine nel pugno, la testa verso −Z, a 9,5 unità (0,45 m); `socket_bocca` sulla bocca di −Y. |
+| `mod_martello_fabbro` (`.png`) | Il martello, nella destra: manico di legno, testa d'acciaio a due bocche (batte da −Y o da +Y). Origine nel pugno, che stringe il manico in fondo (ne sporge 1 unità); la testa verso −Z, a 9,5 unità (0,45 m); `socket_bocca` sulla bocca di −Y. |
 | `mod_pinza_fabbro` (`.png`) | La pinza, nella sinistra: due manici, il perno, due ganasce. Origine nel pugno, ganasce verso −Z; `socket_pezzo` fra le ganasce, a 7 unità. |
 | `mod_pezzo_<spada\|arco\|corazza\|elmo>_<grezzo\|rovente\|paglia\|temprato>` (16 modelli) | Il pezzo nei quattro stadi: **grezzo** (il lingotto colato, rosso scuro con la crosta), **rovente** (sbozzato, arancio), **paglia** (la forma finita, giallo paglia: la finestra della tempra), **temprato** (la forma finita, acciaio grigio coi bordi bruniti). Grezzo, rovente e paglia hanno solo la texture `_emissivo` (fanno luce da sé), il temprato `.png`. Si monta su `socket_pezzo` senza giri: l'origine è dove lo stringono le ganasce, il pezzo va verso −Z, steso (largo in X, spesso in Y). `socket_colpo`: dove batte il martello, a 4 unità dalle ganasce nei due stadi della martellatura, a 2,5 (il ribattino) nei due finiti. Spada: lingotto → barra → lama col codolo. Arco: i rinforzi, tondino → lamina → lamina coi riccioli. Corazza: lingotto → piastra → piastra con gli orli, lo scollo e la costola. Elmo: lingotto → disco bombato → calotta sulla falda, con la cresta. |
 | `mod_crogiolo_colata` (`.png`, `_emissivo.png`) | Il crogiolo, nella pinza: argilla, il metallo fuso che fa luce, il becco a +X (`socket_becco`): si versa girando la pinza. |
@@ -246,16 +246,17 @@ dell'interfaccia del lavoro a mano (§9 riga 5).
 | `mod_vapore_tempra` (`.png`) | 6 sbuffi, un osso ciascuno; `steam` (1,5 s, in ciclo): salgono di 14 unità e ripartono a turno. Origine sul pelo dell'acqua; quando il vapore si ferma il gioco lo nasconde. |
 | `base_fucina.bbmodel` | Lo scheletro di `base_animazioni` senza cubi, con le pose del lavoro: solo busto, testa e braccia, come la mappa. `forge_bellows` (0,4 s, una volta: le due mani tirano giù la punta della leva del mantice e la lasciano), `forge_pour` (1 s, si ferma: la pinza col crogiolo in due mani, che gira di 95°), `forge_hammer` (0,5 s, si ferma in alto: **il colpo a 0,1 s**, il rimbalzo, e di nuovo su), `forge_quench` (0,6 s, si ferma: dal pezzo davanti agli occhi, per guardarne il colore, giù nell'acqua) e `forge_quench_lift` (lo stesso al contrario), `forge_grind` (0,5 s: un tratto della lama di traverso sulla cima della mola, da sinistra a destra), `forge_rivet` (0,4 s, si ferma: un colpo piccolo sul ribattino a 0,067 s), `forge_string` (0,43 s: la destra tira la corda dalla presa alla punta dell'arco, steso di traverso nella sinistra). Tutto entro BendLimits. Stanno in un file a sé perché le prove (`ModelAnimationTests`, `AnimationCheck`) vogliono l'elenco esatto delle clip di `base_animazioni`. |
 
-Si montano con un `BoneAttachment3D`, 2,5 unità sotto il perno della mano come la spada, ma col davanti abbassato verso le dita (si lavora
-davanti al petto, e così il polso resta entro i suoi 60°): il martello su `hand_r` con
-`Transform3D(0.986286, 0.106091, -0.126434, 0, 0.766044, 0.642788, 0.165048, -0.633972, 0.755539, 0, -0.15625, 0)` (gradi (−40; −9,5; 0)),
-la pinza su `hand_l` con `Transform3D(0.986286, -0.142935, 0.0825238, 0, 0.5, 0.866025, -0.165048, -0.854148, 0.493143, 0, -0.15625, 0)`
+Si montano con un `BoneAttachment3D`, 2,5 unità sotto il perno della mano come la spada. Il martello su `hand_r` col manico quasi in linea
+con l'avambraccio (2° di scarto, la testa lontana dalla mano):
+`Transform3D(1, 0, 0, 0, 0.0348995, 0.999391, 0, -0.999391, 0.0348995, 0, -0.15625, 0)` (gradi (−88; 0; 0)); nelle due battute il polso
+resta quasi dritto e il colpo lo danno gomito e spalla (manico e avambraccio a 10° nel colpo della martellata, a 16° in quello del ribattino).
+La pinza, col davanti abbassato verso le dita (si lavora davanti al petto, e così il polso resta entro i suoi 60°), su `hand_l` con `Transform3D(0.986286, -0.142935, 0.0825238, 0, 0.5, 0.866025, -0.165048, -0.854148, 0.493143, 0, -0.15625, 0)`
 (gradi (−60; 9,5; 0)); l'arco di `forge_string` come lo tiene l'arciere. In `forge_bellows`, `forge_grind` e `forge_string` il martello non c'è.
 
 Dove stanno le postazioni rispetto al corpo, perché le mani ci arrivino: il punto battuto a 0,75 m davanti, a 0,98 m da terra (la tavola
 dell'incudine a 0,94); la punta della leva del mantice a 0,49 m davanti e 1,24 m da terra; la cima della mola a 0,49 m davanti, 0,14 m a
 destra, 1,13 m da terra. La camera ferma che tiene in vista mani e pezzo, dagli occhi della prima persona (in giù, verso destra): mantice 66°,
-−2°; colata 62°, −10°; martellata 63°, 2°; tempra 69°, 11°; mola 60°, 21°; ribattini 66°, −5°; incordatura 60°, 56°. Il martello alzato esce
+−2°; colata 62°, −10°; martellata 66°, 3°; tempra 69°, 11°; mola 60°, 21°; ribattini 67°, −12°; incordatura 60°, 56°. Il martello alzato esce
 dall'inquadratura in alto, e rientra col colpo.
 
 ### Barbe e baffi (SNZ-151)

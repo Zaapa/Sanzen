@@ -35,10 +35,13 @@ FILE_CLIP = FILE.parent / 'base_fucina.bbmodel'
 # Come stanno gli attrezzi nel pugno: girati come la spada (−9,5° e 9,5° attorno a Y), ma col davanti abbassato verso le dita, di 40° il
 # martello e di 60° la pinza: si lavora davanti al petto con l'avambraccio alto, e così il polso resta entro i suoi 60°. L'arco, nella sinistra,
 # come lo tiene l'arciere.
-GIRO_R, GIRO_L = (-40.0, -9.5, 0.0), (-60.0, 9.5, 0.0)
+GIRO_R, GIRO_L = (-88.0, 0.0, 0.0), (-60.0, 9.5, 0.0)
+GIRO_MANO_R = (-40.0, -9.5, 0.0)     # la destra senza martello (mantice, colata, mola, corda): come prima prende la leva, la pinza, la corda
 IMPUGNA_ARCO = IMPUGNA['l']
 IMPUGNA_PINZA = tuple(gira(matrice(GIRO_L), v) for v in ((0.0, 0.0, -1.0), (0.0, -1.0, 0.0)))
-IMPUGNA['r'] = genera_spada.IMPUGNA['r'] = tuple(gira(matrice(GIRO_R), v) for v in ((0.0, 0.0, -1.0), (0.0, -1.0, 0.0)))
+IMPUGNA_MARTELLO = tuple(gira(matrice(GIRO_R), v) for v in ((0.0, 0.0, -1.0), (0.0, -1.0, 0.0)))
+IMPUGNA_MANO_R = tuple(gira(matrice(GIRO_MANO_R), v) for v in ((0.0, 0.0, -1.0), (0.0, -1.0, 0.0)))
+IMPUGNA['r'] = genera_spada.IMPUGNA['r'] = IMPUGNA_MANO_R
 SOCKET_PEZZO = (0.0, 0.0, -7.0)
 OCCHI = (0.0, 1.56 / 0.75 * 16, -0.27 / 0.75 * 16)          # la camera della prima persona (ThirdPersonCamera: Height + EyeUp, EyeForward)
 CAMPO = 72.0                                                 # IndoorFov, in verticale
@@ -88,7 +91,7 @@ class Attrezzo(Arredo):
 def martello():
     m = Attrezzo('mod_martello_fabbro', {'legno': venature(16, 16, TONI['legno'], 2771), 'testa': toppa(TONI['acciaio'], 2772),
                                          'bocca': toppa(TONI['temprato'][1:], 2773)})
-    m.scatola('manico', (-0.5, -0.5, -9), (0.5, 0.5, 2), 'legno')
+    m.scatola('manico', (-0.5, -0.5, -9), (0.5, 0.5, 1), 'legno')
     m.scatola('testa', (-1, -2.5, -11), (1, 2.5, -8), {'lati': 'testa', 'up': 'bocca', 'down': 'bocca'})
     m.socket('socket_bocca', (0, -2.5, -9.5))
     return m
@@ -326,13 +329,13 @@ def ferma_r(n):
 
 def hammer(dove=INCUDINE):
     n = 15
-    destra = battuta(n, 3, (4.0, 28.5, -8.0), dove, unitario((0.0, 0.6, -0.8)), unitario((0.0, 0.8, 0.6)), unitario((-0.2, -0.3, -0.93)))
+    destra = battuta(n, 3, (4.5, 29.0, -6.0), dove, unitario((0.0, 0.95, -0.3)), unitario((0.0, 0.3, 0.95)), unitario((-0.2, -0.08, -0.98)))
     return n, destra, tenuta_l(n, PINZA_INC, LAMA_PINZA_INC, scossa=3)
 
 
 def rivet(dove=RIBATTINO):
     n = 12
-    destra = battuta(n, 2, (3.0, 27.5, -8.5), dove, unitario((-0.1, 0.1, -1.0)), unitario((0.0, -1.0, 0.1)), unitario((-0.2, -0.3, -0.93)))
+    destra = battuta(n, 2, (3.5, 26.5, -7.0), dove, unitario((-0.15, 0.5, -0.85)), unitario((0.0, -0.85, -0.5)), unitario((-0.2, -0.08, -0.98)))
     return n, destra, tenuta_l(n, PINZA_INC, LAMA_PINZA_INC, scossa=2)
 
 
@@ -413,6 +416,23 @@ CLIP = {
 QUANTO_R = {'forge_pour': (1.0, 0.8, 0.1), 'forge_bellows': (1.0, 4.0, 1.0), 'forge_grind': (1.0, 2.0, 1.0), 'forge_string': (1.0, 1.0, 0.5)}
 
 
+POLSO = 0.04    # quanto costa un grado di polso, contro un'unità di pugno fuori posto
+
+
+def polso_dritto(fai):
+    """`fai` coi conti di genera_spada, ma col polso che costa: così il manico del martello resta in linea con l'avambraccio e lo muovono
+    gomito e spalla."""
+    vecchio = genera_spada.risolto
+
+    def risolto(errore, v, giri=60):
+        return vecchio(lambda w: [*errore(w), *(POLSO * x for x in w[5:8])], v, giri)
+    genera_spada.risolto = risolto
+    try:
+        return fai()
+    finally:
+        genera_spada.risolto = vecchio
+
+
 def clip(nome):
     costruttore, fine, (r, l, nella), _ = CLIP[nome]
     n, chiavi_r, chiavi_l = costruttore()
@@ -422,13 +442,17 @@ def clip(nome):
         sinistra, sbagli_l = film(chiavi_l, 'l', (1.0, 7.0, 3.0))
     finally:
         genera_spada.IMPUGNA['l'] = prima
+    genera_spada.IMPUGNA['r'] = IMPUGNA_MARTELLO if r in ('martello', 'a riposo') else IMPUGNA_MANO_R
     if r == 'martello':
         # Il martello batte dove la pinza ha messo davvero il pezzo, al campione del colpo.
         impatto = chiavi_r[2][0]
         rp, op = in_mano(sinistra[impatto], 'l', GIRO_L)
         stadio = 'paglia' if nome == 'forge_rivet' else 'rovente'
         _, chiavi_r, _ = costruttore(piu(op, gira(rp, piu(SOCKET_PEZZO, colpo(stadio)))))
-    destra, sbagli_r = film(chiavi_r, 'r', QUANTO_R.get(nome, (1.0, 7.0, 3.0)))
+    if r == 'martello':
+        destra, sbagli_r = polso_dritto(lambda: film(chiavi_r, 'r', QUANTO_R.get(nome, (1.0, 7.0, 3.0))))
+    else:
+        destra, sbagli_r = film(chiavi_r, 'r', QUANTO_R.get(nome, (1.0, 7.0, 3.0)))
     assert len(destra) == len(sinistra) == n + 1, (nome, len(destra), len(sinistra))
     return gesto((destra, 'r'), (sinistra, 'l')), destra, sinistra, sbagli_r, sbagli_l, fine
 
@@ -543,6 +567,11 @@ def misure(nuove):
             if 'bocca del martello' in punti and pezzi:
                 (m, (r, o)), = pezzi.items()
                 dove = piu(o, gira(r, colpo(m.split('_')[3])))
+                rm, om = attrezzi(pose[i], nome)['mod_martello_fabbro']
+                mondo = CORPO.mondo(intera(pose[i]))
+                avambraccio = unitario(meno(mondo['hand_r'][1], mondo['forearm_r'][1]))
+                manico = gira(rm, (0.0, 0.0, -1.0))
+                riga += f'  | manico-avambraccio {math.degrees(math.acos(max(-1.0, min(1.0, sum(a * b for a, b in zip(avambraccio, manico)))))):.0f}°'
                 riga += f'  | bocca-colpo {math.dist(punti["bocca del martello"], dove):.1f}, il pezzo pende {math.degrees(math.acos(gira(r, (0, 1, 0))[1])):.0f}°'
             print(riga)
 
