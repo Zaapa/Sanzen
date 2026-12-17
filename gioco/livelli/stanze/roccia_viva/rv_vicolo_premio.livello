@@ -114,23 +114,27 @@ muschio_parete 2 0 11 270
 muschio_parete 17 0 16 90
 radici_pendenti 15 2 18 0
 muschio_parete 19 0 14 90
-massi 18.3 0 10.5 180
-grotta_sassi 2.7 0 7.5 270
-massi 9.5 0 4.7 0
-grotta_sassi 15.5 0 17.3 0
-grotta_sassi 16.3 0 5.5 90
-stalagmiti 4.7 0 13.5 180
+massi 9.5 0 4.7 180
+stalagmiti 14.5 0 17.3 180
+grotta_sassi 16.3 0 6.5 90
+grotta_sassi 13.5 0 4.7 180
+stalagmiti 4.7 0 14.5 180
 grotta_sassi 18.3 0 14 90
 stalattiti_lunghe 11.5 2 6.5 180
 stalattiti_lunghe 14.5 2 12.5 0
+baule 17.5 0 9.5 180
+grotta_sassi 17.5 0 10.5 270
+baule 2.5 0 7.5 270
+grotta_sassi 3.5 0 7.5 180
+grotta_sassi 10.5 0 12.5 180
 
 marcatori
 uscita sud 9 1 21
 luce 9 1 18 0.4 8
 inizio 9 1 17
-bottino 9 1 15
-bottino 10 1 11
-bottino 6 1 9
+bottino 17 1 10
+bottino 3 1 7
+bottino 10 1 12
 distruttibile 11 1 7
 distruttibile 13 1 15
-distruttibile 14 1 10
+distruttibile 14 1 11

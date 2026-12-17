@@ -85,6 +85,9 @@ public sealed class LevelLibrary
     public Level Get(string name) =>
         _levels.TryGetValue(name, out var level) ? level : throw new KeyNotFoundException($"Nessun luogo «{name}» in gioco/livelli.");
 
+    /// <summary>Il luogo che ha questo nome, se c'è.</summary>
+    public bool TryGet(string name, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out Level? level) => _levels.TryGetValue(name, out level);
+
     /// <summary>Il luogo pronto da costruire, con gli edifici dentro.</summary>
     public LevelPlan PlanOf(string name) => PlanOf(name, null);
 
@@ -97,11 +100,15 @@ public sealed class LevelLibrary
     public LevelPlan PlanOf(string name, IReadOnlyDictionary<string, string>? built)
     {
         var level = Get(name);
-        if (built is { Count: > 0 })
-        {
-            level = WithBuilt(level, built);
-        }
+        return PlanOf(built is { Count: > 0 } ? WithBuilt(level, built) : level);
+    }
 
+    /// <summary>
+    /// Un luogo che non sta in un file, pronto da costruire coi pezzi dei dati: un piano del dungeon fatto dalle sue stanze (SNZ-170).
+    /// </summary>
+    public LevelPlan PlanOf(Level level)
+    {
+        ArgumentNullException.ThrowIfNull(level);
         var plan = new LevelPlanner(level, _levels, _content.Pieces).Plan();
         return level.RoomType is { } type && _content.RoomTypes.TryGet(new RoomTypeId(type.Name), out var definition) ? plan with { RoomType = definition } : plan;
     }

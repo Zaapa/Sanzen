@@ -80,6 +80,9 @@ public sealed class ContentDb
     /// <summary>Le tipologie delle stanze del dungeon (SNZ-168): le misure che il controllo dei <c>.livello</c> pretende.</summary>
     public Registry<RoomTypeId, RoomTypeDef> RoomTypes => Registry<RoomTypeId, RoomTypeDef>();
 
+    /// <summary>Il bottino dei piani del dungeon (SNZ-227): le tabelle delle stanze e del premio per piano.</summary>
+    public Registry<FloorLootId, FloorLootDef> FloorLoot => Registry<FloorLootId, FloorLootDef>();
+
     /// <summary>I nodi di risorse e gli oggetti distruttibili dei luoghi (SNZ-34).</summary>
     public Registry<GatheringId, GatheringDef> Gatherings => Registry<GatheringId, GatheringDef>();
 

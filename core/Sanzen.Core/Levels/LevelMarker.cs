@@ -7,6 +7,12 @@ public sealed record LevelMarker(LevelMarkerKind Kind, int X, int Layer, int Z, 
     public string? Id { get; init; }
 
     /// <summary>
+    /// Quanti, per il marcatore che lo dice: il bottino di un piano del dungeon, che in <see cref="Id"/> ha l'oggetto (SNZ-170,
+    /// <see cref="FloorAssembly"/>). Per gli altri 0.
+    /// </summary>
+    public int Count { get; init; }
+
+    /// <summary>
     /// Per un lotto (SNZ-26), di quanti quarti si gira l'edificio che ci si costruisce: <c>lotto &lt;x&gt; &lt;strato&gt; &lt;z&gt; [0|90|180|270]</c>,
     /// 0 se non è scritto. La porta di un edificio, che sta a nord, guarda dove la porta il giro (<see cref="Plots"/>). Per gli altri 0.
     /// </summary>

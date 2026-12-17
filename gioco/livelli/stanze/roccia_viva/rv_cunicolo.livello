@@ -163,17 +163,20 @@ radici_pendenti 15 2 4 180
 muschio_parete 2 0 9 270
 muschio_parete 4 0 25 270
 radici_pendenti 2 2 12 270
-massi 3 0 12.3 180
-stalagmiti 3 0 7.7 180
-massi 5 0 4.7 90
-funghi_piccoli 16.3 0 20.5 90
-massi 3 0 18.7 270
-stalagmiti 16.3 0 9 90
-massi 3 0 23.3 180
-muschio_terra 11.5 0 7.5 180
-pozza 11.5 0 15.5 180
-stalattiti_lunghe 6.5 2 6.5 180
-stalattiti_lunghe 12.5 2 22.5 270
+funghi_piccoli 3 0 7.7 180
+stalagmiti 5 0 4.7 180
+massi 2.7 0 19.5 180
+stalagmiti 16.3 0 19.5 0
+massi 16.3 0 9 0
+stalagmiti 14.5 0 4.7 180
+stalagmiti 2.7 0 23 180
+muschio_terra 11.5 0 6.5 90
+pozza 10.5 0 11.5 270
+stalattiti_lunghe 9.5 2 21.5 90
+pozza 6.5 0 6.5 180
+baule 2.5 0 11.5 270
+grotta_sassi 3.5 0 11.5 180
+grotta_sassi 12.5 0 9.5 90
 
 marcatori
 uscita nord 9 1 0
@@ -184,7 +187,8 @@ inizio 9 1 5
 nemico 12 1 16
 nemico 8 1 6
 nemico 14 1 11
-bottino 10 1 20
-distruttibile 9 1 14
-distruttibile 8 1 24
-distruttibile 9 1 17
+bottino 3 1 11
+bottino 12 1 9
+distruttibile 10 1 21
+distruttibile 6 1 19
+distruttibile 12 1 6

@@ -210,13 +210,17 @@ stalagmiti 4.7 0 7.5 180
 stalagmiti 21 0 29.3 270
 stalagmiti 4.7 0 28 180
 massi 22.3 0 10.5 180
-stalagmiti 2.7 0 21.5 0
-stalattiti_lunghe 6.5 2 20.5 90
-pozza 11.5 0 25.5 90
-muschio_terra 19.5 0 21.5 90
-stalattiti_lunghe 10.5 2 6.5 0
-stalattiti_lunghe 6.5 2 26.5 90
-muschio_terra 13.5 0 18.5 270
+pozza 14.5 0 16.5 90
+pozza 16.5 0 10.5 0
+stalattiti_lunghe 19.5 2 25.5 90
+pozza 6.5 0 26.5 90
+muschio_terra 10.5 0 19.5 90
+stalattiti_lunghe 15.5 2 21.5 0
+baule 2.5 0 14.5 270
+grotta_sassi 3.5 0 14.5 90
+baule 2.5 0 21.5 270
+grotta_sassi 3.5 0 21.5 0
+grotta_sassi 5.5 0 11.5 0
 
 marcatori
 uscita nord 12 1 0
@@ -229,9 +233,10 @@ nemico 13 1 23
 nemico 16 1 16
 nemico 7 1 9
 nemico 20 1 24
-bottino 10 1 10
-bottino 12 1 17
-distruttibile 17 1 20
-distruttibile 16 1 25
-distruttibile 13 1 10
-distruttibile 17 1 13
+bottino 3 1 14
+bottino 3 1 21
+bottino 5 1 11
+distruttibile 12 1 26
+distruttibile 16 1 22
+distruttibile 11 1 17
+distruttibile 20 1 16

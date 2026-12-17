@@ -2252,6 +2252,61 @@ col nome del bioma; l'unico è `room_graph` (`RoomGraphComposer`).
   caso del tentativo dopo e, dopo 32, è l'errore `no_layout`. **La forma** dei pezzi non si genera e il piano non ha ancora le posizioni nel
   mondo: dove mettere ogni pezzo, perché le uscite unite combacino senza sovrapporsi, e i muri delle uscite non usate (§7.5, qui sotto) li fa
   chi costruisce il piano in gioco (DG-02, con le stanze vere di SNZ-38).
+- **I piani del dungeon** (DG-02, SNZ-170): `DungeonFloors` (`Core/Rules/Dungeon`) li prende dalla definizione del bioma (`floors`, il
+  primo dungeon 10; nessun numero di piani nel codice). Il passaggio del piano `n` porta all'ingresso del piano `n + 1` (`After`, `null`
+  all'ultimo, che ha il boss); dall'ingresso del piano 1 si esce nella regione (`ExitsToRegion`), dagli altri con l'estrazione (DG-13).
+  `FloorLayout.Goal` è la fine del percorso principale e `WayFromEntrance` la via dall'ingresso a un pezzo. Ogni piano è un luogo col nome
+  `<bioma>/piano_<n>` (`PlaceOf`, `FloorOf`): la barra non sta nei nomi dei `.livello`, e il salvataggio lo tiene come gli altri luoghi
+  (D-42).
+- **Il piano nel mondo** (SNZ-170, *proposta del developer, da rivedere dall'architetto*). Il gioco carica i gruppi dei temi da
+  `livelli/stanze/<gruppo>/gruppo.json` e dai `.livello` letti all'avvio: la forma di ogni pezzo è `LevelOutline.Of(level)` (`Core/Levels`:
+  i lati delle uscite e i punti; `LevelOutline.SamePlan` dice se una variante `varianti/<pezzo>_v<n>.livello` ha la pianta del pezzo; una variante senza file ripiega sul pezzo), che
+  diventa il `RoomShape` del compositore. La nascita di un piano dal seme sta in un punto solo, `DungeonFloorBirth` (`Core/Sim`), usato dal
+  gioco (`gioco/src/World/DungeonFloorPlaces.cs`, che gli dà solo i file) e dalle prove: `Levels` e `Rules` non si vedono (§11.4), e `Sim`,
+  il punto di composizione, da SNZ-170 usa anche `Levels` (*proposta del developer, da rivedere dall'architetto*). Composto il piano,
+  `FloorAssembly.Build` (`Core/Levels`) ne fa **un luogo solo**, un `Level` di tipo `stanza` col nome del piano e l'ambiente del tema, che
+  `LevelLibrary.PlanOf(Level)` rende pronto da costruire come ogni altro:
+  - dall'ingresso, col giro del compositore, si segue l'albero dei confini; il compositore sceglie *quali* uscite si uniscono, non dove
+    stanno, quindi ogni pezzo nuovo **si gira** perché la sua uscita guardi quella del pezzo da cui si arriva, e sta davanti a lei:
+    attaccato, come le stanze di SNZ-38, o, se toccherebbe un pezzo già messo, in fondo a un **raccordo** dritto (`FloorAssembly.Gaps`:
+    2, 4, … 32 celle), largo un corridoio (`LevelMeasures.Corridor`, 4 m) col mezzo su quello dell'uscita, coi pezzi `floor`, `wall` e
+    `ceiling` del tema. Se nessun raccordo basta, `DungeonFloorBirth` compone di nuovo col tentativo dopo (il seme spostato di 2³²), fino a
+    16: stesso seme, stesso piano su ogni PC. Se nessuno dei 16 sta nel mondo il piano non nasce: l'errore `no_floor_place`, che il gioco
+    oggi solleva come eccezione aprendo il luogo, e chi lo apriva torna al menu con l'avviso «il luogo non si è aperto» (la prova di livello
+    1 ne fa nascere 12 settimane × 10 piani senza mai arrivarci);
+  - le uscite non usate si chiudono col `wall` del tema, dallo strato 1 al soffitto;
+  - restano l'`inizio` dell'ingresso, i portali (la discesa del passaggio), le luci; i punti `nemico` con una specie, che è l'`Id` del
+    marcatore; i punti `bottino` pieni con l'oggetto (`Id`) e quanti (`Count`), scelti col seme fra il `loot` del tema; i punti
+    `distruttibile` pieni con un oggetto di `pieces.breakables` del tema, messo lì come copia. Le uscite delle stanze non sono uscite del luogo.
+
+  Il piano lo controlla `LevelCheck` come ogni luogo al chiuso (la prova di livello 1 `FloorAssemblyTests`: soffitti, muri, corridoi e la
+  discesa raggiungibile dall'ingresso). In gioco lo apre `LevelTrial` (il comando «piano N» della console di prova, e la discesa), sotto
+  la schermata «Piano N» (`dungeon.floor.title`); chi decide fa nascere i nemici e le pile del bottino per tutti e toglie quelli del piano
+  di prima; dalla discesa (`interaction.descend`) porta al piano dopo, in gruppo con tutti. **Rimedio provvisorio, fino a T-035** (i piani
+  come luoghi di `PlaceMap`, ognuno al suo posto): un piano si apre all'altro angolo dei luoghi da provare (−3000 m invece di −2000 m, e
+  viceversa), e il luogo di prima resta, nascosto, ancora 10 s, perché in gruppo l'ospite giudica i passi di chi non è ancora arrivato sul
+  pavimento di prima e, se sparisse subito, lo darebbe nel vuoto. Un luogo che resta ancora sull'angolo da riusare (tre aperture in 10 s)
+  si toglie subito: mai due luoghi sullo stesso angolo. Il seme della settimana è
+  `DungeonFloorPlaces.Week`, fisso, in un punto solo, finché non lo dà il reset (SNZ-41).
+
+  `biomi.json`, per tema, ha in più (facoltativi) `pieces.breakables` (pezzi di `pezzi.json`) e `loot` (`itemId`, `count`, `weight`).
+  **Restano**: il piano come luogo di `PlaceMap` col posto assegnato dall'ospite e ognuno sul suo piano (T-035, D-40: oggi i piani si aprono
+  come i luoghi da provare, e in gruppo l'ospite porta tutti), il rientro sullo stesso piano (D-42) e lo stato dei piani nel salvataggio
+  (SNZ-41), l'uscita nella regione e il portale del dungeon (T-033), il boss nell'arena dell'ultimo piano.
+
+- **Le zone di bottino e le zone segrete** (SNZ-226, *proposta del level designer*). Nelle stanze del primo dungeon i punti `bottino` hanno
+  un senso: uno in fondo a un vicolo cieco (un'ansa, col `baule` contro la roccia), uno dietro un nemico (dalla parte opposta al vano più
+  vicino a lui), il resto sparso, ognuno su un mucchio di sassi (in Cera anche di cera); li mette `prova/genera_stanze_dungeon.py`. Ogni gruppo
+  ha due pezzi `secret` (`neighbors: ["room"]`): una tasca cieca dietro l'uscita, e una camera con 4 punti `bottino` (tutti pieni, come il
+  vicolo col premio) che si raggiunge solo da una fenditura nella roccia larga 2 m e profonda 1, nascosta senza magie in due modi: dietro una
+  tenda di radici o una cascata di cera (pezzi che non fermano) in `rv_tana_radici` e `cr_cappella_colata`, o nella parete accanto all'arco,
+  che dall'uscita non si vede, in `rv_fenditura` e `cr_cripta_nascosta`. Lo controlla `prova/controlla_segreti.py` (una sola uscita, il
+  bottino solo di là dalla fenditura, la fenditura coperta o fuori vista). Il compositore ne mette una per piano (`secretZones`).
+  **Il bottino per piano** sta in `gioco/dati/bottino_piani.json` (`id`, `floors`, `room` per le stanze, `prize` per il vicolo
+  e la zona segreta, voci come `loot`) e dalla SNZ-227 il gioco lo legge (`DungeonFloorBirth`): ogni punto `bottino` pieno si tira dalla
+  tabella della prima voce che ha il piano, `prize` nei pezzi `reward` e `secret` e `room` negli altri, col seme del piano; senza voce o
+  con la tabella vuota vale il `loot` del tema in `biomi.json`. Il passaggio basso da fare accovacciati o il muro che si rompe con un colpo
+  sono card per il Developer.
 
 - **Al chiuso** (stanze del dungeon, botteghe in cui si entra) ogni cella calpestabile ha un soffitto, e i
   muri arrivano fino a lui: nessuna fessura da cui si veda fuori. Il soffitto c'è sempre: niente tetti che spariscono.
@@ -2506,7 +2561,8 @@ Come sono fatti (SNZ-96):
 | `proiettili.json` | Tipi di proiettile (SNZ-20, §7.6 «I proiettili»): aspetto, velocità per la carica, gravità, misura, che cosa fanno all'impatto, durata, rotazione. Non hanno un nome a schermo |
 | `tipologie_stanze.json` | Le tipologie delle stanze del dungeon (SNZ-168, §7.5): `id`, lato `sideMin`-`sideMax`, corridoi `corridorMin`-`corridorMax`, `ceiling`, passaggi `passageWidth` × `passageHeight`, in metri. Un `.livello` di stanza ne nomina una nella riga `tipo`. Sta qui e non in `parametri.json` perché ha una voce per tipologia, con l'`id` a cui la stanza si riferisce, come i pezzi; entra in `contentHash` |
 | `raccolta.json` | I nodi di risorse e gli oggetti distruttibili (SNZ-34, §7.5 «La raccolta»): `id`, `kind` (`ore_node`, `herb_node`, `breakable`: il marcatore su cui sta), `piece` e `spentPiece` (i pezzi di `pezzi.json` intero e consumato o rotto; senza `spentPiece` si vede l'intero schiacciato), `days` (dopo quanti giorni di gioco torna, da 1), `loot` (come quello degli stadi: per un nodo la risorsa nella sua quantità, con `chance` 1; per un distruttibile il piccolo bottino) e, solo per un distruttibile, `health` (la vita). Più voci dello stesso tipo: ogni marcatore ne prende una dalla sua chiave, sempre la stessa |
-| `biomi.json` | Biomi (dalla 1.1): file `.livello` della regione, gruppo di stanze del dungeon, specie e pesi, nodi di risorse, ambiente (aperto o chiuso, luce, nebbia: §7.6). Dal SNZ-39 il dungeon: `composer`, `floors` e `species` (`speciesId`, `weight`, `floors` `[da, a]`); dal SNZ-186 `themes` (`id`, `floors`, `roomGroup`, `surroundings`, `pieces`) al posto di `roomGroup`, §7.5 «La composizione di un piano» |
+| `biomi.json` | Biomi (dalla 1.1): file `.livello` della regione, gruppo di stanze del dungeon, specie e pesi, nodi di risorse, ambiente (aperto o chiuso, luce, nebbia: §7.6). Dal SNZ-39 il dungeon: `composer`, `floors` e `species` (`speciesId`, `weight`, `floors` `[da, a]`); dal SNZ-186 `themes` (`id`, `floors`, `roomGroup`, `surroundings`, `pieces`) al posto di `roomGroup`, §7.5 «La composizione di un piano»; dal SNZ-170, per tema, `pieces.breakables` e `loot` (`itemId`, `count`, `weight`), §7.5 «Il piano nel mondo» |
+| `bottino_piani.json` | Il bottino dei piani del dungeon (SNZ-226, letto dalla SNZ-227, §7.5 «Il piano nel mondo»): `id`, `floors` `[da, a]`, `room` (le stanze) e `prize` (il vicolo col premio e la zona segreta), voci come il `loot` dei temi; ciò che manca lo dà il tema. Entra in `contentHash` |
 
 **`blocksCamera` sui pezzi** (SNZ-103). Ferma la camera **e** i colpi in mischia (§7.3, §11.1): `false` lo si scrive solo
 su un pezzo che non deve fermare né l'una né gli altri, come un cespuglio o un oggetto basso. Su un muro vero (che ferma chi
@@ -2928,7 +2984,7 @@ Sanzen.Core/
 | `Data`, `Events` | `Common`; `Events` anche gli ID di `Data` |
 | Aree di base di `Rules` | `Common`, `Data`, `Events`, altre aree di base |
 | Aree di funzione di `Rules` | le precedenti e i tipi di stato di `Sim`; **non** altre aree di funzione (E-4). Un'eccezione è una decisione a registro |
-| `Sim` | tutto `Rules` (è il punto di composizione) |
+| `Sim` | tutto `Rules` (è il punto di composizione) e, da SNZ-170, `Levels`: la nascita di un piano del dungeon (`DungeonFloorBirth`, §7.5; proposta del developer, da rivedere dall'architetto) |
 | `Save` | `Common`, `Data`, `Sim` |
 | `Net/Protocol` | `Common`, gli ID di `Data` |
 | `Levels` (A-39) | `Common`, `Data`: i pezzi di `pezzi.json` e la forma degli errori |

@@ -145,13 +145,13 @@ grotta_soffitto 20 2 19 0
 funghi_grappolo 4.9 0 25 270
 grotta_puntello 4 0 5 270
 torcia 4.625 1.6 5 270
-funghi_grappolo 2.9 0 12 270
+funghi_grappolo 15 0 4.9 180
 radici_roccia 13 0 2 90
 radici_roccia 13 0 27 90
 radici_roccia 3 0 24 0
 radici_roccia 2 0 20 270
 muschio_parete 18 0 18 0
-muschio_parete 7 0 29 0
+muschio_parete 2 0 12 270
 radici_roccia 2 0 23 270
 radici_pendenti 3 2 7 180
 radici_roccia 17 0 6 90
@@ -163,15 +163,18 @@ radici_roccia 18 0 11 180
 muschio_parete 15 0 26 0
 stalagmiti 2.7 0 20.5 270
 grotta_sassi 16.3 0 9 90
-grotta_sassi 14.5 0 4.7 180
-grotta_sassi 16.3 0 19.5 90
+grotta_sassi 2.7 0 9.5 270
+massi 16.3 0 23.5 0
 funghi_piccoli 4.7 0 15.5 270
 stalagmiti 14.5 0 25.3 90
-grotta_sassi 2.7 0 23 270
+funghi_piccoli 3 0 23.3 0
 stalattiti_lunghe 6.5 2 18.5 180
 muschio_terra 12.5 0 7.5 0
 stalattiti_lunghe 12.5 2 12.5 270
 stalattiti_lunghe 4.5 2 9.5 0
+baule 2.5 0 11.5 270
+grotta_sassi 3.5 0 11.5 180
+grotta_sassi 12.5 0 9.5 90
 
 marcatori
 uscita nord 9 1 0
@@ -182,7 +185,8 @@ inizio 9 1 5
 nemico 12 1 16
 nemico 8 1 6
 nemico 14 1 11
-bottino 10 1 20
-distruttibile 9 1 14
-distruttibile 8 1 24
-distruttibile 9 1 17
+bottino 3 1 11
+bottino 12 1 9
+distruttibile 10 1 21
+distruttibile 6 1 19
+distruttibile 12 1 6

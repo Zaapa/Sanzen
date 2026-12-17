@@ -102,7 +102,8 @@ public static partial class ModuleBoundaries
             ModuleKind.BaseArea => to.Kind is ModuleKind.Common or ModuleKind.Data or ModuleKind.Events or ModuleKind.BaseArea,
             ModuleKind.FunctionArea => to.Kind is ModuleKind.Common or ModuleKind.Data or ModuleKind.Events or ModuleKind.BaseArea
                 || IsSimState(targetNamespace),
-            ModuleKind.Sim => to.Kind is ModuleKind.Common or ModuleKind.Data or ModuleKind.Events or ModuleKind.BaseArea or ModuleKind.FunctionArea,
+            // E i luoghi (SNZ-170): la nascita di un piano del dungeon unisce le regole e i .livello.
+            ModuleKind.Sim => to.Kind is ModuleKind.Common or ModuleKind.Data or ModuleKind.Events or ModuleKind.BaseArea or ModuleKind.FunctionArea or ModuleKind.Levels,
             ModuleKind.Save => to.Kind is ModuleKind.Common or ModuleKind.Data or ModuleKind.Sim,
             ModuleKind.NetProtocol => to.Kind is ModuleKind.Common || IsDataIds(targetNamespace),
             ModuleKind.Models => to.Kind is ModuleKind.Common,

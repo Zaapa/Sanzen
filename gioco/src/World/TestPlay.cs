@@ -118,6 +118,9 @@ public partial class TestPlay : Node3D
     /// <summary>Come si apre un luogo sotto «Caricamento…»: lo dà la scena principale; senza, si apre e basta.</summary>
     public Action<Action>? UnderLoading { get; set; }
 
+    /// <summary>Come <see cref="UnderLoading"/>, con un titolo già nella lingua di chi gioca: «Piano 2» (SNZ-170).</summary>
+    public Action<Action, string>? UnderLoadingTitled { get; set; }
+
     /// <summary>Se questa copia del gioco ha i comandi di prova: una build di debug, o il parametro.</summary>
     public static bool HasDebugCommands => OS.IsDebugBuild() || OS.GetCmdlineUserArgs().Contains(DebugCommandsArgument);
 

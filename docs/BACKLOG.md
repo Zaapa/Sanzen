@@ -974,6 +974,17 @@ e DG-24; le altre vengono dopo.
   - Ogni giocatore scende e sale per conto suo (D-40): due giocatori su piani diversi vedono ciascuno solo i compagni del proprio piano. I piani si caricano e si scaricano come gli altri luoghi, col posto assegnato dall'ospite (T-035).
   - Chi esce dal gioco su un piano e rientra in partita ricompare su quel piano, nell'ultimo punto in cui era (D-42).
   - Lo stato di ogni piano (nemici uccisi, bottino preso, corpi) resta dopo il salvataggio e fino al reset.
+- **Già fatto (SNZ-170, in parte)**: le regole dei piani in `Sanzen.Core` (`DungeonFloors`, ARCHITETTURA §7.5): il numero dei piani dai dati,
+  il piano dopo, l'ultimo col boss, l'uscita nella regione dal piano 1, il nome del luogo di ogni piano; la prova di livello 1 sui dieci piani
+  del primo dungeon, con le stanze di prova (piani diversi nella settimana, uguali a ogni rientro, passaggio raggiungibile dall'ingresso).
+  Poi (SNZ-170, 17/12): i gruppi di stanze veri caricati dai file, il piano messo insieme nel mondo dalle stanze vere (`FloorAssembly`, §7.5
+  «Il piano nel mondo»: stanze girate perché le uscite si guardino, raccordi dove servono, muri sulle uscite non usate), coi nemici delle
+  specie del piano, il bottino e i distruttibili ai loro punti; in gioco il comando «piano N» della console di prova, la discesa con
+  `interact` che porta all'ingresso del piano dopo sotto la schermata «Piano N» (italiano e inglese), in gruppo con l'ospite che porta tutti
+  (prova a più processi in `test-console`). Il seme della settimana è fisso in un punto solo (`DungeonFloorPlaces.Week`).
+  **Restano**, perché mancano le card da cui dipendono: il seme della settimana, lo stato dei piani nel salvataggio e il rientro sullo stesso
+  piano (SNZ-41, D-42), ognuno sul suo piano col posto assegnato dall'ospite (T-035, D-40: oggi in gruppo l'ospite porta tutti), la regione e
+  il portale del dungeon con l'uscita dal piano 1 (T-033), il boss nell'arena dell'ultimo piano.
 - **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-039 · **Stato**: Da fare
 
 ### DG-03 Il completamento e la stanza del tesoro

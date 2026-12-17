@@ -720,6 +720,7 @@ public partial class Main : Node3D
         testPlay.Daylight = _daylight;
         testPlay.Interactions = Interactions;
         testPlay.UnderLoading = OpenUnderLoading;
+        testPlay.UnderLoadingTitled = OpenUnderLoading;
         testPlay.DebugCommandsOverride = DebugCommandsOverride;
         if (Simulation is not null)
         {

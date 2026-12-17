@@ -139,6 +139,10 @@ grotta_sassi 16 0 4.7 180
 cera_mucchio 17.3 0 11.5 90
 cera_colata_terra 13.5 0 15.5 90
 cera_colata_terra 12.5 0 5.5 0
+grotta_sassi 14.5 0 12.5 180
+cera_mucchio 13.6 0 12.5 0
+grotta_sassi 11.5 0 14.5 90
+cera_mucchio 12.4 0 14.5 180
 
 marcatori
 uscita nord 10 1 0
@@ -147,7 +151,8 @@ luce 10 1 3 0.45 8
 inizio 10 1 5
 nemico 13 1 9
 nemico 13 1 17
-bottino 6 1 11
-distruttibile 12 1 13
-distruttibile 10 1 5
-distruttibile 8 1 13
+bottino 14 1 12
+bottino 11 1 14
+distruttibile 14 1 6
+distruttibile 10 1 8
+distruttibile 7 1 8

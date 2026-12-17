@@ -43,6 +43,47 @@ public sealed record FloorLayout(FloorSeed Seed, IReadOnlyList<PlacedRoom> Rooms
     /// Il piano scritto per intero, una riga per pezzo e per confine: due composizioni sono la stessa se lo sono i loro testi. Il gruppo
     /// di un pezzo si scrive solo dove non è quello dell'ingresso, cioè del tema del piano (SNZ-186).
     /// </summary>
+    /// <summary>La fine del percorso principale: il passaggio al piano dopo, o il boss all'ultimo piano (DG-02).</summary>
+    public int Goal => MainPath[^1];
+
+    /// <summary>
+    /// La via dall'ingresso al pezzo <paramref name="room"/>, lungo i confini, ingresso e pezzo compresi; vuota se non ci si arriva.
+    /// Il piano è un albero: la via è una sola.
+    /// </summary>
+    public IReadOnlyList<int> WayFromEntrance(int room)
+    {
+        var before = new int[Rooms.Count];
+        Array.Fill(before, -1);
+        before[0] = 0;
+        var queue = new Queue<int>([0]);
+        while (queue.TryDequeue(out var here))
+        {
+            foreach (var link in Links)
+            {
+                var other = link.From == here ? link.To : link.To == here ? link.From : -1;
+                if (other >= 0 && other < Rooms.Count && before[other] < 0)
+                {
+                    before[other] = here;
+                    queue.Enqueue(other);
+                }
+            }
+        }
+
+        if (room < 0 || room >= Rooms.Count || before[room] < 0)
+        {
+            return [];
+        }
+
+        var way = new List<int> { room };
+        while (way[^1] != 0)
+        {
+            way.Add(before[way[^1]]);
+        }
+
+        way.Reverse();
+        return way;
+    }
+
     public string Describe()
     {
         var text = new StringBuilder();

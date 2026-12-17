@@ -21,6 +21,8 @@ namespace Sanzen.Tests.Net;
 /// «vai» con un luogo di una sottocartella di <c>gioco/livelli</c>: l'oggetto entra nel suo inventario, l'ora cambia per lui, e l'ospite va nel
 /// luogo e ci porta tutti, anche <c>senza</c>. Poi <c>senza</c>, che la console non ce l'ha, manda lo stesso una richiesta all'ospite: l'ospite
 /// la rifiuta, glielo dice, e il suo inventario non cambia.
+/// <para>SNZ-170: <c>prova</c> scrive «piano 1»; l'ospite va all'ingresso del primo piano del dungeon e ci porta tutti, e ognuno costruisce
+/// lo stesso piano da sé, col solo nome: le stesse misure dell'ospite.</para>
 /// </summary>
 public partial class ConsoleProbe : Node
 {
@@ -114,6 +116,13 @@ public partial class ConsoleProbe : Node
         Check(built && together, $"«vai {level}» chiesto da {With}: l'ospite è nel luogo ({Trial.Level?.Plan.Level.Name}, in {Format(Here)}) e ci sono tutti: {string.Join(", ", peers.Select(peer => $"{peer} in {Format(Match.PositionOf(peer) ?? Vector3.Inf)}"))}");
         Step("ospite-vai");
 
+        // «piano 1»: l'ospite all'ingresso del piano, tutti accanto a lui, e le misure del piano per chi l'ha costruito da sé.
+        var floor = await WaitStep($"{With}-piano");
+        built = await WaitUntil(() => Trial.Level?.Plan.Level.Name == floor, 60);
+        together = await WaitUntil(() => peers.All(peer => Match.PositionOf(peer) is { } there && there.DistanceTo(Here) < SameRoom), 30);
+        Check(built && together, $"«piano 1» chiesto da {With}: l'ospite è in {Trial.Level?.Plan.Level.Name} ({Format(Here)}) e ci sono tutti: {string.Join(", ", peers.Select(peer => $"{peer} in {Format(Match.PositionOf(peer) ?? Vector3.Inf)}"))}");
+        Step("ospite-piano", FloorSize());
+
         await WaitStep($"{Without}-fatto");
 
         // Si esce uno alla volta: chi esce mentre l'ospite dice all'altro chi è rimasto farebbe un errore del motore.
@@ -189,7 +198,23 @@ public partial class ConsoleProbe : Node
         Step($"{With}-vai", level);
         await Arrive(level);
         await WaitStep("ospite-vai");
+
+        var floor = Trial.Floors!.Floors!.PlaceOf(1);
+        console.Enter("piano 1");
+        Step($"{With}-piano", floor);
+        await SameFloor(floor);
     }
+
+    // Il piano del gruppo, costruito anche qui dal solo nome: lo stesso dell'ospite.
+    private async Task SameFloor(string floor)
+    {
+        await Arrive(floor);
+        var size = await WaitStep("ospite-piano");
+        Check(size == FloorSize(), $"{floor} qui è {FloorSize()}, dall'ospite {size}");
+    }
+
+    private string FloorSize() =>
+        Trial.Level?.Plan is { } plan ? string.Create(CultureInfo.InvariantCulture, $"{plan.Level.Width}x{plan.Level.Depth} {plan.Pieces.Count} pezzi {plan.Markers.Count} marcatori") : "-";
 
     // Chi non ha i comandi di prova: niente console, e l'ospite rifiuta la richiesta mandata lo stesso.
     private async Task Refused(List<DebugCommandOutcome> answers)
@@ -198,6 +223,7 @@ public partial class ConsoleProbe : Node
         var level = await WaitStep($"{With}-vai");
         await Arrive(level);
         await WaitStep("ospite-vai");
+        await SameFloor(await WaitStep($"{With}-piano"));
 
         var item = _main.Simulation!.Content.Items.All.First(definition => definition.MaxStack >= 2);
         var before = Held(item.Id.Value);
@@ -212,7 +238,7 @@ public partial class ConsoleProbe : Node
     // Il gruppo è nel luogo: costruito anche qui, e gli altri accanto.
     private async Task Arrive(string level)
     {
-        var arrived = await WaitUntil(() => Trial.Level?.Plan.Level.Name == level && Trial.Level.GlobalPosition.DistanceTo(Here) < 300f, 30);
+        var arrived = await WaitUntil(() => Trial.Level?.Plan.Level.Name == level && Trial.Level.GlobalPosition.DistanceTo(Here) < 300f + Trial.Level.Plan.Level.Width + Trial.Level.Plan.Level.Depth, 30);
         var seen = await WaitUntil(() => Match.Avatars.Count == 2 && Match.Avatars.Values.All(pawn => pawn.GlobalPosition.DistanceTo(Here) < SameRoom), 20);
         Check(arrived && seen, $"è in {level} con gli altri: lui in {Format(Here)}, gli altri {string.Join(", ", Match.Avatars.Select(pawn => $"{pawn.Key} in {Format(pawn.Value.GlobalPosition)}"))}");
     }

@@ -170,7 +170,63 @@ public static class DebugConsoleCheck
         Push(host, new InputEventKey { PhysicalKeycode = Key.Up, Keycode = Key.Up, Pressed = true });
         await Frames(host, 1);
         Expect(console.Field.Text == "vai nessun_luogo", $"freccia su richiama «{console.Field.Text}»");
+
+        await Floors(host, main, play, console, trial, Expect);
         console.Close();
+    }
+
+    // SNZ-170: «piano 1» porta all'ingresso del primo piano del dungeon, fatto dalle stanze vere, coi nemici ai loro punti; dalla discesa si
+    // arriva all'ingresso del piano 2, sotto la schermata «Piano 2»; un piano che il dungeon non ha è un errore.
+    private static async Task Floors(Node host, Main main, TestPlay play, DebugConsole console, LevelTrial trial, Action<bool, string> expect)
+    {
+        var floors = trial.Floors?.Floors;
+        if (floors is null)
+        {
+            expect(false, "i piani del dungeon non ci sono");
+            return;
+        }
+
+        var enemiesBefore = play.Enemies.Enemies.Count;
+        console.Enter("piano 1");
+        var first = floors.PlaceOf(1);
+        var arrived = await Until(host, () => trial.Level?.Plan.Level.Name == first && trial.Arrival is { } at && play.Player.GlobalPosition.DistanceTo(at) < 3f, 300);
+        expect(arrived, $"«piano 1» non porta il personaggio in {first}: il luogo aperto è {trial.Level?.Plan.Level.Name}");
+        expect(console.Lines.LastOrDefault() == Filled(DebugCommands.FloorKey, ("floor", "1")), $"dopo «piano 1» la console dice «{console.Lines.LastOrDefault()}»");
+        var expected = trial.Level?.Plan.Markers.Count(marker => marker.Kind == Sanzen.Core.Levels.LevelMarkerKind.Enemy) ?? 0;
+        var spawned = await Until(host, () => play.Enemies.Enemies.Count >= enemiesBefore + expected, 120);
+        expect(expected > 0 && spawned, $"al piano 1 i nemici sono {play.Enemies.Enemies.Count - enemiesBefore}, i punti nemico pieni {expected}");
+
+        var descent = trial.Shown?.GetNodeOrNull<Sanzen.Gameplay.Interactions.InteractionInvite>(nameof(Sanzen.Gameplay.Interactions.InteractionInvite))?.Spots
+            .FirstOrDefault(spot => spot.Marker?.Kind == Sanzen.Core.Levels.LevelMarkerKind.Portal);
+        if (descent is null)
+        {
+            expect(false, "il piano 1 non ha la discesa");
+            return;
+        }
+
+        expect(descent.Invitation() == Filled(LevelTrial.DescendKey, ("floor", "2")), $"l'invito della discesa dice «{descent.Invitation()}»");
+        descent.Use();
+        var second = floors.PlaceOf(2);
+        arrived = await Until(host, () => trial.Level?.Plan.Level.Name == second && trial.Arrival is { } at && play.Player.GlobalPosition.DistanceTo(at) < 3f, 300);
+        expect(arrived, $"dalla discesa non si arriva in {second}: il luogo aperto è {trial.Level?.Plan.Level.Name}");
+        var title = main.Loading.GetNode<Label>("Place").Text;
+        expect(title == "Piano 2", $"la schermata del piano dice «{title}»");
+        expect(trial.Level?.Plan.Start is { } start && trial.Arrival is { } arrival && arrival.DistanceTo(trial.Shown!.Position + new Vector3(start.X, start.Y, start.Z)) < 1f, "al piano 2 non si arriva all'ingresso");
+
+        console.Enter("piano 99");
+        await Frames(host, 1);
+        expect(console.Lines.LastOrDefault() != Filled(DebugCommands.FloorKey, ("floor", "99")), "«piano 99» va in un piano che il dungeon non ha");
+
+        // Tre piani di fila, in meno dei secondi in cui il luogo di prima resta: mai due luoghi sullo stesso angolo.
+        foreach (var number in new[] { 1, 2, 3 })
+        {
+            console.Enter($"piano {number}");
+            var name = floors.PlaceOf(number);
+            arrived = await Until(host, () => trial.Level?.Plan.Level.Name == name && trial.Arrival is { } at && play.Player.GlobalPosition.DistanceTo(at) < 3f, 300);
+            var places = play.GetChildren().OfType<Node3D>().Where(node => node.Name.ToString().StartsWith("TrialPlace", StringComparison.Ordinal) && !node.IsQueuedForDeletion()).ToList();
+            var shared = places.GroupBy(node => Mathf.RoundToInt(node.Position.X)).Where(corner => corner.Count() > 1).Select(corner => corner.Key).ToList();
+            expect(arrived && shared.Count == 0, $"«piano {number}» di fila: arrivato {arrived}, luoghi sullo stesso angolo in {string.Join(", ", shared)} ({string.Join(", ", places.Select(node => $"{node.Name} {node.Position.X}"))})");
+        }
     }
 
     private static string Filled(string key, params (string Name, string Value)[] values) =>

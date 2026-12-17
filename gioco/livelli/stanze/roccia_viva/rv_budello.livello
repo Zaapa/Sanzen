@@ -149,13 +149,15 @@ muschio_parete 6 0 18 0
 radici_roccia 9 0 1 180
 muschio_parete 4 0 6 270
 muschio_parete 16 0 18 0
-funghi_piccoli 12 0 19.3 0
 stalagmiti 6 0 17.3 0
 massi 16.5 0 17.3 270
 massi 19.3 0 15 270
-muschio_terra 10.5 0 15.5 0
+muschio_terra 6.5 0 14.5 0
 stalattiti_lunghe 10.5 2 8.5 90
 muschio_terra 15.5 0 9.5 0
+baule 12.5 0 19.5 0
+grotta_sassi 12.5 0 18.5 180
+grotta_sassi 9.5 0 15.5 0
 
 marcatori
 uscita ovest 0 1 10
@@ -166,7 +168,8 @@ inizio 5 1 10
 nemico 8 1 11
 nemico 12 1 14
 nemico 16 1 10
-bottino 13 1 9
-distruttibile 8 1 6
-distruttibile 14 1 6
-distruttibile 6 1 9
+bottino 12 1 18
+bottino 9 1 15
+distruttibile 11 1 11
+distruttibile 9 1 7
+distruttibile 13 1 9
