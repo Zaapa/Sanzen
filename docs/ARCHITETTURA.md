@@ -1283,7 +1283,8 @@ caricamento e della schermata degli errori (`sfondo.tscn`) e il mirino (`mirino.
   `WarningLabel`, `SmallLabel`, `CodeLabel`, `HudLabel`, `BannerLabel`, `InviteLabel` (il «Lotto libero»), `LoadingLabel`; l'invito
   d'interazione (SNZ-217): `InviteList`, `InviteRow`, `InviteRowChosen`, `InviteText`, `InviteTextChosen`, `InviteKey`; pannelli: `MenuFrame` (la
   cornice dietro al menu principale, `UI/MenuFrame`), `InventoryPanel`, `HudFrame`, `ForgeBand`; barre e tasti: `HealthBar`,
-  `SlotButton`, `PotionSlot`; i numeri del danno (SNZ-225, `DamageNumbers`): `DamageEnemyLabel`, `DamageAllyLabel`, `DamageHealLabel`,
+  `SlotButton`, `PotionSlot`; le cornici del grado degli oggetti (SNZ-272): `ItemGradeCommon` (vuota), `ItemGradeGood`, `ItemGradeFine`,
+  `ItemGradeMasterwork`; i numeri del danno (SNZ-225, `DamageNumbers`): `DamageEnemyLabel`, `DamageAllyLabel`, `DamageHealLabel`,
   `DamageParryLabel`, `DamageDodgeLabel`. I segni dei compagni (`MarkPainter`) leggono colori e misure dal tipo `MarkPainter`. Le costanti di
   impaginazione (`separation`, margini) restano nelle scene.
 - **I controlli**: tasti coi cinque stati (normale, sopra, premuto o acceso, disattivato, focus), `OptionButton` con la sua
@@ -2823,7 +2824,7 @@ Campaign
                   lootTaken: [ spawnPointId ], brokenBreakables: [ breakableId ],
                   corpses: [Corpse], groundItems: [GroundItem],
                   speciesMemory: [ { species, veteransLastExpedition: int } ] } ]  (T-047)
-ItemStack  = { itemInstanceId, itemId, quantity }
+ItemStack  = { itemInstanceId, itemId, quantity, grade }   (grade: common|good|fine|masterwork, SNZ-272)
 Corpse     = { corpseId, characterId, killerEnemyId|null, items: [ItemStack], coins, x, y, z,
                expiresAtMinute|null }
 GroundItem = { itemStack: ItemStack, x, y, z }
@@ -2910,6 +2911,14 @@ hanno la griglia (`store`), la settimana del piano in cui si sono riempite (`nul
 la mette vuota. La lettura controlla voce e pile come quelle dell'inventario; una pila senza un posto giusto va nel primo libero, e le pile di
 una voce che non è più una cassa aspettano in `baseCampGround`. La grande cassa del gruppo (SNZ-254) è una di queste casse, con la voce `group_chest`: nessuna versione
 nuova.
+**La versione 16 (SNZ-272)** aggiunge a ogni pila il suo grado di qualità, `grade` (`common`, `good`, `fine`, `masterwork`; MINIGIOCO_FABBRO §4.1):
+la migrazione dalla 15 lo mette `common` a ogni oggetto JSON con `itemInstanceId` e `itemId`, dovunque stia (zaino, equipaggiamento, corpi, terra,
+depositi, casse); un grado che non c'è rende la partita illeggibile. Il grado è dell'oggetto (`ItemPile.Grade`, `Data/Definitions/ItemGrade`): pile di
+gradi diversi non si impilano (`ItemRules`, `GridAim`), e il bonus del grado indossato (`inventory.grades` in `parametri.json`, per le armi il danno,
+per le armature la riduzione) lo somma `ItemRules.BonusOf`. In rete viaggia come testo in `NetItem.Grade` (`protocolVersion` 38): lo decide chi crea
+la pila, cioè l'ospite; una pila di un grado che non c'è non si legge, e un rapporto che ne ha una non si tiene. Il nome a schermo lo dice col testo
+`inventory.grade.<grado>` (il Comune è il nome e basta) e la pila ha la cornice del tipo `ItemGrade<Grado>` del tema «Forgia» (`UI/ItemGradeFrame`). La
+console di prova lo chiede con `dai ‹oggetto› [quanti] [grado]`.
 **La versione 3 (T-015)** aggiunge `equipment: { weapon, armor }` (due `ItemStack|null`; la
 migrazione dalla 2 li mette a `null`) e la lettura rifiuta una pila con `quantity` ≤ 0, una pila da più
 di uno di un oggetto che non si impila, e nell'equipaggiamento una pila che non sia un oggetto solo del

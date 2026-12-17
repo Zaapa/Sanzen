@@ -77,8 +77,8 @@ public sealed class CarriedItems
         placed is { X: { } x, Y: { } y } ? new PlacedPile(x, y, ToPile(placed.Item)!) : null;
 
     public static ItemPile? ToPile(ItemStack? stack) =>
-        stack is null ? null : new ItemPile(stack.ItemInstanceId, stack.ItemId, stack.Quantity);
+        stack is null ? null : new ItemPile(stack.ItemInstanceId, stack.ItemId, stack.Quantity, stack.Grade);
 
     public static ItemStack? ToStack(ItemPile? pile) =>
-        pile is null ? null : new ItemStack(pile.ItemInstanceId, pile.ItemId, pile.Quantity);
+        pile is null ? null : new ItemStack(pile.ItemInstanceId, pile.ItemId, pile.Quantity, pile.Grade);
 }

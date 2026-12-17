@@ -12,6 +12,9 @@ public enum CommandArgumentKind
     /// <summary>Un oggetto di <c>oggetti.json</c>.</summary>
     Item,
 
+    /// <summary>Il grado di un oggetto (SNZ-272): <c>common</c>, <c>good</c>, <c>fine</c> o <c>masterwork</c>.</summary>
+    Grade,
+
     /// <summary>Quanti, da 1 a <see cref="CommandLine.MaxCount"/>.</summary>
     Count,
 

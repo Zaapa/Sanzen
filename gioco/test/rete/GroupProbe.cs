@@ -6,6 +6,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Godot;
 using Sanzen.Boot;
+using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Data.Loading;
 using Sanzen.Core.Net.Protocol;
 using Sanzen.Core.Rules.Inventory;
@@ -325,15 +326,19 @@ public partial class GroupProbe : Node
         screen.Toggle();
     }
 
-    // SNZ-254: primo prende minerale e spada coi comandi di prova, al campo base vero: lì non lascia niente, perché non vi arriva.
+    // SNZ-254: primo prende minerale e spada coi comandi di prova, al campo base vero: lì non lascia niente, perché non vi arriva. SNZ-272: la
+    // spada la chiede Fine, e Fine gliela dà l'ospite, che decide il grado e lo manda con la pila.
     private async Task TakeTheLoot()
     {
         Match.RequestDebugCommand(new DebugCommandRequest($"dai iron_ore {ArrivingOre}"));
-        Match.RequestDebugCommand(new DebugCommandRequest("dai iron_sword"));
+        Match.RequestDebugCommand(new DebugCommandRequest("dai iron_sword 1 fine"));
         var given = await WaitUntil(() => Held("iron_ore") == ArrivingOre && Held("iron_sword") == 1, 15);
         await Delay(1.0);
         Check(given && Held("iron_ore") == ArrivingOre, $"coi comandi di prova ha {Held("iron_ore")} minerali e {Held("iron_sword")} spade, e li tiene al campo base vero");
+        Check(SwordGrade() == ItemGrade.Fine, $"la spada chiesta Fine all'ospite arriva {SwordGrade()}");
     }
+
+    private ItemGrade? SwordGrade() => Play?.Play?.Carried?.Inventory.Slots.FirstOrDefault(pile => pile?.ItemId.Value == "iron_sword")?.Grade;
 
     // SNZ-254: arrivato col gruppo nel campo campione, il minerale va da solo nella grande cassa, la spada resta; un avviso lo dice, e la
     // cassa com'è la sa anche lui.
@@ -341,7 +346,8 @@ public partial class GroupProbe : Node
     {
         var left = await WaitUntil(() => Held("iron_ore") == 0 && GroupChestOre() == ArrivingOre, 10);
         var label = Play!.LevelNotice.Label;
-        Check(left && Held("iron_sword") == 1, $"arrivato, il minerale va nella grande cassa e la spada resta: {Held("iron_ore")} minerali e {Held("iron_sword")} spade addosso, {GroupChestOre()} nella cassa");
+        Check(left && Held("iron_sword") == 1 && SwordGrade() == ItemGrade.Fine,
+            $"arrivato, il minerale va nella grande cassa e la spada resta, Fine: {Held("iron_ore")} minerali e {Held("iron_sword")} spade addosso ({SwordGrade()}), {GroupChestOre()} nella cassa");
         Check(label.Visible && label.Text == $"Depositati: {ArrivingOre} Minerale di ferro", $"l'avviso dice «{label.Text}» (visibile {label.Visible})");
     }
 

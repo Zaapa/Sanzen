@@ -315,7 +315,7 @@ public sealed class MatchDeaths(MatchSync match, Simulation simulation, GameEven
     {
         var character = current.Characters.FirstOrDefault(character => character.CharacterId == corpse.CharacterId);
         var look = new CorpseLook(corpse.CorpseId, corpse.CharacterId, character?.CharacterClass.Value ?? string.Empty, character?.Appearance, character?.Name ?? string.Empty,
-            [.. corpse.Items.Select(stack => new NetItem(stack.ItemInstanceId, stack.ItemId.Value, stack.Quantity))], corpse.Enemy?.Species.Value, corpse.Enemy?.Stage.Value);
+            [.. corpse.Items.Select(stack => CharacterWire.ToNet(stack)!)], corpse.Enemy?.Species.Value, corpse.Enemy?.Stage.Value);
         var at = match.FloorUnder(places.PointOf(corpse.Location));
         var id = match.SpawnEntity(Corpse.Kind, at, yaw, false, Corpse.TextOf(look));
         if (id > 0 && kept)

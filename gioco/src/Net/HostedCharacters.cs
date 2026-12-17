@@ -141,6 +141,12 @@ public sealed class HostedCharacters(
             return SaveErrorCodes.EquipmentRefused;
         }
 
+        // SNZ-272: una pila di un grado che non c'è, e il rapporto non si tiene.
+        if (CharacterWire.UnknownGrades(report.Character))
+        {
+            return SaveErrorCodes.SaveUnreadable;
+        }
+
         if (respawnAt?.Invoke(report.Character.CharacterId) is not null)
         {
             return null; // morto: l'ospite gli ha già tolto tutto, e ciò che riceve lo tiene lui (SNZ-42)

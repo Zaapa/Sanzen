@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=153 format=3]
+[gd_resource type="Theme" load_steps=157 format=3]
 
 [ext_resource type="FontFile" path="res://asset/font/alegreya_sans/AlegreyaSans-Regular.ttf" id="alegreya"]
 [ext_resource type="FontFile" path="res://asset/font/alegreya_sans/AlegreyaSans-Bold.ttf" id="alegreya_bold"]
@@ -1851,6 +1851,56 @@ corner_radius_top_right = 2
 corner_radius_bottom_right = 2
 corner_radius_bottom_left = 2
 
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_item_grade_common"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_item_grade_good"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+draw_center = false
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.3725, 0.7216, 0.298, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_item_grade_fine"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+draw_center = false
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.302, 0.5608, 0.8784, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_item_grade_masterwork"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+draw_center = false
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.9412, 0.749, 0.2353, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
 [resource]
 default_font = ExtResource("alegreya")
 default_font_size = 26
@@ -2209,6 +2259,14 @@ ItemTile/base_type = &"Panel"
 ItemTile/styles/panel = SubResource("StyleBoxFlat_137")
 ItemTileHeld/base_type = &"Panel"
 ItemTileHeld/styles/panel = SubResource("StyleBoxFlat_138")
+ItemGradeCommon/base_type = &"Panel"
+ItemGradeCommon/styles/panel = SubResource("StyleBoxEmpty_item_grade_common")
+ItemGradeGood/base_type = &"Panel"
+ItemGradeGood/styles/panel = SubResource("StyleBoxFlat_item_grade_good")
+ItemGradeFine/base_type = &"Panel"
+ItemGradeFine/styles/panel = SubResource("StyleBoxFlat_item_grade_fine")
+ItemGradeMasterwork/base_type = &"Panel"
+ItemGradeMasterwork/styles/panel = SubResource("StyleBoxFlat_item_grade_masterwork")
 DropFits/base_type = &"Panel"
 DropFits/styles/panel = SubResource("StyleBoxFlat_139")
 DropBlocked/base_type = &"Panel"

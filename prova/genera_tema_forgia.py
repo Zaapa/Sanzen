@@ -396,6 +396,11 @@ def forgia():
     t.tipo('ItemTile', base='Panel', stili={'panel': scatola('#30241d', 0.96, bordo=(2, 2, 2, 4), colore_bordo='#6a5244', raggio=4, margini=(0, 0),
                                                             ombra=('#000000', 0.45, 4, (0, 2)))})
     t.tipo('ItemTileHeld', base='Panel', stili={'panel': scatola('#30241d', 0.35, bordo=2, colore_bordo='#b8612a', alfa_bordo=0.7, raggio=4, margini=(0, 0))})
+    # La cornice del grado (SNZ-272, UI/ItemGradeFrame), sopra la pila e sul posto dell'equipaggiamento: il Comune è quella di oggi (niente), poi verde,
+    # blu e oro, un filo dentro il bordo della pila.
+    t.tipo('ItemGradeCommon', base='Panel', stili={'panel': t.risorsa(vuota(), 'item_grade_common')})
+    for nome, tinta in (('Good', '#5fb84c'), ('Fine', '#4d8fe0'), ('Masterwork', '#f0bf3c')):
+        t.tipo(f'ItemGrade{nome}', base='Panel', stili={'panel': t.risorsa(scatola(None, bordo=3, colore_bordo=tinta, raggio=4, margini=(0, 0)), f'item_grade_{nome.lower()}')})
     t.tipo('DropFits', base='Panel', stili={'panel': scatola('#3e8a36', 0.32, bordo=3, colore_bordo='#86d86e', raggio=4, margini=(0, 0))})
     t.tipo('DropBlocked', base='Panel', stili={'panel': scatola('#a3302a', 0.32, bordo=3, colore_bordo='#ff6d4f', raggio=4, margini=(0, 0))})
     t.tipo('StackLabel', base='Label', carattere=grassetto, misura=MISURA['posto'],

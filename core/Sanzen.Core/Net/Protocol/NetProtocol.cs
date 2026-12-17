@@ -52,9 +52,10 @@ public static class NetProtocol
     /// quella della mappa del dungeon (SNZ-243: <see cref="DungeonMapUpdate"/>, 28, e <see cref="BodyState.IsReadingMap"/>, la pergamena in
     /// mano, negli stati del proprio personaggio e in quelli delle pedine), 34; quella delle casse che si aprono (SNZ-241: <see cref="ChestRequest"/>,
     /// 29, e <see cref="ChestContents"/>, 30, e le RPC che li portano), 35; le due insieme, 36;
-    /// quella della grande cassa del gruppo (SNZ-254: <see cref="DepositNotice"/>, 31, e la RPC che lo porta), 37.
+    /// quella della grande cassa del gruppo (SNZ-254: <see cref="DepositNotice"/>, 31, e la RPC che lo porta), 37;
+    /// quella del grado degli oggetti (SNZ-272: <see cref="NetItem.Grade"/>, in ogni pila che viaggia), 38.
     /// </summary>
-    public const int Version = 37;
+    public const int Version = 38;
 
     /// <summary>La porta UDP di default su cui l'ospite ascolta e che apre sul router.</summary>
     public const int DefaultPort = 27450;

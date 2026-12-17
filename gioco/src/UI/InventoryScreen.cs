@@ -1123,7 +1123,7 @@ public partial class InventoryScreen : Control, IWalkableScreen
         }
 
         var pile = _detailSource?.Invoke();
-        Details.ShowItem(pile is null ? null : _content.Items.Get(pile.ItemId), pile?.Quantity ?? 0);
+        Details.ShowItem(pile is null ? null : _content.Items.Get(pile.ItemId), pile?.Quantity ?? 0, pile?.Grade ?? ItemGrade.Common, _content.Parameters.Inventory.Grades);
         RefreshTip();
     }
 

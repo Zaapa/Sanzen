@@ -60,12 +60,22 @@ public static class CharacterWire
         return slots.Any(slot => slot is null) || slots.Distinct().Count() != slots.Count;
     }
 
-    /// <summary>La pila come viaggia in un messaggio.</summary>
-    public static NetItem ToNet(ItemPile pile) => new(pile.ItemInstanceId, pile.ItemId.Value, pile.Quantity);
+    /// <summary>Vero se il personaggio arrivato ha una pila, nello zaino o addosso, di un grado che non c'è (SNZ-272).</summary>
+    public static bool UnknownGrades(NetCharacter character)
+    {
+        System.ArgumentNullException.ThrowIfNull(character);
+        return character.Inventory.Select(placed => placed?.Item).Concat(character.Equipment.Select(worn => worn?.Item))
+            .Any(item => item is null || ItemGrades.Parse(item.Grade) is null);
+    }
 
-    /// <summary>La pila arrivata, o <c>null</c> se non è una pila (una quantità sotto 1, un ID vuoto).</summary>
+    /// <summary>La pila come viaggia in un messaggio, col suo grado come testo (SNZ-272).</summary>
+    public static NetItem ToNet(ItemPile pile) => new(pile.ItemInstanceId, pile.ItemId.Value, pile.Quantity, ItemGrades.Name(pile.Grade));
+
+    /// <summary>La pila arrivata, o <c>null</c> se non è una pila (una quantità sotto 1, un ID vuoto, un grado che non c'è).</summary>
     public static ItemPile? ToPile(NetItem? item) =>
-        item is not { Quantity: > 0 } || string.IsNullOrEmpty(item.ItemId) ? null : new ItemPile(item.ItemInstanceId, new ItemId(item.ItemId), item.Quantity);
+        item is not { Quantity: > 0 } || string.IsNullOrEmpty(item.ItemId) || ItemGrades.Parse(item.Grade) is not { } grade
+            ? null
+            : new ItemPile(item.ItemInstanceId, new ItemId(item.ItemId), item.Quantity, grade);
 
     /// <summary>La pila nella griglia come viaggia (SNZ-198).</summary>
     public static NetPlacedItem ToNet(PlacedPile placed) => new(placed.X, placed.Y, ToNet(placed.Pile));
@@ -90,9 +100,11 @@ public static class CharacterWire
         }
     }
 
-    private static NetItem? ToNet(ItemStack? stack) =>
-        stack is null ? null : new NetItem(stack.ItemInstanceId, stack.ItemId.Value, stack.Quantity);
+    /// <summary>La pila salvata come viaggia, col suo grado (SNZ-272).</summary>
+    public static NetItem? ToNet(ItemStack? stack) =>
+        stack is null ? null : new NetItem(stack.ItemInstanceId, stack.ItemId.Value, stack.Quantity, ItemGrades.Name(stack.Grade));
 
+    // Un grado che non c'è l'ospite lo respinge prima (UnknownGrades); qui resta il Comune, il grado di base.
     private static ItemStack? FromNet(NetItem? item) =>
-        item is null ? null : new ItemStack(item.ItemInstanceId, new ItemId(item.ItemId), item.Quantity);
+        item is null ? null : new ItemStack(item.ItemInstanceId, new ItemId(item.ItemId), item.Quantity, ItemGrades.Parse(item.Grade) ?? ItemGrade.Common);
 }

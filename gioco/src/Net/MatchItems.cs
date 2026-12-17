@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using Sanzen.Core.Common;
+using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Net.Protocol;
 using Sanzen.Core.Rules.Building;
@@ -528,9 +529,9 @@ public sealed partial class MatchItems(MatchSync match, ItemRules rules, Func<Ca
     /// <summary>
     /// Il comando di prova «dai» (SNZ-213): <paramref name="quantity"/> oggetti nuovi nell'inventario del peer, a pile piene, ognuna messa
     /// con <see cref="ItemRules.Apply"/> come la metterà il client; si salva una volta, e poi il client lo sa una pila alla volta. Quanti
-    /// ne sono entrati, o il codice del no.
+    /// ne sono entrati, o il codice del no. Sono del grado <paramref name="grade"/> (SNZ-272): lo decide l'ospite, e viaggia con la pila.
     /// </summary>
-    public Result<int> DecideGift(int peer, ItemId item, int quantity)
+    public Result<int> DecideGift(int peer, ItemId item, int quantity, ItemGrade grade = ItemGrade.Common)
     {
         if (PartyOf(peer) is not { } to)
         {
@@ -541,7 +542,7 @@ public sealed partial class MatchItems(MatchSync match, ItemRules rules, Func<Ca
         var most = rules.MaxStackOf(item);
         for (var left = quantity; left > 0; left -= most)
         {
-            var pile = new ItemPile(Guid.NewGuid(), item, Math.Min(left, most));
+            var pile = new ItemPile(Guid.NewGuid(), item, Math.Min(left, most), grade);
             var refused = rules.Apply(new InventoryChange(0, null, pile), to.Inventory);
             var placed = refused.IsSuccess ? pile.Quantity - refused.Value : 0;
             if (placed > 0)
@@ -561,7 +562,7 @@ public sealed partial class MatchItems(MatchSync match, ItemRules rules, Func<Ca
             return Result<int>.Failure([new CoreError(InventoryErrorCodes.InventoryFull, item.Value)]);
         }
 
-        GD.Print($"{Tag} comando di prova: al peer {peer} {item.Value} ×{given}");
+        GD.Print($"{Tag} comando di prova: al peer {peer} {item.Value} ×{given} {ItemGrades.Name(grade)}");
         SettleTaken(to, piles, given < quantity ? InventoryErrorCodes.InventoryFull : null);
         return Result<int>.Success(given);
     }

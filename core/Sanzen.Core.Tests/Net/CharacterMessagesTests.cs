@@ -18,16 +18,16 @@ public sealed class CharacterMessagesTests
         "blacksmith",
         3,
         260,
-        [new NetPlacedItem(0, 0, new NetItem(Guid.Parse("a1b2c3d4-e5f6-4789-8abc-def012345678"), "iron_sword", 1))],
-        [new NetWornItem("chest", new NetItem(Guid.Parse("b2c3d4e5-f6a7-4890-9bcd-ef0123456789"), "leather_armor", 1)),
-         new NetWornItem("offhand", new NetItem(Guid.Parse("c3d4e5f6-a7b8-4901-8cde-f01234567890"), "wooden_shield", 1))]);
+        [new NetPlacedItem(0, 0, new NetItem(Guid.Parse("a1b2c3d4-e5f6-4789-8abc-def012345678"), "iron_sword", 1, "common"))],
+        [new NetWornItem("chest", new NetItem(Guid.Parse("b2c3d4e5-f6a7-4890-9bcd-ef0123456789"), "leather_armor", 1, "common")),
+         new NetWornItem("offhand", new NetItem(Guid.Parse("c3d4e5f6-a7b8-4901-8cde-f01234567890"), "wooden_shield", 1, "common"))]);
 
     [Fact]
-    public void TheProtocolVersion_IsThirtySix_AndAClientOfThirtyFiveIsRefused()
+    public void TheProtocolVersion_IsThirtyEight_AndAClientOfThirtySevenIsRefused()
     {
-        Assert.Equal(37, NetProtocol.Version);
+        Assert.Equal(38, NetProtocol.Version);
         var host = new HostIdentity("0.1.0", NetProtocol.Version, "impronta");
-        var before = new JoinRequest("0.1.0", 36, "impronta", Character.MemberId, "Aiko");
+        var before = new JoinRequest("0.1.0", 37, "impronta", Character.MemberId, "Aiko");
 
         Assert.Equal(JoinRejection.VersionMismatch, JoinPolicy.Check(before, host, playersInSession: 1));
         Assert.Null(JoinPolicy.Check(before with { ProtocolVersion = NetProtocol.Version }, host, playersInSession: 1));
@@ -159,7 +159,7 @@ public sealed class CharacterMessagesTests
     public void TheStoreMessagesGoAndComeBack()
     {
         var take = new StoreTake("forge", 7, "iron_helmet", 1);
-        var contents = new StoreContents("forge", [new NetPlacedItem(1, 0, new NetItem(Guid.Parse("b2c3d4e5-f6a7-4890-9bcd-ef0123456789"), "iron_helmet", 1))]);
+        var contents = new StoreContents("forge", [new NetPlacedItem(1, 0, new NetItem(Guid.Parse("b2c3d4e5-f6a7-4890-9bcd-ef0123456789"), "iron_helmet", 1, "common"))]);
 
         Assert.Equal((26, 27), (StoreTake.TypeId, StoreContents.TypeId));
         Assert.Equal(take, StoreTake.FromBytes(take.ToBytes()));
@@ -178,7 +178,7 @@ public sealed class CharacterMessagesTests
     {
         var open = new ChestRequest("campo_base/Breakable/19/1/72", ChestAct.Open, 0, string.Empty, 0);
         var put = new ChestRequest("campo_base/Breakable/19/1/72", ChestAct.Put, 3, "coin", 12);
-        var contents = new ChestContents("campo_base/Breakable/19/1/72", "crate", 6, 4, [new NetPlacedItem(2, 1, new NetItem(Guid.Parse("b2c3d4e5-f6a7-4890-9bcd-ef0123456789"), "coin", 12))]);
+        var contents = new ChestContents("campo_base/Breakable/19/1/72", "crate", 6, 4, [new NetPlacedItem(2, 1, new NetItem(Guid.Parse("b2c3d4e5-f6a7-4890-9bcd-ef0123456789"), "coin", 12, "common"))]);
 
         Assert.Equal((29, 30), (ChestRequest.TypeId, ChestContents.TypeId));
         Assert.Equal(open, ChestRequest.FromBytes(open.ToBytes()));
@@ -291,7 +291,7 @@ public sealed class CharacterMessagesTests
     {
         var give = new ItemOffer(2, "iron_ore", 5, Character.CharacterId);
         var drop = new ItemOffer(0, "iron_sword", 1, null);
-        var taken = new InventoryUpdate(4, 2, new NetItem(Guid.NewGuid(), "iron_ore", 3), true, "companion_full");
+        var taken = new InventoryUpdate(4, 2, new NetItem(Guid.NewGuid(), "iron_ore", 3, "common"), true, "companion_full");
         var refused = new InventoryUpdate(0, null, null, true, "give_too_far");
         var present = new PresentCharacters(
         [
@@ -307,6 +307,19 @@ public sealed class CharacterMessagesTests
         Assert.Null(ItemOffer.FromBytes(taken.ToBytes()));
     }
 
+    // SNZ-272: il grado viaggia con la pila, come testo; un messaggio con una pila senza grado non si legge.
+    [Fact]
+    public void TheGradeTravelsWithThePile_AndAPileWithoutItIsNotRead()
+    {
+        var update = new InventoryUpdate(5, null, new NetItem(Guid.Parse("a1b2c3d4-e5f6-4789-8abc-def012345678"), "forged_sword", 1, "masterwork"), true, null);
+        var bytes = update.ToBytes();
+        var json = System.Text.Encoding.UTF8.GetString(bytes, 1, bytes.Length - 1);
+
+        Assert.Equal(update, InventoryUpdate.FromBytes(bytes));
+        Assert.Contains("\"grade\":\"masterwork\"", json, StringComparison.Ordinal);
+        Assert.Null(InventoryUpdate.FromBytes([InventoryUpdate.TypeId, .. System.Text.Encoding.UTF8.GetBytes(json.Replace(",\"grade\":\"masterwork\"", string.Empty, StringComparison.Ordinal))]));
+    }
+
     [Fact]
     public void ThePresentCharacters_CarryThePiecesTheyWear()
     {
@@ -320,7 +333,7 @@ public sealed class CharacterMessagesTests
     [Fact]
     public void AFullInventory_FitsInAMessage()
     {
-        var full = Character with { Inventory = [.. Enumerable.Range(0, 60).Select(cell => new NetPlacedItem(cell % 10, cell / 10, new NetItem(Guid.NewGuid(), "healing_herb", 99)))] };
+        var full = Character with { Inventory = [.. Enumerable.Range(0, 60).Select(cell => new NetPlacedItem(cell % 10, cell / 10, new NetItem(Guid.NewGuid(), "healing_herb", 99, "common")))] };
 
         Assert.NotNull(CharacterReport.FromBytes(new CharacterReport(full, 0, []).ToBytes()));
     }

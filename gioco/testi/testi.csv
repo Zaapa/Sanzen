@@ -396,6 +396,10 @@ inventory.slot.weapon,Arma,Weapon
 inventory.slot.offhand,Secondaria,Off-hand
 inventory.slot_empty,—,—
 inventory.pile,{item} ×{quantity},{item} ×{quantity}
+inventory.grade.common,{item},{item}
+inventory.grade.good,{item} · Buono,{item} · Good
+inventory.grade.fine,{item} · Fine,{item} · Fine
+inventory.grade.masterwork,{item} · Capolavoro,{item} · Masterwork
 inventory.equip,Indossa,Equip
 inventory.drop,Lascia a terra,Drop
 inventory.give,Dai a un compagno vicino,Give to a nearby companion
@@ -589,7 +593,7 @@ debug.console.help_line,{usage} — {help},{usage} — {help}
 debug.console.about.go,"porta nel luogo, nella stanza o nell'edificio; in gruppo porta tutti","takes you to the place, room or building; in a group it takes everyone"
 debug.console.about.floor,"porta all'ingresso del piano del dungeon; in gruppo porta tutti","takes you to the entrance of the dungeon floor; in a group it takes everyone"
 debug.console.about.enemy,fa nascere nemici della specie davanti a te,spawns enemies of the species in front of you
-debug.console.about.give,mette oggetti nel tuo inventario,puts items in your inventory
+debug.console.about.give,"mette oggetti nel tuo inventario, del grado che dici (common, good, fine, masterwork; se non lo dici, common)","puts items in your inventory, of the grade you say (common, good, fine, masterwork; common if you do not say)"
 debug.console.about.clock,porta l'ora del giorno,sets the time of day
 debug.console.about.day,porta il giorno della partita,sets the day of the game
 debug.console.about.heal,ti rende tutta la vita,restores all your health
@@ -599,6 +603,7 @@ debug.console.arg.floor,piano,floor
 debug.console.arg.species,specie,species
 debug.console.arg.item,oggetto,item
 debug.console.arg.count,quanti,how many
+debug.console.arg.grade,grado,grade
 debug.console.arg.clock,hh:mm,hh:mm
 debug.console.arg.day,n,n
 debug.console.done.go,Si va in {place},Going to {place}
@@ -620,6 +625,7 @@ error.console.too_long,Riga troppo lunga,Line too long
 error.console.unknown_place,Luogo sconosciuto: {value},Unknown place: {value}
 error.console.unknown_species,Specie sconosciuta: {value},Unknown species: {value}
 error.console.unknown_item,Oggetto sconosciuto: {value},Unknown item: {value}
+error.console.unknown_grade,"Grado sconosciuto: {value} (common, good, fine, masterwork)","Unknown grade: {value} (common, good, fine, masterwork)"
 error.console.bad_count,"Quanti: da 1 a 99, non {value}","How many: from 1 to 99, not {value}"
 error.console.bad_clock,"L'ora si scrive hh:mm, come 22:30: non {value}","Write the time as hh:mm, like 22:30: not {value}"
 error.console.bad_day,"Il giorno è un numero da 1, non {value}","The day is a number from 1, not {value}"

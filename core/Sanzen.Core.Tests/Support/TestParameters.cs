@@ -22,7 +22,7 @@ public static class TestParameters
           "player": { "maxHealth": {{maxHealth}}, "damage": {{damage}} },
           "combat": { "remoteReachTolerance": 0.75, "sheatheAfterSeconds": 6.0, "drawSeconds": 0.25, "drawGripShare": 0.4, "drawClearShare": 0.6, "hitStopSeconds": 0.04, "heavyHitStopSeconds": 0.06, "hitCameraDegrees": 1.0, "aimingPace": 0.5, "chargeSeconds": 1.0, "leastCharge": 0.25, "heldAttackSeconds": 0.7, "heldAttackWindowSeconds": 0.2, "spentSlowdown": 3.0 },
           {{progression}},
-          "inventory": { "width": 4, "height": 3, "giveDistance": 2.5, "pickUpDistance": 1.5 },
+          "inventory": { "width": 4, "height": 3, "giveDistance": 2.5, "pickUpDistance": 1.5, "grades": { "weaponDamage": [0, 1, 2, 4], "armorDamageReduction": [0, 1, 2, 3] } },
           "interaction": { "reach": 2.0, "workReach": 4.0 },
           "relay": { "address": "203.0.113.9", "clientPort": 37450, "controlPort": 37451, "directAttemptSeconds": 2.0, "openTimeoutSeconds": 5.0, "pollSeconds": 1.0 },
           "face": { "blinkMinSeconds": 2.0, "blinkMaxSeconds": 4.0, "blinkSeconds": 0.2, "browSeconds": 0.1, "talkMouthSeconds": 0.1, "talkMouths": ["neutral", "ajar", "open"], "hurtSeconds": 0.5, "visibleDistance": 20.0, "maxSeconds": 30.0, "requestSeconds": 0.2, "actionLeastSeconds": 0.3, "highFallMeters": 2.0, "lowHealthShare": 0.25 },
