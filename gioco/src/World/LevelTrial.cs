@@ -199,7 +199,8 @@ public partial class LevelTrial : Node
     private void Show(string name)
     {
         var floor = Floors?.FloorOf(name);
-        var plan = floor is not null ? Floors!.PlanOf(name) : Place.Levels!.PlanOf(name);
+        // Gli edifici costruiti sui lotti ci sono, come nel luogo della partita (SNZ-238): «vai campo_base» non lo mostra nudo.
+        var plan = floor is not null ? Floors!.PlanOf(name) : Place.Levels!.PlanOf(name, Place.Places?.BuiltOn?.Invoke(name));
         if (plan.Level.Kind != LevelKind.Building && !ResourceLoader.Exists(LevelPlace.SurroundingsScene(plan.Level.Surroundings)))
         {
             throw new InvalidOperationException($"{plan.Level.File}: l'ambiente {plan.Level.Surroundings} non c'è.");

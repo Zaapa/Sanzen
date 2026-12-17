@@ -771,10 +771,13 @@ public partial class Main : Node3D
                 {
                     var baseCamp = match.BaseCamp;
                     places.BuiltOn = baseCamp.BuildingsOn;
+                    void ShowPlots() => places.CanBuild = match.Items?.Building is not { } rules || rules.Choices(baseCamp.Built).Count > 0;
+                    ShowPlots();
                     baseCamp.Changed += () =>
                     {
                         if (IsInstanceValid(places))
                         {
+                            ShowPlots();
                             places.Rebuild(camp.Name);
                         }
                     };
