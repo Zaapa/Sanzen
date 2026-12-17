@@ -213,7 +213,8 @@ public sealed class MatchGathering(MatchSync match, GatheringBoard board, Simula
     {
         foreach (var look in board.Looks.Values)
         {
-            if (look.Definition is not { } definition || _spots!.IsSpent(look.Key) || board.IsWhole(look.Key) || _marks.ContainsKey(look.Key))
+            // Una cassa (SNZ-241) non si rompe: niente segno, è sempre intera.
+            if (look.Definition is not { IsChest: false } definition || _spots!.IsSpent(look.Key) || board.IsWhole(look.Key) || _marks.ContainsKey(look.Key))
             {
                 continue;
             }

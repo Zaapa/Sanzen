@@ -117,7 +117,13 @@ public sealed class TrainingDummyCheck
     {
         var hits = dummy.Hits;
         var health = dummy.Combatant!.Health.Current;
+        var landed = new List<Core.Events.CombatantDamaged>();
+        _main.GameEvents.BlowLanded += landed.Add;
         await Strike(dummy, from);
+        _main.GameEvents.BlowLanded -= landed.Add;
+        // SNZ-252: sopra di lui si legge il danno vero del colpo, non 0.
+        var shown = landed.Count == 1 ? DamageNumber.Of(landed[0], dummy.Combatant!.Team) : default;
+        Expect(landed.Count == 1 && landed[0].Amount > 0 && shown.Kind == DamageNumberKind.EnemyDamage && shown.Value == landed[0].Amount, $"il numero sul manichino: {landed.Count} colpi, danno {(landed.Count == 1 ? landed[0].Amount : -1)}");
         Expect(dummy.Hits == hits + 1 && dummy.LastSide == side, $"colpito da {from} reagisce {dummy.Hits - hits} volte, dalla parte {dummy.LastSide} e non {side}");
         Expect(dummy.Combatant.Health.Current == health, "colpito perde vita");
         Expect(dummy.Straw.Count is > 0 and <= 10, $"volano {dummy.Straw.Count} fili");

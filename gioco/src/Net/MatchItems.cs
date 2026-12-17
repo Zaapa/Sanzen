@@ -33,7 +33,7 @@ namespace Sanzen.Net;
 /// <param name="rules">Le regole dei posti, delle pile e delle distanze.</param>
 /// <param name="carried">Ciò che ha addosso il personaggio di questo PC; <c>null</c> senza personaggio.</param>
 /// <param name="save">Salva la partita (sul client: manda il rapporto all'ospite).</param>
-public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedItems?> carried, Func<Result<Campaign>> save) : IItemExchange, IRecipeWork, IStructureBuild, ICompanionLocator
+public sealed partial class MatchItems(MatchSync match, ItemRules rules, Func<CarriedItems?> carried, Func<Result<Campaign>> save) : IItemExchange, IChestExchange, IRecipeWork, IStructureBuild, ICompanionLocator
 {
     private const string Tag = "[Sanzen] oggetti:";
 
@@ -109,7 +109,7 @@ public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedIte
             .Where(entity => entity.Value is Corpse corpse && corpse.IsInsideTree() && corpse.Look.Items.Count > 0 && rules.CanPickUp(ToCore(own), ToCore(corpse.GlobalPosition)))
             .OrderBy(entity => entity.Key)
             .Select(entity => (entity.Key, Corpse: (Corpse)entity.Value))
-            .Select(entity => new CorpseInReach(entity.Key, entity.Corpse.DeadName, entity.Corpse.Items, entity.Corpse.IsEnemy))];
+            .Select(entity => new CorpseInReach(entity.Key, entity.Corpse.DeadName, entity.Corpse.Items, entity.Corpse.IsEnemy, entity.Corpse.Look.CorpseId))];
 
     /// <summary>
     /// Le pile a terra e i corpi con qualcosa che il personaggio di questo PC può prendere adesso, gli stessi di <see cref="GroundInReach"/>

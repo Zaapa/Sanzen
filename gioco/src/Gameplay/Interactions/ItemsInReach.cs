@@ -32,6 +32,8 @@ public sealed class ItemsInReach(Action<List<(int Id, Node3D Entity)>> find, Act
     private readonly List<(int Id, Node3D Entity)> _found = [];
     private readonly List<InteractionSpot> _spots = [];
     private readonly Dictionary<int, InteractionSpot> _made = [];
+    private readonly List<GroundItem> _named = [];
+    private readonly List<GroundItem> _namedNow = [];
     private ulong _frame = ulong.MaxValue;
 
     /// <summary>I posti a portata adesso, gli stessi per tutto il fotogramma.</summary>
@@ -46,14 +48,32 @@ public sealed class ItemsInReach(Action<List<(int Id, Node3D Entity)>> find, Act
         _frame = frame;
         _spots.Clear();
         find(_found);
+        _namedNow.Clear();
         foreach (var (id, entity) in _found)
         {
+            if (entity is GroundItem { } item)
+            {
+                item.NameShown = true;
+                _namedNow.Add(item);
+            }
+
             if ((_made.TryGetValue(id, out var spot) && GodotObject.IsInstanceValid(spot) ? spot : Make(id, entity)) is { } made)
             {
                 _spots.Add(made);
             }
         }
 
+        // Il nome si legge solo di ciò che invita adesso: le pile che escono dalla portata lo perdono (SNZ-245).
+        foreach (var gone in _named)
+        {
+            if (GodotObject.IsInstanceValid(gone) && !_namedNow.Contains(gone))
+            {
+                gone.NameShown = false;
+            }
+        }
+
+        _named.Clear();
+        _named.AddRange(_namedNow);
         return _spots;
     }
 

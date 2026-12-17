@@ -415,6 +415,8 @@ inventory.hint,"Trascina o A: sposta · sull'omino: indossa · clic destro o B: 
 inventory.corpse,Il corpo di {name},The body of {name}
 inventory.enemy_corpse,Resti: {name},Remains: {name}
 inventory.corpse_take_all,Prendi tutto,Take everything
+inventory.chest,La cassa,The crate
+inventory.put_in_chest,Metti nella cassa,Put in the crate
 error.inventory_full,Inventario pieno,Inventory full
 error.item_wrong_class,Non adatta alla tua classe,Not suited to your class
 error.item_not_equippable,Questo oggetto non si indossa,This item cannot be worn
@@ -444,6 +446,9 @@ error.crafting_store_changed,"Nel deposito non c'è più","It is no longer in th
 error.building_structure_not_built,"La struttura non è ancora costruita","The structure is not built yet"
 error.building_structure_too_far,"Sei troppo lontano dalla struttura","You are too far from the structure"
 error.crafting_taken,Nello zaino,In the bag
+error.chest_changed,"Nella cassa non c'è più","It is no longer in the crate"
+error.chest_full,La cassa è piena,The crate is full
+error.chest_unreachable,La cassa è troppo lontana,The crate is too far away
 error.building_unknown_structure,Questa struttura non esiste,This structure does not exist
 error.building_unknown_plot,Qui non c'è un lotto,There is no plot here
 error.building_plot_taken,"Su questo lotto c'è già una struttura","There is already a structure on this plot"
@@ -478,7 +483,7 @@ controls.action.quick_right,Scorciatoia a destra (rombo),Right quick slot (diamo
 controls.action.quick_down,Scorciatoia in basso (rombo),Bottom quick slot (diamond)
 controls.action.quick_left,Scorciatoia a sinistra (rombo),Left quick slot (diamond)
 controls.action.draw_weapon,Estrai e riponi l'arma,Draw and sheathe the weapon
-hud.health,Vita {current}/{max},Health {current}/{max}
+hud.health,{current}/{max},{current}/{max}
 hud.companion_away,{name} · {distance} m,{name} · {distance} m
 hud.knockout.time,KO · ancora {seconds} s,Knocked out · {seconds} s left
 hud.knockout.rescuers,Può rianimarti: {names},Who can revive you: {names}
@@ -553,6 +558,7 @@ interaction.build,Lotto libero: costruisci,Free plot: build
 interaction.pick_up,Raccogli {name},Pick up {name}
 interaction.corpse,Fruga il corpo di {name},Search the body of {name}
 interaction.enemy_corpse,Fruga {name},Search {name}
+interaction.open_chest,Apri la cassa,Open the crate
 interaction.rescue,Rianima {name} (tieni premuto),Revive {name} (hold)
 interaction.rescue.progress,Rianimi {name}… {percent}%,Reviving {name}… {percent}%
 interaction.travel.citta,Vai in città,Go to town

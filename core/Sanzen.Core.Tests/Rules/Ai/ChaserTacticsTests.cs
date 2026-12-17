@@ -85,6 +85,57 @@ public class ChaserTacticsTests
         Assert.Equal(Hero, close.Attack);
     }
 
+    // SNZ-239: la ritirata del ferito è breve: finito il tempo torna a farsi avanti, e per un po' non sceglie di nuovo.
+    [Fact]
+    public void Wounded_RetreatsOnlyForAWhile_ThenComesBackToAttack()
+    {
+        var hurt = Tactics.RetreatHealthShare - 0.05;
+        var at = new Vector3(0, 0, -(float)Tactics.RetreatMetres);
+        var intent = Decide(Me(at, health: hurt), Sees());
+        Assert.Equal(Tactics.RetreatSeconds, intent.Memory.RetreatSeconds, 3);
+
+        var memory = intent.Memory;
+        var steps = 0;
+        while (memory.RetreatSeconds > 0 && steps++ < 1000)
+        {
+            memory = Decide(Me(at, health: hurt, memory: memory), Sees()).Memory;
+        }
+
+        Assert.InRange(steps * 0.1, Tactics.RetreatSeconds - 0.3, Tactics.RetreatSeconds + 0.3);
+        var back = Decide(Me(at, health: hurt, memory: memory), Sees());
+        Assert.Equal(AiPace.Run, back.Pace);
+        Assert.True(Flat(back.Destination!.Value) < 2, $"va verso di lui: {back.Destination}");
+        Assert.Equal(0, back.Memory.RetreatSeconds);
+        Assert.True(back.Memory.PauseSeconds > 0);
+    }
+
+    [Fact]
+    public void Wounded_WhoRollsHigh_DoesNotRetreatAtAll_AndWaitsBeforeRolling()
+    {
+        var hurt = Tactics.RetreatHealthShare - 0.05;
+        var at = new Vector3(0, 0, -(float)Tactics.RetreatMetres);
+
+        var lucky = Decide(Me(at, health: hurt, chance: 0.99 * Tactics.RetreatChance + 0.01), Sees());
+
+        Assert.Equal(0, lucky.Memory.RetreatSeconds);
+        Assert.True(lucky.Memory.PauseSeconds > 0);
+        Assert.True(Flat(lucky.Destination!.Value) < 2);
+        Assert.Equal(0, Decide(Me(at, health: hurt, memory: lucky.Memory), Sees()).Memory.RetreatSeconds);
+    }
+
+    [Fact]
+    public void Wounded_ReachedByTheTarget_StopsRetreatingAndAttacks()
+    {
+        var hurt = Tactics.RetreatHealthShare - 0.05;
+        var memory = Chasing with { RetreatSeconds = 4 };
+
+        var reached = Decide(Me(new Vector3(0, 0, -1.5f), health: hurt, memory: memory), Sees());
+
+        Assert.Equal(Hero, reached.Attack);
+        Assert.Equal(0, reached.Memory.RetreatSeconds);
+        Assert.True(reached.Memory.PauseSeconds > 0);
+    }
+
     [Fact]
     public void Outnumbered_KeepsAway_ButNotWithAnAllyAtItsSide()
     {
@@ -132,12 +183,13 @@ public class ChaserTacticsTests
 
     private AiIntent Decide(EnemySelf self, AiPerception perception) => _brain.Decide(perception, self);
 
-    private static EnemySelf Me(Vector3 at, bool ready = true, double health = 1, AiMemory? memory = null, Guid? id = null) =>
+    private static EnemySelf Me(Vector3 at, bool ready = true, double health = 1, AiMemory? memory = null, Guid? id = null, double chance = 0) =>
         new EnemySelf(at, YawOf(-at), at, [], Senses, AttackRange: 1.7, memory ?? Chasing)
         {
             Id = id ?? First,
             Tactics = Tactics,
             HealthShare = health,
+            Chance = chance,
             IsAttackReady = ready,
         };
 

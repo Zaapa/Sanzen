@@ -254,6 +254,7 @@ public static class EnemyCheck
         await Glow(host, main, play, hero, Expect);
         await Dodge(host, main, play, hero, Expect);
         await Split(host, main, play, hero, Expect);
+        await Wounded(host, main, play, hero, Expect);
     }
 
     // SNZ-214: il nemico ucciso lascia il suo corpo col bottino, che non si vede finché lui fa l'animazione della morte; poi resta a terra nella
@@ -300,8 +301,8 @@ public static class EnemyCheck
         var reach = items.CorpsesInReach();
         await PressInteract(host);
         var screen = main.Inventory!;
-        expect(screen.Visible && reach.Count == 1 && reach[0].Name == speciesName && screen.CorpseButtons.Count == reach[0].Items.Count + 1,
-            $"E accanto al corpo del nemico non apre la sua lista ({(screen.Visible ? "aperta" : "chiusa")}, {screen.CorpseButtons.Count} bottoni, {reach.Count} corpi a portata)");
+        expect(screen.Visible && reach.Count == 1 && reach[0].Name == speciesName && screen.Loot.Visible && screen.Loot.Grid.Tiles.Count == reach[0].Items.Count,
+            $"E accanto al corpo del nemico non apre la sua griglia ({(screen.Visible ? "aperta" : "chiusa")}, {screen.Loot.Grid.Tiles.Count} pile, {reach.Count} corpi a portata)");
         var title = Sanzen.Core.Data.Localization.TextTemplate.Fill(TranslationServer.Translate("inventory.enemy_corpse").ToString(), new Dictionary<string, string> { ["name"] = speciesName });
         expect(screen.CorpseTitles.SequenceEqual([title]) && !title.Contains("inventory.", StringComparison.Ordinal) && !title.StartsWith("Il corpo di", StringComparison.Ordinal) && !title.StartsWith("The body of", StringComparison.Ordinal),
             $"il titolo della lista del corpo del nemico è «{string.Join("», «", screen.CorpseTitles)}», atteso «{title}»");
@@ -447,6 +448,42 @@ public static class EnemyCheck
             Damage.Deal(hero, foe.Combatant, foe.Combatant.Health.Current, main.Simulation.Events.Publish);
         }
 
+        await Physics(host, 200);
+    }
+
+    // SNZ-239: un nemico con poca vita non fugge per sempre: a 4 m dal personaggio, ferito quasi a morte e deciso a ritirarsi, entro pochi secondi
+    // torna ad attaccarlo (il suo attacco parte, e si ricarica).
+    private static async Task Wounded(Node host, Main main, TestPlay play, Combatant hero, Action<bool, string> expect)
+    {
+        var content = main.Simulation!.Content;
+        var (species, stage) = content.Species.All.SelectMany(each => each.Stages.Select(one => (each, one))).First(pair => pair.one.Tactics is { RetreatHealthShare: > 0 });
+        var name = $"{species.Id}/{stage.Id}";
+        play.Player.PutBack(Start);
+        play.Camera.SetLook(0f, 0f);
+        hero.Protect(1000);
+        await Physics(host, 2);
+        var foe = play.Enemies.Spawn!(Enemy.DetailOf(species.Id, stage.Id, Guid.NewGuid()), Start + new Vector3(0f, 0f, -4f), Mathf.Pi);
+        if (foe is null)
+        {
+            expect(false, $"{name} non nasce");
+            return;
+        }
+
+        foe.Patrol = [];
+        foe.Roll = () => 1;
+        Damage.Deal(hero, foe.Combatant, foe.Combatant.Health.Current - 1, main.Simulation.Events.Publish);
+        foe.Roll = () => 0; // se può scegliere di ritirarsi, si ritira
+        var attackedAt = -1.0;
+        for (var frame = 0; frame < 15 * Engine.PhysicsTicksPerSecond && attackedAt < 0; frame++)
+        {
+            await Physics(host, 1);
+            attackedAt = foe.Combatant.Abilities.IsReady(stage.Abilities[0]) ? -1.0 : (double)frame / Engine.PhysicsTicksPerSecond;
+        }
+
+        GD.Print($"[test-game] {name} con {foe.Combatant.Health.Current}/{foe.Combatant.Health.Max} di vita: attacca dopo {attackedAt:0.0} s");
+        expect(attackedAt is >= 0 and <= 10, $"{name}: con poca vita non torna ad attaccare (vita {foe.Combatant.Health.Current}/{foe.Combatant.Health.Max}, {Modes([foe])})");
+        foe.Roll = () => 1;
+        Damage.Deal(hero, foe.Combatant, foe.Combatant.Health.Current, main.Simulation.Events.Publish);
         await Physics(host, 200);
     }
 

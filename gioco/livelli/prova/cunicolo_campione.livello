@@ -1,0 +1,174 @@
+sanzen-livello 1
+// Il cunicolo di SNZ-249: dalla porta a sud, la stanza sud, poi un cunicolo lungo (cunicolo_dritto e cunicolo_curva, alti 1,625 m: in piedi non si passa,
+// accovacciati sì) che sbocca nella stanza nord, dove sta il bottino. Il controllo dei luoghi deve camminarci accovacciato. Si apre con --luogo=cunicolo_campione.
+nome cunicolo_campione
+tipo regione
+ambiente chiuso cripta
+seme 249
+dimensioni 18 6 24
+
+legenda
+# pavimento_pietra_scura
+M muro_pietra_scura
+
+strato 0
+MMMMMMMMMMMMMMMMMM
+M################M
+M################M
+M################M
+M################M
+M################M
+M################M
+M################M
+M################M
+MMM##############M
+MMM##############M
+MMM##############M
+MMM##############M
+MMM####MMMMMMMMMMM
+MMM####MMMMMMMMMMM
+MMM####MMMMMMMMMMM
+MMM####MMMMMMMMMMM
+M################M
+M################M
+M################M
+M################M
+M################M
+M################M
+MMMMMMMM##MMMMMMMM
+strato 1
+MMMMMMMMMMMMMMMMMM
+M................M
+M................M
+M................M
+M................M
+M................M
+M................M
+M................M
+M................M
+MMM..............M
+MMM..............M
+MMM..............M
+MMM..............M
+MMM....MMMMMMMMMMM
+MMM....MMMMMMMMMMM
+MMM....MMMMMMMMMMM
+MMM....MMMMMMMMMMM
+M................M
+M................M
+M................M
+M................M
+M................M
+M................M
+MMMMMMMM..MMMMMMMM
+strato 2
+MMMMMMMMMMMMMMMMMM
+M................M
+M................M
+M................M
+M................M
+M................M
+M................M
+M................M
+M................M
+MMM..............M
+MMM..............M
+MMM..............M
+MMM..............M
+MMM....MMMMMMMMMMM
+MMM....MMMMMMMMMMM
+MMM....MMMMMMMMMMM
+MMM....MMMMMMMMMMM
+M................M
+M................M
+M................M
+M................M
+M................M
+M................M
+MMMMMMMM..MMMMMMMM
+strato 3
+MMMMMMMMMMMMMMMMMM
+M................M
+M................M
+M................M
+M................M
+M................M
+M................M
+M................M
+M................M
+MMM..............M
+MMM..............M
+MMM..............M
+MMM..............M
+MMM....MMMMMMMMMMM
+MMM....MMMMMMMMMMM
+MMM....MMMMMMMMMMM
+MMM....MMMMMMMMMMM
+M................M
+M................M
+M................M
+M................M
+M................M
+M................M
+MMMMMMMM..MMMMMMMM
+strato 4
+MMMMMMMMMMMMMMMMMM
+M................M
+M................M
+M................M
+M................M
+M................M
+M................M
+M................M
+M................M
+MMM..............M
+MMM..............M
+MMM..............M
+MMM..............M
+MMM....MMMMMMMMMMM
+MMM....MMMMMMMMMMM
+MMM....MMMMMMMMMMM
+MMM....MMMMMMMMMMM
+M................M
+M................M
+M................M
+M................M
+M................M
+M................M
+MMMMMMMMMMMMMMMMMM
+strato 5
+MMMMMMMMMMMMMMMMMM
+M################M
+M################M
+M################M
+M################M
+M################M
+M################M
+M################M
+M################M
+M################M
+M################M
+M################M
+M################M
+M################M
+M################M
+M################M
+M################M
+M################M
+M################M
+M################M
+M################M
+M################M
+M################M
+MMMMMMMMMMMMMMMMMM
+
+copie
+torcia 8.5 1.5 22.5 180 luce 2.2 8 ombra
+torcia 11.5 1.5 3.5 180 luce 2.2 8 ombra
+cunicolo_curva 5 0 11 0
+cunicolo_dritto 5 0 15 0
+
+marcatori
+uscita sud 8 1 23
+nemico 4 1 20
+bottino 12 1 4

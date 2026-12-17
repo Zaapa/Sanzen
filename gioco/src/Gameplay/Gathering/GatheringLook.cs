@@ -48,8 +48,8 @@ public partial class GatheringLook : Node3D
     /// <summary>Il luogo in cui sta, come lo dicono i personaggi.</summary>
     public string Place { get; private set; } = string.Empty;
 
-    /// <summary>Se adesso è intero, come lo dice l'ospite.</summary>
-    public bool IsWhole => Key.Length > 0 && _board.IsWhole(Key);
+    /// <summary>Se adesso è intero, come lo dice l'ospite; una cassa (SNZ-241) non si rompe, ed è sempre intera.</summary>
+    public bool IsWhole => Key.Length > 0 && (Definition is { IsChest: true } || _board.IsWhole(Key));
 
     /// <summary>L'aspetto del marcatore <paramref name="marker"/>, di tipo <paramref name="kind"/>.</summary>
     public static GatheringLook Create(LevelMarker marker, GatheringKind kind, GatheringBoard board, GatheringSpots choice, ContentDb content)
@@ -126,6 +126,11 @@ public partial class GatheringLook : Node3D
         }
 
         _whole = whole;
+        if (definition.IsChest)
+        {
+            return;
+        }
+
         if (definition.SpentPiece is { } spentPiece && Figure(spentPiece) is { } spent)
         {
             _spent = spent;

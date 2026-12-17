@@ -51,4 +51,32 @@ public class GatheringDataTests
         Assert.Contains(errors, error => error.EntryId == "crate" && error.Field == "piece" && error.Code == ContentErrorCodes.UnknownReference);
         Assert.Contains(errors, error => error.EntryId == "crate" && error.Field == "health");
     }
+
+    // SNZ-241: una cassa (store) sta su un distruttibile, non ha vita né bottino suo, e tira [da, a] voci dal luogo; draws senza store no.
+    [Fact]
+    public void AWrongChest_IsAnErrorOfItsField()
+    {
+        using var data = new TestDataDirectory()
+            .Write("oggetti.json", """{ "entries": [ { "id": "iron_ore", "kind": "resource", "maxStack": 20 } ] }""")
+            .Write("pezzi.json", """{ "entries": [ { "id": "cassa" }, { "id": "nodo_minerale" } ] }""")
+            .Write("raccolta.json", """
+                { "entries": [
+                  { "id": "crate", "kind": "breakable", "piece": "cassa", "days": 1, "health": 2, "store": { "width": 0, "height": 2 }, "draws": [3, 1],
+                    "loot": [ { "itemId": "iron_ore", "count": [1], "chance": 0.5 } ] },
+                  { "id": "ore_chest", "kind": "ore_node", "piece": "nodo_minerale", "days": 1, "loot": [], "store": { "width": 2, "height": 2 } },
+                  { "id": "ore", "kind": "ore_node", "piece": "nodo_minerale", "days": 1, "draws": [1], "loot": [ { "itemId": "iron_ore", "count": [1], "chance": 1 } ] },
+                  { "id": "good", "kind": "breakable", "piece": "cassa", "days": 1, "loot": [], "store": { "width": 2, "height": 2 }, "draws": [0, 2] }
+                ] }
+                """);
+
+        var errors = ContentLoader.Load(data.Source, Catalog).Errors.OfType<ContentError>().Where(error => error.File == "raccolta.json").ToList();
+
+        Assert.Contains(errors, error => error.EntryId == "crate" && error.Field == "health");
+        Assert.Contains(errors, error => error.EntryId == "crate" && error.Field == "loot");
+        Assert.Contains(errors, error => error.EntryId == "crate" && error.Field == "draws");
+        Assert.Contains(errors, error => error.EntryId == "crate" && error.Field == "store.width");
+        Assert.Contains(errors, error => error.EntryId == "ore_chest" && error.Field == "store");
+        Assert.Contains(errors, error => error.EntryId == "ore" && error.Field == "draws");
+        Assert.DoesNotContain(errors, error => error.EntryId == "good");
+    }
 }

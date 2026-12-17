@@ -15,7 +15,8 @@ namespace Sanzen.Gameplay.Gathering;
 /// <c>nodo_erba</c> e <c>distruttibile</c>, in ogni luogo che li offre (non in città, <see cref="PlaceUse"/>) e con gli stessi marcatori
 /// anche nella regione. Sul marcatore sta il suo aspetto (<see cref="GatheringLook"/>). Un nodo intero invita a raccogliere la sua
 /// risorsa, «Raccogli» e il suo nome, e usarlo è chiederlo a chi decide (<see cref="GatheringBoard.Use"/>); consumato non invita. Un
-/// distruttibile non invita mai: si colpisce (<see cref="GatheringMark"/>).
+/// distruttibile non invita mai: si colpisce (<see cref="GatheringMark"/>); una cassa (SNZ-241) invita sempre, «Apri la cassa», e non si
+/// rompe (<see cref="GatheringBoard.Open"/>).
 /// </summary>
 /// <param name="marker">Il marcatore: un nodo o un distruttibile.</param>
 /// <param name="content">I dati, con <c>raccolta.json</c> e i pezzi.</param>
@@ -24,6 +25,9 @@ public sealed class GatheringInteraction(LevelMarkerKind marker, ContentDb conte
 {
     /// <summary>Il testo dell'invito, con <c>{name}</c>, il nome della risorsa.</summary>
     public const string GatherKey = "interaction.gather";
+
+    /// <summary>Il testo dell'invito di una cassa (SNZ-241).</summary>
+    public const string OpenChestKey = "interaction.open_chest";
 
     private readonly GatheringKind _kind = GatheringMarkers.KindOf(marker) ?? throw new ArgumentException($"{marker} non è un nodo né un distruttibile.", nameof(marker));
     private readonly GatheringSpots _choice = new(content.Gatherings.All, null);
@@ -38,14 +42,32 @@ public sealed class GatheringInteraction(LevelMarkerKind marker, ContentDb conte
     {
         ArgumentNullException.ThrowIfNull(marker);
         var look = GatheringLook.Create(marker, _kind, board, _choice, content);
-        var spot = InteractionSpot.At(marker, () => Invitation(look), () => board.Use(look.Key));
-        spot.Offered = () => _kind != GatheringKind.Breakable && look.Definition is not null && look.IsWhole;
+        var spot = InteractionSpot.At(marker, () => Invitation(look), () => Act(look));
+        spot.Offered = () => look.Definition is { IsChest: true } || (_kind != GatheringKind.Breakable && look.Definition is not null && look.IsWhole);
         spot.AddChild(look);
         return spot;
     }
 
+    // Una cassa si apre (SNZ-241), un nodo si raccoglie.
+    private void Act(GatheringLook look)
+    {
+        if (look.Definition is { IsChest: true })
+        {
+            board.Open(look.Key);
+        }
+        else
+        {
+            board.Use(look.Key);
+        }
+    }
+
     private static string Invitation(GatheringLook look)
     {
+        if (look.Definition is { IsChest: true })
+        {
+            return TranslationServer.Translate(OpenChestKey).ToString();
+        }
+
         var item = look.Definition is { Loot.Count: > 0 } definition ? definition.Loot[0].ItemId.Value : string.Empty;
         var name = TranslationServer.Translate(ContentTextKeys.NameKey(ContentTextKeys.ItemType, item)).ToString();
         return TextTemplate.Fill(TranslationServer.Translate(GatherKey).ToString(), new Dictionary<string, string> { ["name"] = name });

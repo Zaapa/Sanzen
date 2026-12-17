@@ -6,7 +6,7 @@ namespace Sanzen.Core.Events;
 /// </summary>
 /// <param name="TargetId">Chi è stato colpito.</param>
 /// <param name="SourceId">Chi ha colpito.</param>
-/// <param name="Amount">I punti vita persi; 0 o più.</param>
+/// <param name="Amount">I punti vita persi; 0 o più. Per chi non si rompe (il manichino, SNZ-252) è il danno del colpo, anche se la vita non scende.</param>
 /// <param name="HealthLeft">La vita che resta al colpito; 0 se è morto.</param>
 public sealed record CombatantDamaged(Guid TargetId, Guid SourceId, int Amount, int HealthLeft) : IDomainEvent
 {

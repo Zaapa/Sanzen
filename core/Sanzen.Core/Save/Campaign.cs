@@ -30,6 +30,9 @@ namespace Sanzen.Core.Save;
 /// <param name="DungeonMaps">
 /// La mappa del gruppo nei dungeon (dalla versione 14, SNZ-243): per dungeon la settimana del seme con cui è scritta e, per piano, le zone
 /// scritte. Una partita di prima non ne ha.
+/// <param name="Chests">
+/// Le casse dei luoghi (SNZ-241, dalla versione 15), con ciò che c'è dentro: quelle che qualcuno ha aperto. Nel dungeon ognuna ha la settimana
+/// in cui si è riempita, e a una settimana nuova (il reset) si riempie di nuovo; al campo base resta com'è. <c>null</c> equivale a nessuna.
 /// </param>
 /// <param name="Corpses">I corpi rimasti dove qualcuno è morto (SNZ-42, dalla versione 7): <c>null</c> solo in una partita fatta qui e mai riletta, ed equivale a nessuno (<see cref="Save.Corpses.Of"/>).</param>
 public sealed record Campaign(
@@ -47,4 +50,5 @@ public sealed record Campaign(
     CampaignBaseCamp? BaseCamp = null,
     IReadOnlyList<CampaignSpentSpot>? SpentSpots = null,
     IReadOnlyList<StructureStore>? StructureStores = null,
-    IReadOnlyList<CampaignDungeonMap>? DungeonMaps = null);
+    IReadOnlyList<CampaignDungeonMap>? DungeonMaps = null,
+    IReadOnlyList<CampaignChest>? Chests = null);
