@@ -240,6 +240,12 @@
 > delle strutture»): `strutture.json` porta `store`, il prodotto va nel deposito; `protocolVersion` 28 coi messaggi `StoreTake` (26) e
 > `StoreContents` (27); salvataggio alla versione 11, col deposito di una struttura costruita nel suo lotto (§8.2). Il Laboratorio è soli
 > dati, e una pozione può avere `effects` (§6.1 «La pozione»).
+>
+> **Versione 1.57** (17/12/2026, card SNZ-223): i nemici combattono con le tattiche dello stadio (§7.5 «I nemici», «Come combatte»): `tactics` in
+> `specie.json` (`EnemyTactics`), il riflesso della schivata (`Core/Rules/Ai/DodgeReflex`, `Combatant.Evade`, che `Damage` interroga prima del
+> colpo) e il combattimento del cervello `chaser` (girare attorno, il fianco e la schiena, tenersi lontano ferito o in svantaggio, non ammassarsi).
+> In rete decide l'ospite: la schivata viaggia come quella del dash (`HealthUpdate.Dodged`) e lo spostamento con la posizione del nemico. Nessun
+> messaggio nuovo, `protocolVersion` invariato.
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -2035,6 +2041,25 @@ combattente di `Sim/EnemyCombatants` (vita, danno, riduzione e abilità dello st
   Il colpo va dritto dove balza: chi si sposta di lato al distacco, o scatta (SNZ-113), lo schiva. La portata che il cervello usa conta la strada fino al colpo
   (`EnemyAttack.Reach`), e il nemico non fa altro finché lo spostamento non finisce. Lo usa la Larva di Pozzo: balza di 2,5 m in 0,17 s e morde all'altezza della
   testa, che è l'altezza della clip (la persona, 16/12/2026); il colpo è quello di `melee_arc`, che conta solo l'orizzontale.
+- **Come combatte** (SNZ-223, `tactics` nello stadio, `Data/Definitions/EnemyTactics`; senza, combatte da fermo come prima). Goblin, ragno e larva
+  usano lo stesso cervello con numeri loro. Le scelte stanno in Sanzen.Core, il gioco le esegue:
+  - **La schivata** (`Rules/Ai/DodgeReflex`): chi decide il nemico mette `Combatant.Evade`, e `Damage` lo chiama quando un colpo sta per arrivare,
+    prima dello scudo e del dash. Se chi colpisce gli sta nello sguardo (`Sight`), se non sta preparando un suo attacco, non barcolla e non sta già
+    schivando, e se è passato `dodgeCooldownSeconds` dalla schivata di prima, schiva con la probabilità `dodgeChance`: all'indietro, via da chi
+    colpisce (la parte `dodgeBackShare`), o di lato, a caso. Fa `dodgeMetres` in `dodgeSeconds`, guardando ancora il bersaglio, e per quei
+    secondi i colpi non lo toccano (`Combatant.Dodge`, come il dash: si pubblica `CombatantDodged`). Il caso lo tira `Enemy.Roll`, che le prove
+    fissano. Il colpo di un giocatore si decide al clic (§7.4 «Il colpo con l'arma»): la schivata comincia lì, prima che la lama arrivi a vista.
+    Sugli altri PC il nemico si sposta dove dice l'ospite e il velo della schivata (`HitFlash.ShowDodge`, `enemy.tscn`) arriva con
+    `HealthUpdate.Dodged`, come per il dash. Le clip di schivata e di passo laterale non ci sono ancora (le chiede SNZ-223 al Voxel artist): intanto si vede la camminata.
+  - **Il riposizionamento** (`ChaserBrain`, in inseguimento con un bersaglio in vista): col suo attacco carico gli va addosso e lo attacca;
+    mentre si ricarica gli gira attorno a `ringMetres`, di `circleStepDegrees` per meta, guardandolo, verso la schiena, e oltre `flankDegrees`
+    dalla sua faccia (90 il fianco, 180 la schiena) resta lì. Ferito (sotto `retreatHealthShare` della vita) o in svantaggio (entro `crowdMetres`
+    più giocatori che nemici, lui compreso) si tiene a `retreatMetres` e attacca solo chi gli arriva a tiro. Un altro nemico a meno di
+    `spacingMetres` lo spinge via dalla sua meta, e gli fa girare attorno al bersaglio dall'altra parte (a parità decide l'identità): due nemici
+    vicini si dividono. Il gioco gli dà dove guarda ogni giocatore (`SensedPlayer.Yaw`), gli altri nemici (`AiPerception.Allies`), la sua vita e
+    se l'attacco è carico (`EnemySelf`). Le prove: `DodgeReflexTests`, `ChaserTacticsTests`, `EnemyTacticsDataTests` (livello 1); in
+    `EnemyCheck` un goblin schiva il colpo annunciato del personaggio e non il secondo, e due goblin si dividono attorno a lui (livello 2); in
+    `test-combattimento` Dario vede la schivata decisa dall'ospite (livello 3).
 - **Il corpo** (SNZ-175, `body` nello stadio: `radius`, `height`, `eyeHeight`): la capsula che urta, quella da colpire (più larga dello stesso tanto che nella
   scena) e l'altezza degli occhi. Senza, vale la scena, fatta per il goblin.
 - **Le luci** (SNZ-175): l'aspetto può avere accanto a `Model` un secondo `AnimationPlayer`, `Glow`, con animazioni degli stessi nomi; parte insieme a quella del
@@ -2562,7 +2587,7 @@ Come sono fatti (SNZ-96):
 | `azioni_faccia.json` | Che faccia fa chi compie un'azione (SNZ-152, §7.4): `id` dell'azione, `priority`, `faces` (in fila, `expression` e `seconds`) |
 | `strutture.json`, `ricette.json` | Strutture costruibili (costo, job), ricette di Fucina e Laboratorio |
 | `mercanti.json` | Mercanti, cataloghi, soglie e premi di reputazione |
-| `specie.json` | Specie e stadi (dalla 1.39): per stadio `visual`, `brain`, `baseStats` (vita, danno, riduzione, velocità), `senses` (vista, sguardo, udito, rinuncia, avviso, rancore), `abilities` (la prima è l'attacco), `loot` (oggetto, quanti, probabilità), `evolveAt` dal secondo, `body` (la capsula e gli occhi, dalla 1.42); poi la regola della memoria della specie (T-046) |
+| `specie.json` | Specie e stadi (dalla 1.39): per stadio `visual`, `brain`, `baseStats` (vita, danno, riduzione, velocità), `senses` (vista, sguardo, udito, rinuncia, avviso, rancore), `abilities` (la prima è l'attacco), `loot` (oggetto, quanti, probabilità), `evolveAt` dal secondo, `body` (la capsula e gli occhi, dalla 1.42), `tactics` (schivate e riposizionamento, dalla 1.56); poi la regola della memoria della specie (T-046) |
 >
 | `specie.json` | Specie e stadi (dalla 1.39): per stadio `visual`, `brain`, `baseStats` (vita, danno, riduzione, velocità), `senses` (vista, sguardo, udito, rinuncia, avviso, rancore), `abilities` (la prima è l'attacco), `loot` (oggetto, quanti, probabilità), `evolveAt` dal secondo; poi la regola della memoria della specie (T-046) |
 | `pezzi.json` | Pezzi d'ambiente: modello o scena, che cosa fermano, ombra, luce, quanto si diradano (§7.5). Non hanno un nome a schermo, quindi nessun testo |

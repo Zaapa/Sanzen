@@ -102,6 +102,12 @@ public sealed class Combatant
     /// </summary>
     public double BlowDelaySeconds { get; set; }
 
+    /// <summary>
+    /// Il riflesso di un nemico (SNZ-223): un colpo di chi è dato sta per prenderlo, e restituisce per quanti secondi lo schiva (0 se non lo
+    /// schiva). Lo mette chi decide il nemico, con <c>Rules/Ai/DodgeReflex</c>; <c>null</c> non schiva mai da sé.
+    /// </summary>
+    public Func<Combatant, double>? Evade { get; set; }
+
     /// <summary>È cominciato un dash: da ora, per <paramref name="seconds"/> secondi, i colpi non gli fanno danno. Ciò che è già arrivato resta.</summary>
     public void Dodge(double seconds)
     {

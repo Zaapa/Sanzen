@@ -107,6 +107,7 @@ public static class ShieldCheck
                 }
 
                 enemy.Patrol = [];
+                enemy.Tactics = null; // fermo davanti a lui, e il contrattacco non lo schiva (SNZ-223)
                 var strike = EnemyAttack.StrikeSeconds(content.Abilities.Get(stage.Abilities[0]), content.Parameters.Enemies);
                 var blow = Damage.Amount(enemy.Combatant, hero, 1);
 

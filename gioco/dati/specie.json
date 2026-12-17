@@ -4,11 +4,13 @@
       { "id": "base", "visual": "goblin", "brain": "chaser",
         "baseStats": { "maxHealth": 30, "damage": 6, "moveSpeed": 4.2 },
         "senses": { "sightDistance": 14, "sightDegrees": 140, "hearing": 1.0, "giveUpDistance": 26, "alertRadius": 10, "grudgeSeconds": 8 },
+        "tactics": { "dodgeChance": 0.3, "dodgeCooldownSeconds": 3.0, "dodgeMetres": 1.8, "dodgeSeconds": 0.3, "dodgeBackShare": 0.4, "ringMetres": 2.8, "circleStepDegrees": 30, "flankDegrees": 100, "retreatHealthShare": 0.3, "retreatMetres": 6.0, "crowdMetres": 8.0, "spacingMetres": 1.6 },
         "abilities": ["goblin_slash"],
         "loot": [ { "itemId": "coin", "count": [1, 4], "chance": 1.0 }, { "itemId": "healing_potion", "count": [1], "chance": 0.25 } ] },
       { "id": "veteran", "evolveAt": 100, "visual": "goblin_veteran", "brain": "chaser",
         "baseStats": { "maxHealth": 60, "damage": 10, "damageReduction": 2, "moveSpeed": 4.0 },
         "senses": { "sightDistance": 16, "sightDegrees": 120, "hearing": 1.2, "giveUpDistance": 30, "alertRadius": 14, "grudgeSeconds": 10 },
+        "tactics": { "dodgeChance": 0.45, "dodgeCooldownSeconds": 2.5, "dodgeMetres": 2.0, "dodgeSeconds": 0.3, "dodgeBackShare": 0.3, "ringMetres": 3.2, "circleStepDegrees": 25, "flankDegrees": 110, "retreatHealthShare": 0.2, "retreatMetres": 6.0, "crowdMetres": 8.0, "spacingMetres": 1.8 },
         "abilities": ["goblin_cleave"],
         "loot": [ { "itemId": "coin", "count": [5, 10], "chance": 1.0 }, { "itemId": "iron_ore", "count": [1, 2], "chance": 0.5 }, { "itemId": "healing_potion", "count": [1], "chance": 0.4 } ] }
     ] },
@@ -16,6 +18,7 @@
       { "id": "base", "visual": "pit_grub", "brain": "chaser",
         "baseStats": { "maxHealth": 12, "damage": 3, "moveSpeed": 2.0 },
         "senses": { "sightDistance": 10, "sightDegrees": 120, "hearing": 1.5, "giveUpDistance": 18, "alertRadius": 6, "grudgeSeconds": 6 },
+        "tactics": { "dodgeChance": 0.15, "dodgeCooldownSeconds": 4.0, "dodgeMetres": 1.0, "dodgeSeconds": 0.35, "dodgeBackShare": 0.8, "ringMetres": 4.0, "circleStepDegrees": 20, "flankDegrees": 90, "retreatHealthShare": 0.5, "retreatMetres": 5.0, "crowdMetres": 6.0, "spacingMetres": 1.0 },
         "body": { "radius": 0.25, "height": 0.5, "eyeHeight": 0.35 },
         "abilities": ["pit_grub_bite"],
         "loot": [ { "itemId": "coin", "count": [1, 2], "chance": 0.6 } ] }
@@ -24,6 +27,7 @@
       { "id": "base", "visual": "lantern_spider", "brain": "chaser",
         "baseStats": { "maxHealth": 18, "damage": 3, "moveSpeed": 4.2 },
         "senses": { "sightDistance": 12, "sightDegrees": 160, "hearing": 1.3, "giveUpDistance": 24, "alertRadius": 8, "grudgeSeconds": 8 },
+        "tactics": { "dodgeChance": 0.5, "dodgeCooldownSeconds": 2.0, "dodgeMetres": 2.4, "dodgeSeconds": 0.25, "dodgeBackShare": 0.2, "ringMetres": 3.0, "circleStepDegrees": 40, "flankDegrees": 120, "retreatHealthShare": 0.4, "retreatMetres": 7.0, "crowdMetres": 8.0, "spacingMetres": 1.4 },
         "body": { "radius": 0.4, "height": 0.8, "eyeHeight": 0.5 },
         "abilities": ["lantern_spider_bite"],
         "loot": [ { "itemId": "coin", "count": [1, 3], "chance": 1.0 } ] }

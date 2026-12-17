@@ -25,6 +25,9 @@ namespace Sanzen.Gameplay.Enemies;
 /// <para>Se una sua botta è parata alla perfezione da uno scudo (SNZ-190) barcolla: chi decide interrompe l'attacco e lo tiene fermo finché le regole
 /// dicono che barcolla (<see cref="Combatant.IsStaggered"/>), e su ogni PC il gesto si interrompe e il corpo ondeggia all'indietro
 /// (<see cref="ShowStagger"/>).</para>
+/// <para>Se lo stadio ha le tattiche (SNZ-223, <c>tactics</c>), chi decide lo fa schivare: quando un colpo sta per prenderlo il riflesso di
+/// Sanzen.Core (<see cref="DodgeReflex"/>) dice se lo vede arrivare e da che parte va, e lui ci va per <c>dodgeSeconds</c>, senza che i colpi lo
+/// tocchino. Gli altri PC lo vedono spostarsi dove dice l'ospite, e il velo della schivata arriva a tutti con la sua vita.</para>
 /// <para>L'aspetto può avere, accanto a <c>Model</c>, un secondo <see cref="AnimationPlayer"/>, <c>Glow</c>, con animazioni degli stessi
 /// nomi (le luci che pulsano, SNZ-175): parte insieme a quella del modello, se ce l'ha.</para>
 /// </summary>
@@ -72,6 +75,10 @@ public partial class Enemy : CharacterBody3D, IShownGestures
     private EnemyPack? _pack;
     private StringName? _clip;
     private double _staggerShown = -1;
+    private EnemyTactics? _tactics;
+    private DodgeReflex? _reflex;
+    private Vector3 _dodgeWay;
+    private double _dodgeLeft;
 
     /// <summary>Quanto in fretta si gira, in gradi al secondo.</summary>
     [Export]
@@ -135,6 +142,25 @@ public partial class Enemy : CharacterBody3D, IShownGestures
     /// <summary>Se l'attacco lo sta portando in avanti (<c>lunge</c>): dal distacco alla fine della strada, con la direzione fissata.</summary>
     public bool IsLunging => _attackClock >= 0 && _attack?.Lunge is { } lunge && _attackClock >= lunge.TakeoffSeconds && _attackClock < lunge.EndSeconds;
 
+    /// <summary>
+    /// Come combatte (SNZ-223): di base le tattiche dello stadio; <c>null</c> combatte da fermo e non schiva, come prima. Le prove le tolgono a
+    /// un nemico che deve stare davanti al personaggio.
+    /// </summary>
+    public EnemyTactics? Tactics
+    {
+        get => _tactics;
+        set => (_tactics, _reflex) = (value, value is null ? null : new DodgeReflex(value));
+    }
+
+    /// <summary>Il caso delle schivate, fra 0 e 1 (SNZ-223): di base a caso davvero; una prova lo fissa.</summary>
+    public Func<double> Roll { get; set; } = Random.Shared.NextDouble;
+
+    /// <summary>Quante schivate ha fatto, su chi decide (SNZ-223).</summary>
+    public int DodgesMade { get; private set; }
+
+    /// <summary>Se sta schivando: da quando ha visto arrivare il colpo, per <c>dodgeSeconds</c> (SNZ-223).</summary>
+    public bool IsDodging => _dodgeLeft > 0;
+
     /// <summary>Quante volte ha mostrato di barcollare su questo PC (SNZ-190).</summary>
     public int StaggersShown { get; private set; }
 
@@ -178,6 +204,7 @@ public partial class Enemy : CharacterBody3D, IShownGestures
         (enemy._simulation, enemy._events, enemy._parameters, enemy._gone) = (simulation, events, simulation.Content.Parameters.Enemies, gone);
         (enemy.Species, enemy.Stage, enemy.Brain, enemy.IsDeciding) = (species, stage, brain, isDeciding);
         enemy.Combatant = EnemyCombatants.Create(id, species, stage, simulation.Content.Parameters.Progression);
+        enemy.Tactics = stage.Tactics;
         var look = GameScenes.Instantiate<Node3D>($"res://scenes/visual/{stage.Visual}.tscn");
         look.Name = "Visual";
         enemy.AddChild(look);
@@ -216,6 +243,7 @@ public partial class Enemy : CharacterBody3D, IShownGestures
         if (IsDeciding)
         {
             _caster.Bind(_simulation, Combatant);
+            Combatant.Evade = Evade;
         }
 
         _home ??= GlobalPosition;
@@ -241,7 +269,14 @@ public partial class Enemy : CharacterBody3D, IShownGestures
         }
 
         var at = GlobalPosition;
-        var self = new EnemySelf(ToCore(at), GlobalRotation.Y, ToCore(Home), Patrol, Stage.Senses, AttackRange, Memory);
+        _reflex?.Step(delta);
+        var self = new EnemySelf(ToCore(at), GlobalRotation.Y, ToCore(Home), Patrol, Stage.Senses, AttackRange, Memory)
+        {
+            Id = Combatant.Id,
+            Tactics = Tactics,
+            HealthShare = Combatant.Health.Max > 0 ? (double)Combatant.Health.Current / Combatant.Health.Max : 0,
+            IsAttackReady = Combatant.Abilities.IsReady(Stage.Abilities[0]),
+        };
         var intent = Brain.Decide(perception, self);
         (Memory, Intent) = (intent.Memory, intent);
         Execute(intent, perception, delta);
@@ -274,7 +309,13 @@ public partial class Enemy : CharacterBody3D, IShownGestures
 
         var velocity = Vector3.Zero;
         Vector3? face = intent.LookAt is { } look ? FromCore(look) : intent.Destination is { } to ? FromCore(to) : null;
-        if (_attackClock >= 0 && _attack is { } attack)
+        if (_dodgeLeft > 0 && Tactics is { } tactics)
+        {
+            // Schiva (SNZ-223): dritto dove ha deciso il riflesso, con la strada dei dati, guardando ancora chi combatte.
+            velocity = _dodgeWay * (float)(tactics.DodgeMetres / tactics.DodgeSeconds);
+            _dodgeLeft = Math.Max(0, _dodgeLeft - delta);
+        }
+        else if (_attackClock >= 0 && _attack is { } attack)
         {
             velocity = Attacking(attack, perception, delta);
             face = attack.Lunge is { } lunge && _attackClock >= lunge.TakeoffSeconds ? GlobalPosition + _lungeWay : _targetAt;
@@ -301,6 +342,26 @@ public partial class Enemy : CharacterBody3D, IShownGestures
 
         Velocity = velocity with { Y = IsOnFloor() ? 0f : Velocity.Y - (Gravity * seconds) };
         MoveAndSlide();
+    }
+
+    // Su chi decide, quando un colpo di attacker sta per prenderlo (Combatant.Evade): se lo vede arrivare e il caso vuole, lo schiva. I secondi
+    // in cui i colpi non lo toccano; 0 se non schiva.
+    private double Evade(Combatant attacker)
+    {
+        if (_reflex is null || Tactics is not { } tactics || IsDying || !IsInsideTree())
+        {
+            return 0;
+        }
+
+        var isBusy = _attackClock >= 0 || _dodgeLeft > 0 || Combatant.IsStaggered;
+        if (_reflex.TryDodge(Stage.Senses, ToCore(GlobalPosition), GlobalRotation.Y, attacker.Position, isBusy, Roll(), Roll()) is not { } way)
+        {
+            return 0;
+        }
+
+        (_dodgeWay, _dodgeLeft) = (FromCore(way), tactics.DodgeSeconds);
+        DodgesMade++;
+        return tactics.DodgeSeconds;
     }
 
     // Un passo dell'attacco: fino al distacco resta fermo, girato verso chi colpirà; dal distacco va dritto con la strada dei dati,
@@ -452,7 +513,7 @@ public partial class Enemy : CharacterBody3D, IShownGestures
     private void Die()
     {
         IsDying = true;
-        (_attackClock, _attack) = (-1, null);
+        (_attackClock, _attack, _dodgeLeft) = (-1, null, 0);
         _corpse = _parameters.CorpseSeconds;
         _hurtbox.Combatant = null;
         _collision.SetDeferred(CollisionShape3D.PropertyName.Disabled, true);
