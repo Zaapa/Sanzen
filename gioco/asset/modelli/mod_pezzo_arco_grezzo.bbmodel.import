@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://dhbeimwuowf3x"
+path="res://.godot/imported/mod_pezzo_arco_grezzo.bbmodel-2967844208b106ee338d7825e5b7ec51.scn"
+
+[deps]
+
+source_file="res://asset/modelli/mod_pezzo_arco_grezzo.bbmodel"
+dest_files=["res://.godot/imported/mod_pezzo_arco_grezzo.bbmodel-2967844208b106ee338d7825e5b7ec51.scn"]
+
+[params]
+

@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://r3j6p4mpeqmi"
+path="res://.godot/imported/mod_pezzo_arco_paglia.bbmodel-ad8512d64790e4136021df47c44edd2d.scn"
+
+[deps]
+
+source_file="res://asset/modelli/mod_pezzo_arco_paglia.bbmodel"
+dest_files=["res://.godot/imported/mod_pezzo_arco_paglia.bbmodel-ad8512d64790e4136021df47c44edd2d.scn"]
+
+[params]
+

@@ -1,0 +1,168 @@
+{
+	"ai_agents": "claude-code",
+	"ai_used": true,
+	"elements": [
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						2,
+						1,
+						4,
+						11
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						2,
+						15,
+						12,
+						16.0
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						14,
+						8,
+						16,
+						9.0
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						5,
+						2,
+						7,
+						3.0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						6,
+						1,
+						8,
+						11
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						4,
+						13,
+						14,
+						14.0
+					]
+				}
+			},
+			"from": [
+				-1,
+				-0.5,
+				-9
+			],
+			"locked": false,
+			"name": "lamina",
+			"origin": [
+				0.0,
+				0.0,
+				-4.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				1,
+				0.5,
+				1
+			],
+			"type": "cube",
+			"uuid": "6506b56f-e2f9-56ba-b07e-aa5e26454ad1"
+		},
+		{
+			"ignore_inherited_scale": false,
+			"locked": false,
+			"name": "socket_colpo",
+			"position": [
+				0,
+				0.5,
+				-4
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"type": "locator",
+			"uuid": "5f09915d-b31f-58eb-ae33-16fe5625ba34",
+			"visibility": true
+		}
+	],
+	"groups": [
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"name": "pezzo",
+			"origin": [
+				0,
+				0,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"uuid": "faa85449-06c9-5543-8708-7e369b5477de",
+			"visibility": true
+		}
+	],
+	"meta": {
+		"box_uv": false,
+		"format_version": "5.0",
+		"model_format": "free"
+	},
+	"name": "mod_pezzo_arco_rovente",
+	"outliner": [
+		{
+			"children": [
+				"6506b56f-e2f9-56ba-b07e-aa5e26454ad1",
+				"5f09915d-b31f-58eb-ae33-16fe5625ba34"
+			],
+			"uuid": "faa85449-06c9-5543-8708-7e369b5477de"
+		}
+	],
+	"resolution": {
+		"height": 32,
+		"width": 16
+	},
+	"textures": [
+		{
+			"folder": "",
+			"height": 32,
+			"id": "0",
+			"internal": true,
+			"name": "mod_pezzo_arco_rovente_emissivo.png",
+			"relative_path": "mod_pezzo_arco_rovente_emissivo.png",
+			"render_mode": "emissive",
+			"saved": true,
+			"uuid": "05dc0b5f-a8b4-5323-9453-fd854cb334cb",
+			"uv_height": 32,
+			"uv_width": 16,
+			"visible": true,
+			"width": 16,
+			"wrap_mode": "limited"
+		}
+	]
+}

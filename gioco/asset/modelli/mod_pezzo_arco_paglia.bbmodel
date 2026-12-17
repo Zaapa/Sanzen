@@ -1,0 +1,342 @@
+{
+	"ai_agents": "claude-code",
+	"ai_used": true,
+	"elements": [
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						5,
+						0,
+						7,
+						12
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						2,
+						7,
+						14,
+						8.0
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						7,
+						8,
+						9,
+						9.0
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						6,
+						6,
+						8,
+						7.0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						3,
+						3,
+						5,
+						15
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						0,
+						14,
+						12,
+						15.0
+					]
+				}
+			},
+			"from": [
+				-1,
+				-0.5,
+				-11
+			],
+			"locked": false,
+			"name": "lamina",
+			"origin": [
+				0.0,
+				0.0,
+				-5.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				1,
+				0.5,
+				1
+			],
+			"type": "cube",
+			"uuid": "fc2933ac-af39-51d0-b96a-0dcf99fead18"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						4,
+						26,
+						6,
+						27
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						3,
+						30,
+						4,
+						31.0
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						12,
+						27,
+						14,
+						28.0
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						4,
+						19,
+						6,
+						20.0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						10,
+						23,
+						12,
+						24
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						1,
+						20,
+						2,
+						21.0
+					]
+				}
+			},
+			"from": [
+				-1,
+				0.5,
+				-11
+			],
+			"locked": false,
+			"name": "ricciolo_alto",
+			"origin": [
+				0.0,
+				1.0,
+				-10.5
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				1,
+				1.5,
+				-10
+			],
+			"type": "cube",
+			"uuid": "0670f116-2b86-55ea-a7df-fc40418adaf1"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						1,
+						21,
+						3,
+						22
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						13,
+						18,
+						14,
+						19.0
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						3,
+						31,
+						5,
+						32.0
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						13,
+						26,
+						15,
+						27.0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						3,
+						21,
+						5,
+						22
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						9,
+						16,
+						10,
+						17.0
+					]
+				}
+			},
+			"from": [
+				-1,
+				0.5,
+				0
+			],
+			"locked": false,
+			"name": "ricciolo_basso",
+			"origin": [
+				0.0,
+				1.0,
+				0.5
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				1,
+				1.5,
+				1
+			],
+			"type": "cube",
+			"uuid": "e942035d-4a6d-52b5-a278-55da0411d1c3"
+		},
+		{
+			"ignore_inherited_scale": false,
+			"locked": false,
+			"name": "socket_colpo",
+			"position": [
+				0,
+				0.5,
+				-2.5
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"type": "locator",
+			"uuid": "2f0a90cf-5634-5cf7-ad5b-99b3f685b9e2",
+			"visibility": true
+		}
+	],
+	"groups": [
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"name": "pezzo",
+			"origin": [
+				0,
+				0,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"uuid": "d6aa842d-44a9-5fcf-ab6f-40104078d439",
+			"visibility": true
+		}
+	],
+	"meta": {
+		"box_uv": false,
+		"format_version": "5.0",
+		"model_format": "free"
+	},
+	"name": "mod_pezzo_arco_paglia",
+	"outliner": [
+		{
+			"children": [
+				"fc2933ac-af39-51d0-b96a-0dcf99fead18",
+				"0670f116-2b86-55ea-a7df-fc40418adaf1",
+				"e942035d-4a6d-52b5-a278-55da0411d1c3",
+				"2f0a90cf-5634-5cf7-ad5b-99b3f685b9e2"
+			],
+			"uuid": "d6aa842d-44a9-5fcf-ab6f-40104078d439"
+		}
+	],
+	"resolution": {
+		"height": 32,
+		"width": 16
+	},
+	"textures": [
+		{
+			"folder": "",
+			"height": 32,
+			"id": "0",
+			"internal": true,
+			"name": "mod_pezzo_arco_paglia_emissivo.png",
+			"relative_path": "mod_pezzo_arco_paglia_emissivo.png",
+			"render_mode": "emissive",
+			"saved": true,
+			"uuid": "6e17c7a1-7108-5b97-b028-76465dea6b54",
+			"uv_height": 32,
+			"uv_width": 16,
+			"visible": true,
+			"width": 16,
+			"wrap_mode": "limited"
+		}
+	]
+}

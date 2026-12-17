@@ -1,0 +1,342 @@
+{
+	"ai_agents": "claude-code",
+	"ai_used": true,
+	"elements": [
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						2,
+						27,
+						3.0,
+						30
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						3,
+						20,
+						6,
+						21.0
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						14,
+						28,
+						15.0,
+						29.0
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						14,
+						23,
+						15.0,
+						24.0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						0,
+						29,
+						1.0,
+						32
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						12,
+						27,
+						15,
+						28.0
+					]
+				}
+			},
+			"from": [
+				-0.5,
+				-0.5,
+				-2
+			],
+			"locked": false,
+			"name": "codolo",
+			"origin": [
+				0.0,
+				0.0,
+				-0.5
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				0.5,
+				0.5,
+				1
+			],
+			"type": "cube",
+			"uuid": "24b8ad5b-313d-59b8-8496-9ebdf697fd84"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						8,
+						2,
+						10,
+						15
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						0,
+						0,
+						13,
+						1.0
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						13,
+						15,
+						15,
+						16.0
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						10,
+						10,
+						12,
+						11.0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						6,
+						1,
+						8,
+						14
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						0,
+						9,
+						13,
+						10.0
+					]
+				}
+			},
+			"from": [
+				-1,
+				-0.5,
+				-15
+			],
+			"locked": false,
+			"name": "lama",
+			"origin": [
+				0.0,
+				0.0,
+				-8.5
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				1,
+				0.5,
+				-2
+			],
+			"type": "cube",
+			"uuid": "d7389229-b80d-5561-8065-993bda08938e"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						14,
+						1,
+						15.0,
+						3
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						11,
+						13,
+						13,
+						14.0
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						4,
+						3,
+						5.0,
+						4.0
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						11,
+						0,
+						12.0,
+						1.0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						10,
+						10,
+						11.0,
+						12
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						0,
+						13,
+						2,
+						14.0
+					]
+				}
+			},
+			"from": [
+				-0.5,
+				-0.5,
+				-17
+			],
+			"locked": false,
+			"name": "punta",
+			"origin": [
+				0.0,
+				0.0,
+				-16.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				0.5,
+				0.5,
+				-15
+			],
+			"type": "cube",
+			"uuid": "b19dcf70-40ce-52b6-92a5-c649817acc8b"
+		},
+		{
+			"ignore_inherited_scale": false,
+			"locked": false,
+			"name": "socket_colpo",
+			"position": [
+				0,
+				0.5,
+				-2.5
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"type": "locator",
+			"uuid": "03a95dac-8670-583e-8289-fd5bc727258f",
+			"visibility": true
+		}
+	],
+	"groups": [
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"name": "pezzo",
+			"origin": [
+				0,
+				0,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"uuid": "1c78ce33-f7ac-505d-828a-2f1679476ef1",
+			"visibility": true
+		}
+	],
+	"meta": {
+		"box_uv": false,
+		"format_version": "5.0",
+		"model_format": "free"
+	},
+	"name": "mod_pezzo_spada_temprato",
+	"outliner": [
+		{
+			"children": [
+				"24b8ad5b-313d-59b8-8496-9ebdf697fd84",
+				"d7389229-b80d-5561-8065-993bda08938e",
+				"b19dcf70-40ce-52b6-92a5-c649817acc8b",
+				"03a95dac-8670-583e-8289-fd5bc727258f"
+			],
+			"uuid": "1c78ce33-f7ac-505d-828a-2f1679476ef1"
+		}
+	],
+	"resolution": {
+		"height": 32,
+		"width": 16
+	},
+	"textures": [
+		{
+			"folder": "",
+			"height": 32,
+			"id": "0",
+			"internal": true,
+			"name": "mod_pezzo_spada_temprato.png",
+			"relative_path": "mod_pezzo_spada_temprato.png",
+			"render_mode": "default",
+			"saved": true,
+			"uuid": "cbdb8f16-4c22-57fe-ad7e-d5c53fec356f",
+			"uv_height": 32,
+			"uv_width": 16,
+			"visible": true,
+			"width": 16,
+			"wrap_mode": "limited"
+		}
+	]
+}
