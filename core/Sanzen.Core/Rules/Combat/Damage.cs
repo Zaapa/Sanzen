@@ -113,7 +113,8 @@ public static class Damage
             target.Health.Down(); // prima del colpo: chi lo sente sa già che è KO, non morto
         }
 
-        publish(new CombatantDamaged(target.Id, attacker.Id, lost, target.Health.Current) { Guard = guard });
+        // Chi non si rompe (il manichino, SNZ-252) non perde vita, ma il colpo dice il danno vero: è quello che si legge sopra di lui.
+        publish(new CombatantDamaged(target.Id, attacker.Id, target.IsUnbreakable ? amount : lost, target.Health.Current) { Guard = guard });
         if (goesDown)
         {
             publish(new PlayerDowned(target.Id, attacker.Id, target.LocationId, target.Position));

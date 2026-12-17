@@ -25,7 +25,9 @@ public sealed class TrainingTargetTests
         Assert.False(_dummy.Health.IsDead);
         Assert.Equal(_dummy.Health.Max, _dummy.Health.Current);
         Assert.Equal(100, _published.Count);
-        Assert.All(_published, published => Assert.Equal(new CombatantDamaged(_dummy.Id, _player.Id, 0, 1), published));
+        // SNZ-252: la vita non scende, ma il colpo porta il danno vero, perché sopra di lui si legga.
+        Assert.All(_published, published => Assert.Equal(new CombatantDamaged(_dummy.Id, _player.Id, 1000, 1), published));
+        Assert.Equal(new DamageNumber(DamageNumberKind.EnemyDamage, 1000), DamageNumber.Of((CombatantDamaged)_published[0], _dummy.Team));
     }
 
     [Fact]
