@@ -133,6 +133,7 @@ internal static class ParametersReader
             RequirePositive(parameters.Inventory.GiveDistance, Path(nameof(GameParameters.Inventory), nameof(InventoryParameters.GiveDistance)), Report);
             RequirePositive(parameters.Inventory.PickUpDistance, Path(nameof(GameParameters.Inventory), nameof(InventoryParameters.PickUpDistance)), Report);
             RequirePositive(parameters.Interaction.Reach, Path(nameof(GameParameters.Interaction), nameof(InteractionParameters.Reach)), Report);
+            RequirePositive(parameters.Interaction.WorkReach, Path(nameof(GameParameters.Interaction), nameof(InteractionParameters.WorkReach)), Report);
             CheckRelay(parameters.Relay, Report);
             CheckFace(parameters.Face, Report);
             CheckEnemies(parameters.Enemies, parameters.Noise, Report);
@@ -255,6 +256,7 @@ internal static class ParametersReader
         Share(enemies.AttackReach, Enemy(nameof(EnemyParameters.AttackReach)), least: false);
         RequirePositive(enemies.CorpseDays, Enemy(nameof(EnemyParameters.CorpseDays)), report);
         RequirePositive(enemies.FadeSeconds, Enemy(nameof(EnemyParameters.FadeSeconds)), report);
+        CheckAwareness(enemies.Awareness, report);
         Radius(noise.Step, Sound(nameof(NoiseParameters.Step)));
         Radius(noise.Run, Sound(nameof(NoiseParameters.Run)));
         Radius(noise.Dash, Sound(nameof(NoiseParameters.Dash)));
@@ -279,6 +281,24 @@ internal static class ParametersReader
                 report(field, ContentErrorCodes.OutOfRange, $"{value.ToString(CultureInfo.InvariantCulture)} ∉ [0, 200]");
             }
         }
+    }
+
+    /// <summary>SNZ-222: l'icona dei nemici. Piena alla fine dell'allerta fra 0 e quella dell'indagine, questa fra 0 e meno di 1, la distanza maggiore di 0.</summary>
+    private static void CheckAwareness(EnemyAwarenessParameters awareness, Action<string, string, string> report)
+    {
+        string Field(string name) => Path(nameof(GameParameters.Enemies), nameof(EnemyParameters.Awareness), name);
+
+        if (!(awareness.AlertFill >= 0 && awareness.AlertFill <= awareness.InvestigateFill))
+        {
+            report(Field(nameof(EnemyAwarenessParameters.AlertFill)), ContentErrorCodes.OutOfRange, $"{awareness.AlertFill.ToString(CultureInfo.InvariantCulture)} ∉ [0, investigateFill]");
+        }
+
+        if (!(awareness.InvestigateFill is >= 0 and < 1))
+        {
+            report(Field(nameof(EnemyAwarenessParameters.InvestigateFill)), ContentErrorCodes.OutOfRange, $"{awareness.InvestigateFill.ToString(CultureInfo.InvariantCulture)} ∉ [0, 1)");
+        }
+
+        RequirePositive(awareness.ShowDistance, Field(nameof(EnemyAwarenessParameters.ShowDistance)), report);
     }
 
     /// <summary>SNZ-39: i conteggi del piano coerenti fra loro, le probabilità fra 0 e 1; SNZ-186: le percentuali fra 0 e 100.</summary>

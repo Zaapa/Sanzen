@@ -498,10 +498,11 @@ public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedIte
     }
 
     /// <summary>
-    /// Il peer beve la prima pozione del suo inventario, con le regole di <see cref="Potions"/>: cura e pozione tolta nello
-    /// stesso passo e un salvataggio solo, poi lo sa il client. <paramref name="drinker"/> è il suo combattente, se combatte.
+    /// Il peer beve una <paramref name="potion"/> del suo inventario (SNZ-220: quella del posto del rombo), con le regole di
+    /// <see cref="Potions"/>: cura e pozione tolta nello stesso passo e un salvataggio solo, poi lo sa il client.
+    /// <paramref name="drinker"/> è il suo combattente, se combatte.
     /// </summary>
-    public void DecideDrink(int peer, Combatant? drinker, Potions potions)
+    public void DecideDrink(int peer, Combatant? drinker, Potions potions, ItemId potion)
     {
         ArgumentNullException.ThrowIfNull(potions);
         if (drinker is null || PartyOf(peer) is not { } from)
@@ -510,9 +511,9 @@ public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedIte
             return;
         }
 
-        var slot = potions.FirstSlot(from.Inventory);
+        var slot = potions.FirstSlot(from.Inventory, potion);
         var pile = slot < 0 ? null : from.Inventory.Slots[slot];
-        var drunk = potions.Drink(drinker, from.Inventory);
+        var drunk = potions.Drink(drinker, from.Inventory, potion);
         if (pile is null || !drunk.IsSuccess)
         {
             match.LogRefusal(peer, $"{Tag} il peer {peer} non beve ({string.Join("; ", drunk.Errors)})");
@@ -612,6 +613,14 @@ public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedIte
             return;
         }
 
+        // SNZ-230: la struttura deve essere costruita e chi chiede vicino al suo lotto; lo giudica l'ospite, non la schermata.
+        if (Crafting.RecipeOf(recipe) is { } where && Unreachable(peer, where.StructureId) is { } far)
+        {
+            match.LogRefusal(peer, $"{Tag} il peer {peer} non lavora {recipe.Value}: {where.StructureId.Value} non raggiungibile ({far})");
+            Answer(peer, far.Code);
+            return;
+        }
+
         var crafted = Crafting.Craft(recipe, job, from.Inventory, store ?? from.Inventory);
         if (!crafted.IsSuccess)
         {
@@ -666,6 +675,13 @@ public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedIte
             return;
         }
 
+        if (Unreachable(peer, structure) is { } far)
+        {
+            match.LogRefusal(peer, $"{Tag} il peer {peer} non prende dal deposito di {take.StructureId}: non raggiungibile ({far})");
+            Answer(peer, far.Code);
+            return;
+        }
+
         var taken = Crafting.TakeFromStore(store, take.Slot, new ItemId(take.ItemId), take.Quantity, to.Inventory);
         if (!taken.IsSuccess)
         {
@@ -680,6 +696,10 @@ public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedIte
         AnnounceStore(structure);
         Tell(peer, added, true, OwnError(to, notSaved) ?? IRecipeWork.Taken);
     }
+
+    // SNZ-230: l'errore se il peer non può usare la struttura da dove sta (non costruita, lontana); senza il campo base o la posizione, no.
+    private CoreError? Unreachable(int peer, StructureId structure) =>
+        BaseCamp is not null && match.PositionOf(peer) is { } at ? BaseCamp.CanUse(structure, at) : new CoreError(BuildingErrorCodes.StructureNotBuilt, structure.Value);
 
     /// <summary>Sull'ospite: i depositi di tutte le strutture che ne hanno uno, al client <paramref name="peer"/> appena entrato (SNZ-216).</summary>
     public void WelcomeStores(int peer, IEnumerable<StructureId> structures)

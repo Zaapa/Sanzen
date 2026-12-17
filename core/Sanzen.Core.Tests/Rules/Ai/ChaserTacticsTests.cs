@@ -10,7 +10,7 @@ namespace Sanzen.Core.Tests.Rules.Ai;
 // gli arriva a tiro; e in gruppo non si ammassa sullo stesso punto: due nemici vicini si dividono attorno al bersaglio.
 public class ChaserTacticsTests
 {
-    private static readonly EnemyParameters Enemies = new(WalkShare: 0.5, ArriveDistance: 0.5, AlertSeconds: 1, SearchSeconds: 4, WindupSeconds: 0.5, CorpseSeconds: 2, LootSpread: 1, AttackReach: 0.9, CorpseDays: 3, FadeSeconds: 0.6);
+    private static readonly EnemyParameters Enemies = new(WalkShare: 0.5, ArriveDistance: 0.5, AlertSeconds: 1, SearchSeconds: 4, WindupSeconds: 0.5, CorpseSeconds: 2, LootSpread: 1, AttackReach: 0.9, CorpseDays: 3, FadeSeconds: 0.6, Awareness: new(AlertFill: 0.5, InvestigateFill: 0.9, ShowDistance: 20));
     private static readonly NoiseParameters Sounds = new(Step: 4, Run: 10, Dash: 9, Landing: 8, Blow: 14, Impact: 9, CrouchShare: 0.25, WallShare: 0.5);
     private static readonly EnemySenses Senses = new(SightDistance: 10, SightDegrees: 120, Hearing: 1, GiveUpDistance: 20, AlertRadius: 8, GrudgeSeconds: 6);
     private static readonly EnemyTactics Tactics = DodgeReflexTests.Tactics;

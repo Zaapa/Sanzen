@@ -16,9 +16,9 @@ namespace Sanzen.Gameplay;
 
 /// <summary>
 /// Il combattimento del personaggio di questo PC (T-018). Nodo sottile, figlio del corpo: legge le azioni
-/// della InputMap <c>attack</c> (clic sinistro, grilletto destro del controller) e <c>use_potion</c> (il
-/// tasto rapido), e chiede a chi decide (<see cref="ICombatAuthority"/>: questo PC, o l'ospite) l'attacco base della
-/// classe verso il mirino e la pozione (<see cref="Potions"/>). Le azioni arrivano dopo l'interfaccia (<c>_UnhandledInput</c>): un clic su un
+/// della InputMap <c>attack</c> (clic sinistro, grilletto destro del controller) e le quattro del rombo delle scorciatoie,
+/// <c>quick_up</c>, <c>quick_right</c>, <c>quick_down</c> e <c>quick_left</c> (tasti 1-4 e croce del controller, SNZ-220, <see cref="QuickBarKeeper"/>), e chiede a chi decide (<see cref="ICombatAuthority"/>: questo PC, o l'ospite) l'attacco base della
+/// classe verso il mirino e la pozione del posto premuto (<see cref="Potions"/>). Le azioni arrivano dopo l'interfaccia (<c>_UnhandledInput</c>): un clic su un
 /// pulsante non è un colpo; e finché un controllo dell'interfaccia ha il focus (l'inventario aperto) non si
 /// colpisce e non si beve, così un pulsante del controller premuto su un menu non diventa un colpo. Col
 /// <c>draw_weapon</c> estrae e ripone le armi, che da sole escono combattendo (<see cref="WeaponDraw"/>). Col
@@ -36,7 +36,10 @@ namespace Sanzen.Gameplay;
 public partial class PlayerCombat : Node
 {
     private static readonly StringName AttackAction = "attack";
-    private static readonly StringName PotionAction = "use_potion";
+
+    /// <summary>Le azioni del rombo, nell'ordine dei posti di <see cref="QuickSlot"/>.</summary>
+    public static readonly StringName[] QuickActions = ["quick_up", "quick_right", "quick_down", "quick_left"];
+
     private static readonly StringName DrawAction = "draw_weapon";
     private static readonly StringName ShieldAction = "shield";
 
@@ -71,7 +74,7 @@ public partial class PlayerCombat : Node
 
     public AbilityCaster Caster => GetNode<AbilityCaster>("../AbilityCaster");
 
-    /// <summary>Se adesso si può bere una pozione: ce n'è una, la vita non è piena, nessuna schermata ha il focus e l'ospite non sta decidendo sull'inventario (anche per il tasto dell'HUD).</summary>
+    /// <summary>Se adesso si può bere una pozione: ce n'è una, la vita non è piena, nessuna schermata ha il focus e l'ospite non sta decidendo sull'inventario.</summary>
     public bool CanDrinkPotion => !UiHasFocus && !InventoryHeld && Combatant is not null && _potions is not null && _inventory is not null && _potions.CanDrink(Combatant, _inventory);
 
     private bool InventoryHeld => _inventoryHeld?.Invoke() ?? false;
@@ -81,18 +84,25 @@ public partial class PlayerCombat : Node
     /// <summary>Quante pozioni da bere ha addosso il personaggio.</summary>
     public int PotionCount => _potions is not null && _inventory is not null ? _potions.Count(_inventory) : 0;
 
-    /// <summary>La pozione che si beve per prima (la cintura della schermata dell'inventario, SNZ-81), o <c>null</c> se non ce n'è.</summary>
+    /// <summary>La pozione che si beve per prima, o <c>null</c> se non ce n'è.</summary>
     public ItemId? NextPotion => _potions is not null && _inventory is not null && _potions.FirstSlot(_inventory) is var slot and >= 0
         ? _inventory.Slots[slot]?.ItemId
         : null;
 
+    /// <summary>Il rombo delle scorciatoie del personaggio (SNZ-220); <c>null</c> finché non entra in partita.</summary>
+    public QuickBarKeeper? Quick { get; private set; }
+
+    /// <summary>Se adesso si può usare il posto <paramref name="slot"/> del rombo: come <see cref="CanDrinkPotion"/>, per il suo oggetto.</summary>
+    public bool CanUseQuick(QuickSlot slot) => !UiHasFocus && !InventoryHeld && Combatant is not null && Quick is not null && Quick.CanUse(slot, Combatant);
+
     /// <summary>
-    /// Da ora il nodo fa combattere <paramref name="combatant"/>, della classe <paramref name="characterClass"/>;
-    /// mentre <paramref name="inventoryHeld"/> è vero (<see cref="CarriedItems.Settling"/>) non si beve.
+    /// Da ora il nodo fa combattere <paramref name="combatant"/>, della classe <paramref name="characterClass"/>, col rombo
+    /// <paramref name="quick"/>; mentre <paramref name="inventoryHeld"/> è vero (<see cref="CarriedItems.Settling"/>) non si beve.
     /// </summary>
-    public void Bind(Combatant combatant, ClassDef characterClass, Potions potions, IItemContainer inventory, ICombatAuthority authority, Func<bool>? inventoryHeld = null)
+    public void Bind(Combatant combatant, ClassDef characterClass, Potions potions, IItemContainer inventory, ICombatAuthority authority, QuickBarKeeper quick, Func<bool>? inventoryHeld = null)
     {
         Combatant = combatant;
+        Quick = quick;
         _class = characterClass;
         _potions = potions;
         _inventory = inventory;
@@ -270,9 +280,9 @@ public partial class PlayerCombat : Node
             PressAttack();
             GetViewport().SetInputAsHandled();
         }
-        else if (@event.IsActionPressed(PotionAction))
+        else if (QuickSlotOf(@event) is { } quick)
         {
-            DrinkPotion();
+            UseQuick(quick);
             GetViewport().SetInputAsHandled();
         }
         else if (@event.IsActionPressed(DrawAction) && !IsHelpless && !GetTree().Paused)
@@ -356,5 +366,23 @@ public partial class PlayerCombat : Node
         && ResourceLoader.Exists(ProjectileShot.VisualPath(definition.Visual)) ? GD.Load<PackedScene>(ProjectileShot.VisualPath(definition.Visual)) : null;
 
     /// <summary>Beve la prima pozione dell'inventario; senza pozioni non succede niente.</summary>
-    public Result<ItemId>? DrinkPotion() => Combatant is null || InventoryHeld ? null : _authority?.Drink(Combatant);
+    public Result<ItemId>? DrinkPotion() => Combatant is null || InventoryHeld || NextPotion is not { } potion ? null : _authority?.Drink(Combatant, potion);
+
+    /// <summary>Usa il posto <paramref name="slot"/> del rombo (SNZ-220): beve il suo oggetto; un posto vuoto non fa niente.</summary>
+    public Result<ItemId>? UseQuick(QuickSlot slot) =>
+        Combatant is null || InventoryHeld || Quick?.ItemAt(slot) is not { } item ? null : _authority?.Drink(Combatant, item);
+
+    // Il posto del rombo di un'azione premuta, o null.
+    private static QuickSlot? QuickSlotOf(InputEvent @event)
+    {
+        for (var i = 0; i < QuickActions.Length; i++)
+        {
+            if (@event.IsActionPressed(QuickActions[i]))
+            {
+                return (QuickSlot)i;
+            }
+        }
+
+        return null;
+    }
 }

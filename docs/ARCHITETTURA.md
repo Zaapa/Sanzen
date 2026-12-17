@@ -253,7 +253,7 @@
 > di `death`, quando il nemico sparisce; E lo fruga come quello di un compagno, con l'invito «Fruga ‹specie›» (`interaction.enemy_corpse`).
 > Svuotato sparisce sfumando (`enemies.fadeSeconds`); senza bottino non c'è corpo e il nemico sparisce dopo `enemies.corpseSeconds`; non frugato,
 > nella regione dura `enemies.corpseDays`, nel dungeon fino al reset. Il salvataggio passa alla versione 12 (§8.2), `protocolVersion` a 30 (il
-> testo dell'entità `corpse`; il 29 è di un altro ramo). Le zone di bottino dei piani restano pile a terra.
+> testo dell'entità `corpse`, sopra il 29 di SNZ-220). Le zone di bottino dei piani restano pile a terra.
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -836,6 +836,13 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
   `--luogo=fucina` da soli e, in gruppo, con F7 nella piazza campione o «vai fucina» dalla console; quando le strutture si costruiranno
   (SNZ-26) sarà la struttura costruita ad aprirla.
 
+  **Raggiungere la struttura** (SNZ-230). Lavorare e prendere dal deposito vogliono che la struttura sia costruita su un lotto e che chi
+  chiede sia a non più di `interaction.workReach` (4 m) dal bordo di quel lotto, nello spazio del luogo (`Rules/Building/StructureReach`,
+  con `Levels/Plots.IsNearAny`; `MatchBaseCamp.CanUse`, chiamata da `MatchItems.DecideCraft` e `DecideStoreTake` prima di toccare
+  inventari e depositi): l'ospite rifiuta con `building_structure_not_built` o `building_structure_too_far` e niente cambia. L'eccezione è
+  il luogo di prova («vai fucina») e la scena di prova: stanno fuori da ogni luogo del gioco (`PlaceMap.At(x)` è `null`), e lì la struttura
+  del luogo conta come presente, senza lotto e senza distanza.
+
   **Il deposito delle strutture** (SNZ-216, `protocolVersion` 28, dopo il 27 e i tipi 24-25 delle strutture costruite di SNZ-26). Ogni struttura di lavorazione ha in
   `strutture.json` la misura del suo deposito (`store: { width, height }`), una griglia con le regole dell'inventario
   (`Rules/Crafting/StructureStores`, un `CharacterInventory` per struttura). Il prodotto va lì, tutto o niente
@@ -1198,8 +1205,12 @@ motore riprende la scena fra la raccolta e il finalizzatore perde la maniglia (�
 **Input**: azioni della `InputMap` definite in `project.godot`, ognuna con tasto e comando del controller;
 il dispositivo attivo è l'ultimo usato (cambio a caldo, T-004). Il mouse e la levetta destra girano la camera;
 attacco: clic sinistro o grilletto destro; cambio di spalla (`camera_swap_shoulder`): Tab o dorsale sinistro;
-vista frontale (`camera_front_view`), tenuta premuta: V o la croce direzionale a sinistra (in giù fino alla card «Armi riposte»); estrarre e
-riporre le armi (`draw_weapon`, §7.4): X o la croce direzionale in giù; alzare lo scudo (`shield`, tenuto, SNZ-190, §7.4 «Lo scudo»): tasto destro
+vista frontale (`camera_front_view`), tenuta premuta: V o il dorsale destro (la croce a sinistra fino alla SNZ-220); estrarre e
+riporre le armi (`draw_weapon`, §7.4): X o il pulsante Y (la croce in giù fino alla SNZ-220); il **rombo delle scorciatoie** (SNZ-220,
+`quick_up`, `quick_right`, `quick_down`, `quick_left`, al posto di `use_potion`): i tasti 1-4 o la croce direzionale, su, destra, giù,
+sinistra; le regole in `QuickSlots` (`Sanzen.Core.Rules.Combat`), il rombo sistemato da ogni personaggio in `settings.json` (§8.2),
+perché è di chi gioca su quel PC: non passa per la rete; usarlo sul client chiede all'ospite la pozione del posto, col suo nome
+(protocollo 29); alzare lo scudo (`shield`, tenuto, SNZ-190, §7.4 «Lo scudo»): tasto destro
 del mouse o grilletto sinistro, e solo per la classe che ha `guard`; accovacciarsi (`crouch`): Ctrl o la pressione della levetta destra; saltare (`jump`): Spazio o il pulsante in basso (A, croce);
 menu: Esc o Start. Un'**interazione** (baule, letto, mercante, portale, corpo, nodo) resta a portata, avvicinandosi:
 se a portata ce n'è più d'una, vale la più vicina al centro dello schermo, e lo stesso nome compare nell'invito.
@@ -2040,6 +2051,13 @@ combattente di `Sim/EnemyCombatants` (vita, danno, riduzione e abilità dello st
 - **I rumori** (`Rules/Ai/Noise`, `noise` in `parametri.json`): passi, corsa, scatto, scivolata, atterraggio, colpi che arrivano e proiettili che si piantano. Accovacciati
   i passi valgono `noise.crouchShare`: è il gancio della furtività (SNZ-185). Un nemico sente un rumore fino al suo raggio per `senses.hearing`; un muro fra i due (lo strato
   `camera`, misurato da `Gameplay/Enemies/EnemyPack` con un raggio) ne lascia passare `noise.wallShare`.
+- **L'icona dell'attenzione** (SNZ-222, `Core/Rules/Ai/Awareness`, `enemies.awareness` in `parametri.json`): sopra un nemico che sta per notarci un'icona piccola
+  nello stile «Forgia» (`UI/AwarenessMarks`, disegnata da `UI/AwarenessPainter`, tipo di tema `AwarenessPainter`). La ricava chi lo fa pensare dalla memoria del cervello,
+  a ogni passo (`Enemy.Awareness`): calmo, di pattuglia o di ritorno nessuna icona; in allerta il punto di domanda e l'arco color brace che cresce fino a
+  `awareness.alertFill`, andando a vedere fino a `awareness.investigateFill` (meno di 1); quando insegue il punto esclamativo e l'arco rosso, pieno; cercando il punto di
+  domanda cenere, con l'arco che si svuota nel tempo della ricerca; poi sparisce. È l'attenzione del nemico verso il gruppo, la stessa per tutti (i rumori non dicono chi li
+  ha fatti); ognuno la vede entro `awareness.showDistance` metri dal suo personaggio. Per viaggiare con lo stato del nemico sta in un byte (`Awareness.Pack`/`Unpack`: il
+  segno nei due bit alti, quanto è piena in 64 gradini): il campo nello stato replicato è del Developer rete, e finché non c'è i client non hanno l'icona.
 - **L'attacco**: il cervello lo chiede entro `enemies.attackReach` della portata dell'attacco, la prima abilità dello stadio (con la strada del balzo: `EnemyAttack.Reach`);
   se l'abilità è pronta il nemico si ferma e prepara il colpo, girato verso il bersaglio, fino all'istante dell'abilità (`windupSeconds` in `abilita.json`, l'istante
   del colpo dell'animazione `attack` in `asset/ELENCO.md`; senza, `enemies.windupSeconds`), poi colpisce con la sua abilità come i giocatori (`AbilityCaster`,
@@ -2634,7 +2652,9 @@ Un file per partita: `user://campaigns/<campaignId>/campaign.json` (con `use_cus
 `user://settings.json` (`memberId`, nome, lingua, chiave del gruppo; dalla T-067 `camera`:
 `mouseSensitivity`, `stickSensitivity`, `invertY`, `shoulder`, con la versione 3 e la sua migrazione; dalla SNZ-96, versione 4, `graphics`: `level`, `custom`,
 `screenMode`, `vSync`, `maxFps`, `renderScale`, `shadows`, `antialiasing`, `viewDistance`, `showPerformance`. Lì `null`, o un
-valore che non si riconosce, vuol dire «quello del livello», e un `level` che manca si sceglie dalla scheda video).
+valore che non si riconosce, vuol dire «quello del livello», e un `level` che manca si sceglie dalla scheda video; dalla SNZ-220,
+versione 5, `quickBars`, facoltativo: per ogni personaggio che l'ha sistemato, `characterId` e i quattro `items` del rombo delle
+scorciatoie, su, destra, giù, sinistra, `null` per un posto vuoto).
 Schema (le liste sono array di oggetti):
 
 ```text

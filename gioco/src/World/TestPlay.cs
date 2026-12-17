@@ -147,6 +147,9 @@ public partial class TestPlay : Node3D
     /// <summary>I sensi e il bottino dei nemici (SNZ-21).</summary>
     public EnemyPack Enemies => GetNode<EnemyPack>(EnemyPack.NodeName);
 
+    /// <summary>Le icone sopra i nemici che stanno per notarci (SNZ-222); prima che la scena abbia il personaggio non ci sono.</summary>
+    public AwarenessMarks? Awareness => GetNodeOrNull<AwarenessMarks>(AwarenessMarks.NodeName);
+
     /// <summary>Chi esegue i comandi della console di prova (SNZ-213).</summary>
     public DebugCommands Commands => GetNode<DebugCommands>(DebugCommands.NodeName);
 
@@ -241,7 +244,6 @@ public partial class TestPlay : Node3D
         AddChild(blows);
         blows.Bind(play.Events);
         BindEnemies(play);
-        LevelNotice.Bind(play.Events, play.CharacterId);
         Marks.Bind(play.Events, play.Simulation.State.Combat, play.CharacterId, Match is { } match ? new MatchCompanions(match) : null);
         GD.Print($"[Sanzen] scena di prova: personaggio {play.CharacterId:D} in {play.LocationId}{(DebugCommandsEnabled ? $", comandi di prova {SimulateKillKey}: nemico ucciso qui, {DummyHitsKey}: il nemico di prova colpisce, {ThreatKey}: sta per colpire, {PerformanceKey}: riga di misura, {HourKey}: un'ora dopo, {ExpressionKey}: un'altra espressione, {TalkKey}: parla, {FirstPersonKey}: prima persona negli edifici, {BossKey}: il Re dei Lumi, {EnemiesKey}: nemici" : string.Empty)}");
     }
@@ -473,10 +475,11 @@ public partial class TestPlay : Node3D
         Player.GetNode<AbilityCaster>("AbilityCaster").Bind(play.Simulation, combatant);
         PlayerHitFlash.Bind(play.Events, combatant.Id);
         var potions = new Potions(content.Items, _itemRules, play.Simulation.Abilities);
-        PlayerCombat.Bind(combatant, carried.CharacterClass, potions, carried.Inventory, play.Combat, () => carried.Settling);
+        var quick = new QuickBarKeeper(new QuickSlots(potions), carried.Inventory, QuickBarSettings.Load(play.CharacterId), bar => QuickBarSettings.Save(play.CharacterId, bar));
+        PlayerCombat.Bind(combatant, carried.CharacterClass, potions, carried.Inventory, play.Combat, quick, () => carried.Settling);
         PlayerCombat.CarryWeapon(content.Parameters.Combat, play.Events);
         PlayerCombat.CrawlShare = content.Parameters.Knockout.CrawlShare;
-        Hud.Bind(combatant, () => PlayerCombat.PotionCount, () => PlayerCombat.CanDrinkPotion, () => PlayerCombat.DrinkPotion());
+        Hud.Bind(combatant, PlayerCombat);
     }
 
     // I nemici (SNZ-21): chi c'è da vedere e da sentire, in che luogo, e come nascono i nemici e il corpo col loro bottino (SNZ-214).
@@ -491,6 +494,14 @@ public partial class TestPlay : Node3D
             && match.Entities.TryGetValue(id, out var born) ? born as Enemy : null;
         pack.Fall = (dead, loot) => Match?.Deaths?.EnemyFell(dead.Combatant.Id, dead.Species.Id, dead.Stage.Id, dead.GlobalPosition, dead.GlobalRotation.Y, loot);
         pack.AttackBegun = WarnOfAttack;
+        if (Awareness is null)
+        {
+            // Le icone sopra chi sta per notarci (SNZ-222), su ogni PC.
+            var marks = GameScenes.Instantiate<AwarenessMarks>(AwarenessMarks.Scene);
+            marks.Name = AwarenessMarks.NodeName;
+            (marks.Camera, marks.Viewer, marks.Pack, marks.Parameters) = (Camera, Player, pack, play.Simulation.Content.Parameters.Enemies.Awareness);
+            AddChild(marks);
+        }
     }
 
     // Un nemico prepara un attacco: chi sta entro la sua portata ha l'avviso finché arriva il colpo, se il nemico è fuori schermo (SNZ-94), e prende l'arma in mano.

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Globalization;
 using Godot;
+using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Data.Localization;
 using Sanzen.Core.Rules.Inventory;
 
@@ -14,6 +15,9 @@ public static class ItemText
         ["item"] = Translate(ContentTextKeys.NameKey(ContentTextKeys.ItemType, pile.ItemId.Value)),
         ["quantity"] = pile.Quantity.ToString(CultureInfo.InvariantCulture),
     });
+
+    /// <summary>Il nome di un oggetto nella lingua in uso (SNZ-220: il posto del rombo).</summary>
+    public static string Name(ItemId item) => Translate(ContentTextKeys.NameKey(ContentTextKeys.ItemType, item.Value));
 
     private static string Translate(string key) => TranslationServer.Translate(key).ToString();
 }

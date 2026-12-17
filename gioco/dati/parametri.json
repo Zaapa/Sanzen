@@ -53,7 +53,8 @@
     "pickUpDistance": 2.5
   },
   "interaction": {
-    "reach": 3.0
+    "reach": 3.0,
+    "workReach": 4.0
   },
   "relay": {
     "address": "",
@@ -88,7 +89,12 @@
     "lootSpread": 0.8,
     "attackReach": 0.9,
     "corpseDays": 3,
-    "fadeSeconds": 0.6
+    "fadeSeconds": 0.6,
+    "awareness": {
+      "alertFill": 0.45,
+      "investigateFill": 0.85,
+      "showDistance": 24.0
+    }
   },
   "noise": {
     "step": 4.0,

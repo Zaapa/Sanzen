@@ -43,6 +43,13 @@ public static class Plots
         return nearest;
     }
 
+    /// <summary>Se si è su uno dei lotti coi nomi <paramref name="plotIds"/> (<see cref="IdOf"/>), o a <paramref name="reach"/> metri dal suo bordo (SNZ-230).</summary>
+    public static bool IsNearAny(IReadOnlyList<LevelMarker> markers, IReadOnlyCollection<string> plotIds, float x, float z, float reach)
+    {
+        ArgumentNullException.ThrowIfNull(plotIds);
+        return Near([.. Of(markers).Where(plot => plotIds.Contains(IdOf(plot)))], x, z, reach) is not null;
+    }
+
     /// <summary>
     /// Il nome di un lotto, uguale su ogni PC e nel salvataggio: il suo posto nel luogo, <c>&lt;x&gt;_&lt;z&gt;</c>. Spostare un lotto nel
     /// <c>.livello</c> lo fa diventare un altro.

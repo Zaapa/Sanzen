@@ -204,7 +204,7 @@ public sealed class MatchCombat(
         return begun;
     }
 
-    public Result<ItemId>? Drink(Combatant drinker)
+    public Result<ItemId>? Drink(Combatant drinker, ItemId potion)
     {
         ArgumentNullException.ThrowIfNull(drinker);
         if (carried() is not { } own)
@@ -214,17 +214,18 @@ public sealed class MatchCombat(
 
         if (match.IsClient)
         {
-            if (!own.Settling && match.HostInWorld && _potions.CanDrink(drinker, own.Inventory))
+            // SNZ-220 (protocollo 29): la richiesta dice quale pozione, quella del posto del rombo.
+            if (!own.Settling && match.HostInWorld && _potions.CanDrink(drinker, own.Inventory, potion))
             {
                 // Come per gli oggetti che passano di mano: fino alla risposta l'inventario lo cambia solo l'ospite.
                 own.Settling = true;
-                match.RequestPotion();
+                match.RequestPotion(potion);
             }
 
             return null;
         }
 
-        var drunk = _potions.Drink(drinker, own.Inventory);
+        var drunk = _potions.Drink(drinker, own.Inventory, potion);
         if (drunk.IsSuccess && save() is { IsSuccess: false } saved)
         {
             GD.PrintErr($"[Sanzen] pozione bevuta ma partita non salvata: {saved.Errors[0]}");
@@ -322,9 +323,9 @@ public sealed class MatchCombat(
     }
 
     /// <summary>Il client <paramref name="peer"/> beve: la pozione tolta e la cura stanno nello stesso passo (A-37).</summary>
-    public void DecidePotion(int peer)
+    public void DecidePotion(int peer, ItemId potion)
     {
-        match.Items?.DecideDrink(peer, _members.TryGetValue(peer, out var member) ? member.Combatant : null, _potions);
+        match.Items?.DecideDrink(peer, _members.TryGetValue(peer, out var member) ? member.Combatant : null, _potions, potion);
         TellChanges();
     }
 

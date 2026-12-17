@@ -50,4 +50,7 @@ public static class InventoryErrorCodes
 
     /// <summary>La quantità non è fra 1 e quella della pila.</summary>
     public const string InvalidQuantity = "invalid_quantity";
+
+    /// <summary>Nel rombo delle scorciatoie va solo un consumabile (SNZ-220).</summary>
+    public const string NotQuickItem = "not_quick_item";
 }

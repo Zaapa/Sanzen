@@ -12,7 +12,7 @@ namespace Sanzen.Core.Tests.Rules.Combat;
 
 /// <summary>
 /// I contenuti di prova del combattimento (T-018), letti dal disco come nel gioco: una classe con attacco base
-/// e modificatori, un'arma, un'armatura, una pozione che cura 30, un'abilità che
+/// e modificatori, un'arma, un'armatura, una pozione che cura 30 e un elisir che cura 60 (SNZ-220), un'abilità che
 /// rinforza a tempo. Parametri di <see cref="TestParameters"/>: vita 100, danno 5, +12 vita e +3 danno per livello.
 /// </summary>
 internal static class CombatTestContent
@@ -21,6 +21,7 @@ internal static class CombatTestContent
     public static readonly AbilityId Rage = new("test_rage");
     public static readonly AbilityId Shot = new("test_shot");
     public static readonly ItemId Potion = new("test_potion");
+    public static readonly ItemId Elixir = new("test_elixir");
 
     /// <summary>Una pozione senza cura, con un modificatore a tempo (SNZ-28).</summary>
     public static readonly ItemId Vigor = new("test_vigor");
@@ -51,6 +52,7 @@ internal static class CombatTestContent
         { "entries": [
           { "id": "test_ore", "kind": "resource", "maxStack": 10 },
           { "id": "test_potion", "kind": "potion", "maxStack": 10, "heal": 30 },
+          { "id": "test_elixir", "kind": "potion", "maxStack": 5, "heal": 60 },
           { "id": "test_vigor", "kind": "potion", "maxStack": 10,
             "effects": [ { "type": "modifier", "stat": "damage", "kind": "add", "value": 4, "durationSeconds": 30 } ] },
           { "id": "test_sword", "kind": "weapon", "damage": 6 },

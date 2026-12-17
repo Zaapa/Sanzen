@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=145 format=3]
+[gd_resource type="Theme" load_steps=149 format=3]
 
 [ext_resource type="FontFile" path="res://asset/font/alegreya_sans/AlegreyaSans-Regular.ttf" id="alegreya"]
 [ext_resource type="FontFile" path="res://asset/font/alegreya_sans/AlegreyaSans-Bold.ttf" id="alegreya_bold"]
@@ -1744,6 +1744,62 @@ corner_radius_top_right = 4
 corner_radius_bottom_right = 4
 corner_radius_bottom_left = 4
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hud_track"]
+content_margin_left = 0.0
+content_margin_top = 3.0
+content_margin_right = 0.0
+content_margin_bottom = 3.0
+bg_color = Color(0.05882, 0.03922, 0.03137, 0.85)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.2902, 0.2275, 0.1961, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hud_health"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+bg_color = Color(0.7608, 0.2314, 0.1412, 1)
+border_width_top = 1
+border_color = Color(0.9412, 0.4392, 0.2471, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hud_stamina_track"]
+content_margin_left = 0.0
+content_margin_top = 2.0
+content_margin_right = 0.0
+content_margin_bottom = 2.0
+bg_color = Color(0.05882, 0.03922, 0.03137, 0.85)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.2902, 0.2275, 0.1961, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hud_stamina"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+bg_color = Color(0.8784, 0.6745, 0.2941, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
 [resource]
 default_font = ExtResource("alegreya")
 default_font_size = 26
@@ -2031,6 +2087,18 @@ ForgeBand/styles/panel = SubResource("StyleBoxFlat_102")
 HealthBar/base_type = &"ProgressBar"
 HealthBar/styles/background = SubResource("StyleBoxFlat_103")
 HealthBar/styles/fill = SubResource("StyleBoxFlat_104")
+HudHealthBar/base_type = &"ProgressBar"
+HudHealthBar/styles/background = SubResource("StyleBoxFlat_hud_track")
+HudHealthBar/styles/fill = SubResource("StyleBoxFlat_hud_health")
+HudStaminaBar/base_type = &"ProgressBar"
+HudStaminaBar/styles/background = SubResource("StyleBoxFlat_hud_stamina_track")
+HudStaminaBar/styles/fill = SubResource("StyleBoxFlat_hud_stamina")
+HudBars/constants/width = 480
+HudBars/constants/separation = 4
+HudBars/constants/margin_bottom = 36
+QuickRombo/constants/slot_size = 72
+QuickRombo/constants/gap = 6
+QuickRombo/constants/margin = 32
 SlotButton/base_type = &"Button"
 SlotButton/fonts/font = ExtResource("alegreya_bold")
 SlotButton/font_sizes/font_size = 24
@@ -2040,15 +2108,15 @@ SlotButton/styles/pressed = SubResource("StyleBoxFlat_107")
 SlotButton/styles/hover_pressed = SubResource("StyleBoxFlat_108")
 SlotButton/styles/disabled = SubResource("StyleBoxFlat_109")
 SlotButton/styles/focus = SubResource("StyleBoxFlat_110")
-PotionSlot/base_type = &"Button"
-PotionSlot/fonts/font = ExtResource("alegreya_bold")
-PotionSlot/font_sizes/font_size = 26
-PotionSlot/styles/normal = SubResource("StyleBoxFlat_111")
-PotionSlot/styles/hover = SubResource("StyleBoxFlat_112")
-PotionSlot/styles/pressed = SubResource("StyleBoxFlat_113")
-PotionSlot/styles/hover_pressed = SubResource("StyleBoxFlat_114")
-PotionSlot/styles/disabled = SubResource("StyleBoxFlat_115")
-PotionSlot/styles/focus = SubResource("StyleBoxFlat_116")
+QuickSlot/base_type = &"Button"
+QuickSlot/fonts/font = ExtResource("alegreya_bold")
+QuickSlot/font_sizes/font_size = 24
+QuickSlot/styles/normal = SubResource("StyleBoxFlat_111")
+QuickSlot/styles/hover = SubResource("StyleBoxFlat_112")
+QuickSlot/styles/pressed = SubResource("StyleBoxFlat_113")
+QuickSlot/styles/hover_pressed = SubResource("StyleBoxFlat_114")
+QuickSlot/styles/disabled = SubResource("StyleBoxFlat_115")
+QuickSlot/styles/focus = SubResource("StyleBoxFlat_116")
 InventoryGrid/constants/cell_size = 64
 InventoryGrid/constants/tile_inset = 3
 InventoryGrid/constants/held_icon_alpha = 45
@@ -2109,3 +2177,11 @@ KnockoutPainter/colors/rescue = Color(0.949, 0.651, 0.251, 1)
 KnockoutPainter/colors/track = Color(0.2275, 0.1294, 0.09412, 1)
 KnockoutPainter/constants/ring_size = 76
 KnockoutPainter/constants/ring_width = 9
+AwarenessPainter/colors/light = Color(0.9647, 0.9098, 0.8235, 1)
+AwarenessPainter/colors/dark = Color(0.08627, 0.05098, 0.03529, 0.82)
+AwarenessPainter/colors/track = Color(0.2275, 0.1294, 0.09412, 1)
+AwarenessPainter/colors/notice = Color(0.949, 0.651, 0.251, 1)
+AwarenessPainter/colors/alarm = Color(0.8863, 0.3137, 0.2275, 1)
+AwarenessPainter/colors/search = Color(0.6627, 0.6157, 0.5608, 1)
+AwarenessPainter/constants/mark_size = 34
+AwarenessPainter/constants/ring_width = 5

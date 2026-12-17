@@ -9,7 +9,7 @@ namespace Sanzen.UI;
 
 /// <summary>
 /// La griglia dell'inventario a schermo (SNZ-81, sulle regole di SNZ-198): una cella per posto, e ogni pila col riquadro della sua
-/// misura, la sua icona e il numero quando sono più d'uno. Si prende una pila e la si posa: col mouse (clic e clic, o trascinando),
+/// misura, la sua icona e il numero quando sono più d'uno. Si prende una pila e la si posa: col mouse (un clic sceglie, tenendo premuto e trascinando la si sposta e si posa al rilascio),
 /// col controller e con la tastiera (A o Invio prende e posa, il cursore va di cella in cella col focus). Finché la pila è presa si
 /// vede dove andrebbe, verde se lì entra e rosso se no, con <see cref="GridAim"/>: la regola di <see cref="ItemRules.Arrange"/> su una
 /// copia. Posare non cambia niente qui: lo chiede (<see cref="PlaceRequested"/>) e decide l'ospite.
@@ -271,6 +271,13 @@ public partial class InventoryGrid : Control
         switch (@event)
         {
             case InputEventMouseMotion motion:
+                if (_pressedCell is { } origin && Held is null && _inventory?.CoveredBy(origin) is not null && CellAt(motion.Position) != origin)
+                {
+                    // Tenendo premuto e uscendo dalla cella la pila si stacca e segue il cursore: un clic da solo non la sposta.
+                    Choose(origin);
+                    _pressTook = Held is not null;
+                }
+
                 if (CellAt(motion.Position) is { } over && over != Cursor)
                 {
                     Point(over);
@@ -281,15 +288,29 @@ public partial class InventoryGrid : Control
                 AcceptEvent();
                 var before = Held;
                 _cells[cell].GrabFocus();
-                Choose(cell);
-                (_pressedCell, _pressTook) = (cell, before is null && Held is not null);
+                if (before is null)
+                {
+                    Select(cell);
+                }
+                else
+                {
+                    Choose(cell);
+                }
+
+                (_pressedCell, _pressTook) = (before is null ? cell : null, false);
                 break;
             case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false } release:
-                // Trascinando: presa con la pressione, si posa dove si lascia il tasto; fuori dalla griglia torna dov'era.
-                if (_pressTook && Held is not null && CellAt(release.Position) is var at && at != _pressedCell)
+                // Il tasto lasciato posa la pila trascinata: sulla griglia dove si è, fuori dalla griglia da chi ascolta, se no torna dov'era.
+                if (_pressedCell is { } pressed && Held is null && !_pressTook && CellAt(release.Position) != pressed)
+                {
+                    Choose(pressed);
+                    _pressTook = Held is not null;
+                }
+
+                if (_pressTook && Held is not null)
                 {
                     AcceptEvent();
-                    if (at is { } target)
+                    if (CellAt(release.Position) is { } target)
                     {
                         _cells[target].GrabFocus();
                         Choose(target);
@@ -304,9 +325,22 @@ public partial class InventoryGrid : Control
                 break;
             case InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true }:
                 AcceptEvent();
+                (_pressedCell, _pressTook) = (null, false);
                 Release();
                 break;
         }
+    }
+
+    /// <summary>Un clic su <paramref name="cell"/>: sceglie la pila che la copre (o la cella vuota) e ne mostra i dettagli, senza prenderla.</summary>
+    private void Select(int cell)
+    {
+        if (_inventory is null)
+        {
+            return;
+        }
+
+        Selected?.Invoke(_inventory.CoveredBy(cell) ?? cell);
+        Point(cell);
     }
 
     private void Point(int cell)

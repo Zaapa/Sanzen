@@ -196,6 +196,22 @@ public class GameParametersTests
         Assert.Equal((Parameters, "interaction.reach", ContentErrorCodes.OutOfRange), (error.File, error.Field, error.Code));
     }
 
+    [Fact]
+    public void Load_ReadsTheInteractionWorkReach() => Assert.Equal(4.0, LoadParameters(TestParameters.Valid).Interaction.WorkReach);
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("-1.5")]
+    public void Load_AnInteractionWorkReachNotPositive_IsOutOfRangeNamingItsPath(string value)
+    {
+        var text = TestParameters.Valid.Replace("\"workReach\": 4.0", $"\"workReach\": {value}", StringComparison.Ordinal);
+        Assert.NotEqual(TestParameters.Valid, text);
+
+        var error = Assert.Single(LoadErrors(text));
+
+        Assert.Equal((Parameters, "interaction.workReach", ContentErrorCodes.OutOfRange), (error.File, error.Field, error.Code));
+    }
+
     // SNZ-147: i tempi delle facce.
     [Theory]
     [InlineData("\"hurtSeconds\": 0.5", "\"hurtSeconds\": 0", "face.hurtSeconds", ContentErrorCodes.OutOfRange)]
@@ -223,6 +239,9 @@ public class GameParametersTests
     [InlineData("\"attackReach\": 0.9", "\"attackReach\": 1.2", "enemies.attackReach", ContentErrorCodes.OutOfRange)]
     [InlineData("\"corpseDays\": 3", "\"corpseDays\": 0", "enemies.corpseDays", ContentErrorCodes.OutOfRange)]
     [InlineData("\"fadeSeconds\": 0.6", "\"fadeSeconds\": 0", "enemies.fadeSeconds", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"alertFill\": 0.5", "\"alertFill\": 0.95", "enemies.awareness.alertFill", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"investigateFill\": 0.9", "\"investigateFill\": 1", "enemies.awareness.investigateFill", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"showDistance\": 20.0", "\"showDistance\": 0", "enemies.awareness.showDistance", ContentErrorCodes.OutOfRange)]
     [InlineData("\"run\": 10.0", "\"run\": -2", "noise.run", ContentErrorCodes.OutOfRange)]
     [InlineData("\"wallShare\": 0.5", "\"wallShare\": 1.5", "noise.wallShare", ContentErrorCodes.OutOfRange)]
     [InlineData("\"respawnSeconds\": 5.0", "\"respawnSeconds\": 0", "death.respawnSeconds", ContentErrorCodes.OutOfRange)]

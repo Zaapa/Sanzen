@@ -467,8 +467,8 @@ public partial class Main : Node3D
             content,
             () => progression.ProgressOf(characterId),
             testPlay.PlayerCombat.Combatant!.Stats);
-        screen.PotionCount = () => testPlay.PlayerCombat.PotionCount;
-        screen.NextPotion = () => testPlay.PlayerCombat.NextPotion;
+        screen.Quick = testPlay.PlayerCombat.Quick;
+        testPlay.Hud.RomboCovered = () => IsInstanceValid(screen) && screen.Visible;
         screen.DressAvatar = dressAvatar;
         screen.WalkInput = testPlay.Player.TakeMoveInput;
         if (_match?.Items is { } items)
@@ -754,6 +754,8 @@ public partial class Main : Node3D
                 {
                     Place = camp?.Name,
                     Plots = camp is null ? [] : [.. Plots.Of(camp.Level.Markers).Select(Plots.IdOf)],
+                    PlotMarkers = camp is null ? [] : Plots.Of(camp.Level.Markers),
+                    Locate = point => _map is { } map && map.At(point.X) is { } place ? (place.Name, point - (place.CornerX * Vector3.Right)) : (null, point),
                 };
                 match.Items = new MatchItems(match, rules, () => _carried, SaveCampaign)
                 {
