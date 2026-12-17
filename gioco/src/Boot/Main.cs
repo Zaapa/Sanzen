@@ -762,6 +762,10 @@ public partial class Main : Node3D
         if (Simulation is not null)
         {
             testPlay.Dummies = new TrainingDummies(Simulation, GameEvents, testPlay.PlaceOfFighter);
+            // SNZ-244: le schegge di ciò che si rompe, su ogni PC.
+            var bursts = GameScenes.Instantiate<ShatterBursts>(ShatterBursts.Scene);
+            (bursts.Name, bursts.Board, bursts.Content) = (ShatterBursts.NodeName, Gathering, Simulation.Content);
+            testPlay.AddChild(bursts);
         }
 
         GamePlaces? places = null;

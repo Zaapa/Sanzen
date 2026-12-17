@@ -140,6 +140,7 @@ public partial class GroupProbe : Node
         await Gather(StyleSamples.CampKey, StyleSamples.CampLevel, 1);
         await WaitStep($"{First}-campo-fatto");
         CheckGathering("l'ospite");
+        CheckShatter("l'ospite", true);
         var spent = _main.Campaign?.SpentSpots?.Select(spot => spot.Key).ToList() ?? [];
         Check(spent.Contains(Herb) && spent.Contains(Crate), $"l'ospite ha nel salvataggio il ciuffo e la cassa: {string.Join(", ", spent)}");
         var herbs = ChestHerbs();
@@ -220,6 +221,7 @@ public partial class GroupProbe : Node
                 await CheckArrival(StyleSamples.CampLevel, 2);
                 await WaitUntil(() => Spots().Count == CampSpots && Spots().All(look => look.IsWhole == (look.Key is not (Herb or Crate))), 10);
                 CheckGathering("chi entra dopo");
+                CheckShatter("chi entra dopo", false);
                 await EmptyTheChest(int.Parse(await WaitStep($"{Second}-vieni"), CultureInfo.InvariantCulture));
                 Step($"{Second}-campo-fatto", Format(Here));
                 await WaitStep("dungeon");
@@ -283,6 +285,7 @@ public partial class GroupProbe : Node
         Check(broken, "colpita, la cassa si rompe");
         await Delay(0.5);
         CheckGathering("chi raccoglie");
+        CheckShatter("chi raccoglie", true);
         await FillTheChest(invites);
     }
 
@@ -335,6 +338,14 @@ public partial class GroupProbe : Node
     // Consumati il ciuffo e la cassa, interi gli altri: su questo PC.
     private void CheckGathering(string who) =>
         Check(Spots().Count == CampSpots && Spots().All(look => look.IsWhole == (look.Key is not (Herb or Crate))), $"{who} vede consumati il ciuffo e la cassa, e interi gli altri: {Describe()}");
+
+    // SNZ-244: chi era nel campo quando la cassa si è rotta l'ha vista schizzare; chi entra dopo no.
+    private void CheckShatter(string who, bool sawItBreak)
+    {
+        var bursts = Play?.GetNodeOrNull<ShatterBursts>(ShatterBursts.NodeName);
+        Check(bursts is not null && (sawItBreak ? bursts.Bursts > 0 && bursts.LastKey == Crate : bursts.Bursts == 0),
+            $"{who} {(sawItBreak ? "vede" : "non vede")} schizzare la cassa rotta: {bursts?.Bursts} rotture, l'ultima {bursts?.LastKey}");
+    }
 
     private List<GatheringLook> Spots() => [.. _main.Gathering.Looks.Values.Where(look => look.Place == StyleSamples.CampLevel)];
 
