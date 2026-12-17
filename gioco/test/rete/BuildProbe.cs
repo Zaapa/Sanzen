@@ -9,6 +9,7 @@ using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Levels;
 using Sanzen.Core.Net.Protocol;
 using Sanzen.Core.Rules.Building;
+using Sanzen.Core.Rules.Inventory;
 using Sanzen.Core.Save;
 using Sanzen.Gameplay;
 using Sanzen.Net;
@@ -196,10 +197,45 @@ public partial class BuildProbe : Node
         Step($"{Client}-costruito");
         await WaitStep("ospite-visto");
 
+        await UsesFromFar();
+
         answers.Clear();
         work.Build(OtherPlot, Forge);
         await WaitUntil(() => answers.Count > 0, 15);
         Check(answers.FirstOrDefault() == BuildingErrorCodes.AlreadyBuilt && Held("coin") == Coins - 60, $"la Fucina di nuovo: l'ospite risponde {answers.FirstOrDefault()}, restano {Held("coin")} monete");
+    }
+
+    // SNZ-230: da dove sta (14 m dal lotto della Fucina, lontano) il cliente non lavora e non prende dal deposito: l'ospite rifiuta con un codice
+    // e niente cambia. Anche il Laboratorio, che non è costruito, ha il suo no: l'ospite non guarda solo la distanza.
+    private async Task UsesFromFar()
+    {
+        var work = (IRecipeWork)Match.Items!;
+        var answers = new List<string?>();
+        work.Answered += answers.Add;
+        var ore = Held("iron_ore");
+
+        work.Craft(new RecipeId("iron_helmet"));
+        await WaitUntil(() => answers.Count > 0, 15);
+        Check(answers.FirstOrDefault() == BuildingErrorCodes.StructureTooFar && Held("iron_ore") == ore && Held("iron_helmet") == 0,
+            $"lavora alla Fucina da lontano: l'ospite risponde {answers.FirstOrDefault()}, minerali {Held("iron_ore")} (erano {ore})");
+
+        // La copia del deposito è solo del cliente: la pila c'è qui e non sull'ospite, che comunque non guarda nemmeno la pila.
+        answers.Clear();
+        Match.Items!.Stores!.Of(Forge)!.Set(0, new ItemPile(Guid.NewGuid(), new ItemId("iron_helmet"), 1));
+        work.TakeFromStore(Forge, 0);
+        await WaitUntil(() => answers.Count > 0, 15);
+        Check(answers.FirstOrDefault() == BuildingErrorCodes.StructureTooFar && Held("iron_helmet") == 0,
+            $"prende dal deposito della Fucina da lontano: l'ospite risponde {answers.FirstOrDefault()}, elmi {Held("iron_helmet")}");
+        Match.Items.Stores.Of(Forge)!.Set(0, null);
+
+        answers.Clear();
+        Match.Items.Stores.Of(Laboratory)!.Set(0, new ItemPile(Guid.NewGuid(), new ItemId("iron_helmet"), 1));
+        work.TakeFromStore(Laboratory, 0);
+        await WaitUntil(() => answers.Count > 0, 15);
+        Check(answers.FirstOrDefault() == BuildingErrorCodes.StructureNotBuilt && Held("iron_helmet") == 0,
+            $"prende dal deposito del Laboratorio non costruito: l'ospite risponde {answers.FirstOrDefault()}");
+        Match.Items.Stores.Of(Laboratory)!.Set(0, null);
+        work.Answered -= answers.Add;
     }
 
     // La Fucina è sul lotto: ricostruito il campo, il lotto non c'è più e c'è la sua incudine.

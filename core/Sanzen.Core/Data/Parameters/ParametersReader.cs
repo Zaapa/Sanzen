@@ -122,6 +122,7 @@ internal static class ParametersReader
             RequirePositive(parameters.Inventory.GiveDistance, Path(nameof(GameParameters.Inventory), nameof(InventoryParameters.GiveDistance)), Report);
             RequirePositive(parameters.Inventory.PickUpDistance, Path(nameof(GameParameters.Inventory), nameof(InventoryParameters.PickUpDistance)), Report);
             RequirePositive(parameters.Interaction.Reach, Path(nameof(GameParameters.Interaction), nameof(InteractionParameters.Reach)), Report);
+            RequirePositive(parameters.Interaction.WorkReach, Path(nameof(GameParameters.Interaction), nameof(InteractionParameters.WorkReach)), Report);
             CheckRelay(parameters.Relay, Report);
             CheckFace(parameters.Face, Report);
             CheckEnemies(parameters.Enemies, parameters.Noise, Report);

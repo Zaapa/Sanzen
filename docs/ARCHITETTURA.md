@@ -820,6 +820,13 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
   `--luogo=fucina` da soli e, in gruppo, con F7 nella piazza campione o «vai fucina» dalla console; quando le strutture si costruiranno
   (SNZ-26) sarà la struttura costruita ad aprirla.
 
+  **Raggiungere la struttura** (SNZ-230). Lavorare e prendere dal deposito vogliono che la struttura sia costruita su un lotto e che chi
+  chiede sia a non più di `interaction.workReach` (4 m) dal bordo di quel lotto, nello spazio del luogo (`Rules/Building/StructureReach`,
+  con `Levels/Plots.IsNearAny`; `MatchBaseCamp.CanUse`, chiamata da `MatchItems.DecideCraft` e `DecideStoreTake` prima di toccare
+  inventari e depositi): l'ospite rifiuta con `building_structure_not_built` o `building_structure_too_far` e niente cambia. L'eccezione è
+  il luogo di prova («vai fucina») e la scena di prova: stanno fuori da ogni luogo del gioco (`PlaceMap.At(x)` è `null`), e lì la struttura
+  del luogo conta come presente, senza lotto e senza distanza.
+
   **Il deposito delle strutture** (SNZ-216, `protocolVersion` 28, dopo il 27 e i tipi 24-25 delle strutture costruite di SNZ-26). Ogni struttura di lavorazione ha in
   `strutture.json` la misura del suo deposito (`store: { width, height }`), una griglia con le regole dell'inventario
   (`Rules/Crafting/StructureStores`, un `CharacterInventory` per struttura). Il prodotto va lì, tutto o niente

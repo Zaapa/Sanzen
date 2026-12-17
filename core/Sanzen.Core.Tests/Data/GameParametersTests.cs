@@ -196,6 +196,22 @@ public class GameParametersTests
         Assert.Equal((Parameters, "interaction.reach", ContentErrorCodes.OutOfRange), (error.File, error.Field, error.Code));
     }
 
+    [Fact]
+    public void Load_ReadsTheInteractionWorkReach() => Assert.Equal(4.0, LoadParameters(TestParameters.Valid).Interaction.WorkReach);
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("-1.5")]
+    public void Load_AnInteractionWorkReachNotPositive_IsOutOfRangeNamingItsPath(string value)
+    {
+        var text = TestParameters.Valid.Replace("\"workReach\": 4.0", $"\"workReach\": {value}", StringComparison.Ordinal);
+        Assert.NotEqual(TestParameters.Valid, text);
+
+        var error = Assert.Single(LoadErrors(text));
+
+        Assert.Equal((Parameters, "interaction.workReach", ContentErrorCodes.OutOfRange), (error.File, error.Field, error.Code));
+    }
+
     // SNZ-147: i tempi delle facce.
     [Theory]
     [InlineData("\"hurtSeconds\": 0.5", "\"hurtSeconds\": 0", "face.hurtSeconds", ContentErrorCodes.OutOfRange)]

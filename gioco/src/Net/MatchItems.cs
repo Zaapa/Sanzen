@@ -612,6 +612,14 @@ public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedIte
             return;
         }
 
+        // SNZ-230: la struttura deve essere costruita e chi chiede vicino al suo lotto; lo giudica l'ospite, non la schermata.
+        if (Crafting.RecipeOf(recipe) is { } where && Unreachable(peer, where.StructureId) is { } far)
+        {
+            match.LogRefusal(peer, $"{Tag} il peer {peer} non lavora {recipe.Value}: {where.StructureId.Value} non raggiungibile ({far})");
+            Answer(peer, far.Code);
+            return;
+        }
+
         var crafted = Crafting.Craft(recipe, job, from.Inventory, store ?? from.Inventory);
         if (!crafted.IsSuccess)
         {
@@ -666,6 +674,13 @@ public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedIte
             return;
         }
 
+        if (Unreachable(peer, structure) is { } far)
+        {
+            match.LogRefusal(peer, $"{Tag} il peer {peer} non prende dal deposito di {take.StructureId}: non raggiungibile ({far})");
+            Answer(peer, far.Code);
+            return;
+        }
+
         var taken = Crafting.TakeFromStore(store, take.Slot, new ItemId(take.ItemId), take.Quantity, to.Inventory);
         if (!taken.IsSuccess)
         {
@@ -680,6 +695,10 @@ public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedIte
         AnnounceStore(structure);
         Tell(peer, added, true, OwnError(to, notSaved) ?? IRecipeWork.Taken);
     }
+
+    // SNZ-230: l'errore se il peer non può usare la struttura da dove sta (non costruita, lontana); senza il campo base o la posizione, no.
+    private CoreError? Unreachable(int peer, StructureId structure) =>
+        BaseCamp is not null && match.PositionOf(peer) is { } at ? BaseCamp.CanUse(structure, at) : new CoreError(BuildingErrorCodes.StructureNotBuilt, structure.Value);
 
     /// <summary>Sull'ospite: i depositi di tutte le strutture che ne hanno uno, al client <paramref name="peer"/> appena entrato (SNZ-216).</summary>
     public void WelcomeStores(int peer, IEnumerable<StructureId> structures)

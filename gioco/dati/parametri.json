@@ -51,7 +51,8 @@
     "pickUpDistance": 2.5
   },
   "interaction": {
-    "reach": 3.0
+    "reach": 3.0,
+    "workReach": 4.0
   },
   "relay": {
     "address": "",

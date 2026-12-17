@@ -4,9 +4,11 @@ using System.Linq;
 using Godot;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Data.Registries;
+using Sanzen.Core.Levels;
 using Sanzen.Core.Net.Protocol;
 using Sanzen.Core.Rules.Building;
 using Sanzen.Core.Save;
+using CoreError = Sanzen.Core.Common.Error;
 
 namespace Sanzen.Net;
 
@@ -34,6 +36,15 @@ public sealed class MatchBaseCamp(MatchSync match, ContentDb content, Func<Campa
     /// <summary>I nomi dei lotti del campo base, quelli su cui si può costruire.</summary>
     public IReadOnlyCollection<string> Plots { get; init; } = [];
 
+    /// <summary>I marcatori dei lotti del campo base, in metri dall'angolo del luogo (SNZ-230).</summary>
+    public IReadOnlyList<LevelMarker> PlotMarkers { get; init; } = [];
+
+    /// <summary>
+    /// Dove sta un punto del mondo: il luogo e il punto dall'angolo del luogo (SNZ-230); il luogo è <c>null</c> fuori da ogni luogo del gioco,
+    /// cioè nella scena e nei luoghi di prova. Senza, niente è raggiungibile.
+    /// </summary>
+    public Func<Vector3, (string? Place, Vector3 At)>? Locate { get; init; }
+
     /// <summary>Le strutture sono cambiate: una nuova, o quelle dette dalla partita o dall'ospite.</summary>
     public event Action? Changed;
 
@@ -45,6 +56,25 @@ public sealed class MatchBaseCamp(MatchSync match, ContentDb content, Func<Campa
         place != Place ? new Dictionary<string, string>()
         : Built.All.Where(built => content.Structures.TryGet(built.StructureId, out _))
             .ToDictionary(built => built.PlotId, built => content.Structures.Get(built.StructureId).Visual);
+
+    /// <summary>
+    /// Sull'ospite (SNZ-230): <c>null</c> se chi sta in <paramref name="at"/> può usare la <paramref name="structure"/> (lavorarci, prendere dal
+    /// suo deposito), se no l'errore: non è costruita, o chi chiede è oltre <c>interaction.workReach</c> dal suo lotto
+    /// (<see cref="StructureReach"/>). Eccezione dei luoghi di prova («vai fucina») e della scena di prova, che stanno fuori da ogni luogo
+    /// del gioco: lì la struttura del luogo conta come presente, senza lotto e senza distanza. Un client non può mettersi fuori dai luoghi
+    /// con un messaggio: l'ospite ne controlla la posizione (movimento e viaggi).
+    /// </summary>
+    public CoreError? CanUse(StructureId structure, Vector3 at)
+    {
+        var (place, local) = Locate?.Invoke(at) ?? (string.Empty, at);
+        if (place is null)
+        {
+            return null;
+        }
+
+        var reach = (float)content.Parameters.Interaction.WorkReach;
+        return StructureReach.Check(Built, structure, homes => place == Place && Sanzen.Core.Levels.Plots.IsNearAny(PlotMarkers, homes, local.X, local.Z, reach));
+    }
 
     /// <summary>Chi decide: le strutture della partita salvata, anche a chi è già entrato.</summary>
     public void Load(Campaign from)

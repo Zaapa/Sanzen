@@ -6,8 +6,11 @@ using Godot;
 using Sanzen.Boot;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Data.Localization;
+using Sanzen.Core.Levels;
+using Sanzen.Core.Rules.Building;
 using Sanzen.Core.Rules.Inventory;
 using Sanzen.Core.Save;
+using Sanzen.Net;
 using Sanzen.UI;
 using Sanzen.World;
 
@@ -69,6 +72,13 @@ public static class CraftingScreenCheck
         }
 
         rules.Add(inventory, Ore, 3);
+
+        // SNZ-230: l'ospite lavora solo a una struttura costruita e vicina: la Fucina è sul lotto 18_38 e il personaggio ci sta sopra.
+        var play = (TestPlay)main.World.GetChild(0);
+        var plot = Plots.Of(play.Places!.Level!.Plan.Markers).Single(one => Plots.IdOf(one) == "18_38");
+        play.GetNode<MatchSync>("Match").BaseCamp!.Built.Replace([new BuiltStructure("18_38", Forge)]);
+        play.Player.PutBack(play.Places.Level.ToGlobal(new Vector3(plot.X, 0f, plot.Z)));
+        await Frames(host, 3);
         screen.Open(Forge);
         await Frames(host, 2);
 
