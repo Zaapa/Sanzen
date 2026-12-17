@@ -88,6 +88,10 @@ public partial class TestPlay : Node3D
 
     private PlayerController? _player;
     private ItemRules? _itemRules;
+
+    // Fino a quale cambio dell'equipaggiamento i pezzi addosso sono mostrati (SNZ-209); -1, nessuno.
+    private int _piecesShown = -1;
+    private CarriedItems? _piecesOf;
     private GamePlaces? _places;
     private Result<Campaign>? _lastKillSave;
     private long _tick;
@@ -118,6 +122,9 @@ public partial class TestPlay : Node3D
     /// <summary>Come si apre un luogo sotto «Caricamento…»: lo dà la scena principale; senza, si apre e basta.</summary>
     public Action<Action>? UnderLoading { get; set; }
 
+    /// <summary>Come <see cref="UnderLoading"/>, con un titolo già nella lingua di chi gioca: «Piano 2» (SNZ-170).</summary>
+    public Action<Action, string>? UnderLoadingTitled { get; set; }
+
     /// <summary>Se questa copia del gioco ha i comandi di prova: una build di debug, o il parametro.</summary>
     public static bool HasDebugCommands => OS.IsDebugBuild() || OS.GetCmdlineUserArgs().Contains(DebugCommandsArgument);
 
@@ -134,6 +141,9 @@ public partial class TestPlay : Node3D
 
     public OffscreenMarks Marks => GetNode<OffscreenMarks>("OffscreenMarks");
 
+    /// <summary>I numeri del danno sopra nemici e alleati (SNZ-225).</summary>
+    public DamageNumbers DamageNumbers => GetNode<DamageNumbers>("DamageNumbers");
+
     public PlayerCombat PlayerCombat => Player.Combat;
 
     public HitFlash PlayerHitFlash => Player.GetNode<HitFlash>("HitFlash");
@@ -143,6 +153,15 @@ public partial class TestPlay : Node3D
 
     /// <summary>I sensi e il bottino dei nemici (SNZ-21).</summary>
     public EnemyPack Enemies => GetNode<EnemyPack>(EnemyPack.NodeName);
+
+    /// <summary>Le icone sopra i nemici che stanno per notarci (SNZ-222); prima che la scena abbia il personaggio non ci sono.</summary>
+    public AwarenessMarks? Awareness => GetNodeOrNull<AwarenessMarks>(AwarenessMarks.NodeName);
+
+    /// <summary>Chi esegue i comandi della console di prova (SNZ-213).</summary>
+    public DebugCommands Commands => GetNode<DebugCommands>(DebugCommands.NodeName);
+
+    /// <summary>La console dei comandi di prova (SNZ-213); coi comandi di prova spenti non c'è.</summary>
+    public DebugConsole? CommandConsole => GetNodeOrNull<DebugConsole>("DebugConsole");
 
     /// <summary>Il Re dei Lumi da guardare, se c'è (SNZ-5).</summary>
     public BossPreview? Boss => GetNodeOrNull<BossPreview>(BossPreview.NodeName);
@@ -166,6 +185,17 @@ public partial class TestPlay : Node3D
         _places = Places;
         DebugCommandsEnabled = DebugCommandsOverride ?? HasDebugCommands;
         AddChild(new EnemyPack { Name = EnemyPack.NodeName });
+
+        // Chi esegue i comandi della console c'è sempre: da ospite risponde di no anche a chi li chiede senza averli (SNZ-213).
+        var commands = new DebugCommands { Name = DebugCommands.NodeName };
+        AddChild(commands);
+        if (DebugCommandsEnabled)
+        {
+            var console = GameScenes.Instantiate<DebugConsole>(DebugConsole.Scene);
+            (console.Submit, console.Complete) = (commands.Submit, commands.Complete);
+            commands.Answered += console.Show;
+            AddChild(console);
+        }
 
         // Il nemico di prova è un comando di prova anche lui: nel gioco normale non c'è, perché darebbe
         // esperienza senza limite che finisce nel salvataggio vero.
@@ -221,8 +251,8 @@ public partial class TestPlay : Node3D
         AddChild(blows);
         blows.Bind(play.Events);
         BindEnemies(play);
-        LevelNotice.Bind(play.Events, play.CharacterId);
         Marks.Bind(play.Events, play.Simulation.State.Combat, play.CharacterId, Match is { } match ? new MatchCompanions(match) : null);
+        DamageNumbers.Bind(play.Events, id => combat.TryGet(id, out var one) ? one.Team : null, id => NumberPlace(play, id));
         GD.Print($"[Sanzen] scena di prova: personaggio {play.CharacterId:D} in {play.LocationId}{(DebugCommandsEnabled ? $", comandi di prova {SimulateKillKey}: nemico ucciso qui, {DummyHitsKey}: il nemico di prova colpisce, {ThreatKey}: sta per colpire, {PerformanceKey}: riga di misura, {HourKey}: un'ora dopo, {ExpressionKey}: un'altra espressione, {TalkKey}: parla, {FirstPersonKey}: prima persona negli edifici, {BossKey}: il Re dei Lumi, {EnemiesKey}: nemici" : string.Empty)}");
     }
 
@@ -453,13 +483,42 @@ public partial class TestPlay : Node3D
         Player.GetNode<AbilityCaster>("AbilityCaster").Bind(play.Simulation, combatant);
         PlayerHitFlash.Bind(play.Events, combatant.Id);
         var potions = new Potions(content.Items, _itemRules, play.Simulation.Abilities);
-        PlayerCombat.Bind(combatant, carried.CharacterClass, potions, carried.Inventory, play.Combat, () => carried.Settling);
+        var quick = new QuickBarKeeper(new QuickSlots(potions), carried.Inventory, QuickBarSettings.Load(play.CharacterId), bar => QuickBarSettings.Save(play.CharacterId, bar));
+        PlayerCombat.Bind(combatant, carried.CharacterClass, potions, carried.Inventory, play.Combat, quick, () => carried.Settling);
         PlayerCombat.CarryWeapon(content.Parameters.Combat, play.Events);
         PlayerCombat.CrawlShare = content.Parameters.Knockout.CrawlShare;
-        Hud.Bind(combatant, () => PlayerCombat.PotionCount, () => PlayerCombat.CanDrinkPotion, () => PlayerCombat.DrinkPotion());
+        Hud.Bind(combatant, PlayerCombat);
     }
 
-    // I nemici (SNZ-21): chi c'è da vedere e da sentire, in che luogo, e come nascono i nemici e il loro bottino.
+    // Da dove parte il numero del danno di qualcuno (SNZ-225): sopra gli occhi di un nemico, che ha la sua altezza; sopra la testa (e il nome) di un
+    // personaggio, di questo PC o di un compagno, e di ciò che si può solo colpire; null per chi qui non si vede.
+    private Vector3? NumberPlace(LocalPlay play, Guid id)
+    {
+        var numbers = DamageNumbers;
+        var above = Vector3.Up * numbers.BodyHeight;
+        if (id == play.CharacterId)
+        {
+            return Player.GlobalPosition + above;
+        }
+
+        var enemies = Enemies.Enemies;
+        for (var index = 0; index < enemies.Count; index++)
+        {
+            if (enemies[index].Combatant?.Id == id)
+            {
+                return enemies[index].Eyes + (Vector3.Up * numbers.AboveEyes);
+            }
+        }
+
+        if (Match?.Combat?.PawnOf(id) is { } pawn)
+        {
+            return pawn.GlobalPosition + above;
+        }
+
+        return play.Simulation.State.Combat.TryGet(id, out var one) ? new Vector3(one.Position.X, one.Position.Y, one.Position.Z) + above : null;
+    }
+
+    // I nemici (SNZ-21): chi c'è da vedere e da sentire, in che luogo, e come nascono i nemici e il corpo col loro bottino (SNZ-214).
     private void BindEnemies(LocalPlay play)
     {
         var pack = Enemies;
@@ -469,8 +528,16 @@ public partial class TestPlay : Node3D
         pack.FillPlayers = FillFighters;
         pack.Spawn = (detail, at, yaw) => Match is { } match && match.SpawnEntity(Enemy.Kind, match.FloorUnder(at), yaw, false, detail) is var id and > 0
             && match.Entities.TryGetValue(id, out var born) ? born as Enemy : null;
-        pack.Drop = (pile, at) => Match?.SpawnEntity(GroundItem.Kind, Match.FloorUnder(at), 0f, true, CharacterWire.PileToText(pile));
+        pack.Fall = (dead, loot) => Match?.Deaths?.EnemyFell(dead.Combatant.Id, dead.Species.Id, dead.Stage.Id, dead.GlobalPosition, dead.GlobalRotation.Y, loot);
         pack.AttackBegun = WarnOfAttack;
+        if (Awareness is null)
+        {
+            // Le icone sopra chi sta per notarci (SNZ-222), su ogni PC.
+            var marks = GameScenes.Instantiate<AwarenessMarks>(AwarenessMarks.Scene);
+            marks.Name = AwarenessMarks.NodeName;
+            (marks.Camera, marks.Viewer, marks.Pack, marks.Parameters) = (Camera, Player, pack, play.Simulation.Content.Parameters.Enemies.Awareness);
+            AddChild(marks);
+        }
     }
 
     // Un nemico prepara un attacco: chi sta entro la sua portata ha l'avviso finché arriva il colpo, se il nemico è fuori schermo (SNZ-94), e prende l'arma in mano.
@@ -536,6 +603,13 @@ public partial class TestPlay : Node3D
             combatant.MoveTo(place, position);
             combatant.Face(Player.GlobalRotation.Y); // lo scudo para ciò che ha davanti (SNZ-190)
             Player.Animator.IsArmed = carried.Equipment.Weapon is not null;
+            if (carried.Equipment.Changes != _piecesShown || !ReferenceEquals(carried, _piecesOf))
+            {
+                // I pezzi di ciò che indossa (SNZ-209), solo quando l'equipaggiamento cambia: cercare i nodi a ogni passo allocherebbe.
+                Match?.Wardrobe?.Pieces.Show(Player.GetNode<ModularRig>("Body"), carried.Equipment);
+                (_piecesShown, _piecesOf) = (carried.Equipment.Changes, carried);
+            }
+
             Player.Animator.IsDead = carried.OwnerIsDead = combatant.Health.IsDead;
             Player.Animator.IsDown = combatant.Health.IsDown;
 

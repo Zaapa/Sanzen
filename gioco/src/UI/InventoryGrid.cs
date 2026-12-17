@@ -9,13 +9,17 @@ namespace Sanzen.UI;
 
 /// <summary>
 /// La griglia dell'inventario a schermo (SNZ-81, sulle regole di SNZ-198): una cella per posto, e ogni pila col riquadro della sua
-/// misura, la sua icona e il numero quando sono più d'uno. Si prende una pila e la si posa: col mouse (clic e clic, o trascinando),
+/// misura, la sua icona e il numero quando sono più d'uno. Si prende una pila e la si posa: col mouse (un clic sceglie, tenendo premuto e trascinando la si sposta e si posa al rilascio),
 /// col controller e con la tastiera (A o Invio prende e posa, il cursore va di cella in cella col focus). Finché la pila è presa si
 /// vede dove andrebbe, verde se lì entra e rosso se no, con <see cref="GridAim"/>: la regola di <see cref="ItemRules.Arrange"/> su una
 /// copia. Posare non cambia niente qui: lo chiede (<see cref="PlaceRequested"/>) e decide l'ospite.
 /// <para>Tre strati: il fondo delle celle, i riquadri delle pile e sopra le celle vere, tasti trasparenti che tengono il focus; il mouse
 /// lo legge la griglia stessa dalla posizione, così trascinare funziona anche fuori dal tasto premuto. Le misure (la cella, il
 /// margine del riquadro) e i colori vengono dal tema, tipo <c>InventoryGrid</c>.</para>
+/// <para>Dalla SNZ-240 la griglia mostra anche un contenitore da cui si prende (<see cref="Arranges"/> falso): lì non si riordina niente,
+/// A, Invio e il doppio clic prendono la pila (<see cref="Activated"/>), e una pila trascinata fuori va a <see cref="DroppedOutside"/>.</para>
+/// <para>Dalla SNZ-251, nello zaino Maiusc + clic chiede di indossare subito la pila (<see cref="QuickEquipRequested"/>), e la pila trascinata
+/// col mouse ha la sua icona sotto il puntatore (<see cref="DragIcon"/>), anche fuori dalla griglia.</para>
 /// </summary>
 public partial class InventoryGrid : Control
 {
@@ -33,6 +37,7 @@ public partial class InventoryGrid : Control
     private readonly Panel _aim = new() { Name = "Aim", MouseFilter = MouseFilterEnum.Ignore, Visible = false };
     private readonly Panel _cursor = new() { Name = "Cursor", ThemeTypeVariation = "GridCursor", MouseFilter = MouseFilterEnum.Ignore, Visible = false };
     private readonly TextureRect _aimIcon = Icon();
+    private readonly TextureRect _ghost = Icon();
     private ItemRules? _rules;
     private CharacterInventory? _inventory;
     private int? _pressedCell;
@@ -49,6 +54,18 @@ public partial class InventoryGrid : Control
 
     /// <summary>Una pila è stata presa, o lasciata.</summary>
     public event Action? HeldChanged;
+
+    /// <summary>Nello zaino, Maiusc + clic su una pila: la si vuole indossare subito (o lo si sente dire perché no). Il posto della pila.</summary>
+    public event Action<int>? QuickEquipRequested;
+
+    /// <summary>In un contenitore (<see cref="Arranges"/> falso) si chiede la pila di questo posto: con A, Invio o il doppio clic.</summary>
+    public event Action<int>? Activated;
+
+    /// <summary>
+    /// Vero (com'è di base) se le pile si riordinano nella griglia, come nello zaino; falso in un contenitore da cui si prende soltanto
+    /// (SNZ-240): una pila presa e posata sulla griglia torna dov'era, e niente si chiede all'ospite.
+    /// </summary>
+    public bool Arranges { get; set; } = true;
 
     /// <summary>Il cursore è su una cella (focus o mouse): i dettagli la seguono.</summary>
     public event Action<int>? Pointed;
@@ -70,6 +87,12 @@ public partial class InventoryGrid : Control
 
     /// <summary>Dove andrebbe la pila presa, verde o rosso; nascosto se non se ne tiene nessuna.</summary>
     public Panel Aim => _aim;
+
+    /// <summary>L'icona della pila trascinata col mouse, sotto il puntatore anche fuori dalla griglia; nascosta se non se ne trascina nessuna.</summary>
+    public TextureRect DragIcon => _ghost;
+
+    /// <summary>Vero mentre una pila si trascina col mouse.</summary>
+    public bool Dragging => _pressTook && Held is not null;
 
     /// <summary>Il posto della pila presa, o <c>null</c>.</summary>
     public int? Held { get; private set; }
@@ -98,6 +121,13 @@ public partial class InventoryGrid : Control
         AddChild(_aim);
         _aim.AddChild(_aimIcon);
         Inset(_aimIcon);
+        // Fuori dalla griglia, che taglia ciò che sborda: l'icona trascinata la segue ovunque, sopra il resto.
+        _ghost.SetAnchorsPreset(LayoutPreset.TopLeft);
+        _ghost.TopLevel = true;
+        _ghost.ZIndex = (int)RenderingServer.CanvasItemZMax;
+        _ghost.Visible = false;
+        _ghost.Name = "DragIcon";
+        AddChild(_ghost);
     }
 
     /// <summary>Le regole e l'inventario da mostrare: la griglia prende la sua misura e costruisce le celle una volta sola.</summary>
@@ -105,12 +135,26 @@ public partial class InventoryGrid : Control
     {
         ArgumentNullException.ThrowIfNull(inventory);
         _rules = rules;
+        var same = _inventory is { } before && before.Width == inventory.Width && before.Height == inventory.Height;
         _inventory = inventory;
-        if (_cells.Count == inventory.Width * inventory.Height)
+        if (same && _cells.Count == inventory.Width * inventory.Height)
         {
             return;
         }
 
+        // Un'altra misura (il contenitore di SNZ-240 ha le righe che gli servono): le celle si rifanno.
+        Held = null;
+        Cursor = null;
+        foreach (var old in new Node[] { _slots, _buttons })
+        {
+            foreach (var child in old.GetChildren())
+            {
+                old.RemoveChild(child);
+                child.QueueFree();
+            }
+        }
+
+        _cells.Clear();
         var cell = CellPixels;
         CustomMinimumSize = new Vector2(inventory.Width * cell, inventory.Height * cell);
         for (var index = 0; index < inventory.Width * inventory.Height; index++)
@@ -128,7 +172,7 @@ public partial class InventoryGrid : Control
                 MouseFilter = MouseFilterEnum.Ignore,
                 AutoTranslateMode = AutoTranslateModeEnum.Disabled,
             };
-            button.Pressed += () => Choose(number);
+            button.Pressed += () => Press(number);
             button.FocusEntered += () => Point(number);
             button.FocusExited += ShowAim;
             _buttons.AddChild(button);
@@ -165,6 +209,7 @@ public partial class InventoryGrid : Control
         if (Held is { } held && _inventory.Slots[held] is null)
         {
             Held = null;
+            _ghost.Visible = false;
             HeldChanged?.Invoke();
         }
 
@@ -209,6 +254,13 @@ public partial class InventoryGrid : Control
     {
         if (_inventory is null || _rules is null || cell < 0 || cell >= _cells.Count)
         {
+            return;
+        }
+
+        if (Held is not null && !Arranges)
+        {
+            // In un contenitore la pila posata sulla griglia torna dov'era.
+            Release();
             return;
         }
 
@@ -261,16 +313,69 @@ public partial class InventoryGrid : Control
         }
 
         Held = null;
+        _ghost.Visible = false;
         Refresh();
         HeldChanged?.Invoke();
         return true;
+    }
+
+    /// <summary>A o Invio sulla cella <paramref name="cell"/>: nello zaino prende e posa (<see cref="Choose"/>), in un contenitore prende.</summary>
+    private void Press(int cell)
+    {
+        if (Arranges)
+        {
+            Choose(cell);
+        }
+        else
+        {
+            Activate(cell);
+        }
+    }
+
+    /// <summary>In un contenitore, chiede la pila che copre <paramref name="cell"/>, se ce n'è una.</summary>
+    private void Activate(int cell)
+    {
+        Release();
+        if (_inventory?.CoveredBy(cell) is { } anchor)
+        {
+            Activated?.Invoke(anchor);
+        }
     }
 
     public override void _GuiInput(InputEvent @event)
     {
         switch (@event)
         {
+            case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true, ShiftPressed: true } quick when Arranges && CellAt(quick.Position) is { } cell:
+                // Maiusc + clic: indossa subito, senza prendere la pila.
+                AcceptEvent();
+                (_pressedCell, _pressTook) = (null, false);
+                Release();
+                _cells[cell].GrabFocus();
+                Select(cell);
+                if (_inventory?.CoveredBy(cell) is { } anchor)
+                {
+                    QuickEquipRequested?.Invoke(anchor);
+                }
+
+                break;
+            case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true, DoubleClick: true } twice when !Arranges && CellAt(twice.Position) is { } cell:
+                AcceptEvent();
+                (_pressedCell, _pressTook) = (null, false);
+                _cells[cell].GrabFocus();
+                Activate(cell);
+                break;
             case InputEventMouseMotion motion:
+                if (_pressedCell is { } origin && Held is null && _inventory?.CoveredBy(origin) is not null && CellAt(motion.Position) != origin)
+                {
+                    // Tenendo premuto e uscendo dalla cella la pila si stacca e segue il cursore: un clic da solo non la sposta.
+                    // Già trascinata quando chi ascolta sente che è presa (il suggerimento non compare).
+                    _pressTook = true;
+                    Choose(origin);
+                    _pressTook = Held is not null;
+                }
+
+                Follow(motion.Position);
                 if (CellAt(motion.Position) is { } over && over != Cursor)
                 {
                     Point(over);
@@ -281,15 +386,30 @@ public partial class InventoryGrid : Control
                 AcceptEvent();
                 var before = Held;
                 _cells[cell].GrabFocus();
-                Choose(cell);
-                (_pressedCell, _pressTook) = (cell, before is null && Held is not null);
+                if (before is null)
+                {
+                    Select(cell);
+                }
+                else
+                {
+                    Choose(cell);
+                }
+
+                (_pressedCell, _pressTook) = (before is null ? cell : null, false);
                 break;
             case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false } release:
-                // Trascinando: presa con la pressione, si posa dove si lascia il tasto; fuori dalla griglia torna dov'era.
-                if (_pressTook && Held is not null && CellAt(release.Position) is var at && at != _pressedCell)
+                // Il tasto lasciato posa la pila trascinata: sulla griglia dove si è, fuori dalla griglia da chi ascolta, se no torna dov'era.
+                if (_pressedCell is { } pressed && Held is null && !_pressTook && CellAt(release.Position) != pressed)
+                {
+                    _pressTook = true;
+                    Choose(pressed);
+                    _pressTook = Held is not null;
+                }
+
+                if (_pressTook && Held is not null)
                 {
                     AcceptEvent();
-                    if (at is { } target)
+                    if (CellAt(release.Position) is { } target)
                     {
                         _cells[target].GrabFocus();
                         Choose(target);
@@ -301,13 +421,48 @@ public partial class InventoryGrid : Control
                 }
 
                 (_pressedCell, _pressTook) = (null, false);
+                _ghost.Visible = false;
                 break;
             case InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true }:
                 AcceptEvent();
+                (_pressedCell, _pressTook) = (null, false);
+                _ghost.Visible = false;
                 Release();
                 break;
         }
     }
+
+    /// <summary>Un clic su <paramref name="cell"/>: sceglie la pila che la copre (o la cella vuota) e ne mostra i dettagli, senza prenderla.</summary>
+    private void Select(int cell)
+    {
+        if (_inventory is null)
+        {
+            return;
+        }
+
+        Selected?.Invoke(_inventory.CoveredBy(cell) ?? cell);
+        Point(cell);
+    }
+
+    /// <summary>La pila trascinata col mouse: la sua icona, alla sua misura, col centro sul puntatore (<paramref name="local"/>, nella griglia).</summary>
+    private void Follow(Vector2 local)
+    {
+        if (!Dragging || _inventory?.Slots[Held!.Value] is not { } pile)
+        {
+            _ghost.Visible = false;
+            return;
+        }
+
+        var size = _inventory.SizeOf(pile.ItemId);
+        _ghost.Texture = ItemIcon.Of(pile.ItemId);
+        _ghost.Size = new Vector2(size.Width * CellPixels, size.Height * CellPixels) - (2 * new Vector2(TileInset, TileInset));
+        _ghost.GlobalPosition = (GetGlobalTransform() * local) - (_ghost.Size / 2f);
+        _ghost.Visible = true;
+    }
+
+    /// <summary>La cella sotto il punto <paramref name="global"/> dello schermo, o <c>null</c> (fuori dalla griglia o nascosta).</summary>
+    public int? CellUnder(Vector2 global) =>
+        IsVisibleInTree() && GetGlobalRect().HasPoint(global) ? CellAt(GetGlobalTransform().AffineInverse() * global) : null;
 
     private void Point(int cell)
     {
@@ -332,7 +487,7 @@ public partial class InventoryGrid : Control
             return;
         }
 
-        if (Held is not { } held || _inventory.Slots[held] is not { } pile)
+        if (!Arranges || Held is not { } held || _inventory.Slots[held] is not { } pile)
         {
             _aim.Visible = false;
             if (_cells.Exists(cell => cell.HasFocus()))

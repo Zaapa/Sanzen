@@ -24,6 +24,9 @@ public sealed record StageDef(StageId Id, string Visual, string Brain, StageStat
     /// <summary>La misura del corpo (SNZ-175); <c>null</c> vale quella della scena del nemico.</summary>
     public EnemyBody? Body { get; init; }
 
+    /// <summary>Come combatte (SNZ-223): schivate e riposizionamento; <c>null</c> combatte da fermo, come prima.</summary>
+    public EnemyTactics? Tactics { get; init; }
+
     internal void Validate(ValidationScope scope, string field)
     {
         if (string.IsNullOrEmpty(Visual))
@@ -49,6 +52,7 @@ public sealed record StageDef(StageId Id, string Visual, string Brain, StageStat
         BaseStats.Validate(scope, $"{field}.baseStats");
         Senses.Validate(scope, $"{field}.senses");
         Body?.Validate(scope, $"{field}.body");
+        Tactics?.Validate(scope, $"{field}.tactics");
         for (var index = 0; index < Loot.Count; index++)
         {
             Loot[index].Validate(scope, $"{field}.loot[{index.ToString(CultureInfo.InvariantCulture)}]");

@@ -46,6 +46,7 @@ public class GameParametersTests
         Assert.True(parameters.Dungeon.ResetGameMinutes > 0);
         Assert.Equal(3, parameters.Dungeon.ReturnProtectionSeconds);
         Assert.True(parameters.Player.MaxHealth > 0);
+        Assert.Equal(KnockoutParameters.EnemiesIgnore, parameters.Knockout.Enemies); // SNZ-210: di base i nemici lasciano stare chi è KO
     }
 
     [Fact]
@@ -195,6 +196,22 @@ public class GameParametersTests
         Assert.Equal((Parameters, "interaction.reach", ContentErrorCodes.OutOfRange), (error.File, error.Field, error.Code));
     }
 
+    [Fact]
+    public void Load_ReadsTheInteractionWorkReach() => Assert.Equal(4.0, LoadParameters(TestParameters.Valid).Interaction.WorkReach);
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("-1.5")]
+    public void Load_AnInteractionWorkReachNotPositive_IsOutOfRangeNamingItsPath(string value)
+    {
+        var text = TestParameters.Valid.Replace("\"workReach\": 4.0", $"\"workReach\": {value}", StringComparison.Ordinal);
+        Assert.NotEqual(TestParameters.Valid, text);
+
+        var error = Assert.Single(LoadErrors(text));
+
+        Assert.Equal((Parameters, "interaction.workReach", ContentErrorCodes.OutOfRange), (error.File, error.Field, error.Code));
+    }
+
     // SNZ-147: i tempi delle facce.
     [Theory]
     [InlineData("\"hurtSeconds\": 0.5", "\"hurtSeconds\": 0", "face.hurtSeconds", ContentErrorCodes.OutOfRange)]
@@ -210,12 +227,21 @@ public class GameParametersTests
     [InlineData("\"aimingPace\": 0.5", "\"aimingPace\": 0", "combat.aimingPace", ContentErrorCodes.OutOfRange)]
     [InlineData("\"chargeSeconds\": 1.0", "\"chargeSeconds\": 9", "combat.chargeSeconds", ContentErrorCodes.OutOfRange)]
     [InlineData("\"leastCharge\": 0.25", "\"leastCharge\": 1", "combat.leastCharge", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"heldAttackSeconds\": 0.7", "\"heldAttackSeconds\": 0", "combat.heldAttackSeconds", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"heldAttackSeconds\": 0.7", "\"heldAttackSeconds\": 3", "combat.heldAttackSeconds", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"heldAttackWindowSeconds\": 0.2", "\"heldAttackWindowSeconds\": -0.1", "combat.heldAttackWindowSeconds", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"heldAttackWindowSeconds\": 0.2", "\"heldAttackWindowSeconds\": 0.8", "combat.heldAttackWindowSeconds", ContentErrorCodes.OutOfRange)]
     [InlineData("\"lowHealthShare\": 0.25", "\"lowHealthShare\": 25", "face.lowHealthShare", ContentErrorCodes.OutOfRange)]
     [InlineData("[\"neutral\", \"ajar\", \"open\"]", "[\"open\"]", "face.talkMouths", ContentErrorCodes.InvalidValue)]
     [InlineData("\"walkShare\": 0.5", "\"walkShare\": 0", "enemies.walkShare", ContentErrorCodes.OutOfRange)]
     [InlineData("\"windupSeconds\": 0.5", "\"windupSeconds\": 0", "enemies.windupSeconds", ContentErrorCodes.OutOfRange)]
     [InlineData("\"lootSpread\": 1.0", "\"lootSpread\": -1", "enemies.lootSpread", ContentErrorCodes.OutOfRange)]
     [InlineData("\"attackReach\": 0.9", "\"attackReach\": 1.2", "enemies.attackReach", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"corpseDays\": 3", "\"corpseDays\": 0", "enemies.corpseDays", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"fadeSeconds\": 0.6", "\"fadeSeconds\": 0", "enemies.fadeSeconds", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"alertFill\": 0.5", "\"alertFill\": 0.95", "enemies.awareness.alertFill", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"investigateFill\": 0.9", "\"investigateFill\": 1", "enemies.awareness.investigateFill", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"showDistance\": 20.0", "\"showDistance\": 0", "enemies.awareness.showDistance", ContentErrorCodes.OutOfRange)]
     [InlineData("\"run\": 10.0", "\"run\": -2", "noise.run", ContentErrorCodes.OutOfRange)]
     [InlineData("\"wallShare\": 0.5", "\"wallShare\": 1.5", "noise.wallShare", ContentErrorCodes.OutOfRange)]
     [InlineData("\"respawnSeconds\": 5.0", "\"respawnSeconds\": 0", "death.respawnSeconds", ContentErrorCodes.OutOfRange)]
@@ -227,7 +253,7 @@ public class GameParametersTests
     [InlineData("\"rescueReach\": 1.5", "\"rescueReach\": 0", "knockout.rescueReach", ContentErrorCodes.OutOfRange)]
     [InlineData("\"rescueHealthShare\": 0.25", "\"rescueHealthShare\": 1.5", "knockout.rescueHealthShare", ContentErrorCodes.OutOfRange)]
     [InlineData("\"crawlShare\": 0.3", "\"crawlShare\": 0", "knockout.crawlShare", ContentErrorCodes.OutOfRange)]
-    [InlineData("\"enemies\": \"engaged\"", "\"enemies\": \"sometimes\"", "knockout.enemies", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"enemies\": \"ignore\"", "\"enemies\": \"sometimes\"", "knockout.enemies", ContentErrorCodes.OutOfRange)]
     public void Load_AWrongFaceParameter_IsNamed(string before, string after, string field, string code)
     {
         var text = TestParameters.Valid.Replace(before, after, StringComparison.Ordinal);
@@ -247,13 +273,22 @@ public class GameParametersTests
         Assert.Equal((5.0, 2, 0.4f, 25f), (death.RespawnSeconds, death.CorpseDays, death.BedClearance, death.VoidDepth));
     }
 
+    // SNZ-214: quanti giorni resta nella regione il corpo di un nemico non frugato, e in quanto sparisce quello svuotato.
+    [Fact]
+    public void Load_ReadsTheEnemyCorpseParameters()
+    {
+        var enemies = LoadParameters(TestParameters.Valid).Enemies;
+
+        Assert.Equal((2.0, 3, 0.6), (enemies.CorpseSeconds, enemies.CorpseDays, enemies.FadeSeconds));
+    }
+
     // SNZ-203: quanto si resta KO, quanto si tiene premuto per rianimare, da che distanza, con quanta vita ci si rialza, come si striscia e i nemici.
     [Fact]
     public void Load_ReadsTheKnockoutParameters()
     {
         var knockout = LoadParameters(TestParameters.Valid).Knockout;
 
-        Assert.Equal((20.0, 2.0, 1.5f, 0.25, 0.3f, "engaged"), (knockout.Seconds, knockout.RescueSeconds, knockout.RescueReach, knockout.RescueHealthShare, knockout.CrawlShare, knockout.Enemies));
+        Assert.Equal((20.0, 2.0, 1.5f, 0.25, 0.3f, "ignore"), (knockout.Seconds, knockout.RescueSeconds, knockout.RescueReach, knockout.RescueHealthShare, knockout.CrawlShare, knockout.Enemies));
     }
 
     // T-015: i posti dell'inventario, la pila massima e la distanza per dare un oggetto a un compagno.
@@ -371,7 +406,7 @@ public class GameParametersTests
     public void Load_ParameterErrors_AreReportedTogetherWithDefinitionErrors()
     {
         using var data = new TestDataDirectory().WriteEmptyFiles(ContentCatalog.Standard)
-            .Write("oggetti.json", """{ "entries": [ { "id": "sword", "kind": "weapon", "sharpness": 3 } ] }""")
+            .Write("oggetti.json", """{ "entries": [ { "id": "sword", "kind": "weapon", "slot": "weapon", "sharpness": 3 } ] }""")
             .Write(Parameters, TestParameters.With(maxHealth: 0));
 
         var result = ContentLoader.Load(data.Source);

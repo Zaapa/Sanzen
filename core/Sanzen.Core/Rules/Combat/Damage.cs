@@ -35,7 +35,8 @@ public static class Damage
     /// pubblica <see cref="CombatantDamaged"/> e, se muore con questo colpo, <see cref="EnemyKilled"/> o
     /// <see cref="PlayerKilled"/>. Chi è già morto non subisce più
     /// niente, e nemmeno chi è protetto (<see cref="Combatant.ProtectedSeconds"/>, D-42). Chi sta schivando (SNZ-113,
-    /// <see cref="Combatant.DodgeSecondsLeft"/>) non perde niente, e si pubblica <see cref="CombatantDodged"/>. Lo scudo alzato di chi è colpito
+    /// <see cref="Combatant.DodgeSecondsLeft"/>) non perde niente, e si pubblica <see cref="CombatantDodged"/>; un nemico che vede arrivare il colpo
+    /// può cominciare a schivarlo adesso (SNZ-223, <see cref="Combatant.Evade"/>). Lo scudo alzato di chi è colpito
     /// (SNZ-190, <see cref="ShieldGuard"/>) para i colpi da davanti: ne toglie una parte, o con la parata perfetta tutto, e allora chi ha colpito
     /// barcolla e il prossimo colpo di chi ha parato è un contrattacco (<see cref="Combatant.Riposte"/>); <see cref="CombatantDamaged.Guard"/> lo dice. Il colpo su un giocatore
     /// lontano si decide quando lo vede lui (<see cref="Combatant.BlowDelaySeconds"/>). Un personaggio che può andare KO (SNZ-203, <see cref="Combatant.CanGoDown"/>)
@@ -68,13 +69,24 @@ public static class Damage
             return 0;
         }
 
-        // Chi è KO e viene colpito ancora muore (SNZ-203): non schiva e non para.
+        // Chi è KO e viene colpito ancora muore (SNZ-203), salvo i colpi dei nemici se li lasciano stare: non schiva e non para.
         if (target.Health.IsDown)
         {
+            if (target.SparedWhenDown && attacker.Team == CombatTeam.Enemies)
+            {
+                return 0; // knockout.enemies = ignore (SNZ-210): i nemici lasciano stare chi è KO, anche col colpo già partito
+            }
+
             target.Health.Finish();
             publish(new CombatantDamaged(target.Id, attacker.Id, 0, 0));
             publish(DeathOf(target, attacker));
             return 0;
+        }
+
+        // Un nemico può vedere arrivare il colpo e schivarlo (SNZ-223): da lì vale come il dash.
+        if (target.DodgeSecondsLeft <= 0 && target.Evade is { } evade && evade(attacker) is var evading && evading > 0)
+        {
+            target.Dodge(evading);
         }
 
         if (target.DodgeSecondsLeft > 0)
@@ -101,7 +113,8 @@ public static class Damage
             target.Health.Down(); // prima del colpo: chi lo sente sa già che è KO, non morto
         }
 
-        publish(new CombatantDamaged(target.Id, attacker.Id, lost, target.Health.Current) { Guard = guard });
+        // Chi non si rompe (il manichino, SNZ-252) non perde vita, ma il colpo dice il danno vero: è quello che si legge sopra di lui.
+        publish(new CombatantDamaged(target.Id, attacker.Id, target.IsUnbreakable ? amount : lost, target.Health.Current) { Guard = guard });
         if (goesDown)
         {
             publish(new PlayerDowned(target.Id, attacker.Id, target.LocationId, target.Position));

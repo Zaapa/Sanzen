@@ -135,6 +135,12 @@ public sealed class HostedCharacters(
             return SaveErrorCodes.SaveUnreadable;
         }
 
+        // SNZ-209: un posto che non esiste, o due pezzi nello stesso, e il rapporto non si tiene; il posto giusto lo controlla MemberCharacters.
+        if (CharacterWire.UnknownSlots(report.Character))
+        {
+            return SaveErrorCodes.EquipmentRefused;
+        }
+
         if (respawnAt?.Invoke(report.Character.CharacterId) is not null)
         {
             return null; // morto: l'ospite gli ha già tolto tutto, e ciò che riceve lo tiene lui (SNZ-42)

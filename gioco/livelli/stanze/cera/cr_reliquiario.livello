@@ -1,0 +1,133 @@
+sanzen-livello 1
+// SNZ-38: il vicolo col premio, tema «Cera», tipologia piccola. La scrive prova/genera_stanze_dungeon.py.
+// Si apre coi comandi di prova: --luogo=cr_reliquiario.
+nome cr_reliquiario
+tipo stanza piccola
+ambiente chiuso cera
+seme 3902
+dimensioni 21 8 22
+
+legenda
+g grotta_pavimento
+
+strato 0
+.....................
+.....................
+.....................
+.....................
+....ggggggggggggg....
+....ggggggggggggg....
+....ggggggggggggggg..
+....ggggggggggggggg..
+....ggggggggggggggg..
+..ggggggggggggggggg..
+..ggggggggggggggggg..
+..ggggggggggggggggg..
+..ggggggggggggggg....
+..ggggggggggggggg....
+..ggggggggggggggg....
+....ggggggggggggg....
+....ggggggggggggg....
+....ggggggggggggg....
+........ggggggg......
+........ggggggg......
+........ggggggg......
+..........gg.........
+
+copie
+grotta_parete_alta_media 15 0 19 90
+grotta_parete_alta_corta 15 0 20.5 90
+grotta_parete_alta_media 17 0 5 90
+grotta_parete_alta_a 17 0 14 90
+grotta_parete_alta_media 17 0 17 90
+grotta_parete_alta_a 19 0 8 90
+grotta_parete_alta_media 19 0 11 90
+grotta_parete_cera_alta 6 0 4 180
+grotta_parete_alta_a 10 0 4 180
+grotta_parete_nicchie_alta 14 0 4 180
+grotta_parete_alta_corta 16.5 0 4 180
+grotta_parete_alta_media 18 0 6 180
+grotta_parete_alta_media 3 0 9 180
+grotta_parete_cera_alta 2 0 11 270
+grotta_parete_alta_media 2 0 14 270
+grotta_parete_cera_alta 4 0 6 270
+grotta_parete_alta_corta 4 0 8.5 270
+grotta_parete_alta_media 4 0 16 270
+grotta_parete_alta_corta 4 0 17.5 270
+grotta_parete_alta_media 8 0 19 270
+grotta_parete_alta_corta 8 0 20.5 270
+grotta_parete_alta_media 18 0 12 0
+grotta_parete_alta_media 3 0 15 0
+grotta_parete_cera_alta 6 0 18 0
+grotta_parete_alta_media 16 0 18 0
+grotta_parete_alta_corta 8.5 0 21 0
+grotta_arco_alto 11 0 21 0
+grotta_parete_alta_media 14 0 21 0
+grotta_angolo_dentro_alto 2 0 9 180
+grotta_angolo_dentro_alto 2 0 15 270
+grotta_angolo_dentro_alto 4 0 4 180
+grotta_angolo_fuori_alto 4 0 9 180
+grotta_angolo_fuori_alto 4 0 15 270
+grotta_angolo_dentro_alto 4 0 18 270
+grotta_angolo_fuori_alto 8 0 18 270
+grotta_angolo_dentro_alto 8 0 21 270
+grotta_angolo_fuori_alto 15 0 18 0
+grotta_angolo_dentro_alto 15 0 21 0
+grotta_angolo_dentro_alto 17 0 4 90
+grotta_angolo_fuori_alto 17 0 6 90
+grotta_angolo_fuori_alto 17 0 12 0
+grotta_angolo_dentro_alto 17 0 18 0
+grotta_angolo_dentro_alto 19 0 6 90
+grotta_angolo_dentro_alto 19 0 12 0
+grotta_soffitto 4 2 6 180
+grotta_soffitto 4 2 10 0
+grotta_soffitto 4 2 14 180
+grotta_soffitto 4 2 18 0
+grotta_soffitto 8 2 6 270
+grotta_soffitto 8 2 10 90
+grotta_soffitto 8 2 14 270
+grotta_soffitto 8 2 18 90
+grotta_soffitto 8 2 22 270
+grotta_soffitto 12 2 6 0
+grotta_soffitto 12 2 10 180
+grotta_soffitto 12 2 14 0
+grotta_soffitto 12 2 18 180
+grotta_soffitto 12 2 22 0
+grotta_soffitto 16 2 6 90
+grotta_soffitto 16 2 10 270
+grotta_soffitto 16 2 14 90
+grotta_soffitto 16 2 18 270
+grotta_soffitto 16 2 22 90
+grotta_soffitto 20 2 6 180
+grotta_soffitto 20 2 10 0
+candele_gruppo 16.1 0 17 90
+candelabro_cera 3 0 14.1 0
+cera_colata_parete_alta 18 0 12 0
+cera_colata_parete_alta 3 0 9 180
+cera_colata_parete_alta 17 0 5 90
+cera_colata_parete_alta 6 0 18 0
+cera_colata_parete_alta 18 0 6 180
+cera_colata_parete_alta 2 0 11 270
+cera_mucchio 18.3 0 11 90
+cera_mucchio 5.5 0 4.7 180
+cera_mucchio 9.5 0 4.7 180
+cera_mucchio 5.5 0 17.3 0
+cera_colata_terra 9.5 0 11.5 270
+cera_colata_terra 6.5 0 7.5 0
+baule 2.5 0 10.5 270
+grotta_sassi 3.5 0 10.5 90
+baule 17.5 0 6.5 180
+grotta_sassi 17.5 0 7.5 0
+grotta_sassi 14.5 0 13.5 270
+cera_mucchio 15.4 0 13.5 90
+
+marcatori
+uscita sud 10 1 21
+luce 10 1 18 0.45 8
+inizio 10 1 17
+bottino 3 1 10
+bottino 17 1 7
+bottino 14 1 13
+distruttibile 10 1 9
+distruttibile 7 1 9
+distruttibile 11 1 6

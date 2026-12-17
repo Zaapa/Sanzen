@@ -1,3 +1,4 @@
+using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Rules.Combat;
 using Sanzen.Core.Rules.Inventory;
 using static Sanzen.Core.Tests.Rules.Combat.CombatTestContent;
@@ -39,6 +40,40 @@ public class PotionsTests
         Assert.Equal(110, _player.Health.Current);
         Assert.Equal(0, _potions.Count(_inventory));
         Assert.Null(_inventory.Slots[1]);
+    }
+
+    // SNZ-28: una pozione porta gli effetti già registrati (qui un modificatore a tempo); si beve anche a vita piena, e la cura no.
+    [Fact]
+    public void Drink_APotionWithEffectsAppliesThemEvenAtFullHealth()
+    {
+        _player.Health.Restore(1000);
+        var before = _player.Stats.Rounded(StatId.Damage);
+        _rules.Add(_inventory, Vigor, 2);
+
+        Assert.True(_potions.CanDrink(_player, _inventory));
+        var drunk = _potions.Drink(_player, _inventory);
+
+        Assert.True(drunk.IsSuccess);
+        Assert.Equal(Vigor, drunk.Value);
+        Assert.Equal(before + 4, _player.Stats.Rounded(StatId.Damage));
+        Assert.Equal(1, _potions.Count(_inventory));
+    }
+
+    // L'HUD chiede a ogni fotogramma se si può bere: la domanda non alloca (le prove di allocazione di test-game).
+    [Fact]
+    public void CanDrink_DoesNotAllocate()
+    {
+        _rules.Add(_inventory, Ore, 3);
+        _rules.Add(_inventory, Vigor, 1);
+        _potions.CanDrink(_player, _inventory);
+
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        for (var i = 0; i < 100; i++)
+        {
+            _potions.CanDrink(_player, _inventory);
+        }
+
+        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
     }
 
     [Fact]

@@ -17,7 +17,7 @@ public class ContentLoaderTests
     public void Load_StandardCatalog_BuildsARegistryPerTypeInFileOrder()
     {
         using var data = new TestDataDirectory().WriteEmptyFiles(ContentCatalog.Standard);
-        data.Write(Items, """{ "entries": [ { "id": "sword", "kind": "weapon" }, { "id": "apple", "kind": "product" }, { "id": "mead", "kind": "potion" } ] }""");
+        data.Write(Items, """{ "entries": [ { "id": "sword", "kind": "weapon", "slot": "weapon" }, { "id": "apple", "kind": "product" }, { "id": "mead", "kind": "potion" } ] }""");
 
         var result = ContentLoader.Load(data.Source);
 
@@ -46,8 +46,8 @@ public class ContentLoaderTests
         // ARCHITETTURA §8.1, tutti salvo parametri.json.
         string[] expected =
         [
-            "abilita.json", "azioni_faccia.json", "biomi.json", "classi.json", "espressioni.json", "job.json", "mercanti.json", "occhi.json", "oggetti.json",
-            "pezzi.json", "proiettili.json", "razze.json", "ricette.json", "specie.json", "strutture.json", "tinte.json", "tipologie_stanze.json", "vestiti.json",
+            "abilita.json", "azioni_faccia.json", "biomi.json", "bottino_piani.json", "classi.json", "espressioni.json", "job.json", "mercanti.json", "occhi.json", "oggetti.json",
+            "pezzi.json", "proiettili.json", "raccolta.json", "razze.json", "ricette.json", "specie.json", "strutture.json", "tinte.json", "tipologie_stanze.json", "vestiti.json",
         ];
 
         Assert.Equal(expected, ContentCatalog.Standard.Files.Select(file => file.FileName).Order(StringComparer.Ordinal));

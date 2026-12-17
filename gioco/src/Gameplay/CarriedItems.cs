@@ -1,5 +1,6 @@
 using System.Linq;
 using Sanzen.Core.Data.Definitions;
+using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Data.Registries;
 using Sanzen.Core.Rules.Inventory;
 using Sanzen.Core.Save;
@@ -18,8 +19,9 @@ public sealed class CarriedItems
     public CarriedItems(CampaignCharacter character, ContentDb content)
     {
         Inventory = InventoryOf(character, content);
-        Equipment = new CharacterEquipment(ToPile(character.Equipment.Weapon), ToPile(character.Equipment.Armor));
+        Equipment = new CharacterEquipment(character.Equipment.Worn.Select(worn => (worn.Slot, ToPile(worn.Stack))));
         CharacterClass = content.Classes.Get(character.CharacterClass);
+        Job = character.Job;
     }
 
     public CharacterInventory Inventory { get; }
@@ -28,6 +30,9 @@ public sealed class CarriedItems
 
     /// <summary>La classe del personaggio, coi tags che decidono chi indossa un'arma.</summary>
     public ClassDef CharacterClass { get; }
+
+    /// <summary>Il job del personaggio, che dice quali ricette lavora (SNZ-27).</summary>
+    public JobId Job { get; }
 
     /// <summary>
     /// Vero mentre l'ospite decide una richiesta di questo PC (lasciare a terra, dare, raccogliere): fino alla
@@ -45,7 +50,7 @@ public sealed class CarriedItems
     public CampaignCharacter WriteTo(CampaignCharacter character) => character with
     {
         Inventory = ToStacks(Inventory),
-        Equipment = new CampaignEquipment(ToStack(Equipment.Weapon), ToStack(Equipment.Armor)),
+        Equipment = CampaignEquipment.Of(Equipment.Worn.Select(worn => (worn.Slot, ToStack(worn.Pile)!))),
     };
 
     /// <summary>

@@ -38,6 +38,7 @@ public class ModuleBoundariesTests
     [InlineData("Events/PlayerKilled.cs", "Sanzen.Core.Events", "Sanzen.Core.Data.Ids")]
     [InlineData("Data/Loading/Loader.cs", "Sanzen.Core.Data.Loading", "Sanzen.Core.Data.Ids")]
     [InlineData("Sim/SimulationBuilder.cs", "Sanzen.Core.Sim", "Sanzen.Core.Rules.Economy")]
+    [InlineData("Sim/DungeonFloorBirth.cs", "Sanzen.Core.Sim", "Sanzen.Core.Levels")]
     [InlineData("Save/SaveFile.cs", "Sanzen.Core.Save", "Sanzen.Core.Sim")]
     [InlineData("Net/Protocol/Join.cs", "Sanzen.Core.Net.Protocol", "Sanzen.Core.Data.Ids")]
     [InlineData("Models/Mesh.cs", "Sanzen.Core.Models", "Sanzen.Core.Common")]

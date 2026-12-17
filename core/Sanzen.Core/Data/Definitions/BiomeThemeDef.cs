@@ -17,8 +17,15 @@ namespace Sanzen.Core.Data.Definitions;
 /// <c>.livello</c> (§7.6).
 /// </param>
 /// <param name="Pieces">I pezzi del tema, da <c>pezzi.json</c>.</param>
-public sealed record BiomeThemeDef(string Id, IReadOnlyList<int> Floors, string RoomGroup, string Surroundings, BiomeThemePiecesDef Pieces)
+/// <param name="Loot">
+/// Che cosa c'è nei punti <c>bottino</c> pieni dei piani del tema (SNZ-170): l'oggetto, quanti e il peso con cui il seme lo sceglie. Senza, i
+/// punti restano vuoti.
+/// </param>
+public sealed record BiomeThemeDef(string Id, IReadOnlyList<int> Floors, string RoomGroup, string Surroundings, BiomeThemePiecesDef Pieces, IReadOnlyList<BiomeLootDef>? Loot = null)
 {
+    /// <summary>Il bottino del tema, vuoto se i dati non ne dicono.</summary>
+    public IReadOnlyList<BiomeLootDef> LootOrNone => Loot ?? [];
+
     /// <summary>Il primo piano del tema.</summary>
     public int From => Floors.Count > 0 ? Floors[0] : 0;
 
@@ -45,6 +52,20 @@ public sealed record BiomeThemeDef(string Id, IReadOnlyList<int> Floors, string 
         scope.RequireReference(Pieces.Wall, $"{field}.pieces.wall");
         scope.RequireReference(Pieces.Floor, $"{field}.pieces.floor");
         scope.RequireReference(Pieces.Ceiling, $"{field}.pieces.ceiling");
+        for (var index = 0; index < Pieces.BreakablesOrNone.Count; index++)
+        {
+            scope.RequireReference(Pieces.BreakablesOrNone[index], $"{field}.pieces.breakables[{index}]");
+        }
+
+        for (var index = 0; index < LootOrNone.Count; index++)
+        {
+            var loot = LootOrNone[index];
+            scope.RequireReference(loot.ItemId, $"{field}.loot[{index}].itemId");
+            if (loot.Count < 1 || loot.Weight < 1)
+            {
+                scope.Report($"{field}.loot[{index}]", ContentErrorCodes.OutOfRange, "count ≥ 1, weight ≥ 1");
+            }
+        }
     }
 }
 
@@ -55,4 +76,12 @@ public sealed record BiomeThemeDef(string Id, IReadOnlyList<int> Floors, string 
 /// <param name="Wall">Il muro, che chiude un'uscita non usata fino al soffitto (§7.5).</param>
 /// <param name="Floor">Il pavimento.</param>
 /// <param name="Ceiling">Il soffitto.</param>
-public sealed record BiomeThemePiecesDef(PieceId Wall, PieceId Floor, PieceId Ceiling);
+/// <param name="Breakables">Gli oggetti che si mettono nei punti <c>distruttibile</c> pieni (SNZ-170), uno a caso col seme; senza, nessuno.</param>
+public sealed record BiomeThemePiecesDef(PieceId Wall, PieceId Floor, PieceId Ceiling, IReadOnlyList<PieceId>? Breakables = null)
+{
+    /// <summary>I distruttibili del tema, vuoto se i dati non ne dicono.</summary>
+    public IReadOnlyList<PieceId> BreakablesOrNone => Breakables ?? [];
+}
+
+/// <summary>Un bottino di un tema (SNZ-170): l'oggetto, quanti in una pila, e il peso con cui il seme lo sceglie fra gli altri.</summary>
+public sealed record BiomeLootDef(ItemId ItemId, int Count, int Weight);

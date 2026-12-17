@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://ittcbxtn6mkv"
+path="res://.godot/imported/amb_cunicolo_curva.bbmodel-27a6c2f2a12fbeeda3a76d26fd478ddf.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_cunicolo_curva.bbmodel"
+dest_files=["res://.godot/imported/amb_cunicolo_curva.bbmodel-27a6c2f2a12fbeeda3a76d26fd478ddf.scn"]
+
+[params]
+

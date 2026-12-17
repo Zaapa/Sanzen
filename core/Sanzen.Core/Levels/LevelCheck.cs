@@ -14,9 +14,6 @@ public sealed class LevelCheck
     // All'altezza di un ginocchio: lì un parapetto ferma.
     private const float Knee = 0.5f;
 
-    // Quanto è alto chi cammina.
-    private const float Body = 1.8f;
-
     private const float Tolerance = 0.01f;
 
     // Le quote delle celle sono in sedicesimi di metro, la misura dei voxel: un impalcato può stare a 3 m e 3/16.
@@ -30,6 +27,9 @@ public sealed class LevelCheck
     private readonly int _depth;
     private readonly List<LevelBox>[,] _boxes;
     private readonly List<int>[,] _floors;
+    private readonly HashSet<(int X, int Z)> _shafts;
+    private readonly HashSet<int> _shaftBottoms;
+    private readonly HashSet<LevelRamp> _descents;
     private readonly Dictionary<(int X, int Y, int Z), LevelSide> _doors = [];
     private readonly List<Error> _problems = [];
 
@@ -52,6 +52,8 @@ public sealed class LevelCheck
             }
         }
 
+        (_shafts, _shaftBottoms) = ShaftCells(plan);
+        _descents = [.. plan.Ramps.Where(ramp => plan.Pieces.Any(placed => placed.Piece.Descent && PlanRampOf(placed) == ramp))];
         _floors = new List<int>[_width, _depth];
         for (var x = 0; x < _width; x++)
         {
@@ -105,11 +107,15 @@ public sealed class LevelCheck
         BuildingDoors();
         if (building || _plan.Level.Indoor)
         {
-            var (inside, climbed) = Reached(seeds, (_, _, _) => true, false);
+            var (inside, climbed, _) = Reached(seeds, (_, _, _) => true, false, true);
             Indoors(inside, climbed);
         }
 
-        var (walked, stairs) = Reached(seeds, (x, y, z) => !Solid(x, y, z), true);
+        var (walked, stairs, edge) = Reached(seeds, (x, y, z) => !Solid(x, y, z, _measures.StandHeight), true, true);
+
+        // Accovacciati si passa anche dove il soffitto è basso (SNZ-249): un cunicolo non è un difetto, ma ci si deve arrivare.
+        var (crouched, _, crouchEdge) = Reached(seeds, (x, y, z) => !Solid(x, y, z, _measures.CrouchHeight), true, false);
+        Report(LevelRuleCodes.OpenEdge, crouchEdge.Except(edge));
         Ledges(walked, stairs);
         Stairs(walked, stairs);
         if (!building && !_plan.Level.Indoor)
@@ -123,7 +129,7 @@ public sealed class LevelCheck
             }
         }
 
-        Markers(walked);
+        Markers([.. walked.Union(crouched)]);
     }
 
     // ---------------------------------------------------------------- che cosa c'è in una colonna
@@ -153,9 +159,37 @@ public sealed class LevelCheck
     {
         var filling = Filling(x, z).ToList();
         var tops = filling.Where(box => box.Y1 > Tolerance).Select(box => box.Y1);
-        return [.. (Filled(x + 0.5f, -0.5f, z + 0.5f) ? tops.Append(0f) : tops)
+        var shaft = _shafts.Contains((x, z)) ? _shaftBottoms.Select(Height) : [];
+        return [.. (Filled(x + 0.5f, -0.5f, z + 0.5f) || shaft.Any() ? tops.Append(0f).Concat(shaft) : tops)
             .Where(top => !filling.Any(box => box.Y0 < top + Tolerance && box.Y1 > top + Tolerance)).Select(Quota).Distinct().Order()];
     }
+
+    /// <summary>
+    /// Le celle sotto una discesa (<see cref="PieceDef.Descent"/>): il rettangolo che le sue scatole e la sua scala coprono, e le
+    /// quote a cui la scala arriva in fondo. Un buco qualsiasi non c'entra: solo il pezzo che dichiara di essere una discesa.
+    /// </summary>
+    private static (HashSet<(int X, int Z)> Cells, HashSet<int> Bottoms) ShaftCells(LevelPlan plan)
+    {
+        var cells = new HashSet<(int X, int Z)>();
+        var bottoms = new HashSet<int>();
+        foreach (var placed in plan.Pieces.Where(placed => placed.Piece.Descent))
+        {
+            var ramp = LevelPlanner.Turned(placed, placed.Piece.Ramp!);
+            bottoms.Add(Quota(ramp.Y0));
+            var boxes = placed.Piece.SolidBoxes.Select(numbers => LevelPlanner.Turned(placed, numbers)).Append(ramp).ToList();
+            for (var x = (int)MathF.Floor(boxes.Min(box => box.X0) + Tolerance); x < MathF.Ceiling(boxes.Max(box => box.X1) - Tolerance); x++)
+            {
+                for (var z = (int)MathF.Floor(boxes.Min(box => box.Z0) + Tolerance); z < MathF.Ceiling(boxes.Max(box => box.Z1) - Tolerance); z++)
+                {
+                    cells.Add((x, z));
+                }
+            }
+        }
+
+        return (cells, bottoms);
+    }
+
+    private static LevelRamp PlanRampOf(PlacedPiece placed) => LevelPlanner.RampOf(placed);
 
     private static int Quota(float height) => (int)MathF.Round(height * Unit);
 
@@ -168,14 +202,14 @@ public sealed class LevelCheck
     private int FloorIn(int x, int layer, int z) =>
         (IsInside(x, z) ? _floors[x, z] : []).Where(y => y >= (layer - 1) * Unit && y < layer * Unit).DefaultIfEmpty((layer - 1) * Unit).Max();
 
-    /// <summary>Se nel mezzo della cella, a quella quota, non ci si sta in piedi. Ciò che si rompe non conta.</summary>
-    private bool Solid(int x, int y, int z) =>
-        At(x, z).Any(box => box.Walk && !box.Breakable && box.Y0 < Height(y) + Body && box.Y1 > Height(y) + Tolerance
+    /// <summary>Se nel mezzo della cella, a quella quota, un corpo alto <paramref name="body"/> non ci sta. Ciò che si rompe non conta.</summary>
+    private bool Solid(int x, int y, int z, float body) =>
+        At(x, z).Any(box => box.Walk && !box.Breakable && box.Y0 < Height(y) + body && box.Y1 > Height(y) + Tolerance
             && x + 0.5f > box.X0 && x + 0.5f < box.X1 && z + 0.5f > box.Z0 && z + 0.5f < box.Z1);
 
     /// <summary>Se lì, a quella quota, c'è il cuneo di una scala.</summary>
     private bool InStairs(int x, int y, int z) =>
-        _plan.Ramps.Any(ramp => ramp.Covers(x + 0.5f, z + 0.5f) && ramp.Y0 < Height(y) + Body && ramp.HeightAt(x + 0.5f, z + 0.5f) > Height(y) + Tolerance);
+        _plan.Ramps.Any(ramp => ramp.Covers(x + 0.5f, z + 0.5f) && ramp.Y0 < Height(y) + _measures.StandHeight && ramp.HeightAt(x + 0.5f, z + 0.5f) > Height(y) + Tolerance);
 
     /// <summary>
     /// Se fra il mezzo di una cella e quello della vicina, al ginocchio di chi sta a <paramref name="y"/>, c'è qualcosa per
@@ -197,8 +231,8 @@ public sealed class LevelCheck
     /// Da quelle celle, dove si arriva a lato a lato e per le scale; non si esce da un'uscita. Al pianterreno, chi arriva al
     /// bordo o dove manca il pavimento è un problema; più su lo guarda <see cref="Ledges"/>.
     /// </summary>
-    private (HashSet<(int X, int Y, int Z)> Cells, HashSet<LevelRamp> Stairs) Reached(
-        IEnumerable<(int X, int Y, int Z)> seeds, Func<int, int, int, bool> free, bool rails)
+    private (HashSet<(int X, int Y, int Z)> Cells, HashSet<LevelRamp> Stairs, SortedSet<(int X, int Y, int Z)> Open) Reached(
+        IEnumerable<(int X, int Y, int Z)> seeds, Func<int, int, int, bool> free, bool rails, bool report)
     {
         var reached = new HashSet<(int X, int Y, int Z)>(seeds.Where(cell => IsFree(cell.X, cell.Y, cell.Z)));
         var queue = new Queue<(int X, int Y, int Z)>(reached);
@@ -229,8 +263,12 @@ public sealed class LevelCheck
             }
         }
 
-        Report(LevelRuleCodes.OpenEdge, open);
-        return (reached, climbed);
+        if (report)
+        {
+            Report(LevelRuleCodes.OpenEdge, open);
+        }
+
+        return (reached, climbed, open);
 
         bool IsFree(int x, int y, int z) => HasFloor(x, y, z) && free(x, y, z) && !InStairs(x, y, z);
 
@@ -328,14 +366,15 @@ public sealed class LevelCheck
         return floors.Concat(stairs).DefaultIfEmpty(float.NegativeInfinity).Max();
     }
 
+    // Una discesa (PieceDef.Descent) è una scala voluta fra pareti: la pendenza e il pianerottolo in fondo al pozzo non si contano.
     private void Stairs(HashSet<(int X, int Y, int Z)> walked, HashSet<LevelRamp> climbed)
     {
         Report(LevelRuleCodes.Stairs, from ramp in climbed where !IsGood(ramp) select ((int)ramp.X0, Quota(ramp.Y0), (int)ramp.Z0));
 
         bool IsGood(LevelRamp ramp) =>
             ramp.Width >= _measures.StairWidth - Tolerance
-            && ramp.Y1 - ramp.Y0 <= (_measures.StairSlope * ramp.Length) + Tolerance
-            && Ends(ramp).All(end => StairsAt(end.X, end.Y, end.Z, end.Side) is not null || IsFlat(end.X, Quota(end.Y), end.Z, Around[(int)end.Side]))
+            && (_descents.Contains(ramp) || ramp.Y1 - ramp.Y0 <= (_measures.StairSlope * ramp.Length) + Tolerance)
+            && Ends(ramp).All(end => StairsAt(end.X, end.Y, end.Z, end.Side) is not null || (_descents.Contains(ramp) && end.Y < -Tolerance) || IsFlat(end.X, Quota(end.Y), end.Z, Around[(int)end.Side]))
             && !CellsOf(ramp).Any(cell => IsLow(ramp, cell.X, cell.Z));
 
         bool IsFlat(int x, int y, int z, (LevelSide Side, int X, int Z) step) =>
@@ -366,13 +405,18 @@ public sealed class LevelCheck
                                    from span in column
                                    from step in Around
                                    where !IsExit((column.Key.X, Quota(span.From), column.Key.Z), step.Side)
+                                       && !(span.From < -Tolerance && _shafts.Contains((column.Key.X, column.Key.Z)))
                                    let next = (X: column.Key.X + step.X, Z: column.Key.Z + step.Z)
                                    let gap = FirstGap(span.From, span.To, Closing(next.X, next.Z).Select(box => (box.Y0, box.Y1)).Concat(air[next]))
                                    where gap is not null
                                    select (next.X, Quota(gap!.Value), next.Z));
 
+        // Un cunicolo (SNZ-249): una parte stretta con sopra l'altezza di chi si abbassa e non quella di chi sta in piedi. Non è una porta
+        // bassa né un passaggio stretto, ma ci si deve arrivare accovacciati: lo guardano i marcatori.
         var wide = Squares(inside, _measures.Corridor);
-        Report(LevelRuleCodes.LowCeiling, inside.Where(cell => ceilings[cell] - Height(cell.Y) < -Tolerance
+        bool IsTunnel((int X, int Y, int Z) cell) => !wide.Contains(cell) && ceilings[cell] - Height(cell.Y) is var headroom
+            && headroom >= _measures.CrouchHeight - Tolerance && headroom < _measures.StandHeight - Tolerance;
+        Report(LevelRuleCodes.LowCeiling, inside.Where(cell => !IsTunnel(cell) && ceilings[cell] - Height(cell.Y) < -Tolerance
             + (!wide.Contains(cell) ? _measures.DoorHeight : cell.Y > 0 ? _measures.UpperCeiling : _measures.Ceiling)));
 
         // Davanti a una scala basta la larghezza della scala.
@@ -381,7 +425,7 @@ public sealed class LevelCheck
                         from far in Enumerable.Range(0, _measures.NicheDepth)
                         let step = Around[(int)end.Side]
                         select (end.X + (step.X * far), Quota(end.Y), end.Z + (step.Z * far))).ToHashSet();
-        var narrow = inside.Where(cell => !wide.Contains(cell) && !IsDoorway(cell)).ToHashSet();
+        var narrow = inside.Where(cell => !wide.Contains(cell) && !IsTunnel(cell) && !IsDoorway(cell)).ToHashSet();
         var closed = _plan.Level.Kind == LevelKind.Building ? DeadEnds(inside, narrow) : [];
         Report(LevelRuleCodes.Narrow, narrow.Where(cell => !landings.Contains(cell) && !IsNiche(cell)));
 

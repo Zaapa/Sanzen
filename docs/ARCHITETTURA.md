@@ -210,6 +210,58 @@
 > (`RescueRequest` è il 19). Le clip di SNZ-205 in `CharacterMotion` (`ko_fall`, `ko_idle`, `ko_crawl` al suo passo, `ko_rise`, `revive`). Nel gioco
 > `MatchKnockouts`, il segno `KnockoutBanner` e l'invito da tenere premuto (`InteractionSpot.Held`). Prove: `KnockoutCheck` in `test-game` e il KO
 > nella partita della morte di `test-combattimento`.
+>
+> **Versione 1.52** (16/12/2026, card SNZ-210): il KO non muore subito, e il segno è un anello (§6.1 «Il KO»). Causa: i colpi già partiti
+> (sul client l'ospite li decide con un ritardo, `BlowDelaySeconds`) o di un altro goblin arrivavano a KO fatto, e «un colpo da KO uccide». Ora di base
+> `knockout.enemies` è `ignore`: i colpi dei nemici su chi è KO non fanno niente (`Combatant.SparedWhenDown`, che `Knockouts.Allow` tiene aggiornato);
+> con `engaged` o `always` uccidono come prima. Al posto della scritta, `KnockoutRings` (era `KnockoutBanner`) e `KnockoutPainter`: un anello piccolo
+> del tema «Forgia» (tipo `KnockoutPainter`, `prova/genera_tema_forgia.py`) che si svuota col tempo del KO, con la croce; mentre un compagno rianima si
+> riempie e l'icona è un cuore (`KnockoutGauge` in `Core/Rules/Combat`). Sta nell'HUD di chi è a terra, con una riga piccola, e sopra chi è a terra,
+> per tutti. Nessun messaggio nuovo: `protocolVersion` 23.
+>
+> **Versione 1.53** (16/12/2026, card SNZ-43): svuotare un corpo (§6.1 «Svuotare un corpo»): `Core/Rules/Death/CorpseLoot` (una pila o tutto, nei
+> limiti della griglia, ognuna nel primo posto libero dove entra, da `inventory.pickUpDistance`, il proprio corpo solo se il suo luogo è aperto) e `Corpses.Loot` (un corpo vuoto sparisce);
+> nella schermata dell'inventario i corpi a portata, che E (`interact`) apre accanto a un corpo, ed E su una pila a terra la raccoglie, con un
+> invito che sceglie insieme a quelli dei luoghi (§7.3, `ItemsInReach`). In rete decide l'ospite: il messaggio `CorpseTake` (tipo 17) e la RPC `LootCorpse`, ciò che
+> il corpo porta nel testo della sua entità; `protocolVersion` 24, sopra il 23 del KO. Con SNZ-203 l'invito di E sceglie insieme a quello
+> di «Rianima», ogni posto alla portata del suo invito, e da KO non si fruga né si raccoglie. Il salvataggio resta alla versione 8.
+>
+> **Versione 1.54** (17/12/2026, card SNZ-213, rete): la console dei comandi di prova (§6.1 «La console di prova»): `Core/Common/Commands`,
+> `World/DebugCommands`, `UI/DebugConsole`; in rete `DebugCommandRequest` (22), `DebugCommandOutcome` (23) e `JoinRequest.DebugCommands`,
+> `protocolVersion` 26. La prova `test-console` (§9.6).
+>
+> **Versione 1.55** (17/12/2026, card SNZ-26): si costruisce sui lotti del campo base, pagando (§6.1 «Costruire sui lotti», §7.5, §8.2).
+> `strutture.json` porta per ogni struttura `job`, `cost` (pile di oggetti: le monete sono l'oggetto `coin`) e `visual` (il nome di un
+> `.livello` di `edifici/`); le regole in `Core/Rules/Building`, l'edificio sul lotto in `Levels/Plots.Placement` e `LevelLibrary.PlanOf(nome,
+> costruiti)`; il marcatore `lotto` ha la sua rotazione. Salvataggio alla versione 9 (`baseCamp`), `protocolVersion` 27 coi messaggi
+> `BuildRequest` (24) e `BaseCampUpdate` (25). La prova `test-costruire` (§9.6).
+>
+> **Versione 1.56** (17/12/2026, card SNZ-216 e SNZ-28): la schermata di lavorazione unica col deposito delle strutture (§6.1 «Il deposito
+> delle strutture»): `strutture.json` porta `store`, il prodotto va nel deposito; `protocolVersion` 28 coi messaggi `StoreTake` (26) e
+> `StoreContents` (27); salvataggio alla versione 11, col deposito di una struttura costruita nel suo lotto (§8.2). Il Laboratorio è soli
+> dati, e una pozione può avere `effects` (§6.1 «La pozione»).
+>
+> **Versione 1.57** (17/12/2026, card SNZ-223): i nemici combattono con le tattiche dello stadio (§7.5 «I nemici», «Come combatte»): `tactics` in
+> `specie.json` (`EnemyTactics`), il riflesso della schivata (`Core/Rules/Ai/DodgeReflex`, `Combatant.Evade`, che `Damage` interroga prima del
+> colpo) e il combattimento del cervello `chaser` (girare attorno, il fianco e la schiena, tenersi lontano ferito o in svantaggio, non ammassarsi).
+> In rete decide l'ospite: la schivata viaggia come quella del dash (`HealthUpdate.Dodged`) e lo spostamento con la posizione del nemico. Nessun
+> messaggio nuovo, `protocolVersion` invariato.
+>
+> **Versione 1.58** (17/12/2026, card SNZ-214): il nemico ucciso non sparge il bottino a terra, lascia il suo corpo (§7.5 «I nemici», «La morte»;
+> §6.1 «Svuotare un corpo»): il bottino tirato alla morte (`LootTable.Roll`, poi `LootTable.Piles`) entra in un corpo della partita (`Corpses.Fall`,
+> `CampaignCorpse.Enemy`) che si salva, nasce per tutti come l'entità `corpse` con la specie e lo stadio nel testo e si vede, nella posa della fine
+> di `death`, quando il nemico sparisce; E lo fruga come quello di un compagno, con l'invito «Fruga ‹specie›» (`interaction.enemy_corpse`).
+> Svuotato sparisce sfumando (`enemies.fadeSeconds`); senza bottino non c'è corpo e il nemico sparisce dopo `enemies.corpseSeconds`; non frugato,
+> nella regione dura `enemies.corpseDays`, nel dungeon fino al reset. Il salvataggio passa alla versione 12 (§8.2), `protocolVersion` a 30 (il
+> testo dell'entità `corpse`, sopra il 29 di SNZ-220). Le zone di bottino dei piani restano pile a terra.
+>
+> **Versione 1.59** (17/12/2026, card SNZ-234, rete): l'icona dell'attenzione dei nemici arriva anche ai client (§7.5 «I nemici», «L'icona
+> dell'attenzione»; §6.3). Il byte di `Awareness.Pack` viaggia con lo stato replicato del nemico, `NetMark` di `ReplicatedBody`, solo quando
+> cambia; `protocolVersion` a 31.
+>
+> **Versione 1.60** (17/12/2026, card SNZ-253): le schede della lavorazione (§6.1 «Le schede e i riquadri»): `categories` in `strutture.json`,
+> `category` obbligatoria in `ricette.json`, testi `recipe_category.<id>.name`; riquadri delle ricette e posti delle icone della stessa misura,
+> col tipo `CraftingScreen` nel tema «Forgia».
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -389,14 +441,25 @@ Com'è fatto (`gioco/src/Net/MatchCombat`, uno per PC; le RPC sono di `MatchSync
   base: per un client è una nuova epoca del corpo (`MoveAuthority.Respawn`) detta con `CorrectOwnState`, così le posizioni partite dal
   corpo non valgono più. Chi esce da morto si salva già al letto, e rientra rinato. A ogni giorno nuovo l'ospite toglie i corpi fuori
   dal dungeon più vecchi di `death.corpseDays` (`Corpses.Expire`); quelli del dungeon restano fino al reset (T-041).
+- **Svuotare un corpo** (SNZ-43) lo decide l'ospite. Il testo dell'entità `corpse` porta anche il nome del morto e ciò che il corpo porta,
+  e ogni client mostra nella schermata dell'inventario i corpi a portata (`inventory.pickUpDistance`), nel pannello di sinistra sotto ciò
+  che sta a terra (SNZ-81), con una voce per pila e «Prendi tutto»; accanto a un corpo, `interact` apre la schermata su di lui (§7.3). La richiesta (`CorpseTake`, con la RPC `LootCorpse`) dice il numero dell'entità e la pila come la si vede (posto, oggetto,
+  quantità), o tutto. L'ospite trova il corpo dell'entità (`MatchDeaths.Find`) e decide con `CorpseLoot`: da morti o da KO nessuna risposta a
+  parole; lontano `pickup_too_far`; una pila che il corpo non porta più così `corpse_changed`; il proprio corpo in un luogo chiuso
+  `corpse_unreachable` (il blocco del morto, SNZ-44: oggi nessun luogo è chiuso, il gancio è `MatchDeaths.Places.IsBarred`); ciò che non
+  entra resta al corpo. Poi toglie dal corpo (`Corpses.Loot`, senza salvare), mette nell'inventario che tiene del membro e salva una volta
+  sola; il client riceve un `InventoryUpdate` per pila, la risposta sull'ultimo. Il corpo cambiato rinasce per tutti con un numero nuovo
+  (girato com'era), così una richiesta partita prima trova il corpo che non c'è più; vuoto, sparisce. Ciò che si prende è di chi lo prende.
+  Dalla SNZ-214 lo stesso vale per il corpo di un nemico (§7.5 «I nemici»): uguale per tutti, e di due che prendono la stessa pila insieme la
+  prende chi arriva prima all'ospite, l'altro ha `corpse_changed`. Svuotato, rinasce vuoto per `enemies.fadeSeconds`, il tempo di sfumare, e poi sparisce.
 - **Il KO** (SNZ-203) lo decide l'ospite: a vita zero, con un compagno in piedi nella partita (`Combatant.CanGoDown`, che `Knockouts.Allow`
   rifà a ogni passo), il personaggio non muore ma va KO (`PlayerDowned`) per `knockout.seconds`: striscia, e non colpisce, non para, non scatta
   e non beve. Un compagno a `knockout.rescueReach` che tiene premuto il tasto d'interazione per `knockout.rescueSeconds` lo rialza con
   `knockout.rescueHealthShare` della vita (`PlayerRescued`); il client lo chiede con `RescueRequest`, e l'ospite conta il tempo e rifiuta chi
   rianima se stesso, chi è KO o morto e chi è lontano. Staccarsi, allontanarsi o venire colpiti interrompe. Un colpo da KO, il tempo che
   finisce o nessuno più in piedi danno `PlayerKilled`, e la morte va come sopra. Tutti lo sanno dalla vita (`HealthUpdate.Down`, i secondi che
-  restano). Da soli non c'è KO. I nemici lasciano chi è KO secondo `knockout.enemies` (di base lo finisce solo chi lo inseguiva e l'aveva a
-  portata). Chi esce da KO non è più KO. Da KO le armi si ripongono; si cade, si sta e si striscia con le clip del KO (SNZ-205), a
+  restano). Da soli non c'è KO. I nemici lasciano chi è KO secondo `knockout.enemies` (di base `ignore`: non lo cercano e i loro colpi, anche già partiti, non fanno niente; con
+  `engaged` lo finisce chi lo inseguiva, con `always` chiunque; SNZ-210). Il segno è un anello che si svuota col tempo e si riempie rianimando (`KnockoutRings`). Chi esce da KO non è più KO. Da KO le armi si ripongono; si cade, si sta e si striscia con le clip del KO (SNZ-205), a
   `knockout.crawlShare` del passo, cioè al passo di `ko_crawl`, e rialzati ci si alza con `ko_rise`. Chi rianima va da sé a inginocchiarsi
   di fronte al busto del compagno (`PlayerController.KneelAt`) con `revive`, e tutti lo vedono: l'ospite dice chi rianima in
   `HealthUpdate.RescuedBy`.
@@ -598,6 +661,8 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
 
 - Fisica e logica dell'ospite a **30 tick/s**; stato delle entità mobili inviato a **20 Hz**,
   interpolato sul client con 100 ms di ritardo; eventi (colpi, morti, raccolte) come RPC affidabili.
+- Ciò che cambia di rado viaggia a parte, solo quando cambia: il segno sopra un nemico (l'icona dell'attenzione, un byte, SNZ-234) è una
+  proprietà `OnChange` dello stesso sincronizzatore, al più a 20 Hz (§7.5 «L'icona dell'attenzione»).
 - Il criterio di T-010 (vedersi muovere entro mezzo secondo in rete domestica) sta largamente in questi
   numeri.
 - ENet, di suo, scarta per qualche secondo i pacchetti non affidabili verso un peer che risponde più lento del solito,
@@ -763,7 +828,76 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
   **La pozione** (SNZ-92, `protocolVersion` 6) segue lo stesso ordine: il client chiede (RPC `DrinkPotion`) e il suo
   inventario sta fermo; l'ospite, con le regole di `Potions`, nello stesso passo cura, toglie la pozione e salva
   (`MatchItems.DecideDrink`); la risposta è un `InventoryUpdate`, la vita un `HealthUpdate`. Chi cade prima che la richiesta
-  arrivi ha ancora la pozione; chi cade dopo, rientrando non l'ha più.
+  arrivi ha ancora la pozione; chi cade dopo, rientrando non l'ha più. Una pozione può portare in `oggetti.json`, oltre a `heal`, i
+  suoi `effects` (SNZ-28), con i tipi e i gestori delle abilità (`heal`, `modifier` a tempo) e la stessa validazione di `abilita.json`:
+  `Potions.Drink` li fa su chi beve, e una pozione con degli effetti si beve anche a vita piena. Il tasto rapido beve la prima pozione
+  dell'inventario, in ordine di lettura; il Laboratorio (struttura `laboratory`, job `alchemist`) è soli dati, come la Fucina.
+
+  **La lavorazione** (SNZ-27, `protocolVersion` 25, dopo il 24 dei corpi di SNZ-43) segue lo stesso ordine. Il client chiede
+  (`CraftRequest`, 21: la ricetta; RPC `CraftRecipe`) e il suo inventario sta fermo; l'ospite legge il job dal personaggio che il membro ha
+  nella partita (`IMemberCharacters.CharacterOf`), non dalla richiesta, e con `Rules/Crafting` (`CraftingRules`) nello stesso passo toglie i
+  materiali (nell'ordine della ricetta, ognuno dai posti in ordine di lettura), mette il prodotto come una raccolta nel **deposito della
+  struttura** (SNZ-216) e salva una volta sola (`MatchItems.DecideCraft`); poi i cambi, uno per pila tolta, e per ultima la risposta,
+  sempre con un codice: `crafting_done` per una riuscita (solo allora la schermata dice «Pronto»); `crafting_wrong_job`,
+  `crafting_missing_materials`, `crafting_store_full` (il prodotto non entra tutto nel deposito: niente cambia), `items_dead` o
+  `crafting_unavailable` (personaggio, posto, job o deposito che l'ospite non ha) per un rifiuto. Da soli decide questo PC, con lo stesso
+  codice. La schermata è `UI/CraftingScreen` (`scenes/ui/crafting_screen.tscn`), una per tutte le strutture, che `Main.Crafting` apre
+  con `Open(structureId)`: oggi la apre l'incudine della Fucina (il marcatore `struttura`, `StructureInteraction`), che si trova con
+  `--luogo=fucina` da soli e, in gruppo, con F7 nella piazza campione o «vai fucina» dalla console; quando le strutture si costruiranno
+  (SNZ-26) sarà la struttura costruita ad aprirla.
+
+  **Le schede e i riquadri** (SNZ-253). Le ricette si vedono in schede: «Tutto» (`crafting.category.all`), sempre, e poi le
+  `categories` della struttura in `strutture.json`, nel loro ordine, ognuna col nome `recipe_category.<id>.name`; ogni ricetta dice la
+  sua in `category`, che deve essere una di quelle della sua struttura (la validazione lo controlla), e `CraftingRules.RecipesAt(struttura,
+  categoria)` dà quelle della scheda. LB/RB (Q/E, `menu_tab_previous`/`menu_tab_next`) cambiano scheda. Ogni riquadro ha la stessa misura e
+  l'icona del prodotto sta in un posto quadrato, adattata senza deformarla, qualunque sia la sua misura nello zaino; così le icone degli
+  ingredienti. Le misure stanno nel tema «Forgia», tipo `CraftingScreen` (`recipe_icon`, `recipe_height`, `recipe_padding`,
+  `ingredient_icon`, `icon_margin`).
+
+  **Raggiungere la struttura** (SNZ-230). Lavorare e prendere dal deposito vogliono che la struttura sia costruita su un lotto e che chi
+  chiede sia a non più di `interaction.workReach` (4 m) dal bordo di quel lotto, nello spazio del luogo (`Rules/Building/StructureReach`,
+  con `Levels/Plots.IsNearAny`; `MatchBaseCamp.CanUse`, chiamata da `MatchItems.DecideCraft` e `DecideStoreTake` prima di toccare
+  inventari e depositi): l'ospite rifiuta con `building_structure_not_built` o `building_structure_too_far` e niente cambia. L'eccezione è
+  il luogo di prova («vai fucina») e la scena di prova: stanno fuori da ogni luogo del gioco (`PlaceMap.At(x)` è `null`), e lì la struttura
+  del luogo conta come presente, senza lotto e senza distanza.
+
+  **Il deposito delle strutture** (SNZ-216, `protocolVersion` 28, dopo il 27 e i tipi 24-25 delle strutture costruite di SNZ-26). Ogni struttura di lavorazione ha in
+  `strutture.json` la misura del suo deposito (`store: { width, height }`), una griglia con le regole dell'inventario
+  (`Rules/Crafting/StructureStores`, un `CharacterInventory` per struttura). Il prodotto va lì, tutto o niente
+  (`CraftingRules.Craft`), mai nello zaino né a terra. Ogni struttura si costruisce una volta sola, quindi il deposito è uno per struttura:
+  quello della Fucina costruita su un lotto è lo stesso che apre l'incudine del luogo di prova («vai fucina»). Sul disco vive con la
+  struttura costruita (`baseCamp.plots[].store`), e solo quello di una struttura non costruita sta in `structureStores` (§8.2); in memoria
+  stanno tutti in `Campaign.StructureStores`, e li sposta `CampaignCodec`. I depositi li tiene chi decide: li rilegge dalla partita
+  in `Main.BindLocal` e li riscrive a ogni salvataggio (`Gameplay/StoredItems`). Il client chiede di mettere una pila del deposito nello
+  zaino (`StoreTake`, 26: struttura, posto, oggetto e quantità come li vede; RPC `TakeFromStore`); l'ospite, con
+  `CraftingRules.TakeFromStore`, la mette nello zaino come una raccolta o risponde di no (`crafting_store_changed` se la pila non è più
+  quella, `inventory_full`), salva, e risponde con un `InventoryUpdate` (`crafting_taken`). Ogni deposito cambiato lo dice a tutti
+  (`StoreContents`, 27: la struttura e le pile coi posti; RPC `ShowStore`), e a chi entra li dice tutti (`MatchItems.WelcomeStores`).
+  La schermata mostra le ricette come riquadri con l'icona del prodotto (spenti quelli che ora non si fanno), gli ingredienti con
+  l'icona e «posseduti/richiesti» (in rosso dove mancano), i valori del prodotto confrontati con ciò che si indossa
+  (`Rules/Inventory/ItemComparison`), il deposito e lo zaino: dal deposito si trascina nello zaino, o «Nello zaino».
+
+  **La console di prova** (SNZ-213, `protocolVersion` 26, dopo il 25 della lavorazione). Coi comandi di prova il tasto sotto Esc apre la
+  riga di `UI/DebugConsole`; i comandi stanno in una tabella sola, `World/DebugCommands` (una riga e una funzione), e la riga la legge
+  `Core/Common/Commands` (`CommandLine`, il completamento e `CommandHistory`), sui nomi che ci sono: i `.livello` letti all'avvio, le specie
+  e gli oggetti dei dati. Come gli altri gesti li esegue chi decide: il client chiede (`DebugCommandRequest`, 22: la riga; RPC
+  `AskDebugCommand`) e l'ospite, se il client è entrato coi comandi di prova (`JoinRequest.DebugCommands`, che il posto ricorda in
+  `SessionSeat.DebugCommands`) e li ha anche lui (`DebugCommandPolicy`), la esegue per lui e risponde (`DebugCommandOutcome`, 23: la chiave
+  del testo e i valori; RPC `TellDebugOutcome`); se no, risponde di no. «vai» apre il luogo con `LevelTrial` e porta tutti (`Gather`; il
+  client lo costruisce con `LevelTrial.Follow`), «dai» passa da `MatchItems.DecideGift`, «ora» e «giorno» da `GameCalendar.MoveTo`.
+
+  **Costruire sui lotti** (SNZ-26, `protocolVersion` 27). Su un lotto libero del campo base E apre `UI/BuildScreen` (`Main.Building`,
+  `scenes/ui/build_screen.tscn`, dall'invito «Lotto libero: costruisci» di `PlotInteraction`, che segue sul lotto il punto più vicino al
+  personaggio): le strutture di `strutture.json` non ancora costruite, nell'ordine del file (`BuildingRules.Choices`), col costo, quanto se
+  ne ha su quanto ne serve. Senza abbastanza la schermata dice «Ti mancano: …» (`BuildingRules.Missing`) e non chiede niente. Se no
+  chiede: il client con `BuildRequest` (24: lotto e struttura; RPC `BuildStructure`), da soli questo PC. Decide l'ospite
+  (`MatchItems.DecideBuild`, `BuildingRules.Build`): la struttura che c'è, il lotto del campo che c'è ed è libero, la struttura non ancora
+  costruita (una volta sola), il costo nell'inventario di chi chiede, che gli toglie pila per pila nell'ordine dei posti. Poi tiene le
+  strutture nella partita (`MatchBaseCamp.Record`), salva una volta, dice i cambi a chi ha pagato e risponde `building_done` (o il codice del
+  rifiuto, `error.<codice>`), e dice a tutti le strutture del campo (`BaseCampUpdate`, 25: la lista lotto-struttura; RPC `ShowBaseCamp`),
+  anche a chi entra dopo. Ognuno ricostruisce il campo (`GamePlaces.Rebuild`) con l'edificio della struttura sul lotto, che toglie il lotto e
+  il suo `lotto_vuoto` e porta il marcatore `struttura` dell'edificio (l'incudine della Fucina, che apre la lavorazione); chi stava sul lotto va
+  sul bordo, fuori (`Plots.Outside`). Le strutture sono del gruppo: stanno nella partita dell'ospite, non nel personaggio.
 
   A terra ogni pila è un'entità replicata (`GroundItem`, tipo `ground_item`) che non cambia mai: se se ne
   raccoglie una parte, il resto è un'entità nuova; chi entra dopo la riceve come ogni entità. Essendo ferma
@@ -943,7 +1077,8 @@ bilanciamento, quindi non vanno in `parametri.json`.
   dove vuole andare o fino a 60° di lato, ci va. Contro un muro o uno spigolo solo non cambia niente: ci si ferma come prima
   (`LoftCheck`, al bit). Non si entra così in nessun posto nuovo. Lo provano `WedgeCheck` in `test-game` e, per intero, `test-incastri`.
 - **Accovacciarsi** (SNZ-112): una pressione di `crouch` (Ctrl, o la levetta destra come pulsante) abbassa, un'altra rialza, e rialza
-  anche mettersi a correre. Decide `Posture`, in Core. Premendolo mentre si corre si scivola. Le misure sono tre parametri: `standHeight` (1,8 m), `crouchHeight` (1,45 m) e `crouchSpeed` (2,5 m/s, in ogni direzione). Le
+  anche mettersi a correre. Decide `Posture`, in Core. Premendolo mentre si corre si scivola. Le misure sono tre parametri: `standHeight` (1,8 m), `crouchHeight` (1,45 m) e `crouchSpeed` (2,5 m/s, in ogni direzione). Con la mappa del dungeon in mano
+  (SNZ-243, `map_toggle`, M) si cammina a `moveSpeed`, come sempre (la persona, 17/12/2026: «no la velocità resta la stessa»): `Gait.Map`, senza corsa, scatto, salto né attacchi (`MapHold`, `combat_map_in_hand`). Le
   capsule, quella che urta e quella che si colpisce, si abbassano subito e coi piedi fermi (`LowerableCapsule`); la loro forma è
   `resource_local_to_scene`, se no si abbasserebbero tutte le pedine insieme.
   **Ci si rialza solo dove c'è spazio**: a ogni passo `Headroom.CanRise` guarda la parte di corpo che chi è basso non occupa. Se non
@@ -1061,6 +1196,15 @@ scena del luogo dopo la camera e le pedine; `MarkPainter` li disegna. Quattro fo
 - Con una schermata aperta non ci sono. A regime un fotogramma non fa nascere oggetti, e un test lo controlla: i testi si
   rifanno solo quando cambia il metro o la lingua.
 
+**I numeri del danno** (SNZ-225): `DamageNumbers` (`gioco/src/UI/`, `scenes/ui/damage_numbers.tscn`), nella scena del luogo dopo la camera.
+Sopra chi è colpito compare il numero dei punti persi quando il colpo si vede arrivare (`BlowLanded`), sopra chi si cura i punti resi
+(`CombatantHealed`, che pubblica l'effetto `heal`), e al posto del numero una parola per la parata perfetta e la schivata. Tipo e valore li
+dà `Core/Rules/Combat/DamageNumber` dai fatti di chi decide: sul client il colpo e la schivata arrivano con `HealthUpdate`, e la cura si
+ricava dalla vita che sale senza un colpo (`DamageNumber.HealIn`), quindi tutti vedono lo stesso numero dello stesso colpo e la rete non
+cambia. `DamageNumberBoard` tiene i posti fissi, la salita, la dissolvenza (meno di un secondo) e le corsie: più colpi sullo stesso bersaglio
+non stanno mai uno sull'altro. I colori sono i tipi `Damage*Label` del tema; la voce delle Opzioni li spegne (`damageNumbers`, §8.2). Un
+colpo critico nelle regole non c'è ancora: quando ci sarà, il suo segno vorrà un dato in `HealthUpdate`.
+
 **Il puntatore** (A-36): lo tiene **un solo** componente, `gioco/src/UI/PointerControl`; nessun altro tocca
 `Input.MouseMode`. Il gioco lo prende se si è in partita, la finestra ha il fuoco e nessuna schermata è aperta;
 in ogni altro caso è libero, il mirino sparisce e mouse e levetta non girano la camera. Il clic che chiude una
@@ -1089,8 +1233,12 @@ motore riprende la scena fra la raccolta e il finalizzatore perde la maniglia (�
 **Input**: azioni della `InputMap` definite in `project.godot`, ognuna con tasto e comando del controller;
 il dispositivo attivo è l'ultimo usato (cambio a caldo, T-004). Il mouse e la levetta destra girano la camera;
 attacco: clic sinistro o grilletto destro; cambio di spalla (`camera_swap_shoulder`): Tab o dorsale sinistro;
-vista frontale (`camera_front_view`), tenuta premuta: V o la croce direzionale a sinistra (in giù fino alla card «Armi riposte»); estrarre e
-riporre le armi (`draw_weapon`, §7.4): X o la croce direzionale in giù; alzare lo scudo (`shield`, tenuto, SNZ-190, §7.4 «Lo scudo»): tasto destro
+vista frontale (`camera_front_view`), tenuta premuta: V o il dorsale destro (la croce a sinistra fino alla SNZ-220); estrarre e
+riporre le armi (`draw_weapon`, §7.4): X o il pulsante Y (la croce in giù fino alla SNZ-220); il **rombo delle scorciatoie** (SNZ-220,
+`quick_up`, `quick_right`, `quick_down`, `quick_left`, al posto di `use_potion`): i tasti 1-4 o la croce direzionale, su, destra, giù,
+sinistra; le regole in `QuickSlots` (`Sanzen.Core.Rules.Combat`), il rombo sistemato da ogni personaggio in `settings.json` (§8.2),
+perché è di chi gioca su quel PC: non passa per la rete; usarlo sul client chiede all'ospite la pozione del posto, col suo nome
+(protocollo 29); alzare lo scudo (`shield`, tenuto, SNZ-190, §7.4 «Lo scudo»): tasto destro
 del mouse o grilletto sinistro, e solo per la classe che ha `guard`; accovacciarsi (`crouch`): Ctrl o la pressione della levetta destra; saltare (`jump`): Spazio o il pulsante in basso (A, croce);
 menu: Esc o Start. Un'**interazione** (baule, letto, mercante, portale, corpo, nodo) resta a portata, avvicinandosi:
 se a portata ce n'è più d'una, vale la più vicina al centro dello schermo, e lo stesso nome compare nell'invito.
@@ -1098,6 +1246,23 @@ Dalla SNZ-30: la portata è `interaction.reach` (3 m, dal petto del personaggio,
 `Rules/World/InteractionChoice`, l'invito (`InteractionInvite`) è solo del personaggio di questo PC e non c'è con una
 schermata aperta né da morti; si usa con `interact`: E o il pulsante X del controller (a sinistra). Ciò che usarla cambia nella
 partita lo decide l'ospite; parlare con un mercante non cambia niente (il negozio è della T-032).
+Dalla SNZ-43 sono posti dell'invito anche le **pile a terra** e i **corpi** a portata di raccolta (`inventory.pickUpDistance`, come li dice
+`MatchItems.InReach`): `ItemsInReach` mette su ogni entità il suo posto, che `InteractionInvite.Nearby` offre insieme a quelli del luogo.
+Su una pila `interact` la raccoglie con la stessa richiesta della schermata (`IItemExchange.PickUp`, decide l'ospite); su un corpo apre la
+schermata dell'inventario sulla sua lista (`InventoryScreen.OpenCorpse`). Gli inviti nell'albero che possono agire scelgono insieme, fra
+tutti i loro posti, con la stessa regola, ognuno alla portata del suo invito (`InteractionChoice.Pick` con una portata per posto: si
+raccoglie a `interaction.reach`, si rianima a `knockout.rescueReach`): uno solo invita, e `interact` usa solo quello. Da KO l'invito
+delle pile e dei corpi tace, la schermata dell'inventario non li elenca (`MatchItems.OwnIsDown`) e l'ospite non fa né raccogliere
+né frugare (SNZ-203).
+Dalla SNZ-217 l'invito è piccolo, a destra del mirino, col **simbolo del tasto**: il primo comando di `interact` nella mappa dei comandi
+per il dispositivo usato per ultimo (`ControlScheme.Glyph`: E con tastiera e mouse, il nome corto del pulsante, `controls.glyph.…`, col
+controller). Con più cose a portata è un **elenco** (`Rules/World/InteractionMenu`, uno per PC, comune agli inviti che scelgono insieme):
+le righe vanno dalla più vicina al centro dello schermo, la scelta di partenza è la prima, cioè quella di `InteractionChoice`; la
+rotellina o la croce su e giù (`interact_previous`, `interact_next`) la spostano, girando agli estremi, e resta sulla stessa cosa finché
+è a portata, anche se la camera gira. Finché l'elenco è aperto l'invito le prende in `_Input`: non arrivano al rombo né a chi un domani
+userà la rotellina (zoom, armi). Se ne vedono al più `rows` righe; misure e aspetto nel tema (`InviteList`, `InviteRow`,
+`InviteRowChosen`, `InviteText`, `InviteTextChosen`, `InviteKey`). Lo mostra l'invito a cui appartiene la scelta, e `interact` usa
+quella. Un invito nuovo (per esempio «Fruga» sui corpi dei nemici) è un posto in più fra quelli offerti, senza altro da fare.
 
 #### Il tema «Forgia» (SNZ-75)
 
@@ -1111,9 +1276,11 @@ caricamento e della schermata degli errori (`sfondo.tscn`) e il mirino (`mirino.
   Le misure nelle scene sono in pixel di quello schermo; **nessun testo sotto 24 px** (il generatore lo rifiuta).
 - **Le scene non ritoccano colori né misure dei caratteri** (`theme_override_colors`, `theme_override_font_sizes`): scelgono un
   tipo del tema con `theme_type_variation`. Testi: `TitleLabel`, `HeaderLabel`, `SubheaderLabel`, `ValueLabel`, `ErrorLabel`,
-  `WarningLabel`, `SmallLabel`, `CodeLabel`, `HudLabel`, `BannerLabel`, `InviteLabel`, `LoadingLabel`; pannelli: `MenuFrame` (la
+  `WarningLabel`, `SmallLabel`, `CodeLabel`, `HudLabel`, `BannerLabel`, `InviteLabel` (il «Lotto libero»), `LoadingLabel`; l'invito
+  d'interazione (SNZ-217): `InviteList`, `InviteRow`, `InviteRowChosen`, `InviteText`, `InviteTextChosen`, `InviteKey`; pannelli: `MenuFrame` (la
   cornice dietro al menu principale, `UI/MenuFrame`), `InventoryPanel`, `HudFrame`, `ForgeBand`; barre e tasti: `HealthBar`,
-  `SlotButton`, `PotionSlot`. I segni dei compagni (`MarkPainter`) leggono colori e misure dal tipo `MarkPainter`. Le costanti di
+  `SlotButton`, `PotionSlot`; i numeri del danno (SNZ-225, `DamageNumbers`): `DamageEnemyLabel`, `DamageAllyLabel`, `DamageHealLabel`,
+  `DamageParryLabel`, `DamageDodgeLabel`. I segni dei compagni (`MarkPainter`) leggono colori e misure dal tipo `MarkPainter`. Le costanti di
   impaginazione (`separation`, margini) restano nelle scene.
 - **I controlli**: tasti coi cinque stati (normale, sopra, premuto o acceso, disattivato, focus), `OptionButton` con la sua
   tendina (`PopupMenu`), `CheckBox` e `CheckButton` (icone `GradientTexture2D` a fasce nette, di testo), schede (`TabContainer`,
@@ -1419,6 +1586,15 @@ Come si vede: `ShieldMotion` (in `CharacterMotion`, `IsGuarding`) mette busto, t
 scudo resta in guardia. La misura dello scudo non conta: para l'angolo dei dati. La parata perfetta non lampeggia (`HitFlash.Parries`); il
 nemico che barcolla interrompe il gesto e ondeggia all'indietro (`Enemy.ShowStagger`, su ogni PC). La resistenza non ha ancora una barra.
 
+**L'attacco tenuto premuto** (SNZ-221; la persona, 17/12/2026: «Per l'attacco del guerriero sto pensando al tenere premuto il tasto invece che
+cliccare più volte»). Un clic è un colpo, come prima; tenendo premuto `attack` con un attacco base di mischia la combo prosegue da sola: un colpo
+ogni `combat.heldAttackSeconds` (0,6 s, dentro i `ComboSeconds` della fila, sopra la ricarica di `basic_strike`). Rilasciando la sequenza finisce:
+il colpo in corso resta, il prossimo non parte. La fermano anche lo scudo alzato, lo scatto, il KO, la morte, la pausa e una schermata col focus, e
+per riprenderla si ripreme. Un colpo dovuto che le regole non lasciano partire (la ricarica, chi barcolla; un domani la resistenza, se l'attacco
+la costerà) si richiede a ogni passo per `combat.heldAttackWindowSeconds` (0,25 s), poi la sequenza si ferma. Il quando è `HeldAttack`
+(`Core/Rules/Combat`); `PlayerCombat` lo chiede come un clic, quindi su un client ogni colpo è la richiesta all'ospite di sempre: nessun
+messaggio nuovo, `protocolVersion` invariato. Il tiro con l'arco non cambia: tenendo si tende.
+
 **Le armi riposte** (card «Armi riposte»). Fuori dal combattimento le mani sono libere: la spada nel fodero al fianco sinistro, lo scudo sulla schiena, l'arco sulla schiena in diagonale,
 dalla spalla sinistra al fianco destro, sotto la faretra che gli passa sopra di traverso.
 - **Quando** lo decide `WeaponDraw` (`Sanzen.Core/Rules/Combat`, lo tiene `PlayerCombat`): si estrae quando si colpisce, si è colpiti (`CombatantDamaged`) o si è presi di mira, cioè un colpo schivato
@@ -1610,7 +1786,7 @@ almeno quanto è spesso. Nel modello base, larghezza × altezza × profondità: 
 diverso da 0. Non si lascia una scena a metà né un cubo segnaposto.
 
 **Le animazioni** (SNZ-88). Quelle comuni stanno in `base_animazioni.bbmodel` (stesso scheletro, nessun cubo): `idle`,
-`walk`, `run`, `walk_left`, `walk_right`, `crouch_idle`, `crouch_walk`, `attack`, `attack_2`, `attack_3` e `attack_draw` (i colpi con un'arma), `bow_ready`, `bow_draw`, `bow_hold` e `bow_release` (il tiro con l'arco, SNZ-163), `shield_raise`, `shield_hold`, `shield_block`, `shield_parry` e `shield_lower` (la parata con lo scudo, SNZ-191), `guard`, `jab_right`, `jab_left` (a mani nude), `death`. Una specie può averne di proprie nel suo file. L'importatore mette
+`walk`, `run`, `walk_left`, `walk_right`, `crouch_idle`, `crouch_walk`, `attack`, `attack_2`, `attack_3` e `attack_draw` (i colpi con un'arma), `bow_ready`, `bow_draw`, `bow_hold` e `bow_release` (il tiro con l'arco, SNZ-163), `shield_raise`, `shield_hold`, `shield_block`, `shield_parry` e `shield_lower` (la parata con lo scudo, SNZ-191), `map_draw`, `map_hold` e `map_stow` (la mappa del dungeon, SNZ-243), `guard`, `jab_right`, `jab_left` (a mani nude), `death`. Una specie può averne di proprie nel suo file. L'importatore mette
 accanto allo scheletro un `AnimationPlayer` con una `AnimationLibrary` senza nome: le animazioni si chiamano come nel file,
 con tracce `Skeleton3D:<osso>` di rotazione e posizione a 30 campioni al secondo. Un modello senza animazioni non ha
 l'`AnimationPlayer`.
@@ -1685,7 +1861,7 @@ pausa si ferma col gioco.
   (`foot_dust.tscn`, `wind_trails.tscn`); non crea memoria, si ferma in pausa, non si disegna attorno al mirino e si dirada
   con la distanza visibile come i pezzi (con Bassa metà polvere e nessuna scia). Sta in `ScenePreparation`.
 - Mischiando le pose una suola può finire sotto il pavimento: il corpo si rialza sul punto più basso.
-- **Il colpo con l'arma** sono tre in fila, uno per clic (`HitMotion`): `attack`, fendente da destra in alto; `attack_2`, rovescio orizzontale da sinistra; `attack_3`, il più pesante, dall'alto. Ognuno comincia da dove finisce quello prima, e
+- **Il colpo con l'arma** sono tre in fila, uno per clic o, tenendo premuto, uno ogni `combat.heldAttackSeconds` (SNZ-221) (`HitMotion`): `attack`, fendente da destra in alto; `attack_2`, rovescio orizzontale da sinistra; `attack_3`, il più pesante, dall'alto. Ognuno comincia da dove finisce quello prima, e
   dopo `ComboSeconds` (1 s) senza colpire si riparte; `attack_draw` è il fendente d'estrazione («Le armi riposte»), e dopo di lui si comincia dal primo. Una specie che ha solo `attack` ripete quello. Da fermi è tutto il corpo, con un mezzo passo solo disegnato;
   camminando le gambe continuano, e il bacino aggiunge metà del suo giro. Caricata 0,1 s, taglio 0,1 s, poi la lama si ferma e torna. **Il danno resta al clic**, deciso come prima. Quale dei tre si vede non viaggia: ogni PC lo ricava dai gesti che arrivano, con la
   stessa regola. A cavallo del secondo esatto la rete può farne vedere uno diverso, fino alla pausa dopo.
@@ -1693,7 +1869,8 @@ pausa si ferma col gioco.
   poi fa partire le schegge, la fermata della posa (`combat.hitStopSeconds`, `heavyHitStopSeconds`) di chi colpisce e di chi è colpito, e un colpo di camera solo per chi attacca (`hitCameraDegrees`; 0 lo spegne; la mira non si sposta). Un colpo che non è di spada
   si vede subito, come prima. La scia è in `strike_effects.tscn` (`StrikeEffects`): cubetti nell'arco vero della lama fra un fotogramma e l'altro, anche a vuoto. Tutto questo è di ogni PC, senza messaggi.
 - **Il tiro con l'arco** (SNZ-163): `bow_ready` (prende la freccia e si mette di fianco), `bow_draw` (tende, a passo costante: la carica dice fin dove), `bow_hold` (tesa, col respiro) e `bow_release` (scocca e torna alla posa da cui comincia `bow_ready`). Tutto il corpo, nella posa di un arciere vero: bacino e gambe a −64°, il busto a −90° (le spalle in linea col tiro), la testa a −40° dalla mira; la freccia sta a 7,25 unità a destra del centro e a 26,5 di altezza, sotto il mento (la testa comincia a 27,5, col bacino abbassato di 0,5); il pugno dell'arco a 25,5, all'altezza della spalla, 15,3 davanti, col braccio quasi teso; la mano che tira va da z 2 a 3,25, accanto all'angolo della mascella, col gomito alto e indietro. Più avanti di z 2 l'avambraccio entrerebbe nella sciarpa. Le clip `bow_` hanno limiti di piega propri: braccio e avambraccio 150°, testa 60°, busto 30°. L'arco, la corda e la freccia li mette il gioco, dritti nel pugno sinistro come nella demo. Le scrive `prova/genera_arco.py`, che con `--misure` dice quanto un pezzo entra in un altro.
-- **La parata con lo scudo** (SNZ-191): `shield_raise` (0,133 s: lo scudo è pronto all'ultimo campione), `shield_hold` (1,2 s, ciclo), `shield_block` (0,4 s: il colpo parato, cede fino a 0,067 s e torna), `shield_parry` (0,3 s: la parata perfetta, la spinta ha il culmine a 0,1 s) e `shield_lower` (0,267 s, fino alla posa di `idle`). Solo busto, testa e braccia, come i gesti delle armi: le gambe restano del passo. La guardia: busto girato a destra di 12° e chino di 4°, spalla sinistra avanti di 1,5 unità, lo scudo davanti al petto inclinato indietro di 26°; la spada nella destra avanti e alta, la punta che sale. Entro i limiti di piega comuni (90°) lo scudo copre poco più di metà del petto visto da davanti e quasi niente della testa: più su l'avambraccio entra nella corazza. Le scrive `prova/genera_scudo.py`, che con `--misure` dice pieghe, compenetrazioni, dove sta lo scudo e quanto copre.
+- **La parata con lo scudo** (SNZ-191): `shield_raise` (0,133 s: lo scudo è pronto all'ultimo campione), `shield_hold` (1,2 s, ciclo), `shield_block` (0,4 s: il colpo parato, cede fino a 0,067 s e torna), `shield_parry` (0,3 s: la parata perfetta, la spinta ha il culmine a 0,1 s) e `shield_lower` (0,267 s, fino alla posa di `idle`). Solo busto, testa e braccia, come i gesti delle armi: le gambe restano del passo. La guardia: lo scudo dritto, con la faccia al bersaglio (entro 10°) e l'avambraccio quasi orizzontale (24°) davanti alla spalla sinistra; busto girato a destra di 12° e piegato di 5° a destra, spalla sinistra avanti di 1,4 unità, la testa verso il bersaglio; la spada nella destra avanti e alta, la punta che sale. Più dritto di così l'avambraccio entra nella corazza: dalla spalla al gomito il braccio è lungo 3,5 unità. Lo scudo è grande (66 per 80 cm, `SCUDO_*` in `prova/genera_classi.py`) e l'avambraccio gli passa in mezzo; a riposo sta dritto e parallelo al fianco. Visto da davanti in guardia copre il 95% del petto e metà della testa sotto gli occhi, che restano sopra il bordo (coperti all'1%). Nella scivolata, con la mano a terra, la sua metà di dietro va sotto il pavimento. Riposto sulla schiena (capovolto e appoggiato alla corazza), alto fra le scapole con la cima sotto la nuca, largo quasi il doppio del busto, lo attraversano per un attimo le mani camminando e i gomiti nello scatto (fino a 1,4 unità, 7 cm), e da accovacciati i capelli dietro la testa (fino a 1,2): nessun posto della schiena ne è libero. Le scrive `prova/genera_scudo.py`, che con `--misure` dice pieghe, compenetrazioni, dove sta lo scudo e quanto copre.
+- **La mappa del dungeon in mano** (SNZ-243): `map_draw` (0,667 s: la pergamena compare arrotolata nella destra a 0,167 s e le mani la aprono da 0,4 s), `map_hold` (2,4 s, ciclo: la testa china scorre la mappa) e `map_stow` (`map_draw` al contrario: si chiude in 0,267 s, sparisce a 0,5 s e finisce nella posa di `idle`). Solo busto, testa e braccia, come lo scudo: si cammina leggendola. Le fa `MapMotion` (in `CharacterMotion`, `IsHoldingMap`, `MapGesture`, `MapTime`): la posa entra e, finito `map_stow`, esce in `BlendSeconds`; cambiando idea a metà il gesto contrario riparte dalla stessa posa. La pergamena è `mod_pergamena_mappa` (`MapScroll`, `map_scroll.tscn`) su un `BoneAttachment3D` di `hand_r`, come la spada; quando si vede e quanto è aperta lo dice `MapScrollOpening` coi tempi della scena, e aprendola l'osso `foglio` si allarga in X e `rullo_l` si allontana. Il disegno della mappa (`MapPicture`, 768 × 512, come la faccia, 3:2) è il materiale della superficie `mod_pergamena_mappa_disegno`. In prima persona lo sguardo scende a `MapPitchDegrees` (−44°, dove `map_hold` tiene la mappa) e, riposta, torna dov'era. Gli altri la vedono con lo stato del corpo (`BodyState.IsReadingMap`).
 - **A mani nude** i colpi riusciti sono pugni, destro (`jab_right`) e sinistro (`jab_left`) a turno. Finito un pugno si resta in `guard`
   per 0,5 s, poi in 0,2 s si torna a `idle` o alla camminata, e il prossimo è di nuovo il destro. Da fermi il pugno muove tutto il corpo, gambe
   comprese; camminando le gambe restano della camminata, il bacino aggiunge metà del giro del pugno (10° su 20°) e le cosce lo
@@ -1824,9 +2001,59 @@ Le regole della sintassi:
   casa a +3, una scalinata larga a +6 e un'altra casa lassù; `strumenti/test-quote` ci cammina e ci corre.
 - **`marcatori`**: `uscita nord|sud|est|ovest <x> <strato> <z> [larga <celle>]` (2 celle se non è scritto, dalla prima verso
   est o verso sud), `luce <x> <strato> <z> <forza> <portata> [ombra]` (una luce senza pezzo), e col solo posto `inizio`,
-  `portale`, `ingresso_dungeon`, `nemico`, `bottino`, `distruttibile`, `nodo_minerale`, `nodo_erba`, `lotto`, `letto`, `baule`;
-  `mercante <x> <strato> <z> <mercante>` dice anche chi è, con l'id di `mercanti.json` (SNZ-30). Per ora si leggono e si
-  controllano soltanto, salvo il mercante: li fanno agire le loro card, con un `IInteraction` (§11.3).
+  `portale`, `ingresso_dungeon`, `nemico`, `bottino`, `distruttibile`, `nodo_minerale`, `nodo_erba`, `lotto`, `letto`, `baule`,
+  `grande_cassa` (SNZ-254, qui sotto);
+  `lotto <x> <strato> <z> [0|90|180|270]` ha anche la rotazione dell'edificio che ci si costruisce (SNZ-26; senza, 0);
+  `mercante <x> <strato> <z> <mercante>` dice anche chi è, con l'id di `mercanti.json` (SNZ-30), e `struttura <x> <strato> <z> <struttura>`
+  quale struttura, con l'id di `strutture.json` (SNZ-27: l'incudine della Fucina, `StructureInteraction`, invito «Lavora: Fucina»). Per ora si
+  leggono e si controllano soltanto, salvo il mercante, la struttura e quelli della raccolta (SNZ-34, qui sotto): li fanno agire le loro card,
+  con un `IInteraction` (§11.3).
+- **La raccolta** (SNZ-34): su `nodo_minerale`, `nodo_erba` e `distruttibile` sta la voce di `raccolta.json` del suo tipo
+  (`Gameplay/Gathering/GatheringInteraction`, una per marcatore), al centro della cella, senza giro. L'aspetto (`GatheringLook`) è il pezzo
+  intero o quello consumato; ferma chi cammina con le scatole del pezzo, ma non la camera né i colpi. Intero vuol dire che c'è il suo
+  **segno**, un'entità ferma dell'ospite (`GatheringMark`, tipo `gathering`) che lui fa nascere per ogni posto intero dei luoghi costruiti e
+  toglie quando si consuma: così ogni PC, anche chi entra dopo, vede lo stato dell'ospite, senza RPC né messaggi nuovi (il protocollo resta
+  quello di prima). Un nodo intero invita («Raccogli» e il nome della risorsa, `interaction.gather`); usarlo è chiedere il segno come un
+  oggetto a terra (`RequestPickup`): l'ospite (`Net/MatchGathering`) guarda la portata (`interaction.reach`, più la tolleranza di rete per un
+  client), lo dà al primo e mette la risorsa nello zaino (`MatchItems.DecideGift`); ciò che non entra resta a terra, come le altre pile. Un
+  distruttibile non invita: il suo segno porta la `Hurtbox` (`scenes/gameplay/interactions/gathering_hurtbox.tscn`) e un combattente della
+  parte degli oggetti con la vita della voce, la stessa identità su ogni PC (`GatheringSpots.CombatantIdOf`); quando la vita finisce Sanzen.Core
+  lo dice come un nemico ucciso, senza esperienza, e l'ospite toglie il segno e fa cadere il bottino (`enemies.lootSpread`). Dal primo passo del
+  giorno di gioco scritto in `spentSpots` (§8.2) il segno rinasce. Ci sono nel campo base e in `prova/campo_campione`; la regione (T-033) li avrà
+  con gli stessi marcatori, senza codice nuovo. In città non ci sono (`PlaceUse`).
+- **Le casse** (SNZ-241, `protocolVersion` 35; con la mappa del dungeon di SNZ-243, 34, insieme 36): una voce di `distruttibile` con `store` (`crate`) non si rompe, si apre.
+  Non ha segno né combattente: è sempre intera, e invita sempre («Apri la cassa», `interaction.open_chest`); usarla apre la schermata
+  dell'inventario col pannello della cassa accanto allo zaino (`GatheringBoard.Opened`, `InventoryScreen.OpenChest`, lo stesso `ContainerPanel`
+  del corpo, con le pile ai loro posti: `ContainerGrid.Of`). Le regole sono in `Core/Rules/World/Chests` (una griglia per cassa, come i
+  depositi): la prima volta che qualcuno la apre l'ospite la riempie con `draws` voci tirate col loro peso (`ChestLoot`) dalla tabella del
+  bottino del luogo (`Sim/ChestFill`): in un piano del dungeon quella delle stanze del piano (`bottino_piani.json`, `room`, o il bottino del
+  tema), altrove nessuna, e la cassa è un deposito vuoto. Nel dungeon ogni cassa ricorda la settimana del piano (`DungeonFloorPlaces.Week`) e a
+  una settimana nuova, il reset, si riempie di nuovo; altrove resta com'è. Il client chiede (`ChestRequest`, 29: la chiave, aprire, prendere una
+  pila o tutto, mettere una pila dello zaino, col posto, l'oggetto e la quantità come li vede; RPC `UseChest`); l'ospite (`MatchItems`, in
+  `MatchItems.Chests.cs`) guarda la portata come per la raccolta, sposta con `Chests.Take`, `TakeAll` o `Put` (`chest_changed`,
+  `inventory_full`, `chest_full`, `chest_unreachable`), salva una volta e risponde con `InventoryUpdate`; la cassa com'è la dice a chi la apre
+  e, quando cambia, a tutti (`ChestContents`, 30: la chiave, la voce, la griglia e le pile coi posti; RPC `ShowChest`). Le casse si salvano
+  in `chests` (§8.2). Oggi nessun marcatore del campo base vero tira la cassa (la voce la sceglie la chiave): c'è in `prova/campo_campione` e
+  nelle stanze del dungeon.
+- **La grande cassa del gruppo** (SNZ-254, `protocolVersion` 37; la 36 è di SNZ-243): il marcatore `grande_cassa` (`LevelMarkerKind.GroupChest`) porta la voce di
+  `raccolta.json` di tipo `group_chest` (`group_chest`: griglia 10 × 8, il pezzo `cassa` grande `scale` 1,6 volte finché il voxel artist non fa il
+  modello suo). Si apre con E come le altre casse, con le stesse regole e gli stessi messaggi (`Chests`, `ChestRequest`, `ChestContents`), e si
+  salva in `chests`: nessuna versione nuova del salvataggio. Sta nel campo base vero, davanti alla casa comune (`37 1 33`), e in
+  `prova/campo_campione` (`15 1 26`, per `test-gruppo`). Una cassa la cui voce ha `deposit` raccoglie da sola: chi arriva nel luogo costruito che
+  la contiene, da un altro luogo (`Rules/World/ChestArrivals`: la prima volta che lo si vede, entrando in partita o rinascendo dal
+  salvataggio, non è un arrivo; nemmeno da morti), vi lascia dallo zaino ciò che la regola prende (`Rules/World/ChestDeposits`): gli oggetti dei
+  tipi `deposit.kinds` (`resource`, `potion`, `product`), se l'oggetto non dice altro col suo `deposit` in `oggetti.json` (`coin` ha `false`);
+  di un tipo in `deposit.keep` restano nello zaino i primi di ogni oggetto (5 pozioni per oggetto: quelle della cintura; l'ospite non sa il
+  rombo di chi gioca, che sta nelle impostazioni del suo PC). Armi, armature e gioielli (armature `neck`) restano. Ogni pila va prima sopra le
+  pile uguali della cassa, poi nel primo posto libero; ciò che non entra resta dov'era. Decide l'ospite (`MatchItems.Deposits.cs`, ogni 15 passi
+  della fisica): sposta, salva una volta, dice a chi è arrivato i cambi del suo zaino (`InventoryUpdate`, come gli altri scambi) e l'avviso
+  (`DepositNotice`, 31: la cassa, che cosa è entrato e che cosa no; RPC `ShowDeposit`), e a tutti la cassa (`ChestContents`). L'avviso a
+  schermo è un `LevelNotice` breve: «Depositati: 12 Minerale di ferro, 3 Erba medicinale», con «Non entrano nella cassa: …» o «La grande cassa è
+  piena: …» (`group_chest.*` in `testi.csv`, `UI/DepositNoticeText`). A chi entra in partita l'ospite dice le grandi casse che ci sono
+  (`WelcomeChests`). **Fucina e laboratorio** contano e consumano anche i materiali della grande cassa del luogo in cui sta chi lavora
+  (decisione della persona del 17/12): gli ingredienti dicono quanti ce ne sono fra zaino e cassa (`CraftingRules.Count`/`HasMaterials` con la
+  riserva, `IRecipeWork.Reserve`), e lavorare toglie prima dallo zaino, poi dalla cassa ciò che manca (`CraftingRules.Craft` con la riserva,
+  `CraftedItems.FromReserve`); la cassa cambiata la sanno tutti.
 - **In città** (SNZ-30, `Levels/PlaceUse`) non si costruisce e non si distrugge niente, e il baule non si apre: vale per ogni
   edificio che ci sta, che resta com'è. I suoi pezzi `breakable` si vedono e fermano come gli altri, e i marcatori `lotto`,
   `distruttibile`, `nodo_*` e `baule` non offrono la loro interazione. Negli altri luoghi tutto come prima. Chi costruisce, rompe o
@@ -1845,6 +2072,7 @@ centro della cella, `visibleTo` entro 1000 m. Per ognuno:
 | `seeThrough` | Ci si vede attraverso, come una vetrata. Ciò che ferma lo dicono `blocksWalk` e `blocksCamera`; questo dice al controllo che non nasconde: va bene nel muro di un edificio, non sul bordo di un luogo né in un dungeon | no |
 | `breakable` | Si rompe: il controllo dei luoghi non lo conta | no |
 | `turns` | Una cella senza un giro scritto si gira a caso, col seme | no |
+| `descent` | È la discesa al piano più in basso (SNZ-38): un pozzo senza pavimento, con la sua `ramp` che scende sotto `y = 0` (il file è rifiutato senza). Il controllo dei luoghi non lo conta come buco: le celle che le sue scatole e la sua scala coprono hanno pavimento a quota 0 e al fondo della rampa, sotto lo 0 non cerca fessure nelle loro colonne, e per quella rampa non conta la pendenza massima né il pianerottolo in fondo. Larghezza della scala, soffitto e marcatori valgono come sempre, e un buco senza il pezzo resta `open_edge`. `LevelTrialCheck` fa scendere il personaggio dal marcatore `portale` fino in fondo (per questo l'architrave sul pianerottolo, `grotta_discesa` boxes, parte 0,5 m più in là: la testa di chi scende a 45° non lo urta) | no |
 | `castsShadow` | Se fa ombra: no per terreno, soffitti e ciò che è sparso | sì |
 | `lowShare` | Quante copie restano con la distanza Corta (tre quarti con la Media) | non si dirada |
 | `visibleTo` | Oltre quanti metri non si disegna (arredi piccoli), e dove si spegne la sua luce | sempre; in un edificio la luce si spegne a 14 m |
@@ -1897,6 +2125,17 @@ combattente di `Sim/EnemyCombatants` (vita, danno, riduzione e abilità dello st
 - **I rumori** (`Rules/Ai/Noise`, `noise` in `parametri.json`): passi, corsa, scatto, scivolata, atterraggio, colpi che arrivano e proiettili che si piantano. Accovacciati
   i passi valgono `noise.crouchShare`: è il gancio della furtività (SNZ-185). Un nemico sente un rumore fino al suo raggio per `senses.hearing`; un muro fra i due (lo strato
   `camera`, misurato da `Gameplay/Enemies/EnemyPack` con un raggio) ne lascia passare `noise.wallShare`.
+- **L'icona dell'attenzione** (SNZ-222, `Core/Rules/Ai/Awareness`, `enemies.awareness` in `parametri.json`): sopra un nemico che sta per notarci un'icona piccola
+  nello stile «Forgia» (`UI/AwarenessMarks`, disegnata da `UI/AwarenessPainter`, tipo di tema `AwarenessPainter`). La ricava chi lo fa pensare dalla memoria del cervello,
+  a ogni passo (`Enemy.Awareness`): calmo, di pattuglia o di ritorno nessuna icona; in allerta il punto di domanda e l'arco color brace che cresce fino a
+  `awareness.alertFill`, andando a vedere fino a `awareness.investigateFill` (meno di 1); quando insegue il punto esclamativo e l'arco rosso, pieno; cercando il punto di
+  domanda cenere, con l'arco che si svuota nel tempo della ricerca; poi sparisce. È l'attenzione del nemico verso il gruppo, la stessa per tutti (i rumori non dicono chi li
+  ha fatti); ognuno la vede entro `awareness.showDistance` metri dal suo personaggio. Per viaggiare con lo stato del nemico sta in un byte (`Awareness.Pack`/`Unpack`: il
+  segno nei due bit alti, quanto è piena in 64 gradini). **In rete** (SNZ-234, `protocolVersion` 31, che con gli slot di SNZ-209 è diventato 33 in pre-dev) il nemico è un `IShownMark`: il suo `Mark` è quel byte, e
+  `ReplicatedBody` lo pubblica in `NetMark`, una proprietà a parte dello stesso `MultiplayerSynchronizer`, con la nascita e poi solo quando cambia
+  (`ReplicationMode.OnChange`, al più a 20 Hz con `DeltaInterval`), coi peer del filtro di visibilità dello stato. Sul client arriva subito, senza
+  l'interpolazione della posizione, in `Enemy.Mark`, che la scrive in `Enemy.Awareness`: `AwarenessMarks` la legge come sull'ospite. Calmo, il nemico non
+  manda niente; mentre l'icona cresce o si svuota cambia al più 20 volte al secondo, un byte di valore per volta (più l'intestazione del sincronizzatore).
 - **L'attacco**: il cervello lo chiede entro `enemies.attackReach` della portata dell'attacco, la prima abilità dello stadio (con la strada del balzo: `EnemyAttack.Reach`);
   se l'abilità è pronta il nemico si ferma e prepara il colpo, girato verso il bersaglio, fino all'istante dell'abilità (`windupSeconds` in `abilita.json`, l'istante
   del colpo dell'animazione `attack` in `asset/ELENCO.md`; senza, `enemies.windupSeconds`), poi colpisce con la sua abilità come i giocatori (`AbilityCaster`,
@@ -1908,12 +2147,40 @@ combattente di `Sim/EnemyCombatants` (vita, danno, riduzione e abilità dello st
   Il colpo va dritto dove balza: chi si sposta di lato al distacco, o scatta (SNZ-113), lo schiva. La portata che il cervello usa conta la strada fino al colpo
   (`EnemyAttack.Reach`), e il nemico non fa altro finché lo spostamento non finisce. Lo usa la Larva di Pozzo: balza di 2,5 m in 0,17 s e morde all'altezza della
   testa, che è l'altezza della clip (la persona, 16/12/2026); il colpo è quello di `melee_arc`, che conta solo l'orizzontale.
+- **Come combatte** (SNZ-223, `tactics` nello stadio, `Data/Definitions/EnemyTactics`; senza, combatte da fermo come prima). Goblin, ragno e larva
+  usano lo stesso cervello con numeri loro. Le scelte stanno in Sanzen.Core, il gioco le esegue:
+  - **La schivata** (`Rules/Ai/DodgeReflex`): chi decide il nemico mette `Combatant.Evade`, e `Damage` lo chiama quando un colpo sta per arrivare,
+    prima dello scudo e del dash. Se chi colpisce gli sta nello sguardo (`Sight`), se non sta preparando un suo attacco, non barcolla e non sta già
+    schivando, e se è passato `dodgeCooldownSeconds` dalla schivata di prima, schiva con la probabilità `dodgeChance`: all'indietro, via da chi
+    colpisce (la parte `dodgeBackShare`), o di lato, a caso. Fa `dodgeMetres` in `dodgeSeconds`, guardando ancora il bersaglio, e per quei
+    secondi i colpi non lo toccano (`Combatant.Dodge`, come il dash: si pubblica `CombatantDodged`). Il caso lo tira `Enemy.Roll`, che le prove
+    fissano. Il colpo di un giocatore si decide al clic (§7.4 «Il colpo con l'arma»): la schivata comincia lì, prima che la lama arrivi a vista.
+    Sugli altri PC il nemico si sposta dove dice l'ospite e il velo della schivata (`HitFlash.ShowDodge`, `enemy.tscn`) arriva con
+    `HealthUpdate.Dodged`, come per il dash. Le clip di schivata e di passo laterale non ci sono ancora (le chiede SNZ-223 al Voxel artist): intanto si vede la camminata.
+  - **Il riposizionamento** (`ChaserBrain`, in inseguimento con un bersaglio in vista): col suo attacco carico gli va addosso e lo attacca;
+    mentre si ricarica gli gira attorno a `ringMetres`, di `circleStepDegrees` per meta, guardandolo, verso la schiena, e oltre `flankDegrees`
+    dalla sua faccia (90 il fianco, 180 la schiena) resta lì. Ferito (sotto `retreatHealthShare` della vita) sceglie a caso, con probabilità `retreatChance`, se ritirarsi: per al più `retreatSeconds`, e raggiunto torna ad attaccare; dopo, o se rinuncia, non sceglie di nuovo per `retreatPauseSeconds` (SNZ-239). In svantaggio (entro `crowdMetres`
+    più giocatori che nemici, lui compreso) si tiene a `retreatMetres` e attacca solo chi gli arriva a tiro. Un altro nemico a meno di
+    `spacingMetres` lo spinge via dalla sua meta, e gli fa girare attorno al bersaglio dall'altra parte (a parità decide l'identità): due nemici
+    vicini si dividono. Il gioco gli dà dove guarda ogni giocatore (`SensedPlayer.Yaw`), gli altri nemici (`AiPerception.Allies`), la sua vita e
+    se l'attacco è carico (`EnemySelf`). Le prove: `DodgeReflexTests`, `ChaserTacticsTests`, `EnemyTacticsDataTests` (livello 1); in
+    `EnemyCheck` un goblin schiva il colpo annunciato del personaggio e non il secondo, e due goblin si dividono attorno a lui (livello 2); in
+    `test-combattimento` Dario vede la schivata decisa dall'ospite (livello 3).
 - **Il corpo** (SNZ-175, `body` nello stadio: `radius`, `height`, `eyeHeight`): la capsula che urta, quella da colpire (più larga dello stesso tanto che nella
   scena) e l'altezza degli occhi. Senza, vale la scena, fatta per il goblin.
 - **Le luci** (SNZ-175): l'aspetto può avere accanto a `Model` un secondo `AnimationPlayer`, `Glow`, con animazioni degli stessi nomi; parte insieme a quella del
   modello, su ogni PC, se ce l'ha. Nel Ragno di Lume fa pulsare le uova e la luce dell'addome, e le spegne alla morte.
 - **La morte**: `EnemyKilled` come per tutti; l'animazione `death`, e dopo `enemies.corpseSeconds` chi decide lo toglie. Il bottino lo tira `Rules/Inventory/LootTable`
-  (ogni voce per conto suo, con `chance` e `count`) e cade a terra, sparso entro `enemies.lootSpread`, come pile da raccogliere. Chi uccide un personaggio se lo ricorda
+  (ogni voce per conto suo, con `chance` e `count`; `Piles` ne fa pile mai oltre `maxStack`) e dalla SNZ-214 non cade a terra: resta nel **corpo del nemico**.
+  Chi decide (`EnemyPack.Fall` → `MatchDeaths.EnemyFell`) lo mette nella partita (`Corpses.Fall`: il morto è il combattente del nemico, `enemy` la specie e lo
+  stadio), salva e lo fa nascere per tutti come entità `corpse` (`CorpseLook.Species`, `Stage`). Il nodo `Gameplay/Corpse` monta l'aspetto dello stadio fermo
+  alla fine della clip `death` e non si vede finché c'è il combattente del nemico che muore (`Main.IsLying`): il passaggio non si nota. Si fruga come quello di un
+  compagno (§6.1 «Svuotare un corpo»), con l'invito `interaction.enemy_corpse` («Fruga ‹nome della specie›», nella lingua di ogni PC). Svuotato, chi decide lo fa
+  rinascere vuoto: sfuma in `enemies.fadeSeconds` (la trasparenza dei pezzi) e poi lo toglie. Senza bottino non c'è corpo. Non frugato resta, anche dopo il
+  salvataggio: nella regione fino a `enemies.corpseDays` giorni (`Corpses.Expire`), nel dungeon fino al reset. Le zone di bottino dei piani restano pile a
+  terra; `enemies.lootSpread` vale ancora per i distruttibili (SNZ-34). Le prove: `EnemyCorpsesTests` (livello 1), in `EnemyCheck` il goblin ucciso → corpo →
+  E → bottino nello zaino → corpo sparito (livello 2), in `test-combattimento` Dario ed Enea vedono lo stesso corpo e prendono insieme la stessa pila: la
+  prende uno solo (livello 3). Chi uccide un personaggio se lo ricorda
   (`Combatant.Victims`), e `PlayerKilled` dice la sua specie, il suo stadio e i tags della classe della vittima.
 - **Dove compaiono**: per ora solo col comando di prova **G** (`TestPlay.SpawnEnemies`), uno per stadio di ogni specie davanti al personaggio (dalla 1.40 anche il
   ragno e la larva); i marcatori `nemico` dei
@@ -1951,6 +2218,15 @@ salire il personaggio è di SNZ-110. Gli arredi li guarda `BuildingMeasuresTests
 parte dalla porta e, a ogni piano, deve arrivare alle scale e accanto a ogni arredo; e fra 1,9 e 2,35 m dal pavimento, a più di 1 m
 dai muri, non ci dev'essere niente a mezz'aria, nemmeno ciò che non ferma la camera.
 
+**I cunicoli** (SNZ-249): il controllo cammina due volte, in piedi (`player.standHeight`) e accovacciato (`player.crouchHeight`, entrambi da
+`parametri_provvisori.json`; i valori di base di `LevelMeasures` sono gli stessi e una prova li tiene uguali). Un marcatore si
+raggiunge se ci si arriva in uno dei due modi, e un bordo aperto o un vuoto contano come sempre. Una parte stretta (non in un quadrato largo
+come il corridoio) col soffitto fra l'altezza da accovacciati (inclusa) e quella in piedi è un **cunicolo**: non è `low_ceiling` né
+`narrow`, e non è una fessura (`prova/controlla_soffitti.py` conta `cunicolo_dritto` e `cunicolo_curva` come roccia). Un soffitto più basso
+dell'altezza da accovacciati, o una frana nel cunicolo, ferma anche l'accovacciato: il bottino di là è `unreachable`. La stanza di prova è
+`gioco/livelli/prova/cunicolo_campione.livello` (`--luogo=cunicolo_campione`), con le prove `LevelCrouchTests`; `prova/controlla_cunicoli.py`
+non chiede di dichiarare le celle dei due pezzi.
+
 **Il campo base** (SNZ-24) è `gioco/livelli/campo/campo_base.livello`, 76 × 81 m, con la casa comune in `edifici/casa_comune.livello`: scritti a
 mano, nessuno script li rigenera. Il bordo è la montagna («La conca», qui sotto): la sua linea va da 4, 13 a 72, 77. Il campo ha un marcatore `inizio`, quattro
 `lotto` e un'`uscita sud` larga 6 verso la città, la sola via, nel passaggio fra le rocce, chiusa dal portone (`montagna_porta`), che si attraversa con l'invito «Vai in città» (§6.4); niente
@@ -1959,6 +2235,10 @@ le due `uscita` della casa, la porta e quella sul laghetto, che **non portano fu
 marcatore sta nel mezzo: l'edificio va con la cella più a nord-ovest 9 celle a ovest e 8 a nord del marcatore, girato di 270 nei due lotti a ovest e di 90 in quelli a est, così la
 porta guarda il fuoco (casa e Laboratorio, profondi 17, nei lotti a ovest partono una cella più a est, per stare a filo della strada). Chi costruisce toglie il `lotto_vuoto` che sta
 lì. Fra due cose che fermano restano almeno 1,2 m, o meno di 0,7: in mezzo il corpo, largo 0,8, si incastra.
+Con SNZ-26 questa regola la fa il codice, non chi scrive il livello: la rotazione sta nel marcatore (`lotto 18 1 38 270`), e `Plots.Placement`
+gira l'edificio della struttura (`visual`), lo mette a filo del lato del lotto verso cui guarda la porta e lo centra sull'altro asse.
+All'avvio `LevelLibrary.Load` controlla che l'edificio di ogni struttura ci sia (`level_unknown_building`) e stia in ogni lotto di ogni luogo
+(`level_outside`), sulla riga del lotto.
 
 - **La casa comune**: davanti, di legno, 22 × 14 m, una sala aperta fino al tetto e quattro camere; dietro, scavate nella montagna, la cucina con la dispensa, la sala delle armi e dei
   trofei e la sorgente calda, con l'uscita sul laghetto («Gli interni nella roccia»). Nessuna stanza ha una funzione o un proprietario. La cucina ha i suoi pezzi (SNZ-138): la stufa con piano e cappa, il paiolo,
@@ -2130,7 +2410,82 @@ col nome del bioma; l'unico è `room_graph` (`RoomGraphComposer`).
   caso del tentativo dopo e, dopo 32, è l'errore `no_layout`. **La forma** dei pezzi non si genera e il piano non ha ancora le posizioni nel
   mondo: dove mettere ogni pezzo, perché le uscite unite combacino senza sovrapporsi, e i muri delle uscite non usate (§7.5, qui sotto) li fa
   chi costruisce il piano in gioco (DG-02, con le stanze vere di SNZ-38).
+- **I piani del dungeon** (DG-02, SNZ-170): `DungeonFloors` (`Core/Rules/Dungeon`) li prende dalla definizione del bioma (`floors`, il
+  primo dungeon 10; nessun numero di piani nel codice). Il passaggio del piano `n` porta all'ingresso del piano `n + 1` (`After`, `null`
+  all'ultimo, che ha il boss); dall'ingresso del piano 1 si esce nella regione (`ExitsToRegion`), dagli altri con l'estrazione (DG-13).
+  `FloorLayout.Goal` è la fine del percorso principale e `WayFromEntrance` la via dall'ingresso a un pezzo. Ogni piano è un luogo col nome
+  `<bioma>/piano_<n>` (`PlaceOf`, `FloorOf`): la barra non sta nei nomi dei `.livello`, e il salvataggio lo tiene come gli altri luoghi
+  (D-42).
+- **Il piano nel mondo** (SNZ-170, *proposta del developer, da rivedere dall'architetto*). Il gioco carica i gruppi dei temi da
+  `livelli/stanze/<gruppo>/gruppo.json` e dai `.livello` letti all'avvio: la forma di ogni pezzo è `LevelOutline.Of(level)` (`Core/Levels`:
+  i lati delle uscite e i punti; `LevelOutline.SamePlan` dice se una variante `varianti/<pezzo>_v<n>.livello` ha la pianta del pezzo; una variante senza file ripiega sul pezzo), che
+  diventa il `RoomShape` del compositore. La nascita di un piano dal seme sta in un punto solo, `DungeonFloorBirth` (`Core/Sim`), usato dal
+  gioco (`gioco/src/World/DungeonFloorPlaces.cs`, che gli dà solo i file) e dalle prove: `Levels` e `Rules` non si vedono (§11.4), e `Sim`,
+  il punto di composizione, da SNZ-170 usa anche `Levels` (*proposta del developer, da rivedere dall'architetto*). Composto il piano,
+  `FloorAssembly.Build` (`Core/Levels`) ne fa **un luogo solo**, un `Level` di tipo `stanza` col nome del piano e l'ambiente del tema, che
+  `LevelLibrary.PlanOf(Level)` rende pronto da costruire come ogni altro:
+  - dall'ingresso, col giro del compositore, si segue l'albero dei confini; il compositore sceglie *quali* uscite si uniscono, non dove
+    stanno, quindi ogni pezzo nuovo **si gira** perché la sua uscita guardi quella del pezzo da cui si arriva, e sta davanti a lei:
+    attaccato, come le stanze di SNZ-38, o, se toccherebbe un pezzo già messo, in fondo a un **raccordo** dritto (`FloorAssembly.Gaps`:
+    2, 4, … 32 celle), largo un corridoio (`LevelMeasures.Corridor`, 4 m) col mezzo su quello dell'uscita, coi pezzi `floor`, `wall` e
+    `ceiling` del tema. Se nessun raccordo basta, `DungeonFloorBirth` compone di nuovo col tentativo dopo (il seme spostato di 2³²), fino a
+    16: stesso seme, stesso piano su ogni PC. Se nessuno dei 16 sta nel mondo il piano non nasce: l'errore `no_floor_place`, che il gioco
+    oggi solleva come eccezione aprendo il luogo, e chi lo apriva torna al menu con l'avviso «il luogo non si è aperto» (la prova di livello
+    1 ne fa nascere 12 settimane × 10 piani senza mai arrivarci);
+  - le uscite non usate si chiudono col `wall` del tema, dallo strato 1 al soffitto;
+  - restano l'`inizio` dell'ingresso, i portali (la discesa del passaggio), le luci; i punti `nemico` con una specie, che è l'`Id` del
+    marcatore; i punti `bottino` pieni con l'oggetto (`Id`) e quanti (`Count`), scelti col seme fra il `loot` del tema; i punti
+    `distruttibile` pieni con un oggetto di `pieces.breakables` del tema, messo lì come copia. Le uscite delle stanze non sono uscite del luogo.
 
+  Il piano lo controlla `LevelCheck` come ogni luogo al chiuso (la prova di livello 1 `FloorAssemblyTests`: soffitti, muri, corridoi e la
+  discesa raggiungibile dall'ingresso). In gioco lo apre `LevelTrial` (il comando «piano N» della console di prova, e la discesa), sotto
+  la schermata «Piano N» (`dungeon.floor.title`); chi decide fa nascere i nemici e le pile del bottino per tutti e toglie quelli del piano
+  di prima; dalla discesa (`interaction.descend`) porta al piano dopo, in gruppo con tutti. **Rimedio provvisorio, fino a T-035** (i piani
+  come luoghi di `PlaceMap`, ognuno al suo posto): un piano si apre all'altro angolo dei luoghi da provare (−3000 m invece di −2000 m, e
+  viceversa), e il luogo di prima resta, nascosto, ancora 10 s, perché in gruppo l'ospite giudica i passi di chi non è ancora arrivato sul
+  pavimento di prima e, se sparisse subito, lo darebbe nel vuoto. Un luogo che resta ancora sull'angolo da riusare (tre aperture in 10 s)
+  si toglie subito: mai due luoghi sullo stesso angolo. Il seme della settimana è
+  `DungeonFloorPlaces.Week`, fisso, in un punto solo, finché non lo dà il reset (SNZ-41).
+
+  `biomi.json`, per tema, ha in più (facoltativi) `pieces.breakables` (pezzi di `pezzi.json`) e `loot` (`itemId`, `count`, `weight`).
+  **Restano**: il piano come luogo di `PlaceMap` col posto assegnato dall'ospite e ognuno sul suo piano (T-035, D-40: oggi i piani si aprono
+  come i luoghi da provare, e in gruppo l'ospite porta tutti), il rientro sullo stesso piano (D-42) e lo stato dei piani nel salvataggio
+  (SNZ-41), l'uscita nella regione e il portale del dungeon (T-033), il boss nell'arena dell'ultimo piano.
+
+- **Le zone di bottino e le zone segrete** (SNZ-226, *proposta del level designer*). Nelle stanze del primo dungeon i punti `bottino` hanno
+  un senso: uno in fondo a un vicolo cieco (un'ansa, col `baule` contro la roccia), uno dietro un nemico (dalla parte opposta al vano più
+  vicino a lui), il resto sparso, ognuno su un mucchio di sassi (in Cera anche di cera); li mette `prova/genera_stanze_dungeon.py`. Ogni gruppo
+  ha due pezzi `secret` (`neighbors: ["room"]`): una tasca cieca dietro l'uscita, e una camera con 4 punti `bottino` (tutti pieni, come il
+  vicolo col premio) che si raggiunge solo da una fenditura nella roccia larga 2 m e profonda 1, nascosta senza magie in due modi: dietro una
+  tenda di radici o una cascata di cera (pezzi che non fermano) in `rv_tana_radici` e `cr_cappella_colata`, o nella parete accanto all'arco,
+  che dall'uscita non si vede, in `rv_fenditura` e `cr_cripta_nascosta`. Lo controlla `prova/controlla_segreti.py` (una sola uscita, il
+  bottino solo di là dalla fenditura, la fenditura coperta o fuori vista). Il compositore ne mette una per piano (`secretZones`).
+  **Il bottino per piano** sta in `gioco/dati/bottino_piani.json` (`id`, `floors`, `room` per le stanze, `prize` per il vicolo
+  e la zona segreta, voci come `loot`) e dalla SNZ-227 il gioco lo legge (`DungeonFloorBirth`): ogni punto `bottino` pieno si tira dalla
+  tabella della prima voce che ha il piano, `prize` nei pezzi `reward` e `secret` e `room` negli altri, col seme del piano; senza voce o
+  con la tabella vuota vale il `loot` del tema in `biomi.json`. Il passaggio basso da fare accovacciati o il muro che si rompe con un colpo
+  sono card per il Developer.
+
+- **Le stanze selvagge, i cunicoli e i nidi** (SNZ-242, *proposta del level designer*; la persona, 17/12/2026: «monotone e molto
+  artificiali, mancano zone non toccate dall'uomo, zone che puoi attraversare solo accovacciato, nidi, ragnatele»). Solo in Roccia viva
+  (piani 1-5): Cera resta com'era. `prova/genera_stanze_dungeon.py` apre nel bordo di ogni stanza brecce di 1-3 m, col seme, che restano
+  solo se la pianta tiene le misure della tipologia; ingresso e discesa tengono misure, uscite e numero di punti (le prove li contano).
+  Cinque stanze (`rv_anse`, `rv_cunicolo`, `rv_budello`, `rv_galleria_lunga`, `rv_caverna_doppia`) hanno sul lato senza uscite una
+  **galleria laterale** larga 6 m, separata dalla stanza da 1 m di roccia, con un'apertura di 6 m a un capo e all'altro **il cunicolo**:
+  un vano largo 2 m nella roccia (il pezzo `grotta_cunicolo_alto`, un modulo di parete come l'arco alto; finché il catalogo non lo ha,
+  l'arco alto) con sopra una copia di `limite` a y = 1,625, a metà fra `player.crouchHeight` (1,45) e `player.standHeight` (1,8) di
+  `parametri_provvisori.json`: in piedi non si passa, accovacciati sì. È una scorciatoia: 2 m accovacciati invece di 12-46 in piedi.
+  Per LevelCheck è il vano di una porta (profondo 1 m, la camera ferma a 3 m, `limite` non la ferma), quindi passa i controlli di
+  sempre; il controllo dei cunicoli è `prova/controlla_cunicoli.py`, con le misure del personaggio dai dati (il raggio dalla capsula di
+  `player.tscn`): il soffitto del vano fra le due altezze, la larghezza della capsula, in piedi non ci si entra e accovacciati si esce
+  di là. Le stanze **selvagge** non hanno puntelli, torce né bauli (la luce è dei funghi, il bottino sta sui sassi); ingresso, discesa,
+  `rv_galleria_storta` e il vicolo col premio sì. Ogni stanza e la sua variante hanno un **carattere** diverso (frana, radici, umida,
+  funghi), che sceglie i pezzi lungo le pareti, a terra e in mezzo; la frana è un mucchio di rocce e massi in un angolo. Sei stanze hanno
+  **un nido** (`nido_ragno` o `nido_larva`), in fondo alla galleria o nel punto più lontano dai vani, coi primi 2-3 punti `nemico` della
+  stanza a 2-4 m, e attorno ai nidi dei ragni le ragnatele. La specie di quei punti la sceglie ancora il compositore fra quelle del bioma
+  per il piano (un nido di ragni può far nascere una larva): un punto `nemico` con la sua specie, e un cunicolo più lungo di 2 m o col
+  bottino solo di là (LevelCheck ora cammina anche accovacciato: SNZ-249, qui sopra), sono card per il Developer. La
+  pianta di ogni stanza, vista dall'alto, la disegna `prova/pianta_stanze.py`.
 - **Al chiuso** (stanze del dungeon, botteghe in cui si entra) ogni cella calpestabile ha un soffitto, e i
   muri arrivano fino a lui: nessuna fessura da cui si veda fuori. Il soffitto c'è sempre: niente tetti che spariscono.
 - **Botteghe e strutture** (SNZ-109) sono sempre edifici chiusi, arredati e abitati: non banchi sulla strada. Un interno di
@@ -2369,21 +2724,23 @@ Come sono fatti (SNZ-96):
 | `parametri.json` | Tutti i numeri di bilanciamento (RNF-05, T-002): durata del giorno, timer di reset, vite, danni, cooldown, prezzi, soglie, giorni di ricrescita, porta di rete. Un parametro mancante o non valido: messaggio all'avvio col suo percorso (es. `player.maxHealth`) |
 | `grafica.json` | I tre livelli di grafica e le misure di ombre e distanze (SNZ-96, §7.6). Non è una regola: non entra in `contentHash`. Un errore ferma l'avvio come negli altri file |
 | `luce.json` | La luce dei luoghi all'aperto a ogni ora (SNZ-23, §7.6). Come `grafica.json`: fuori da `contentHash`, e un errore ferma l'avvio |
-| `oggetti.json` | Definizioni degli oggetti: id, tipo (arma, armatura, pozione, risorsa, prodotto), misura nella griglia dell'inventario (`width` × `height`, da 1, non più grande della griglia; dalla SNZ-198), quanti in una pila (`maxStack`, da 1; armi e armature 1), valori, il modello da cui nasce l'icona (`model`, SNZ-199, §7.4); l'icona ha la misura `width` × `height` |
+| `oggetti.json` | Definizioni degli oggetti: id, tipo (arma, armatura, pozione, risorsa, prodotto), misura nella griglia dell'inventario (`width` × `height`, da 1, non più grande della griglia; dalla SNZ-198), quanti in una pila (`maxStack`, da 1; armi e armature 1), valori, il modello da cui nasce l'icona (`model`, SNZ-199, §7.4); l'icona ha la misura `width` × `height`. Dalla SNZ-209 armi e armature dicono il loro posto dell'equipaggiamento (`slot`, obbligatorio: `head`, `neck`, `chest`, `legs`, `hands`, `feet`, `weapon`, `offhand`; un'arma solo `weapon` o `offhand`, un'armatura mai `weapon`) e i pezzi che si vedono addosso (`wear`, facoltativo: `socket` del corpo base e `model`, coi suoi colori, accanto ai pezzi della classe; uno uguale a quello che la classe ha già su quel socket non si ripete). Dalla SNZ-254 `deposit` (facoltativo): `true` o `false` se va da solo nella grande cassa del gruppo all'arrivo, al posto di ciò che dice il suo tipo (§7.5 «La grande cassa del gruppo») |
 | `classi.json`, `razze.json`, `job.json` | Classi con abilità, razza MVP, job con struttura |
 | `vestiti.json`, `tinte.json` | L'aspetto del personaggio (SNZ-121, §7.4): vestiti, capelli e barbe (`id`, `part`, `model` o `null`, `dye` di partenza) e tinte (`id`, `use`, i quattro `tones`) |
 | `occhi.json`, `espressioni.json` | La faccia (SNZ-147, §7.4): le forme degli occhi (`id`, `model`, testo `eyes.<id>.name`) e le espressioni (`id`, le pose `brows`, `eyes` e `mouth`, `blinks`). I colori degli occhi sono in `tinte.json` con `use` `eyes`; lì anche `brows` sui capelli e `mouth` sulla pelle |
 | `azioni_faccia.json` | Che faccia fa chi compie un'azione (SNZ-152, §7.4): `id` dell'azione, `priority`, `faces` (in fila, `expression` e `seconds`) |
-| `strutture.json`, `ricette.json` | Strutture costruibili (costo, job), ricette di Fucina e Laboratorio |
+| `strutture.json`, `ricette.json` | Strutture costruibili (costo, job, deposito, le categorie delle ricette `categories`: SNZ-253), ricette di Fucina e Laboratorio (con la loro `category`) |
 | `mercanti.json` | Mercanti, cataloghi, soglie e premi di reputazione |
-| `specie.json` | Specie e stadi (dalla 1.39): per stadio `visual`, `brain`, `baseStats` (vita, danno, riduzione, velocità), `senses` (vista, sguardo, udito, rinuncia, avviso, rancore), `abilities` (la prima è l'attacco), `loot` (oggetto, quanti, probabilità), `evolveAt` dal secondo, `body` (la capsula e gli occhi, dalla 1.42); poi la regola della memoria della specie (T-046) |
+| `specie.json` | Specie e stadi (dalla 1.39): per stadio `visual`, `brain`, `baseStats` (vita, danno, riduzione, velocità), `senses` (vista, sguardo, udito, rinuncia, avviso, rancore), `abilities` (la prima è l'attacco), `loot` (oggetto, quanti, probabilità), `evolveAt` dal secondo, `body` (la capsula e gli occhi, dalla 1.42), `tactics` (schivate e riposizionamento, dalla 1.56); poi la regola della memoria della specie (T-046) |
 >
 | `specie.json` | Specie e stadi (dalla 1.39): per stadio `visual`, `brain`, `baseStats` (vita, danno, riduzione, velocità), `senses` (vista, sguardo, udito, rinuncia, avviso, rancore), `abilities` (la prima è l'attacco), `loot` (oggetto, quanti, probabilità), `evolveAt` dal secondo; poi la regola della memoria della specie (T-046) |
 | `pezzi.json` | Pezzi d'ambiente: modello o scena, che cosa fermano, ombra, luce, quanto si diradano (§7.5). Non hanno un nome a schermo, quindi nessun testo |
 | `abilita.json` | Abilità (dalla 1.1): id, bersaglio (per un proiettile il suo tipo e `launchHeight`: §7.6), tempo di ricarica, elenco di effetti (§11.3); per l'attacco di un nemico (dalla 1.42) `windupSeconds`, l'istante del colpo, e `lunge`, lo spostamento (§7.5 «I nemici») |
 | `proiettili.json` | Tipi di proiettile (SNZ-20, §7.6 «I proiettili»): aspetto, velocità per la carica, gravità, misura, che cosa fanno all'impatto, durata, rotazione. Non hanno un nome a schermo |
 | `tipologie_stanze.json` | Le tipologie delle stanze del dungeon (SNZ-168, §7.5): `id`, lato `sideMin`-`sideMax`, corridoi `corridorMin`-`corridorMax`, `ceiling`, passaggi `passageWidth` × `passageHeight`, in metri. Un `.livello` di stanza ne nomina una nella riga `tipo`. Sta qui e non in `parametri.json` perché ha una voce per tipologia, con l'`id` a cui la stanza si riferisce, come i pezzi; entra in `contentHash` |
-| `biomi.json` | Biomi (dalla 1.1): file `.livello` della regione, gruppo di stanze del dungeon, specie e pesi, nodi di risorse, ambiente (aperto o chiuso, luce, nebbia: §7.6). Dal SNZ-39 il dungeon: `composer`, `floors` e `species` (`speciesId`, `weight`, `floors` `[da, a]`); dal SNZ-186 `themes` (`id`, `floors`, `roomGroup`, `surroundings`, `pieces`) al posto di `roomGroup`, §7.5 «La composizione di un piano» |
+| `raccolta.json` | I nodi di risorse e gli oggetti distruttibili (SNZ-34, §7.5 «La raccolta»): `id`, `kind` (`ore_node`, `herb_node`, `breakable`: il marcatore su cui sta), `piece` e `spentPiece` (i pezzi di `pezzi.json` intero e consumato o rotto; senza `spentPiece` si vede l'intero schiacciato), `days` (dopo quanti giorni di gioco torna, da 1), `loot` (come quello degli stadi: per un nodo la risorsa nella sua quantità, con `chance` 1; per un distruttibile il piccolo bottino) e, solo per un distruttibile, `health` (la vita), o al suo posto, per una cassa che si apre (SNZ-241), `store` (`{ width, height }`, la griglia) e `draws` (quante voci tira dalla tabella del bottino del luogo, `[da, a]`; senza `loot` e senza `health`). Un distruttibile che si rompe ha anche `shatter` (SNZ-244), ciò che schizza quando si rompe: `pieces` e `dust` (quanti pezzi e quanti cubetti di polvere), `seconds` (quanto durano), `speed` (a quanti m/s schizzano), `size` (`[larghezza, altezza, lunghezza]` di un pezzo, in metri) e `colors` (quanti dei colori più usati del modello intero prendono i pezzi; la polvere ha il colore medio, schiarito); come volano (caduta, rimbalzo, quanti insieme) lo dice `scenes/visual/shatter_bits.tscn`, e le vede ogni PC che ha costruito il luogo, quando l'ospite toglie il segno. Dalla SNZ-254 il tipo `group_chest` (il marcatore `grande_cassa`, con `store` obbligatorio), `scale` (quanto è più grande il pezzo, da 1) e, per una cassa, `deposit` (`kinds`, i tipi di oggetto che raccoglie da sola, e `keep`, `[ { kind, count } ]`, quanti ne restano nello zaino per oggetto; §7.5 «La grande cassa del gruppo»). Più voci dello stesso tipo: ogni marcatore ne prende una dalla sua chiave, sempre la stessa |
+| `biomi.json` | Biomi (dalla 1.1): file `.livello` della regione, gruppo di stanze del dungeon, specie e pesi, nodi di risorse, ambiente (aperto o chiuso, luce, nebbia: §7.6). Dal SNZ-39 il dungeon: `composer`, `floors` e `species` (`speciesId`, `weight`, `floors` `[da, a]`); dal SNZ-186 `themes` (`id`, `floors`, `roomGroup`, `surroundings`, `pieces`) al posto di `roomGroup`, §7.5 «La composizione di un piano»; dal SNZ-170, per tema, `pieces.breakables` e `loot` (`itemId`, `count`, `weight`), §7.5 «Il piano nel mondo» |
+| `bottino_piani.json` | Il bottino dei piani del dungeon (SNZ-226, letto dalla SNZ-227, §7.5 «Il piano nel mondo»): `id`, `floors` `[da, a]`, `room` (le stanze) e `prize` (il vicolo col premio e la zona segreta), voci come il `loot` dei temi; ciò che manca lo dà il tema. Entra in `contentHash` |
 
 **`blocksCamera` sui pezzi** (SNZ-103). Ferma la camera **e** i colpi in mischia (§7.3, §11.1): `false` lo si scrive solo
 su un pezzo che non deve fermare né l'una né gli altri, come un cespuglio o un oggetto basso. Su un muro vero (che ferma chi
@@ -2402,7 +2759,10 @@ Un file per partita: `user://campaigns/<campaignId>/campaign.json` (con `use_cus
 `user://settings.json` (`memberId`, nome, lingua, chiave del gruppo; dalla T-067 `camera`:
 `mouseSensitivity`, `stickSensitivity`, `invertY`, `shoulder`, con la versione 3 e la sua migrazione; dalla SNZ-96, versione 4, `graphics`: `level`, `custom`,
 `screenMode`, `vSync`, `maxFps`, `renderScale`, `shadows`, `antialiasing`, `viewDistance`, `showPerformance`. Lì `null`, o un
-valore che non si riconosce, vuol dire «quello del livello», e un `level` che manca si sceglie dalla scheda video).
+valore che non si riconosce, vuol dire «quello del livello», e un `level` che manca si sceglie dalla scheda video; dalla SNZ-220,
+versione 5, `quickBars`, facoltativo: per ogni personaggio che l'ha sistemato, `characterId` e i quattro `items` del rombo delle
+scorciatoie, su, destra, giù, sinistra, `null` per un posto vuoto; dalla SNZ-225, versione 6, `damageNumbers`: se si vedono i numeri del
+danno sopra nemici e alleati, `true` per chi viene dalla 5).
 Schema (le liste sono array di oggetti):
 
 ```text
@@ -2414,15 +2774,17 @@ Campaign
   characters: [ { characterId, memberId, name, race, characterClass, job,
                   level, experience, coins,
                   appearance: { skin, hair, hairDye, top, topDye, bottom, bottomDye, shoes, shoesDye, eyes, eyesDye, beard },
-                  inventory: [ { x, y, item: ItemStack } ] (la griglia, SNZ-198), equipment: { weapon, armor },
+                  inventory: [ { x, y, item: ItemStack } ] (la griglia, SNZ-198),
+                  equipment: { head, neck, chest, legs, hands, feet, weapon, offhand } (SNZ-209; prima { weapon, armor }),
                   location: { locationId, x, y, z },
                   dungeonLocks: [ { dungeonId, untilResetIndex } ] } ]       (T-044)
   baseCampGround: [ItemStack]                                                (SNZ-198)
-  baseCamp:   { plots: [ { plotId, structureId|null } ], sharedChest: [ItemStack] }  (T-025, T-026)
+  spentSpots: [ { key, readyDay } ]                                          (SNZ-34)
+  chests: [ { key, gatheringId, week: long|null, items: [ { x, y, item: ItemStack } ] } ]  (SNZ-241)
+  structureStores: [ { structureId, items: [ { x, y, item: ItemStack } ] } ] (SNZ-216, strutture non costruite)
+  baseCamp:   { plots: [ { plotId, structureId|null, store?: [ { x, y, item } ] } ], sharedChest: [ItemStack] }  (T-025, T-026, SNZ-216)
   town:       { reputation: [ { merchantId, points } ] }                      (D-41)
   regions:    [ { regionId, dungeonDiscovered: bool,
-                  nodes:      [ { nodeId, depletedUntilMinute|null } ],
-                  breakables: [ { breakableId, brokenUntilMinute|null } ],
                   camps:      [ { spawnId, deadUntilMinute|null } ],
                   corpses:    [Corpse], groundItems: [GroundItem] } ]
   dungeons:   [ { dungeonId, regionId, seed: int, resetIndex: int,
@@ -2476,7 +2838,12 @@ quelli di partenza a chi non li ha o ne ha di sbagliati, senza toccare i vestiti
 l'ha o ne ha una che non c'è, senza toccare il resto.
 **La versione 7 (SNZ-42)** aggiunge alla partita `corpses: [ { corpseId, characterId, location: { locationId, x, y, z }, gameDay, items: [ItemStack] } ]`, i corpi
 di chi è morto, in ogni luogo (le monete sono l'oggetto `coin` fra le pile); la migrazione dalla 6 la mette vuota, e la lettura controlla le pile come quelle
-dell'inventario. Le forme `regions[].corpses` e `dungeons[].corpses` qui sopra restano il progetto di T-043 e T-041.
+dell'inventario. Le forme `regions[].corpses` e `dungeons[].corpses` qui sopra restano il progetto di T-041. Un corpo svuotato del tutto
+(SNZ-43, `Corpses.Loot`) esce da `corpses`; uno svuotato in parte vi resta con ciò che gli rimane, senza cambiare versione.
+**La versione 9 (SNZ-26)** aggiunge alla partita `baseCamp: { plots: [ { plotId, structureId } ] }`, le strutture costruite sui lotti del
+campo base: `plotId` è il nome del lotto, `"<x>_<z>"` dal suo marcatore, e `structureId` l'id di `strutture.json`. Ci sono solo i lotti
+costruiti. La migrazione dalla 8 la mette vuota; la lettura rifiuta un lotto senza nome, un lotto o una struttura ripetuti e una struttura che
+i dati non hanno. Un lotto che il campo non ha più si legge, e non mostra niente.
 **La versione 8 (SNZ-198)** porta l'inventario a griglia: `characters[].inventory` è la lista delle pile coi loro posti, `{ x, y, item }`, dove
 `x` e `y` sono la colonna e la riga della cella in alto a sinistra della pila; e la partita ha `baseCampGround`, le pile che aspettano a terra al
 campo base. La migrazione dalla 7 fa delle pile dei posti di prima, nel loro ordine, pile senza posto (`x` e `y` `null`); la lettura
@@ -2485,6 +2852,37 @@ campo base. La migrazione dalla 7 fa delle pile dei posti di prima, nel loro ord
 costa la partita e niente si perde. Le pile di `baseCampGround` le fa nascere a terra al campo base chi decide, appena la scena è pronta
 (`gioco/src/Net/MatchLeftovers`), e la partita si salva senza: da lì sono oggetti a terra come gli altri. Una pila oltre il `maxStack` del suo
 oggetto (un massimo ribassato) si legge com'è, e non cresce più.
+**La versione 10 (SNZ-34)** aggiunge `spentSpots`: i nodi di risorse consumati e i distruttibili rotti, con la chiave del marcatore
+(`<luogo>/<tipo>/<x>/<strato>/<z>`, `Levels/GatheringMarkers`) e il giorno di gioco (`readyDay`) in cui tornano interi; la migrazione dalla 9
+la mette vuota. Prende il posto di `nodes` e `breakables` che lo schema dava a `regions`, in minuti, e che ora non ci sono più: la card chiede
+giorni di gioco, e una lista sola vale per ogni luogo, campo base e regione. Lo stato delle regole è in `Rules/World` (`GatheringSpots`, `SpentSpot`), e il passaggio
+fra `SpentSpot` e `CampaignSpentSpot` sta in Godot (`Net/MatchGathering`), come per le pile.
+**La versione 11 (SNZ-216)** salva i depositi delle strutture di lavorazione, con le pile al loro posto nella griglia del deposito (`store`
+della struttura in `strutture.json`): quello di una struttura costruita col suo lotto, `baseCamp.plots[].store: [ { x, y, item: ItemStack } ]`
+(manca se è vuoto), quelli delle strutture non costruite (il luogo di prova) in `structureStores: [ { structureId, items: [ { x, y, item } ] } ]`.
+La migrazione dalla 10 mette `structureStores` vuota. La lettura controlla struttura e pile come quelle dell'inventario; una pila senza un
+posto giusto va nel primo posto libero del suo deposito, e se non entra in `baseCampGround`, come quelle di una struttura che nei dati non ha
+più un deposito. Una struttura costruita dopo che il suo deposito si è riempito nel luogo di prova se lo porta sul lotto al primo salvataggio.
+**La versione 12 (SNZ-214)** aggiunge a un corpo `enemy: { species, stage } | null`: il corpo di un nemico, con dentro il suo bottino; `characterId`
+è allora il combattente del nemico. La migrazione dalla 11 non cambia niente: i corpi salvati sono di personaggi. La lettura controlla specie e stadio
+contro `specie.json`. Fuori dal dungeon sparisce dopo `enemies.corpseDays` giorni, nel dungeon resta fino al reset.
+**La versione 13 (SNZ-209)** porta l'equipaggiamento a otto posti, `equipment: { head, neck, chest, legs, hands, feet, weapon, offhand }`,
+ognuno una `ItemStack|null`. La migrazione dalla 12 tiene l'arma dov'è e mette l'armatura nel busto (`chest`): ciò che si indossava resta indossato.
+La lettura (`CampaignCodec.Read`, che conosce i dati) rimette nel suo posto un pezzo che sta nel posto di un altro (l'elmo che fino alla 12 era
+«l'armatura», o un oggetto a cui i dati hanno cambiato `slot`); se il suo posto è occupato va nella griglia, e da lì dove entra: non costa la
+partita e niente si perde. Un oggetto che non si indossa, o una pila da più di uno, resta illeggibile. Il rapporto di un client
+(`MemberCharacters.Report`) invece non si rimette a posto: un pezzo fuori dal suo posto, o di una classe che non lo porta, e il rapporto non si
+tiene (`character_equipment_refused`).
+**La versione 14 (SNZ-243)** aggiunge la mappa del dungeon che si scrive esplorando, `dungeonMaps: [ { dungeon, week, floors: [ { floor, areas: [int] } ] } ]`:
+per ogni dungeon il seme della settimana a cui vale e, per piano, le zone già viste (gli indici di `FloorChart`, Rules/Dungeon). La migrazione dalla 13 non
+cambia niente: manca, e si legge vuota. La lettura rifiuta un dungeon senza nome e toglie i doppioni e gli indici negativi. Una settimana diversa da quella
+salvata è un altro dungeon (il reset, SNZ-41): la mappa riparte vuota (`DungeonCharts.Reveal`). In rete la manda l'ospite (`DungeonMapUpdate`, TypeId 28,
+`protocolVersion` 34; con le casse di SNZ-241 insieme, 36), a chi entra e a ogni zona nuova; con la 34 anche `BodyState.IsReadingMap`, la pergamena in mano (la posa `map_hold`).
+**La versione 15 (SNZ-241)** aggiunge `chests`: le casse che qualcuno ha aperto, con la chiave del marcatore, la voce di `raccolta.json` da cui
+hanno la griglia (`store`), la settimana del piano in cui si sono riempite (`null` fuori dal dungeon) e le pile coi posti; la migrazione dalla 14
+la mette vuota. La lettura controlla voce e pile come quelle dell'inventario; una pila senza un posto giusto va nel primo libero, e le pile di
+una voce che non è più una cassa aspettano in `baseCampGround`. La grande cassa del gruppo (SNZ-254) è una di queste casse, con la voce `group_chest`: nessuna versione
+nuova.
 **La versione 3 (T-015)** aggiunge `equipment: { weapon, armor }` (due `ItemStack|null`; la
 migrazione dalla 2 li mette a `null`) e la lettura rifiuta una pila con `quantity` ≤ 0, una pila da più
 di uno di un oggetto che non si impila, e nell'equipaggiamento una pila che non sia un oggetto solo del
@@ -2576,7 +2974,7 @@ giudica nel **collaudo fra case** della persona (R-6), con una lista.
 
 ### 9.6 Comandi (in `strumenti/`, uno script per verbo)
 
-`build` (esportazione Windows in `build/`), `test-core`, `test-game`, `test-net`, `test-oggetti`, `test-combattimento`, `test-incastri`, `test-tempo`, `test-quote` (SNZ-143), `test-gruppo` (SNZ-130), `test-interfaccia` (SNZ-75: il tema «Forgia» su ogni schermata e, con `-Catture`, le catture in `build/da-guardare/forgia/`, ridipinte senza finestra), `import`, `format`,
+`build` (esportazione Windows in `build/`), `test-core`, `test-game`, `test-net`, `test-oggetti`, `test-combattimento`, `test-incastri`, `test-tempo`, `test-quote` (SNZ-143), `test-gruppo` (SNZ-130), `test-console` (SNZ-213), `test-costruire` (SNZ-26), `test-interfaccia` (SNZ-75: il tema «Forgia» su ogni schermata e, con `-Catture`, le catture in `build/da-guardare/forgia/`, ridipinte senza finestra), `import`, `format`,
 `verifica_modelli` (dalla T-063; non usa Godot), `icone` (SNZ-199; non usa Godot).
 Ogni script lancia Godot solo con `--headless`, legge il percorso da `SANZEN_GODOT`, termina col codice
 d'uscita del test e scrive l'uscita lunga in un file sotto `build/log/`.
@@ -2789,7 +3187,7 @@ Sanzen.Core/
 | `Data`, `Events` | `Common`; `Events` anche gli ID di `Data` |
 | Aree di base di `Rules` | `Common`, `Data`, `Events`, altre aree di base |
 | Aree di funzione di `Rules` | le precedenti e i tipi di stato di `Sim`; **non** altre aree di funzione (E-4). Un'eccezione è una decisione a registro |
-| `Sim` | tutto `Rules` (è il punto di composizione) |
+| `Sim` | tutto `Rules` (è il punto di composizione) e, da SNZ-170, `Levels`: la nascita di un piano del dungeon (`DungeonFloorBirth`, §7.5; proposta del developer, da rivedere dall'architetto) |
 | `Save` | `Common`, `Data`, `Sim` |
 | `Net/Protocol` | `Common`, gli ID di `Data` |
 | `Levels` (A-39) | `Common`, `Data`: i pezzi di `pezzi.json` e la forma degli errori |

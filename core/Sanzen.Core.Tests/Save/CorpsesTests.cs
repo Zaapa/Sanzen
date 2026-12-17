@@ -27,7 +27,7 @@ public sealed class CorpsesTests
 
         var corpse = Assert.Single(Corpses.Of(after));
         Assert.Equal((CorpseId, SampleCampaigns.CharacterId, Fallen, 3), (corpse.CorpseId, corpse.CharacterId, corpse.Location, corpse.GameDay));
-        Assert.Equal([aiko.Inventory[0].Item, aiko.Inventory[1].Item, Sword, Armor], corpse.Items);
+        Assert.Equal([aiko.Inventory[0].Item, aiko.Inventory[1].Item, Armor, Sword], corpse.Items); // i pezzi nell'ordine dei posti (SNZ-209)
         var dead = after.Characters[0];
         Assert.Empty(dead.Inventory);
         Assert.Equal(CampaignEquipment.Empty, dead.Equipment);
@@ -58,11 +58,28 @@ public sealed class CorpsesTests
         var region = Corpses.Die(Party(), SampleCampaigns.CharacterId, Fallen, 3, CorpseId);
         var both = Corpses.Die(region, Bruno, new CharacterLocation("dungeon", 1f, 0f, 1f), 3, Guid.NewGuid());
 
-        var (after, gone) = Corpses.Expire(both, today, 2, place => place == "dungeon");
+        var (after, gone) = Corpses.Expire(both, today, 2, 2, place => place == "dungeon");
 
         Assert.Equal(isGone ? [CorpseId] : [], gone.Select(corpse => corpse.CorpseId));
         Assert.Equal(isGone ? 1 : 2, Corpses.Of(after).Count);
         Assert.Contains(Corpses.Of(after), corpse => corpse.CharacterId == Bruno);
+    }
+
+    [Fact]
+    public void Loot_LeavesWhatIsLeft_AndAnEmptiedCorpseIsGone_AndAnUnknownCorpseChangesNothing()
+    {
+        var both = Corpses.Die(Corpses.Die(Party(), SampleCampaigns.CharacterId, Fallen, 3, CorpseId), Bruno, Fallen, 3, Guid.NewGuid());
+        var other = Corpses.Of(both)[1];
+
+        var looted = Corpses.Loot(both, CorpseId, [Armor]);
+        var emptied = Corpses.Loot(looted, CorpseId, []);
+
+        Assert.Equal([Armor], Corpses.Of(looted)[0].Items);
+        Assert.Equal((CorpseId, Fallen, 3), (Corpses.Of(looted)[0].CorpseId, Corpses.Of(looted)[0].Location, Corpses.Of(looted)[0].GameDay));
+        Assert.Same(other, Corpses.Of(looted)[1]);
+        Assert.Equal([other], Corpses.Of(emptied));
+        Assert.Equal(both with { Corpses = looted.Corpses }, looted);
+        Assert.Same(emptied, Corpses.Loot(emptied, CorpseId, [Armor]));
     }
 
     [Fact]
@@ -99,7 +116,7 @@ public sealed class CorpsesTests
         var empty = new Campaign(CampaignSchema.CurrentVersion, Guid.Parse("13131313-2222-4333-8444-555555555555"), "Prova SNZ-42", 4,
             SampleCampaigns.Morning, "0.1.0", CampaignTime.Start, [], []);
         var one = SampleCampaigns.WithCharacter(empty);
-        var aiko = one.Characters[0] with { Equipment = new CampaignEquipment(Sword, Armor) };
+        var aiko = one.Characters[0] with { Equipment = new CampaignEquipment(Chest: Armor, Weapon: Sword) };
         var bruno = aiko with { CharacterId = Bruno, Name = "Bruno", Inventory = [], Equipment = CampaignEquipment.Empty, Level = 2, Experience = 120 };
         return one with { Characters = [aiko, bruno] };
     }

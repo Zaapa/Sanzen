@@ -7,6 +7,6 @@ namespace Sanzen.Core.Save;
 /// </summary>
 public static class SettingsSchema
 {
-    /// <summary>1: T-008 (memberId, nome, lingua); 2: R-3 (la chiave del gruppo, <c>groupKey</c>); 3: T-067 (<c>camera</c>); 4: SNZ-96 (<c>graphics</c>).</summary>
-    public const int CurrentVersion = 4;
+    /// <summary>1: T-008 (memberId, nome, lingua); 2: R-3 (la chiave del gruppo, <c>groupKey</c>); 3: T-067 (<c>camera</c>); 4: SNZ-96 (<c>graphics</c>); 5: SNZ-220 (<c>quickBars</c>, facoltativo); 6: SNZ-225 (<c>damageNumbers</c>).</summary>
+    public const int CurrentVersion = 6;
 }

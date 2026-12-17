@@ -82,9 +82,20 @@ public class LocalizationTests
             """);
         data.Write("abilita.json", """{ "entries": [ { "id": "war_cry", "targeting": { "shape": "self" }, "cooldownSeconds": 0, "effects": [ { "type": "heal", "amount": 1 } ] } ] }""");
         data.Write("oggetti.json", """{ "entries": [ { "id": "iron_ore", "kind": "resource" } ] }""");
+        data.Write("job.json", """{ "entries": [ { "id": "smith" } ] }""");
+        data.Write("strutture.json", """
+            { "entries": [
+              { "id": "forge", "job": "smith", "cost": [ { "itemId": "iron_ore", "quantity": 1 } ], "visual": "forge", "categories": [ "weapons", "tools" ] },
+              { "id": "anvil", "job": "smith", "cost": [ { "itemId": "iron_ore", "quantity": 1 } ], "visual": "anvil", "categories": [ "weapons" ] }
+            ] }
+            """);
         var db = ContentLoader.Load(data.Source).Value;
 
         var keys = ContentTextKeys.For(db).Select(key => key.Key).ToList();
+
+        // SNZ-253: una categoria delle ricette ha il suo nome, una volta sola anche se due strutture la nominano.
+        Assert.Single(keys, key => key == "recipe_category.weapons.name");
+        Assert.Contains("recipe_category.tools.name", keys);
 
         // T-015: un oggetto ha nome e descrizione, che l'inventario mostra.
         Assert.Contains("item.iron_ore.name", keys);

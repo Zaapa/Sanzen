@@ -5,7 +5,10 @@ using System.Linq;
 using System.Text;
 using Godot;
 using Sanzen.Boot;
+using Sanzen.Core.Levels;
+using Sanzen.Gameplay.Interactions;
 using Sanzen.Net;
+using Sanzen.UI;
 
 namespace Sanzen.World;
 
@@ -179,7 +182,7 @@ public partial class StyleSamples : Node
         if (Match is { } match)
         {
             match.GatherHandler = Follow;
-            match.GatherArea = at => Covers(at.X);
+            match.GatherArea = at => Covers(at.X) || LevelTrial.Covers(at.X);
         }
 
         Callable.From(Resume).CallDeferred();
@@ -224,6 +227,12 @@ public partial class StyleSamples : Node
     // Sul client: l'ospite porta il gruppo in un luogo campione. Lo si costruisce sotto «Caricamento…», se non c'è già, e poi ci si va.
     private void Follow(string level, Action arrive)
     {
+        // Un altro luogo da provare, dal comando «vai» della console di prova (SNZ-213): lo costruisce LevelTrial.
+        if (level is not (CampLevel or DungeonLevel) && Place.GetNodeOrNull<LevelTrial>("LevelTrial") is { } trial && trial.Follow(level, arrive))
+        {
+            return;
+        }
+
         if (level is not (CampLevel or DungeonLevel))
         {
             GD.PushWarning($"[campioni] l'ospite porta il gruppo in un luogo che non è un campione: {level}");
@@ -336,6 +345,7 @@ public partial class StyleSamples : Node
                 var beside = LevelPlace.Build(square);
                 beside.Position = SquareCorner;
                 shown.AddChild(beside);
+                InviteToWork(square, beside, shown);
             }
         }
         catch
@@ -346,6 +356,7 @@ public partial class StyleSamples : Node
 
         level.Position = dungeon ? DungeonCorner : CampCorner;
         shown.Position = new Vector3(dungeon ? DungeonX : CampX, 0f, 0f);
+        LevelTrial.Invite(Place, plan, level, shown);
         shown.AddChild(new Marker3D { Name = "Start", Position = level.Position + new Vector3(x, y, z) });
 
         if (Shown is { } before)
@@ -362,6 +373,22 @@ public partial class StyleSamples : Node
         }
 
         UseSurroundings(plan.Level.Surroundings);
+    }
+
+    // SNZ-27: nella piazza, finché le strutture non si costruiscono sui lotti (SNZ-26), si lavora all'incudine della Fucina. Solo le
+    // strutture: i mercanti delle botteghe restano della città.
+    private void InviteToWork(LevelPlan plan, LevelPlace level, Node3D shown)
+    {
+        if (Place.Interactions is not { } interactions)
+        {
+            return;
+        }
+
+        var invite = GameScenes.Instantiate<InteractionInvite>(InteractionInvite.Scene);
+        invite.Spots = interactions.Place(plan, level, kind => kind == LevelMarkerKind.Structure);
+        (invite.Player, invite.Camera, invite.Reach) = (Place.Player, Place.Camera, interactions.Reach);
+        invite.CanAct = () => Place.GetNodeOrNull<PointerControl>(LevelTrial.PointerControlPath) is not { IsScreenOpen: true } && !Place.PlayerCombat.IsDead && !Place.PlayerCombat.IsDown && Place.OffersRescue?.Invoke() != true;
+        shown.AddChild(invite);
     }
 
     // Un luogo ha un ambiente e un sole soli: i suoi prendono il posto di quelli della scena di prova.

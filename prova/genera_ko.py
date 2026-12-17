@@ -3,7 +3,8 @@
     python prova/genera_ko.py            riscrive `ko_fall`, `ko_idle`, `ko_crawl`, `ko_rise` e `revive`, e lascia il resto com'è
     python prova/genera_ko.py --misure   stampa pieghe, quote da terra di corpo, pezzi delle classi, armi e vestiti, e gli istanti utili, senza scrivere
 
-Chi è KO sta bocconi, sollevato sugli avambracci, con la testa alta e le gambe aperte a rana (le ginocchia di lato: lo schiniere non pianta in terra).
+Chi è KO sta bocconi, sollevato sugli avambracci, con la testa alta e le gambe distese all'indietro, appena divaricate, i piedi con la punta in giù (SNZ-211:
+le gambe «a rana» con lo stinco in su sembravano in aria, e strisciando un piede saliva a 0,5 m: ora ogni giuntura delle gambe sta sotto 0,32 m).
 `ko_fall` cede sulle ginocchia e cade in avanti fino a quella posa; `ko_idle` ci resta, col fiato corto; `ko_crawl` striscia sui gomiti, un braccio e
 la gamba opposta per volta (la strada la fa il gioco: la clip resta sul posto); `ko_rise` si rialza, a quattro zampe, su un ginocchio, in piedi nella
 posa di `idle`. `revive` è chi rianima: in ginocchio sul destro, chinato in avanti, le mani che premono sulla schiena del compagno.
@@ -134,9 +135,9 @@ def posa(pelvis=ZERO, torso=ZERO, head=ZERO, pos=ZERO, **ossa):
 
 IDLE = posa(upper_arm_l=(0, 0, -3), upper_arm_r=(0, 0, 3), forearm_l=(10, 0, 0), forearm_r=(10, 0, 0))     # `idle` al primo campione
 
-GAMBE_A_RANA = {'thigh_l': (0, 70, -35), 'shin_l': (-5, 0, 0), 'foot_l': (-50, 0, 0)}
+GAMBE_DISTESE = {'thigh_l': (0, 14, -6), 'shin_l': (-6, 0, 0), 'foot_l': (55, 0, 0)}
 BRACCIA_SUI_GOMITI = {'upper_arm_l': (75, 0, -20), 'forearm_l': (72, 0, 0), 'hand_l': (15, 0, 0)}
-STESO = posa(pelvis=(-85, 0, 0), torso=(12, 0, 0), head=(26, 0, 0), **specchio({**BRACCIA_SUI_GOMITI, **GAMBE_A_RANA}))
+STESO = posa(pelvis=(-85, 0, 0), torso=(12, 0, 0), head=(26, 0, 0), **specchio({**BRACCIA_SUI_GOMITI, **GAMBE_DISTESE}))
 FIATO = {**STESO, 'torso': (14.5, 0, 0), 'head': (28.5, 0, 0), **specchio({'upper_arm_l': (78, 0, -20), 'forearm_l': (70, 0, 0), 'hand_l': (15, 0, 0)})}
 
 
@@ -151,7 +152,7 @@ def ko_fall():
     avanti = posa(pelvis=(-58, 0, 0), torso=(0, 0, 0), head=(5, 0, 0), **specchio({
         'upper_arm_l': (70, 0, -18), 'forearm_l': (40, 0, 0), 'hand_l': (30, 0, 0), 'thigh_l': (35, 30, -15), 'shin_l': (-60, 0, 0), 'foot_l': (-88, 0, 0)}))
     giu = posa(pelvis=(-88, 0, 0), torso=(4, 0, 0), head=(12, 0, 0), **specchio({
-        'upper_arm_l': (66, 0, -22), 'forearm_l': (80, 0, 0), 'hand_l': (20, 0, 0), **GAMBE_A_RANA, 'shin_l': (-15, 0, 0)}))
+        'upper_arm_l': (66, 0, -22), 'forearm_l': (80, 0, 0), 'hand_l': (20, 0, 0), **GAMBE_DISTESE, 'shin_l': (-15, 0, 0)}))
     return [(0, 'dolce', IDLE), (6, 'parte', cede), (8, 'dritta', punte), (10, 'parte', ginocchia), (18, 'parte', avanti), (24, 'dolce', giu),
             (33, 'dolce', STESO)], 'hold'
 
@@ -238,8 +239,8 @@ def con_le_mani(p, mani):
 STRISCIA = 48                   # campioni di un ciclo: 1,6 s
 AVANTI, SOTTO = -15.8, -12.0    # dove prende terra il pugno, e fin dove tira: z nel mondo (più indietro, a terra, il braccio non ci arriva)
 PUGNO_A_TERRA, ALZA = 0.0, 3.0  # la quota della mano che tira, e quanto si alza tornando avanti
-GAMBA_TESA = (-10, 60, -25), (-5, 0, 0), (-50, 0, 0)
-GAMBA_SU = (15, 0, -80), (-88, 0, 0), (-40, 0, 0)       # il ginocchio di lato, in avanti: lo schiniere non pianta in terra
+GAMBA_TESA = (0, 14, -6), (-6, 0, 0), (55, 0, 0)
+GAMBA_SU = (12, 20, -45), (-40, 0, 0), (55, 0, 0)
 
 
 def bracciata(u):
@@ -263,7 +264,7 @@ def ko_crawl_pose():
                 lati[f'{osso}_{lato}'] = (g[0], g[1] * s, g[2] * s)
             lati[f'hand_{lato}'] = (20, 0, 0)
             mani[lato] = (*bracciata(u), 18)
-        p = posa(pelvis=(-76, giro, 0), torso=(12, -giro, 0), head=(25, -giro / 2, 0), **lati)
+        p = posa(pelvis=(-80, giro, 0), torso=(12, -giro, 0), head=(25, -giro / 2, 0), **lati)
         fuori.append(con_le_mani(p, mani))
     fuori[-1] = fuori[0]
     return fuori

@@ -7,8 +7,12 @@ using System.Threading.Tasks;
 using Godot;
 using Sanzen.Boot;
 using Sanzen.Core.Data.Loading;
+using Sanzen.Core.Net.Protocol;
+using Sanzen.Core.Rules.Inventory;
 using Sanzen.Core.Save;
 using Sanzen.Core.Sim;
+using Sanzen.Gameplay.Gathering;
+using Sanzen.Gameplay.Interactions;
 using Sanzen.Net;
 using Sanzen.Net.Transport;
 using Sanzen.World;
@@ -23,6 +27,9 @@ namespace Sanzen.Tests.Net;
 /// cammina, corre e salta; <c>secondo</c> entra a partita iniziata e arriva al campo; l'ospite preme F6 e tutti sono nel dungeon, dove i
 /// due client passano dalla porta della stanza; <c>secondo</c> esce e rientra (<c>secondo-2</c>, la stessa cartella) e arriva nel dungeon.
 /// Nessuno è mai riportato indietro dall'ospite, e ognuno vede gli altri.
+/// <para>La raccolta (SNZ-34), nel campo campione: <c>primo</c> vede interi tutti i nodi e i distruttibili (i segni nati dalle entità
+/// dell'ospite), cammina fino a un ciuffo d'erba e lo raccoglie con l'invito, poi fino a una cassa e la colpisce; l'ospite li vede
+/// consumati e li ha nel salvataggio; <c>secondo</c>, che entra dopo, li vede consumati e gli altri interi.</para>
 /// </summary>
 public partial class GroupProbe : Node
 {
@@ -45,6 +52,20 @@ public partial class GroupProbe : Node
 
     // La porta della stanza del dungeon campione è la riga 9 del .livello, da z = 9 a 10 m dall'angolo del luogo: a 7,5 m si è ben dentro la stanza.
     private const float RoomSide = 7.5f;
+
+    // I posti della raccolta del campo campione (prova/campo_campione.livello) che primo raccoglie e rompe, vicini all'inizio (15 1 21).
+    private const string Herb = "campo_campione/HerbNode/18/1/14";
+    private const string Crate = "campo_campione/Breakable/13/1/19";
+
+    // SNZ-241: la cassa del campo campione, che non si rompe ma si apre; fuori dal dungeon è un deposito vuoto.
+    private const string Chest = "campo_campione/Breakable/19/1/19";
+
+    // SNZ-254: la grande cassa del campo campione, che raccoglie le cose comuni di chi arriva; primo arriva col minerale e la spada.
+    private const string GroupChest = "campo_campione/GroupChest/15/1/26";
+    private const int ArrivingOre = 7;
+
+    // Quanti posti della raccolta ha il campo campione: due nodi di minerale, due d'erba, tre distruttibili e la grande cassa.
+    private const int CampSpots = 8;
 
     private static readonly StringName MoveUp = "move_up";
     private static readonly StringName MoveDown = "move_down";
@@ -123,8 +144,18 @@ public partial class GroupProbe : Node
         await WaitStep($"{First}-dentro");
         await Gather(StyleSamples.CampKey, StyleSamples.CampLevel, 1);
         await WaitStep($"{First}-campo-fatto");
-        Step($"{Second}-vieni");
+        CheckGathering("l'ospite");
+        var savedOre = _main.Campaign?.Chests?.FirstOrDefault(chest => chest.Key == GroupChest)?.Items.Where(entry => entry.Item.ItemId.Value == "iron_ore").Sum(entry => entry.Item.Quantity) ?? 0;
+        Check(GroupChestOre() == ArrivingOre && savedOre == ArrivingOre, $"l'ospite ha nella grande cassa il minerale lasciato da primo ({GroupChestOre()}), e nel salvataggio ({savedOre})");
+        CheckShatter("l'ospite", true);
+        var spent = _main.Campaign?.SpentSpots?.Select(spot => spot.Key).ToList() ?? [];
+        Check(spent.Contains(Herb) && spent.Contains(Crate), $"l'ospite ha nel salvataggio il ciuffo e la cassa: {string.Join(", ", spent)}");
+        var herbs = ChestHerbs();
+        var saved = _main.Campaign?.Chests?.FirstOrDefault(chest => chest.Key == Chest)?.Items.Where(entry => entry.Item.ItemId.Value == "healing_herb").Sum(entry => entry.Item.Quantity) ?? 0;
+        Check(herbs > 0 && saved == herbs, $"l'ospite ha nella cassa le erbe messe da primo ({herbs}), e nel salvataggio ({saved})");
+        Step($"{Second}-vieni", herbs.ToString(CultureInfo.InvariantCulture));
         await WaitStep($"{Second}-campo-fatto");
+        Check(ChestHerbs() == 0, $"l'ospite vede vuota la cassa svuotata da secondo: {ChestHerbs()} erbe");
         await Gather(StyleSamples.DungeonKey, StyleSamples.DungeonLevel, 2);
         await WaitStep($"{First}-porta");
         await WaitStep($"{Second}-porta");
@@ -179,11 +210,14 @@ public partial class GroupProbe : Node
         switch (_role)
         {
             case First:
+                await TakeTheLoot();
                 Step($"{First}-dentro");
                 await WaitStep("campo");
                 await CheckArrival(StyleSamples.CampLevel, 1);
+                await LeavesTheCommonThings();
                 await PressAndRead();
                 await Wander();
+                await Gather();
                 Step($"{First}-campo-fatto", Format(Here));
                 await WaitStep("dungeon");
                 await CheckArrival(StyleSamples.DungeonLevel, 2);
@@ -194,6 +228,12 @@ public partial class GroupProbe : Node
             case Second:
                 // Entra a partita iniziata: arriva dove sta il gruppo.
                 await CheckArrival(StyleSamples.CampLevel, 2);
+                await WaitUntil(() => Spots().Count == CampSpots && Spots().All(look => look.IsWhole == (look.Key is not (Herb or Crate))), 10);
+                CheckGathering("chi entra dopo");
+                var known = await WaitUntil(() => GroupChestOre() == ArrivingOre, 10);
+                Check(known && Held("iron_ore") == 0, $"chi entra dopo vede nella grande cassa il minerale di primo ({GroupChestOre()}), e non ha lasciato niente ({Held("iron_ore")})");
+                CheckShatter("chi entra dopo", false);
+                await EmptyTheChest(int.Parse(await WaitStep($"{Second}-vieni"), CultureInfo.InvariantCulture));
                 Step($"{Second}-campo-fatto", Format(Here));
                 await WaitStep("dungeon");
                 await CheckArrival(StyleSamples.DungeonLevel, 2);
@@ -223,6 +263,153 @@ public partial class GroupProbe : Node
         var pawns = string.Join(", ", Match.Avatars.Select(pawn => $"{pawn.Key} in {Format(pawn.Value.GlobalPosition)}"));
         Check(seen && Match.Avatars.Values.All(pawn => pawn.IsVisibleInTree()), $"vede gli altri {others} nello stesso luogo: {pawns}");
         Check(Match.Avatars.Values.All(pawn => Flat(pawn.GlobalPosition).DistanceTo(Flat(Here)) >= OwnSpot), $"ha il suo posto, lontano dagli altri: lui in {Format(Here)}, gli altri {pawns}");
+    }
+
+    // SNZ-34: tutto intero all'arrivo; il ciuffo raccolto con l'invito va nello zaino, la cassa colpita si rompe, per tutti.
+    private async Task Gather()
+    {
+        // La cassa (SNZ-241) non ha segno: non si rompe.
+        var whole = await WaitUntil(() => Spots().Count == CampSpots && Spots().All(look => look.IsWhole && (_main.Gathering.MarkOf(look.Key) is null) == (look.Key is Chest or GroupChest)), 10);
+        Check(whole, $"vede interi i {CampSpots} posti della raccolta, coi segni dell'ospite e la cassa senza: {Describe()}");
+        if (!_main.Gathering.Looks.TryGetValue(Herb, out var herb) || !_main.Gathering.Looks.TryGetValue(Crate, out var crate))
+        {
+            Check(false, $"il campo campione ha {Herb} e {Crate}: {Describe()}");
+            return;
+        }
+
+        await WalkTo(herb.GlobalPosition, 1.8f);
+        // Il luogo campione ha più inviti (la piazza ha quello della Fucina, SNZ-27): sceglie quello che ha un posto da offrire.
+        var invites = Samples.Shown?.GetChildren().OfType<InteractionInvite>().ToList() ?? [];
+        invites.ForEach(each => each.Refresh());
+        var invite = invites.FirstOrDefault(each => each.Chosen is not null);
+        Check(invite?.Chosen == herb.GetParent(), $"davanti al ciuffo l'invito è «{invite?.Label.Text}» per {invite?.Chosen?.Name}");
+        invite?.Chosen?.Use();
+        var gathered = await WaitUntil(() => !herb.IsWhole && Herbs() > 0, 5);
+        Check(gathered && Herbs() == herb.Definition!.Loot[0].Count[0], $"raccoglie il ciuffo: intero {herb.IsWhole}, {Herbs()} erbe nello zaino");
+
+        await WalkTo(crate.GlobalPosition, 1.3f);
+        var toward = crate.GlobalPosition - Here;
+        Play!.Camera.SetLook(Mathf.Atan2(-toward.X, -toward.Z), 0f);
+        await Delay(0.2);
+        Check(Play.PlayerCombat.Attack() is { IsSuccess: true }, "davanti alla cassa l'attacco parte");
+        var broken = await WaitUntil(() => !crate.IsWhole, 5);
+        Check(broken, "colpita, la cassa si rompe");
+        await Delay(0.5);
+        CheckGathering("chi raccoglie");
+        CheckShatter("chi raccoglie", true);
+        await FillTheChest(invites);
+    }
+
+    // SNZ-241: davanti alla cassa l'invito è «Apri la cassa»; E la apre accanto allo zaino, vuota, e le erbe messe dentro le sa l'ospite.
+    private async Task FillTheChest(List<InteractionInvite> invites)
+    {
+        if (!_main.Gathering.Looks.TryGetValue(Chest, out var chest) || _main.Inventory is not { ChestExchange: { } chests } screen)
+        {
+            Check(false, $"il campo campione ha la cassa {Chest} e lo zaino le casse: {Describe()}");
+            return;
+        }
+
+        await WalkTo(chest.GlobalPosition, 1.6f);
+        invites.ForEach(each => each.Refresh());
+        var invite = invites.FirstOrDefault(each => each.Chosen is not null);
+        Check(invite?.Chosen == chest.GetParent() && invite.Label.Text == TranslationServer.Translate("interaction.open_chest").ToString(),
+            $"davanti alla cassa l'invito è «{invite?.Label.Text}» per {invite?.Chosen?.Name}");
+        invite?.Chosen?.Use();
+        var opened = await WaitUntil(() => screen.Visible && screen.OpenedChest == Chest && screen.Loot.Visible && chests.ChestOf(Chest) is not null, 5);
+        Check(opened && chests.ChestOf(Chest)!.Placed.Count == 0, $"E apre la cassa accanto allo zaino, vuota fuori dal dungeon: aperta {screen.OpenedChest}, {chests.ChestOf(Chest)?.Placed.Count} pile");
+        var herbs = Herbs();
+        var slot = _main.Inventory.Carried!.Inventory.Slots.ToList().FindIndex(pile => pile?.ItemId.Value == "healing_herb");
+        chests.PutInChest(Chest, slot);
+        var put = await WaitUntil(() => Herbs() == 0 && ChestHerbs() == herbs, 5);
+        Check(put && herbs > 0, $"le {herbs} erbe vanno nella cassa: {Herbs()} nello zaino, {ChestHerbs()} nella cassa");
+        screen.Toggle();
+    }
+
+    // SNZ-254: primo prende minerale e spada coi comandi di prova, al campo base vero: lì non lascia niente, perché non vi arriva.
+    private async Task TakeTheLoot()
+    {
+        Match.RequestDebugCommand(new DebugCommandRequest($"dai iron_ore {ArrivingOre}"));
+        Match.RequestDebugCommand(new DebugCommandRequest("dai iron_sword"));
+        var given = await WaitUntil(() => Held("iron_ore") == ArrivingOre && Held("iron_sword") == 1, 15);
+        await Delay(1.0);
+        Check(given && Held("iron_ore") == ArrivingOre, $"coi comandi di prova ha {Held("iron_ore")} minerali e {Held("iron_sword")} spade, e li tiene al campo base vero");
+    }
+
+    // SNZ-254: arrivato col gruppo nel campo campione, il minerale va da solo nella grande cassa, la spada resta; un avviso lo dice, e la
+    // cassa com'è la sa anche lui.
+    private async Task LeavesTheCommonThings()
+    {
+        var left = await WaitUntil(() => Held("iron_ore") == 0 && GroupChestOre() == ArrivingOre, 10);
+        var label = Play!.LevelNotice.Label;
+        Check(left && Held("iron_sword") == 1, $"arrivato, il minerale va nella grande cassa e la spada resta: {Held("iron_ore")} minerali e {Held("iron_sword")} spade addosso, {GroupChestOre()} nella cassa");
+        Check(label.Visible && label.Text == $"Depositati: {ArrivingOre} Minerale di ferro", $"l'avviso dice «{label.Text}» (visibile {label.Visible})");
+    }
+
+    private int GroupChestOre() => (Play is null ? null : Match.Items?.ChestOf(GroupChest))?.Slots.OfType<ItemPile>()
+        .Where(pile => pile.ItemId.Value == "iron_ore").Sum(pile => pile.Quantity) ?? 0;
+
+    private int Held(string item) => Play?.Play?.Carried?.Inventory.Slots.Where(pile => pile?.ItemId.Value == item).Sum(pile => pile!.Quantity) ?? 0;
+
+    // SNZ-241: chi entra dopo vede nella cassa ciò che vi ha messo primo, e lo prende.
+    private async Task EmptyTheChest(int herbs)
+    {
+        if (!_main.Gathering.Looks.TryGetValue(Chest, out var chest) || _main.Inventory is not { ChestExchange: { } chests })
+        {
+            Check(false, $"chi entra dopo ha la cassa {Chest} e lo zaino le casse");
+            return;
+        }
+
+        await WalkTo(chest.GlobalPosition, 1.6f);
+        _main.Gathering.Open(Chest);
+        var seen = await WaitUntil(() => ChestHerbs() == herbs, 5);
+        Check(seen && herbs > 0, $"chi entra dopo vede nella cassa le {herbs} erbe di primo: {ChestHerbs()}");
+        chests.TakeFromChest(Chest, null);
+        var taken = await WaitUntil(() => ChestHerbs() == 0 && Herbs() == herbs, 5);
+        Check(taken, $"chi entra dopo prende tutto dalla cassa: {ChestHerbs()} nella cassa, {Herbs()} nello zaino");
+    }
+
+    private int ChestHerbs() => (Play is null ? null : Match.Items?.ChestOf(Chest))?.Slots.OfType<ItemPile>()
+        .Where(pile => pile.ItemId.Value == "healing_herb").Sum(pile => pile.Quantity) ?? 0;
+
+    // Consumati il ciuffo e la cassa, interi gli altri: su questo PC.
+    private void CheckGathering(string who) =>
+        Check(Spots().Count == CampSpots && Spots().All(look => look.IsWhole == (look.Key is not (Herb or Crate))), $"{who} vede consumati il ciuffo e la cassa, e interi gli altri: {Describe()}");
+
+    // SNZ-244: chi era nel campo quando la cassa si è rotta l'ha vista schizzare; chi entra dopo no.
+    private void CheckShatter(string who, bool sawItBreak)
+    {
+        var bursts = Play?.GetNodeOrNull<ShatterBursts>(ShatterBursts.NodeName);
+        Check(bursts is not null && (sawItBreak ? bursts.Bursts > 0 && bursts.LastKey == Crate : bursts.Bursts == 0),
+            $"{who} {(sawItBreak ? "vede" : "non vede")} schizzare la cassa rotta: {bursts?.Bursts} rotture, l'ultima {bursts?.LastKey}");
+    }
+
+    private List<GatheringLook> Spots() => [.. _main.Gathering.Looks.Values.Where(look => look.Place == StyleSamples.CampLevel)];
+
+    private string Describe() => string.Join(", ", Spots().OrderBy(look => look.Key, StringComparer.Ordinal).Select(look => $"{look.Key} {(look.IsWhole ? "intero" : "consumato")}"));
+
+    private int Herbs() => _main.Inventory?.Carried?.Inventory.Slots.OfType<ItemPile>().Where(pile => pile.ItemId.Value == "healing_herb").Sum(pile => pile.Quantity) ?? 0;
+
+    // Cammina verso un punto finché non ci è vicino, girando la camera verso di lui.
+    private async Task WalkTo(Vector3 target, float near)
+    {
+        var deadline = Time.GetTicksMsec() + 8000;
+        Input.ActionPress(MoveUp);
+        while (Time.GetTicksMsec() < deadline)
+        {
+            var toward = target - Here;
+            toward.Y = 0f;
+            if (toward.Length() < near)
+            {
+                break;
+            }
+
+            Play!.Camera.SetLook(Mathf.Atan2(-toward.X, -toward.Z), Mathf.DegToRad(-8f));
+            await NextFrame();
+        }
+
+        Input.ActionRelease(MoveUp);
+        await Delay(0.5);
+        Check(Flat(Here).DistanceTo(Flat(target)) < near + 0.5f, $"arriva a {Format(target)}: è in {Format(Here)}");
     }
 
     // F7 su chi si è unito: un avviso dice che decide chi ospita, e non si va da nessuna parte.

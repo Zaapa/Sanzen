@@ -19,7 +19,7 @@ namespace Sanzen.Tests;
 /// base è 1920×1080 con canvas_items ed expand, i quattro caratteri hanno la loro OFL, le scene di scenes/ui e scenes/boot non
 /// ritoccano colori né misure dei caratteri, e il tema veste anche OptionButton, CheckBox, schede e campi di testo coi cinque
 /// stati e il focus color brace. Poi, dalla scena principale coi dati veri, ogni schermata di oggi (menu e sotto-schermate,
-/// opzioni, ospita e unisciti, continua, menu in partita, HUD coi segni e l'invito, inventario, caricamento, errori dei dati):
+/// opzioni, ospita e unisciti, continua, menu in partita, HUD coi segni e l'invito, inventario, fucina (SNZ-216), caricamento, errori dei dati):
 /// nessun testo sotto 24 px a 1080p, niente fuori dallo schermo a 1280×720, 1920×1080 e 2560×1440, e col controller il focus
 /// si muove e si vede color brace. Con una cartella, salva le catture a 1920×1080 (<see cref="UiPicture"/>).
 /// </summary>
@@ -349,24 +349,60 @@ public static class ForgeThemeCheck
             new(MarkKind.CompanionInView, new ScreenBox(1180f, 400f, 200f, 44f)) { Text = "Brunilde", Health = 0.65f },
             new(MarkKind.CompanionAway, new ScreenBox(1730f, 470f, 180f, 56f)) { Text = "Aldo · 42 m", Direction = new System.Numerics.Vector2(1f, 0f), Health = -1f },
         ];
-        invite.Label.Text = TextTemplateFill("interaction.talk", "name", "Brunilde");
-        invite.Label.Visible = true;
-        play.LevelNotice.ShowLevel(3);
+        // SNZ-217: due cose a portata, la prima scelta col suo tasto.
+        invite.ShowSample([TextTemplateFill("interaction.talk", "name", "Brunilde"), TextTemplateFill("interaction.pick_up", "name", "Pozione")], 0);
         await Frames(host, 2);
         failures.AddRange(await Look(host, shots, main, main, "hud", "l'HUD"));
         crosshair.Visible = shown;
         painter.Marks = marks;
         play.RemoveChild(invite);
         invite.Free();
-        play.LevelNotice.Label.Visible = false;
 
         inventory.Toggle();
         await Frames(host, 3);
         failures.AddRange(await Look(host, shots, main, inventory, "inventario", "l'inventario"));
         failures.AddRange(await ControllerFocusIsEmber(host, null, inventory, "l'inventario"));
         failures.AddRange(await InventoryGrid(host, shots, main, inventory));
+        failures.AddRange(await OpenCorpse(host, shots, main, inventory));
         inventory.Toggle();
         await Frames(host, 2);
+
+        // SNZ-220: il rombo dell'HUD con le pozioni messe dalla griglia, a vita non piena perché il posto sia acceso.
+        if (play.PlayerCombat.Combatant is { } fighter)
+        {
+            var full = fighter.Health.Current;
+            fighter.Health.Show(Math.Max(1, fighter.Health.Max * 2 / 3));
+            await Frames(host, 2);
+            failures.AddRange(await Look(host, shots, main, main, "hud-rombo", "il rombo delle scorciatoie"));
+            if (play.Hud.QuickSlots[0].Icon is null || play.Hud.QuickSlots[0].Disabled)
+            {
+                failures.Add("forgia: con le pozioni nell'inventario il posto in alto del rombo è vuoto o spento");
+            }
+
+            fighter.Health.Show(full);
+        }
+
+        // SNZ-216: la schermata della fucina, coi riquadri delle ricette, il deposito e lo zaino.
+        if (main.Crafting is not { } crafting)
+        {
+            failures.Add("forgia: la scena non ha la schermata della fucina");
+        }
+        else
+        {
+            crafting.Open(new Sanzen.Core.Data.Ids.StructureId("forge"));
+            await Frames(host, 3);
+            failures.AddRange(await Look(host, shots, main, crafting, "fucina", "la fucina"));
+            failures.AddRange(await ControllerFocusIsEmber(host, null, crafting, "la fucina"));
+            crafting.Close();
+            await Frames(host, 2);
+
+            // SNZ-253: il Laboratorio, con le sue schede.
+            crafting.Open(new Sanzen.Core.Data.Ids.StructureId("laboratory"));
+            await Frames(host, 3);
+            failures.AddRange(await Look(host, shots, main, crafting, "laboratorio", "il laboratorio"));
+            crafting.Close();
+            await Frames(host, 2);
+        }
 
         main.OpenGameMenu();
         await Frames(host, 2);
@@ -477,6 +513,48 @@ public static class ForgeThemeCheck
         return failures;
     }
 
+    // SNZ-240: due corpi vicini, se ne apre uno con E: al centro la sua griglia, trasparente, accanto allo zaino; l'altro non si vede.
+    private static async Task<List<string>> OpenCorpse(Node host, Shots shots, Main main, InventoryScreen screen)
+    {
+        if (main.Simulation?.Content is not { } content)
+        {
+            return ["forgia: la partita non ha i dati"];
+        }
+
+        Sanzen.Core.Rules.Inventory.ItemPile Pile(string id, int quantity) => new(Guid.NewGuid(), new Sanzen.Core.Data.Ids.ItemId(id), quantity);
+        var exchange = new FakeExchange();
+        var realExchange = screen.Exchange;
+        var goblin = TranslationServer.Translate(Sanzen.Core.Data.Localization.ContentTextKeys.NameKey("species", content.Species.All[0].Id.Value)).ToString();
+        exchange.Corpses.Add(new Sanzen.Gameplay.CorpseInReach(71, goblin, [Pile("coin", 37), Pile("iron_sword", 1), Pile("healing_potion", 2), Pile("leather_armor", 1), Pile("iron_ore", 6)], IsEnemy: true, Key: Guid.NewGuid()));
+        exchange.Corpses.Add(new Sanzen.Gameplay.CorpseInReach(72, "Ettore", [Pile("short_bow", 1)], Key: Guid.NewGuid()));
+        if (screen.Visible)
+        {
+            screen.Toggle();
+        }
+
+        screen.Exchange = exchange;
+        screen.OpenCorpse(71);
+        await Frames(host, 3);
+        var failures = new List<string>();
+        if (screen.CorpseTitles.Count != 1 || !screen.Loot.Visible)
+        {
+            failures.Add($"forgia: con due corpi vicini se ne vedono {screen.CorpseTitles.Count}");
+        }
+
+        failures.AddRange(await Look(host, shots, main, screen, "corpo-aperto", "il corpo aperto"));
+        Sanzen.Boot.Localization.SetLanguage("en", persist: false);
+        await Frames(host, 2);
+        failures.AddRange(await Look(host, shots, main, screen, "corpo-aperto-en", "il corpo aperto in inglese"));
+        Sanzen.Boot.Localization.SetLanguage("it", persist: false);
+        screen.Toggle();
+        screen.Toggle();
+        await Frames(host, 2);
+        failures.AddRange(await Look(host, shots, main, screen, "inventario-con-i", "l'inventario aperto con I, senza corpi"));
+        screen.Exchange = realExchange;
+        await Frames(host, 2);
+        return failures;
+    }
+
     private static string TextTemplateFill(string key, string name, string value) =>
         Sanzen.Core.Data.Localization.TextTemplate.Fill(TranslationServer.Translate(key), new Dictionary<string, string> { [name] = value });
 
@@ -561,7 +639,7 @@ public static class ForgeThemeCheck
             }
 
             var outside = Visible(root)
-                .Where(control => control.Size is { X: > 0f, Y: > 0f } && !view.Grow(1f).Encloses(control.GetGlobalRect()))
+                .Where(control => control.Size is { X: > 0f, Y: > 0f } && Seen(control) is { } seen && !view.Grow(1f).Encloses(seen))
                 .Select(control => $"{control.Name} {control.GetGlobalRect()}")
                 .ToList();
             if (outside.Count > 0)
@@ -572,6 +650,28 @@ public static class ForgeThemeCheck
 
         await Resize(host, Base);
         return failures;
+    }
+
+    // Ciò che si vede di un Control: dentro una ScrollContainer solo la parte nella sua finestra, perché il resto si scorre (SNZ-217: lo schema
+    // dei comandi delle opzioni ha più righe di quante ne stanno); nulla se è tutto fuori dalla finestra.
+    private static Rect2? Seen(Control control)
+    {
+        var rect = control.GetGlobalRect();
+        for (var parent = control.GetParent(); parent is not null; parent = parent.GetParent())
+        {
+            if (parent is ScrollContainer scroll)
+            {
+                var window = scroll.GetGlobalRect();
+                if (!window.Intersects(rect))
+                {
+                    return null;
+                }
+
+                rect = window.Intersection(rect);
+            }
+        }
+
+        return rect;
     }
 
     private static IEnumerable<Control> Visible(Node node)

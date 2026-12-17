@@ -4,6 +4,7 @@ using System.Linq;
 using Godot;
 using Sanzen.Boot;
 using Sanzen.Core.Common;
+using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Events;
 using Sanzen.Core.Net.Protocol;
@@ -53,6 +54,9 @@ public sealed class MatchCombat(
 
     // Ogni quanti passi si rimisura il ritardo di chi è collegato.
     private const int DelaySteps = 30;
+
+    // I posti dell'equipaggiamento in ordine, per confrontarli senza allocare (SNZ-209).
+    private static readonly EquipmentSlot[] Slots = Enum.GetValues<EquipmentSlot>();
 
     private readonly Potions _potions = new(simulation.Content.Items, rules, simulation.Abilities);
     private readonly Dictionary<int, Member> _members = [];
@@ -145,7 +149,7 @@ public sealed class MatchCombat(
     {
         for (var index = 0; index < match.Present.Count; index++)
         {
-            if (match.Present[index].Armed != IsArmed(match.Present[index].Peer))
+            if (match.Present[index].Armed != IsArmed(match.Present[index].Peer) || WornHasChanged(match.Present[index]))
             {
                 return true;
             }
@@ -155,14 +159,43 @@ public sealed class MatchCombat(
     }
 
     /// <summary>Sull'ospite: se il personaggio del peer ha un'arma indossata.</summary>
-    public bool IsArmed(int peer) =>
-        (peer == match.OwnPeer ? carried()?.Equipment.Weapon : _members.GetValueOrDefault(peer)?.Worn.Equipment.Weapon) is not null;
+    public bool IsArmed(int peer) => EquipmentOf(peer)?.Weapon is not null;
+
+    /// <summary>Sull'ospite: gli ID di ciò che il personaggio del peer indossa, nell'ordine dei posti (SNZ-209), perché tutti lo vedano.</summary>
+    public IReadOnlyList<string> WornOf(int peer) => EquipmentOf(peer) is { } equipment ? [.. equipment.Worn.Select(worn => worn.Pile.ItemId.Value)] : [];
+
+    private CharacterEquipment? EquipmentOf(int peer) => peer == match.OwnPeer ? carried()?.Equipment : _members.GetValueOrDefault(peer)?.Worn.Equipment;
+
+    // Se ciò che il peer indossa non è più quello detto a tutti; senza allocare, perché si chiede a ogni fotogramma.
+    private bool WornHasChanged(PresentCharacter present)
+    {
+        var equipment = EquipmentOf(present.Peer);
+        var told = present.Worn ?? [];
+        var index = 0;
+        foreach (var slot in Slots)
+        {
+            if (equipment?[slot] is { } pile)
+            {
+                if (index >= told.Count || told[index] != pile.ItemId.Value)
+                {
+                    return true;
+                }
+
+                index++;
+            }
+        }
+
+        return index != told.Count;
+    }
 
     /// <summary>
     /// Da chi decide: se il personaggio del peer è morto. Da morti non ci si muove e non si cede né si raccoglie niente;
     /// ricevere sì, e ciò che si riceve resta dopo la rinascita (SNZ-42).
     /// </summary>
     public bool IsDead(int peer) => FighterOf(peer)?.Health.IsDead == true;
+
+    /// <summary>Da chi decide: se il personaggio del peer è KO (SNZ-203).</summary>
+    public bool IsDown(int peer) => FighterOf(peer)?.Health.IsDown == true;
 
     /// <summary>Da chi decide: il combattente del personaggio del peer, o <c>null</c>.</summary>
     public Combatant? FighterOf(int peer) =>
@@ -201,7 +234,7 @@ public sealed class MatchCombat(
         return begun;
     }
 
-    public Result<ItemId>? Drink(Combatant drinker)
+    public Result<ItemId>? Drink(Combatant drinker, ItemId potion)
     {
         ArgumentNullException.ThrowIfNull(drinker);
         if (carried() is not { } own)
@@ -211,17 +244,18 @@ public sealed class MatchCombat(
 
         if (match.IsClient)
         {
-            if (!own.Settling && match.HostInWorld && _potions.CanDrink(drinker, own.Inventory))
+            // SNZ-220 (protocollo 29): la richiesta dice quale pozione, quella del posto del rombo.
+            if (!own.Settling && match.HostInWorld && _potions.CanDrink(drinker, own.Inventory, potion))
             {
                 // Come per gli oggetti che passano di mano: fino alla risposta l'inventario lo cambia solo l'ospite.
                 own.Settling = true;
-                match.RequestPotion();
+                match.RequestPotion(potion);
             }
 
             return null;
         }
 
-        var drunk = _potions.Drink(drinker, own.Inventory);
+        var drunk = _potions.Drink(drinker, own.Inventory, potion);
         if (drunk.IsSuccess && save() is { IsSuccess: false } saved)
         {
             GD.PrintErr($"[Sanzen] pozione bevuta ma partita non salvata: {saved.Errors[0]}");
@@ -247,7 +281,8 @@ public sealed class MatchCombat(
         // La carica la dice il client (SNZ-20): fra 0 e 1, e non più di quanta ne ha caricata dal suo tiro di prima (col margine della rete, come la
         // ricarica), così scritta a mano non vale più di un tiro carico del tutto né lo è a ogni ricarica.
         var since = member.Combatant.Abilities.SinceUse(abilityId) + EarlySeconds;
-        var draw = (float)ShotCharge.Bound(request.Draw, since, simulation.Content.Parameters.Combat.ChargeSeconds);
+        var combatParameters = simulation.Content.Parameters.Combat;
+        var draw = (float)ShotCharge.Bound(request.Draw, since, combatParameters.ChargeSeconds, combatParameters.LeastCharge);
         member.Caster.Draw = draw;
         if (member.Caster.Cast(abilityId, aim, match.PositionOf(peer), tolerance, EarlySeconds) is { IsSuccess: true })
         {
@@ -318,9 +353,9 @@ public sealed class MatchCombat(
     }
 
     /// <summary>Il client <paramref name="peer"/> beve: la pozione tolta e la cura stanno nello stesso passo (A-37).</summary>
-    public void DecidePotion(int peer)
+    public void DecidePotion(int peer, ItemId potion)
     {
-        match.Items?.DecideDrink(peer, _members.TryGetValue(peer, out var member) ? member.Combatant : null, _potions);
+        match.Items?.DecideDrink(peer, _members.TryGetValue(peer, out var member) ? member.Combatant : null, _potions, potion);
         TellChanges();
     }
 
@@ -341,6 +376,11 @@ public sealed class MatchCombat(
         }
 
         member.LastNumber = request.Number;
+        if (match.ReadsMap(peer))
+        {
+            return CombatErrorCodes.MapInHand; // con la pergamena in mano non si attacca (SNZ-243)
+        }
+
         return request.IsFinite ? simulation.Abilities.WhyNot(member.Combatant, new AbilityId(request.AbilityId), EarlySeconds) : CombatErrorCodes.InvalidAim;
     }
 
@@ -584,8 +624,17 @@ public sealed class MatchCombat(
             return;
         }
 
+        // Una cura non ha un messaggio suo: si vede dalla vita che sale (SNZ-225), come la vede l'ospite quando la dice.
+        var healed = _told.TryGetValue(update.CombatantId, out var before)
+            ? DamageNumber.HealIn(new ToldHealth(before.Health, before.Max, before.Down > 0), new ToldHealth(update.Health, update.Max, update.IsDown), update.HitBy is not null || update.Dodged)
+            : 0;
         _told[update.CombatantId] = (update.Health, update.Max, update.Down, update.RescuedBy);
         ShowTold();
+        if (healed > 0)
+        {
+            events.Raise(new CombatantHealed(update.CombatantId, healed, update.Health));
+        }
+
         if (update is { Dodged: true, HitBy: { } missed })
         {
             events.Raise(new CombatantDodged(update.CombatantId, missed));

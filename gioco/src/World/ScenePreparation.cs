@@ -109,7 +109,11 @@ public partial class ScenePreparation : Node
             Sample<CubeSwarm>(swarm, 0.4f).ShowSample();
         }
 
+        // E le schegge di ciò che si rompe (SNZ-244), coi colori di ogni copia.
+        Sample<Gameplay.Gathering.ShatterBursts>(Gameplay.Gathering.ShatterBursts.Scene, 0.4f).ShowSample();
+
         ground.Label.Text = "1"; // senza testo non si disegna
+        ground.NameShown = true; // e nascosta non si prepara
     }
 
     public override void _Process(double delta)

@@ -249,6 +249,37 @@ public sealed class GameCalendarTests
     public void WithoutContents_TheStandardSimulationStillTicks() =>
         SimulationBuilder.CreateStandard(ContentDb.Empty).Build().Tick(new SimTick(1, 0.05));
 
+    // SNZ-213: «ora» e «giorno» della console di prova spostano il calendario di chi decide, senza gli eventi del giorno nuovo.
+    [Fact]
+    public void MoveTo_PutsTheCalendarOnThatDayAndMinute_AndTheElapsedTimeMovesAsMuch()
+    {
+        var calendar = new GameCalendar();
+        calendar.Decide(3, 840, 3720);
+
+        calendar.MoveTo(3, 1350);
+        Assert.Equal(new GameTime(3, 22, 30), calendar.Now);
+        Assert.Equal(3720 + 510, calendar.TotalGameMinutes);
+
+        calendar.MoveTo(5, 1350);
+        Assert.Equal(new GameTime(5, 22, 30), calendar.Now);
+        Assert.Equal(3720 + 510 + 2880, calendar.TotalGameMinutes);
+
+        calendar.MoveTo(1, 0);
+        Assert.Equal(new GameTime(1, 0, 0), calendar.Now);
+        Assert.Equal(0, calendar.TotalGameMinutes);
+        Assert.Empty(_events);
+    }
+
+    [Fact]
+    public void MoveTo_IsOnlyForWhoDecides()
+    {
+        var calendar = new GameCalendar();
+        calendar.Follow(3, 840, 3720);
+
+        Assert.Throws<InvalidOperationException>(() => calendar.MoveTo(3, 900));
+        Assert.Throws<InvalidOperationException>(() => new GameCalendar().MoveTo(1, 0));
+    }
+
     private static GameCalendar At(int day, int hour, int minute)
     {
         var calendar = new GameCalendar();

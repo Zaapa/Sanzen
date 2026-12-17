@@ -10,6 +10,7 @@ using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Data.Localization;
 using Sanzen.Core.Data.Registries;
 using Sanzen.Core.Rules.Characters;
+using Sanzen.Core.Rules.Combat;
 using Sanzen.Core.Rules.Inventory;
 using Sanzen.Core.Rules.Stats;
 using Sanzen.Gameplay;
@@ -29,11 +30,20 @@ namespace Sanzen.UI;
 /// pannello sul lato sinistro. Si prende una pila e poi un'azione (indossa, lascia a terra, dai a un compagno), si preme l'arma o
 /// l'armatura per toglierla e una pila a terra per raccoglierla. Spostare, lasciare, raccogliere e dare passano da <see cref="Exchange"/>: decide
 /// l'ospite (da soli, questo PC), e la risposta arriva a schermo quando c'è. A terra si vedono le pile che si
-/// raccolgono da dove si sta, anche quelle lasciate dagli altri. «Dai» c'è per ogni compagno che <see cref="Companions"/> dice nel luogo e
+/// raccolgono da dove si sta, anche quelle lasciate dagli altri. Il corpo aperto con <c>interact</c> (SNZ-43), e solo quello (SNZ-240), sta
+/// in un pannello al centro (<see cref="ContainerPanel"/>): il nome del morto, ciò che porta in una griglia come quella dello zaino
+/// (<see cref="ContainerGrid"/>) e «Prendi tutto»; una pila si prende con A, Invio, il doppio clic o trascinandola sullo zaino. Anche questo
+/// decide l'ospite; un corpo cambiato rinasce con un numero nuovo, e il pannello lo segue col numero del corpo che non cambia
+/// (<see cref="CorpseInReach.Key"/>). Aperta con I, la schermata non mostra corpi. «Dai» c'è per ogni compagno che <see cref="Companions"/> dice nel luogo e
 /// che <see cref="ItemRules.CanGive"/> trova entro <c>inventory.giveDistance</c>; senza, la voce è
 /// disattivata. Aperta, la schermata tiene il focus (il personaggio sta fermo, <see cref="PlayerController"/>)
 /// ma non ferma il gioco: niente pausa dell'albero di scena. Il nodo non ha regole: chiama
 /// <see cref="ItemRules"/> e <see cref="Progression"/> e mostra l'esito, col testo <c>error.&lt;codice&gt;</c>.
+/// <para>I comandi comodi (SNZ-251): Maiusc + clic su una pila la indossa subito nel suo posto (come «Indossa», scambiando con ciò che
+/// c'era), su uno slot dell'avatar toglie ciò che c'è; col controller lo fa <c>inventory_quick_equip</c> (Y) sulla cella o sullo slot
+/// col focus. Un clic da solo sceglie e basta. Col mouse il riquadro dei dettagli è un suggerimento: compare quando il puntatore resta
+/// fermo su un oggetto per <c>InventoryGrid/tip_delay_ms</c> del tema, e sparisce appena si muove o mentre si trascina; col controller e
+/// la tastiera segue il focus subito, come prima.</para>
 /// </summary>
 public partial class InventoryScreen : Control, IWalkableScreen
 {
@@ -42,6 +52,10 @@ public partial class InventoryScreen : Control, IWalkableScreen
     private static readonly StringName CancelAction = "ui_cancel";
     private static readonly StringName MenuAction = "menu_toggle";
     private static readonly StringName JumpAction = "jump";
+    private static readonly StringName QuickEquipAction = "inventory_quick_equip";
+    private static readonly StringName TipDelayName = "tip_delay_ms";
+    private static readonly StringName GridType = "InventoryGrid";
+    private static readonly StringName[] NavigateActions = ["ui_left", "ui_right", "ui_up", "ui_down", "ui_accept", "ui_focus_next", "ui_focus_prev"];
     private static readonly StringName[] MoveActions = ["move_left", "move_right", "move_up", "move_down"];
 
     private ItemRules? _rules;
@@ -52,12 +66,21 @@ public partial class InventoryScreen : Control, IWalkableScreen
     private ShownStats? _shownStats;
     private List<Companion> _nearby = [];
     private IReadOnlyList<GroundPile> _ground = [];
+    private (int Id, Guid Key)? _opened;
+    private CorpseInReach? _shownCorpse;
+    private string? _chest;
+    private IReadOnlyList<PlacedPile>? _shownChest;
+    private bool _focusChest;
     private IItemExchange? _exchange;
     private Func<ItemPile?>? _detailSource;
     private int? _selected;
     private string? _messageCode;
     private Control? _tipAnchor;
     private bool _dressed;
+    private bool _byPointer;
+    private bool _rested;
+    private double _restLeft;
+    private Vector2 _pointerAt;
 
     /// <summary>Dopo ogni cambio riuscito: chi ha aperto la schermata salva.</summary>
     public event Action? Changed;
@@ -86,6 +109,12 @@ public partial class InventoryScreen : Control, IWalkableScreen
     /// <summary>Chi c'è intorno, per «Dai»; lo mette <c>Main</c> con la partita.</summary>
     public ICompanionLocator Companions { get; set; } = NoCompanions.Instance;
 
+    /// <summary>Le casse che si aprono (SNZ-241); senza, una cassa non si apre.</summary>
+    public IChestExchange? ChestExchange { get; set; }
+
+    /// <summary>La cassa aperta nel pannello, o <c>null</c>.</summary>
+    public string? OpenedChest => _chest;
+
     /// <summary>La griglia dell'inventario (SNZ-81).</summary>
     public InventoryGrid Grid => GetNode<InventoryGrid>("Panel/Box/Grid");
 
@@ -103,13 +132,16 @@ public partial class InventoryScreen : Control, IWalkableScreen
 
     public Control TipActions => GetNode<Control>("Tip/Box/Actions");
 
-    public Button WeaponButton => Figure.WeaponSlot;
+    public Button WeaponButton => Figure.SlotButton(EquipmentSlot.Weapon);
 
-    public Button ArmorButton => Figure.ArmorSlot;
+    public Button ChestButton => Figure.SlotButton(EquipmentSlot.Chest);
 
     public Button EquipButton => GetNode<Button>("Tip/Box/Actions/Equip");
 
     public Button DropButton => GetNode<Button>("Tip/Box/Actions/Drop");
+
+    /// <summary>«Metti nella cassa»: c'è solo con una cassa aperta (SNZ-241).</summary>
+    public Button PutInChestButton => GetNode<Button>("Tip/Box/Actions/PutInChest");
 
     /// <summary>La voce «Dai a un compagno vicino», disattivata, quando non c'è nessuno a cui dare.</summary>
     public Button GiveButton => GetNode<Button>("Tip/Box/Actions/Give");
@@ -124,9 +156,17 @@ public partial class InventoryScreen : Control, IWalkableScreen
     /// <summary>La sezione di ciò che sta a terra qui vicino: si vede solo quando c'è qualcosa.</summary>
     public PanelContainer NearbySection => GetNode<PanelContainer>("Nearby");
 
+    public Label GroundTitle => GetNode<Label>("Nearby/Box/GroundTitle");
+
     public VBoxContainer GroundList => GetNode<VBoxContainer>("Nearby/Box/Ground");
 
     public IReadOnlyList<Button> GroundButtons => [.. GroundList.GetChildren().OfType<Button>()];
+
+    /// <summary>Il pannello del corpo aperto con <c>interact</c> (SNZ-240), al centro: la sua griglia e «Prendi tutto».</summary>
+    public ContainerPanel Loot => GetNode<ContainerPanel>("Loot");
+
+    /// <summary>I titoli dei corpi a schermo: uno solo, quello aperto, o nessuno.</summary>
+    public IReadOnlyList<string> CorpseTitles => Loot.Visible ? [Loot.Title.Text] : [];
 
     public Label LevelLabel => GetNode<Label>("Panel/Box/Stats/Level");
 
@@ -145,11 +185,8 @@ public partial class InventoryScreen : Control, IWalkableScreen
     /// <summary>Ciò che il personaggio ha addosso, come lo vedono le regole.</summary>
     public CarriedItems? Carried => _carried;
 
-    /// <summary>Quante pozioni da bere ha addosso il personaggio; lo mette <c>Main</c> col combattente.</summary>
-    public Func<int>? PotionCount { get; set; }
-
-    /// <summary>La pozione che si beve per prima, o <c>null</c>; la mette <c>Main</c> col combattente.</summary>
-    public Func<ItemId?>? NextPotion { get; set; }
+    /// <summary>Il rombo delle scorciatoie del personaggio (SNZ-220); lo mette <c>Main</c> col combattente.</summary>
+    public QuickBarKeeper? Quick { get; set; }
 
     /// <summary>
     /// Il personaggio che cammina con l'inventario aperto (<see cref="IWalkableScreen"/>): riceve i tasti che qui sceglierebbero (Spazio
@@ -159,6 +196,9 @@ public partial class InventoryScreen : Control, IWalkableScreen
 
     /// <summary>Veste l'avatar come il personaggio (aspetto e classe); lo mette <c>Main</c> col guardaroba.</summary>
     public Action<ModularRig>? DressAvatar { get; set; }
+
+    /// <summary>Mette sull'avatar i pezzi di ciò che indossa (SNZ-209); lo si richiama a ogni cambio, e non rifà niente se sono gli stessi.</summary>
+    public Action<ModularRig, CharacterEquipment>? ShowPieces { get; set; }
 
     private Button? FirstSlot => Grid.Cells.Count > 0 ? Grid.Cells[0] : null;
 
@@ -214,10 +254,18 @@ public partial class InventoryScreen : Control, IWalkableScreen
             _exchange?.Arrange(slot, to);
         };
         Grid.HeldBecause = () => _carried?.HeldBecause;
+        Loot.Grid.Pointed += cell => ShowDetails(() => Loot.PileCovering(cell), Loot.Grid.Cells[cell]);
+        Loot.Grid.DroppedOutside = DroppedFromLoot;
+        Loot.TakeRequested += index => TakeFromCorpse(index);
+        Loot.TakeAllRequested += () => TakeFromCorpse(null);
         EquipButton.Pressed += () => OnSelected((slot, rules, carried) => Apply(rules.Equip(carried.Inventory, slot, carried.Equipment, carried.CharacterClass)));
         DropButton.Pressed += () => OnSelected((slot, _, _) => _exchange?.Drop(slot));
+        PutInChestButton.Pressed += () => OnSelected((slot, _, _) => PutInChest(slot));
         Figure.SlotPressed += OnEquipmentSlot;
+        Figure.SlotQuickPressed += Unequip;
+        Grid.QuickEquipRequested += QuickEquip;
         Figure.SlotPointed += (slot, button) => ShowDetails(() => _carried?.Equipment[slot], button);
+        Figure.QuickPressed += OnQuickSlot;
         GiveButton.Disabled = true;
         FillButton.Visible = Sanzen.World.TestPlay.HasDebugCommands;
         FillButton.Pressed += FillForTest;
@@ -236,12 +284,22 @@ public partial class InventoryScreen : Control, IWalkableScreen
         // seguono l'equipaggiamento al passo di fisica dopo il cambio.
         RefreshCompanions();
         RefreshGround();
+        RefreshCorpse();
         if (ReadStats() != _shownStats)
         {
             RefreshStats();
         }
 
         KeepFocus();
+        if (_byPointer && !_rested)
+        {
+            _restLeft -= delta;
+            if (_restLeft <= 0)
+            {
+                _rested = true;
+                PointAt(_pointerAt);
+            }
+        }
     }
 
     /// <summary>
@@ -255,7 +313,32 @@ public partial class InventoryScreen : Control, IWalkableScreen
             return;
         }
 
-        if (@event is InputEventJoypadMotion && IsMove(@event))
+        if (@event is InputEventMouseMotion motion)
+        {
+            // Il suggerimento aspetta il puntatore fermo: muovendosi sparisce.
+            _byPointer = true;
+            _rested = false;
+            _restLeft = Grid.GetThemeConstant(TipDelayName, GridType) / 1000.0;
+            _pointerAt = motion.Position;
+            RefreshTip();
+        }
+        else if (@event is InputEventMouseButton)
+        {
+            _byPointer = true;
+        }
+        else if ((@event is InputEventKey or InputEventJoypadButton) && IsNavigation(@event))
+        {
+            // Col controller e la tastiera i dettagli seguono il focus subito.
+            _byPointer = false;
+        }
+
+        if (@event.IsActionPressed(QuickEquipAction))
+        {
+            // Prima del personaggio: Y qui non estrae l'arma.
+            GetViewport().SetInputAsHandled();
+            QuickEquipFocused();
+        }
+        else if (@event is InputEventJoypadMotion && IsMove(@event))
         {
             // Lo stato dell'asse il motore lo tiene già: PlayerController lo legge da lì.
             GetViewport().SetInputAsHandled();
@@ -287,6 +370,24 @@ public partial class InventoryScreen : Control, IWalkableScreen
         }
     }
 
+    private static bool IsNavigation(InputEvent @event)
+    {
+        if (@event.IsAction(QuickEquipAction))
+        {
+            return true;
+        }
+
+        foreach (var action in NavigateActions)
+        {
+            if (@event.IsAction(action))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private static bool IsMove(InputEvent @event)
     {
         foreach (var action in MoveActions)
@@ -311,6 +412,9 @@ public partial class InventoryScreen : Control, IWalkableScreen
 
         Grid.Release();
         Visible = open;
+        _opened = null;
+        _chest = null;
+        RefreshCorpse();
         ShowMessage(null);
         if (Visible)
         {
@@ -320,6 +424,59 @@ public partial class InventoryScreen : Control, IWalkableScreen
         }
 
         RefreshTip();
+    }
+
+    /// <summary>
+    /// Apre la schermata col pannello del corpo <paramref name="id"/> (SNZ-43: <c>interact</c> accanto al corpo), e solo di quello
+    /// (SNZ-240): il focus va sulla sua prima pila. Già aperta, mostra questo corpo al posto di un altro.
+    /// </summary>
+    public void OpenCorpse(int id)
+    {
+        if (!Visible)
+        {
+            Toggle();
+        }
+
+        if (!Visible || (_exchange?.CorpsesInReach() ?? []).FirstOrDefault(corpse => corpse.Id == id) is not { } corpse)
+        {
+            return;
+        }
+
+        _chest = null;
+        _opened = (corpse.Id, corpse.Key);
+        _shownCorpse = null;
+        RefreshCorpse();
+        if (Loot.Visible && Loot.Shown?.SlotOf(0) is { } first)
+        {
+            Loot.Grid.Cells[first].GrabFocus();
+        }
+    }
+
+    /// <summary>
+    /// Apre la schermata col pannello della cassa <paramref name="key"/> (SNZ-241: <c>interact</c> accanto alla cassa), al posto del corpo:
+    /// la griglia della cassa, da cui si prende come da un corpo e in cui si mette una pila dello zaino (trascinandola sul pannello o con
+    /// «Metti nella cassa»). Ciò che c'è dentro lo dice l'ospite; fino ad allora il pannello aspetta.
+    /// </summary>
+    public void OpenChest(string key)
+    {
+        if (!Visible)
+        {
+            Toggle();
+        }
+
+        if (!Visible || ChestExchange is not { } chests || !chests.CanReachChest(key))
+        {
+            return;
+        }
+
+        _opened = null;
+        _shownCorpse = null;
+        CloseLoot();
+        _chest = key;
+        _shownChest = null;
+        _focusChest = true;
+        chests.OpenChest(key);
+        RefreshCorpse();
     }
 
     /// <summary>Il testo a schermo di un esito: la chiave <c>error.&lt;codice&gt;</c>, o niente.</summary>
@@ -417,15 +574,22 @@ public partial class InventoryScreen : Control, IWalkableScreen
 
         Grid.Refresh();
         Figure.ShowWorn(_carried.Equipment);
-        var potions = PotionCount?.Invoke() ?? 0;
-        Figure.ShowBelt(potions > 0 ? NextPotion?.Invoke() : null, potions);
+        if (Quick is { } quick)
+        {
+            Figure.ShowQuick(quick);
+        }
         if (!_dressed && DressAvatar is { } dress)
         {
             dress(Figure.Body);
             _dressed = true;
         }
 
+        ShowPieces?.Invoke(Figure.Body, _carried.Equipment);
+
         RebuildGround(_exchange?.GroundInReach() ?? []);
+        _shownCorpse = null;
+        _shownChest = null;
+        RefreshCorpse();
         RebuildGiveTargets();
         RefreshStats();
         RefreshDetails();
@@ -433,8 +597,8 @@ public partial class InventoryScreen : Control, IWalkableScreen
     }
 
     /// <summary>
-    /// Uno slot dell'avatar premuto: con una pila presa la indossa, se è del suo tipo (<see cref="ItemRules.SlotFor"/>), come «Indossa»;
-    /// senza, toglie ciò che c'è.
+    /// Uno slot dell'avatar premuto: con una pila presa la indossa lì, come «Indossa» ma solo se quello è il suo posto (SNZ-209: se no
+    /// «Non va in questo posto», e niente cambia); senza, toglie ciò che c'è.
     /// </summary>
     private void OnEquipmentSlot(EquipmentSlot slot)
     {
@@ -444,27 +608,166 @@ public partial class InventoryScreen : Control, IWalkableScreen
             return;
         }
 
-        if (_content is null || _carried?.Inventory.Slots[held] is not { } pile || ItemRules.SlotFor(_content.Items.Get(pile.ItemId).Kind) != slot)
+        _selected = held;
+        OnSelected((from, rules, carried) => Apply(rules.Equip(carried.Inventory, from, carried.Equipment, carried.CharacterClass, into: slot)));
+    }
+
+    /// <summary>
+    /// Un posto del rombo premuto (SNZ-220): con una pila presa ci va il suo oggetto, se è un consumabile (se era in un altro posto, i due
+    /// si scambiano); senza, il posto si svuota. Il rombo è di questo PC: non cambia l'inventario e non passa per la rete.
+    /// </summary>
+    private void OnQuickSlot(QuickSlot slot)
+    {
+        if (Quick is not { } quick)
         {
-            Grid.Release();
-            ShowMessage(InventoryErrorCodes.NotEquippable);
             return;
         }
 
-        _selected = held;
-        EquipButton.EmitSignal(BaseButton.SignalName.Pressed);
+        string? refused = null;
+        if (Grid.Held is not { } held)
+        {
+            quick.Clear(slot);
+        }
+        else if (_carried?.Inventory.Slots[held] is { } pile && quick.Assign(slot, pile.ItemId) is { IsSuccess: false } assigned)
+        {
+            refused = assigned.Errors[0].Code;
+        }
+
+        Grid.Release();
+        Show(refused, changed: false);
     }
 
-    /// <summary>Una pila trascinata col mouse fuori dalla griglia: su uno slot dell'avatar si indossa; altrove torna dov'era.</summary>
+    /// <summary>
+    /// Una pila trascinata col mouse e lasciata fuori dalla griglia: su un posto del rombo ci va, su uno slot dell'avatar si indossa, sulle
+    /// pile a terra o fuori dal pannello si lascia a terra; altrove (sul pannello, sui dettagli) torna dov'era.
+    /// </summary>
     private bool DroppedOutside(int held, Vector2 global)
     {
-        if (Figure.SlotAt(global) is not { } slot)
+        if (Figure.QuickAt(global) is { } quick)
+        {
+            OnQuickSlot(quick);
+            return true;
+        }
+
+        if (Figure.SlotAt(global) is { } slot)
+        {
+            OnEquipmentSlot(slot);
+            return true;
+        }
+
+        // SNZ-209: lasciata sull'omino, si indossa nel suo posto, come «Indossa».
+        if (Figure.Avatar.GetGlobalRect().HasPoint(global))
+        {
+            _selected = held;
+            EquipButton.EmitSignal(BaseButton.SignalName.Pressed);
+            return true;
+        }
+
+        if (Tip.Visible && Tip.GetGlobalRect().HasPoint(global))
         {
             return false;
         }
 
-        OnEquipmentSlot(slot);
+        // Sul corpo aperto non si posa niente: la pila torna dov'era, e non finisce a terra. Nella cassa aperta (SNZ-241) entra.
+        if (Loot.Visible && Loot.GetGlobalRect().HasPoint(global))
+        {
+            if (_chest is null)
+            {
+                return false;
+            }
+
+            _selected = held;
+            PutInChestButton.EmitSignal(BaseButton.SignalName.Pressed);
+            return true;
+        }
+
+        if (Panel.GetGlobalRect().HasPoint(global))
+        {
+            return false;
+        }
+
+        _selected = held;
+        DropButton.EmitSignal(BaseButton.SignalName.Pressed);
         return true;
+    }
+
+    /// <summary>Maiusc + clic sulla pila del posto <paramref name="slot"/>: si indossa subito nel suo posto, come con «Indossa».</summary>
+    private void QuickEquip(int slot)
+    {
+        _selected = slot;
+        OnSelected((from, rules, carried) => Apply(rules.Equip(carried.Inventory, from, carried.Equipment, carried.CharacterClass)));
+    }
+
+    /// <summary><c>inventory_quick_equip</c> (Y): sulla cella col focus indossa la sua pila, sullo slot col focus toglie ciò che c'è.</summary>
+    private void QuickEquipFocused()
+    {
+        var focus = GetViewport().GuiGetFocusOwner();
+        if (Figure.SlotOf(focus) is { } worn)
+        {
+            Unequip(worn);
+            return;
+        }
+
+        for (var cell = 0; cell < Grid.Cells.Count; cell++)
+        {
+            if (Grid.Cells[cell] == focus)
+            {
+                if (_carried?.Inventory.CoveredBy(cell) is { } anchor)
+                {
+                    QuickEquip(anchor);
+                }
+
+                return;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Il puntatore è fermo in <paramref name="global"/> da abbastanza: i dettagli sono di ciò che c'è sotto (una pila dello zaino o del
+    /// corpo aperto, uno slot dell'avatar, una pila a terra), o di niente.
+    /// </summary>
+    private void PointAt(Vector2 global)
+    {
+        if (Loot.Visible && Loot.Grid.CellUnder(global) is { } looted)
+        {
+            ShowDetails(() => Loot.PileCovering(looted), Loot.Grid.Cells[looted]);
+        }
+        else if (Grid.CellUnder(global) is { } cell)
+        {
+            ShowDetails(() => PileCovering(cell), Grid.Cells[cell]);
+        }
+        else if (Figure.SlotAt(global) is { } slot)
+        {
+            ShowDetails(() => _carried?.Equipment[slot], Figure.SlotButton(slot));
+        }
+        else if (GroundAt(global) is var (pile, button))
+        {
+            ShowDetails(() => pile, button);
+        }
+        else
+        {
+            ShowDetails(() => null, null);
+        }
+    }
+
+    // La pila a terra sotto il punto, col suo bottone, o null.
+    private (ItemPile Pile, Button Button)? GroundAt(Vector2 global)
+    {
+        if (!NearbySection.Visible)
+        {
+            return null;
+        }
+
+        var buttons = GroundButtons;
+        for (var i = 0; i < buttons.Count && i < _ground.Count; i++)
+        {
+            if (buttons[i].GetGlobalRect().HasPoint(global))
+            {
+                return (_ground[i].Pile, buttons[i]);
+            }
+        }
+
+        return null;
     }
 
     /// <summary>Le pile a terra a portata adesso: se non sono più quelle a schermo, le voci cambiano.</summary>
@@ -483,18 +786,7 @@ public partial class InventoryScreen : Control, IWalkableScreen
         var controls = new List<Control>();
         foreach (var (id, pile) in ground)
         {
-            var button = new Button
-            {
-                Text = ItemText.Of(pile),
-                Icon = ItemIcon.Of(pile.ItemId),
-                ThemeTypeVariation = "GroundItem",
-                ExpandIcon = true,
-                TextureFilter = TextureFilterEnum.Nearest,
-                AutoTranslateMode = AutoTranslateModeEnum.Disabled,
-                ClipText = true,
-                TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
-                CustomMinimumSize = new Vector2(286, Grid.GetThemeConstant("cell_size", "InventoryGrid")),
-            };
+            var button = NearbyButton(pile);
             button.Pressed += () =>
             {
                 Grid.Release();
@@ -504,15 +796,186 @@ public partial class InventoryScreen : Control, IWalkableScreen
             controls.Add(button);
         }
 
-        // La sezione si vede solo quando c'è qualcosa a terra; si nasconde dopo, perché il focus di una voce tolta passi prima al primo posto.
-        var any = controls.Count > 0;
-        if (any)
+        GroundTitle.Visible = controls.Count > 0;
+        ShowNearby(GroundList, controls);
+    }
+
+    // Il bottone di una pila a terra qui vicino.
+    private Button NearbyButton(ItemPile pile) => new()
+    {
+        Text = ItemText.Of(pile),
+        Icon = ItemIcon.Of(pile.ItemId),
+        ThemeTypeVariation = "GroundItem",
+        ExpandIcon = true,
+        TextureFilter = TextureFilterEnum.Nearest,
+        AutoTranslateMode = AutoTranslateModeEnum.Disabled,
+        ClipText = true,
+        TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
+        CustomMinimumSize = new Vector2(286, Grid.GetThemeConstant("cell_size", "InventoryGrid")),
+    };
+
+    // La sezione si vede solo quando c'è qualcosa a terra; si nasconde dopo, perché il focus di una voce tolta passi prima
+    // al primo posto.
+    private void ShowNearby(Container list, List<Control> controls)
+    {
+        if (controls.Count > 0)
         {
             NearbySection.Visible = true;
         }
 
-        Replace(GroundList, controls);
-        NearbySection.Visible = any;
+        Replace(list, controls);
+        NearbySection.Visible = GroundList.GetChildCount() > 0;
+    }
+
+    /// <summary>
+    /// Il corpo aperto com'è adesso (SNZ-240): lo stesso numero o, se è rinato dopo una presa, lo stesso corpo. Se non c'è più (svuotato,
+    /// lontano) il pannello si chiude; se è cambiato, la griglia si rifà.
+    /// </summary>
+    private void RefreshCorpse()
+    {
+        if (!IsNodeReady())
+        {
+            return;
+        }
+
+        if (_chest is not null)
+        {
+            RefreshChest();
+            return;
+        }
+
+        var current = _opened is { } opened
+            ? (_exchange?.CorpsesInReach() ?? []).FirstOrDefault(corpse => corpse.Id == opened.Id)
+                ?? (opened.Key == Guid.Empty ? null : (_exchange?.CorpsesInReach() ?? []).FirstOrDefault(corpse => corpse.Key == opened.Key))
+            : null;
+        if (current is null)
+        {
+            _opened = null;
+            _shownCorpse = null;
+            CloseLoot();
+            return;
+        }
+
+        _opened = (current.Id, current.Key);
+        if (_shownCorpse is { } shown && shown.Id == current.Id && shown.Items.SequenceEqual(current.Items) || _carried is null || _rules is null || _content is null)
+        {
+            return;
+        }
+
+        // Il focus resta alla stessa cella della griglia nuova, se l'aveva una cella del corpo.
+        var focus = GetViewport().GuiGetFocusOwner() is Button button ? Loot.Grid.Cells.ToList().IndexOf(button) : -1;
+        _shownCorpse = current;
+        var items = _content.Items;
+        var grid = ContainerGrid.Lay(current.Items, id => items.Get(id).Size, _carried.Inventory.Width, Loot.MinRows);
+        Loot.Open(Fill(current.IsEnemy ? "inventory.enemy_corpse" : "inventory.corpse", ("name", current.Name)), grid, _rules);
+        if (focus >= 0 && Visible)
+        {
+            Loot.Grid.Cells[Math.Min(focus, Loot.Grid.Cells.Count - 1)].GrabFocus();
+        }
+    }
+
+    /// <summary>Il pannello del corpo o della cassa si chiude; se aveva il focus, va al primo posto dello zaino.</summary>
+    private void CloseLoot()
+    {
+        if (!Loot.Visible)
+        {
+            return;
+        }
+
+        var focused = GetViewport().GuiGetFocusOwner() is { } owner && Loot.IsAncestorOf(owner);
+        Loot.Close();
+        if (focused && Visible)
+        {
+            FirstSlot?.GrabFocus();
+        }
+    }
+
+    /// <summary>
+    /// La cassa aperta com'è adesso (SNZ-241): se non si arriva più a usarla (lontana, da KO, da morti) il pannello si chiude; se è cambiata, la
+    /// griglia si rifà, con le pile ai loro posti. Finché l'ospite non l'ha detta, il pannello aspetta.
+    /// </summary>
+    private void RefreshChest()
+    {
+        if (_chest is not { } key || ChestExchange is not { } chests || !chests.CanReachChest(key))
+        {
+            _chest = null;
+            _shownChest = null;
+            CloseLoot();
+            return;
+        }
+
+        if (chests.ChestOf(key) is not { } items || _rules is null)
+        {
+            return;
+        }
+
+        var placed = items.Placed;
+        if (_shownChest is { } shown && shown.SequenceEqual(placed) && Loot.Visible)
+        {
+            return;
+        }
+
+        var focus = GetViewport().GuiGetFocusOwner() is Button button ? Loot.Grid.Cells.ToList().IndexOf(button) : -1;
+        _shownChest = placed;
+        var grid = ContainerGrid.Of(items);
+        Loot.Open(Tr("inventory.chest"), grid, _rules);
+        if (!Visible)
+        {
+            return;
+        }
+
+        if (focus >= 0)
+        {
+            Loot.Grid.Cells[Math.Min(focus, Loot.Grid.Cells.Count - 1)].GrabFocus();
+        }
+        else if (_focusChest && Loot.Grid.Cells.Count > 0)
+        {
+            _focusChest = false;
+            Loot.Grid.Cells[placed.Count > 0 ? items.SlotAt(placed[0].X, placed[0].Y) : 0].GrabFocus();
+        }
+
+        RefreshTip();
+    }
+
+    /// <summary>Mette nella cassa aperta la pila del posto <paramref name="slot"/> dello zaino (SNZ-241).</summary>
+    private void PutInChest(int slot)
+    {
+        if (_chest is { } key)
+        {
+            ShowMessage(null);
+            ChestExchange?.PutInChest(key, slot);
+        }
+    }
+
+    /// <summary>Chiede al corpo aperto la pila numero <paramref name="index"/> della sua lista, o tutto con <c>null</c>; alla cassa aperta la pila di quel posto (SNZ-241).</summary>
+    private void TakeFromCorpse(int? index)
+    {
+        Grid.Release();
+        Loot.Grid.Release();
+        if (_chest is { } chest)
+        {
+            ShowMessage(null);
+            ChestExchange?.TakeFromChest(chest, index);
+            return;
+        }
+
+        if (_opened is { } opened)
+        {
+            ShowMessage(null);
+            _exchange?.TakeFromCorpse(opened.Id, index);
+        }
+    }
+
+    /// <summary>Una pila del corpo trascinata fuori dalla sua griglia: sullo zaino si prende; altrove torna dov'era.</summary>
+    private bool DroppedFromLoot(int held, Vector2 global)
+    {
+        if (!Panel.GetGlobalRect().HasPoint(global) || Loot.Shown?.SourceOf(held) is not { } index)
+        {
+            return false;
+        }
+
+        TakeFromCorpse(index);
+        return true;
     }
 
     /// <summary>I compagni vicini adesso: se non sono più quelli a schermo, le voci «Dai» cambiano.</summary>
@@ -646,13 +1109,15 @@ public partial class InventoryScreen : Control, IWalkableScreen
         }
 
         var held = Grid.Held is not null;
-        var show = Visible && (held || Details.Item is not null);
+        // Col mouse, solo fermo; trascinando, mai (SNZ-251).
+        var show = Visible && (held || Details.Item is not null) && !Grid.Dragging && (!_byPointer || _rested);
         if (!show && Tip.Visible && GetViewport().GuiGetFocusOwner() is { } owner && Tip.IsAncestorOf(owner))
         {
             Grid.Cells[Math.Clamp(_selected ?? 0, 0, Grid.Cells.Count - 1)].GrabFocus();
         }
 
         TipActions.Visible = held;
+        PutInChestButton.Visible = _chest is not null && Loot.Visible;
         Tip.Visible = show;
         if (!show)
         {
@@ -660,8 +1125,9 @@ public partial class InventoryScreen : Control, IWalkableScreen
         }
 
         Tip.ResetSize();
-        var panel = Panel.GetGlobalRect();
-        var top = (_tipAnchor ?? (Control)Grid).GetGlobalRect().Position.Y;
+        // Accanto al pannello di ciò che indica: lo zaino, o il corpo aperto.
+        var panel = (_tipAnchor is { } anchored && IsInstanceValid(anchored) && Loot.IsAncestorOf(anchored) ? (Control)Loot : Panel).GetGlobalRect();
+        var top = (_tipAnchor is { } at && IsInstanceValid(at) ? at : Grid).GetGlobalRect().Position.Y;
         var size = Tip.GetCombinedMinimumSize();
         var screen = GetViewportRect().Size;
         Tip.Position = new Vector2(panel.Position.X - size.X - 16f, Math.Clamp(top, 16f, Math.Max(16f, screen.Y - size.Y - 16f)));

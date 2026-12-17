@@ -11,7 +11,10 @@ namespace Sanzen.Core.Rules.Ai;
 /// <param name="Seconds">Quanto gli resta in allerta o a cercare.</param>
 /// <param name="PatrolIndex">Verso quale punto di pattuglia va.</param>
 /// <param name="GrudgeSeconds">Inseguendo chi l'ha colpito: per quanto ancora non rinuncia, nemmeno oltre <c>senses.giveUpDistance</c>.</param>
-public sealed record AiMemory(AiMode Mode, Vector3 Point = default, Guid Target = default, double Seconds = 0, int PatrolIndex = 0, double GrudgeSeconds = 0)
+/// <param name="RetreatSeconds">Combattendo (SNZ-239), per quanto ancora si ritira, ferito; 0 non si ritira.</param>
+/// <param name="PauseSeconds">Combattendo (SNZ-239), per quanto ancora non ritira la scelta di ritirarsi (dopo averla fatta, o dopo averla scartata).</param>
+/// <param name="Orbit">Combattendo (SNZ-223), da che parte gira attorno al bersaglio: 1 a sinistra, −1 a destra, 0 non ha ancora scelto.</param>
+public sealed record AiMemory(AiMode Mode, Vector3 Point = default, Guid Target = default, double Seconds = 0, int PatrolIndex = 0, double GrudgeSeconds = 0, int Orbit = 0, double RetreatSeconds = 0, double PauseSeconds = 0)
 {
     /// <summary>Appena comparso: fermo al suo posto.</summary>
     public static AiMemory Start { get; } = new(AiMode.Idle);

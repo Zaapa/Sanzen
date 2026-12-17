@@ -5,16 +5,23 @@ using System.Threading.Tasks;
 using Godot;
 using Sanzen.Core;
 using Sanzen.Core.Common;
+using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Data.Graphics;
 using Sanzen.Core.Data.Loading;
+using Sanzen.Core.Data.Registries;
 using Sanzen.Core.Levels;
 using Sanzen.Core.Net.Protocol;
+using Sanzen.Core.Rules.Building;
 using Sanzen.Core.Rules.Characters;
+using Sanzen.Core.Rules.Crafting;
 using Sanzen.Core.Rules.Inventory;
+using Sanzen.Core.Rules.World;
 using Sanzen.Core.Save;
 using Sanzen.Core.Sim;
 using Sanzen.Gameplay;
 using Sanzen.Gameplay.Enemies;
+using Sanzen.Gameplay.Gathering;
+using Sanzen.Gameplay.Interactions;
 using Sanzen.Net;
 using Sanzen.UI;
 using Sanzen.World;
@@ -65,6 +72,8 @@ public partial class Main : Node3D
     private const string TestPlayScene = "res://scenes/world/test_play.tscn";
     private const string GameMenuScene = "res://scenes/ui/game_menu.tscn";
     private const string InventoryScene = "res://scenes/ui/inventory_screen.tscn";
+    private const string CraftingScene = "res://scenes/ui/crafting_screen.tscn";
+    private const string BuildScene = "res://scenes/ui/build_screen.tscn";
     private const string CharacterCreationScene = "res://scenes/ui/character_creation.tscn";
     private static readonly StringName MenuAction = "menu_toggle";
     private const double LastReportSeconds = 0.25;
@@ -76,6 +85,11 @@ public partial class Main : Node3D
 
     // Il luogo salvato di chi sta nella scena di prova.
     private const string TestPlayLocationId = "test_play";
+
+    /// <summary>Il nodo dell'invito sulle pile a terra e sui corpi (SNZ-43), figlio della scena di prova.</summary>
+    public const string ItemsInviteName = "ItemsInvite";
+
+    private static readonly NodePath PointerPath = "PointerControl";
 
     /// <summary>
     /// Il punto d'inizio della scena di prova (il nodo <c>Player</c>), che col suo nome di prima usano le prove: il gioco comincia
@@ -123,6 +137,9 @@ public partial class Main : Node3D
     /// <summary>Le interazioni dei luoghi (SNZ-30), coi mercanti vestiti; <c>null</c> se i dati hanno errori.</summary>
     public Gameplay.Interactions.InteractionCatalog? Interactions { get; private set; }
 
+    /// <summary>I nodi di risorse e i distruttibili dei luoghi di questo PC, e i loro segni (SNZ-34).</summary>
+    public GatheringBoard Gathering { get; } = new();
+
     /// <summary>I fatti della simulazione per la UI (T-014: l'avviso «Livello N»).</summary>
     public GameEvents GameEvents { get; } = new();
 
@@ -132,6 +149,10 @@ public partial class Main : Node3D
     /// si scrive mai sul disco del client.
     /// </summary>
     public Campaign? Campaign { get; private set; }
+
+    // La partita da cui sono stati letti i depositi delle strutture (SNZ-216): solo quelli si riscrivono nel suo salvataggio.
+    private Guid? _storesOf;
+    private Guid? _chestsOf;
 
     /// <summary>Il menu principale, finché è a schermo.</summary>
     public MainMenu? Menu { get; private set; }
@@ -147,6 +168,18 @@ public partial class Main : Node3D
 
     /// <summary>L'inventario del personaggio nella scena di prova; <c>null</c> senza personaggio (il client, per ora).</summary>
     public InventoryScreen? Inventory => World.GetChildCount() > 0 ? World.GetChild(0).GetNodeOrNull<InventoryScreen>("InventoryScreen") : null;
+
+    /// <summary>
+    /// La schermata della lavorazione del personaggio di questo PC (SNZ-27), chiusa finché qualcuno non la apre su una struttura con
+    /// <see cref="CraftingScreen.Open"/>; <c>null</c> senza personaggio.
+    /// </summary>
+    public CraftingScreen? Crafting => World.GetChildCount() > 0 ? World.GetChild(0).GetNodeOrNull<CraftingScreen>("CraftingScreen") : null;
+
+    /// <summary>
+    /// La schermata della costruzione del personaggio di questo PC (SNZ-26), chiusa finché qualcuno non la apre su un lotto con
+    /// <see cref="BuildScreen.Open"/>; <c>null</c> senza personaggio.
+    /// </summary>
+    public BuildScreen? Building => World.GetChildCount() > 0 ? World.GetChild(0).GetNodeOrNull<BuildScreen>("BuildScreen") : null;
 
     /// <summary>Il menu in partita (SNZ-93), da quando si è aperto la prima volta; <c>null</c> nel menu principale.</summary>
     public GameMenu? GameMenu => World.GetChildCount() > 0 ? World.GetChild(0).GetNodeOrNull<GameMenu>("GameMenu") : null;
@@ -186,7 +219,7 @@ public partial class Main : Node3D
         // La X della finestra la segue _Notification.
         GetTree().AutoAcceptQuit = false;
         EntityKinds.RegisterStill(GroundItem.Kind, detail => GroundItem.Create(CharacterWire.PileFromText(detail)));
-        EntityKinds.RegisterStill(Corpse.Kind, detail => Corpse.Create(detail, Wardrobe, IsLying));
+        EntityKinds.RegisterStill(Corpse.Kind, detail => Corpse.Create(detail, Wardrobe, IsLying, Simulation?.Content));
         var source = ContentSource ?? new GodotContentSource(DataDirectory);
         var composed = GameComposition.Compose(source, GameEvents);
         var graphics = GraphicsReader.Load(source);
@@ -226,13 +259,18 @@ public partial class Main : Node3D
         var simulation = Simulation = composed.Value;
         EntityKinds.RegisterStill(TestDummy.Kind, detail => TestDummy.Create(detail, simulation, GameEvents, TestPlayLocationId, gone => _match?.RemoveEntity(gone)));
         EntityKinds.RegisterMoving(Enemy.Kind, detail => Enemy.Create(detail, simulation, GameEvents, _match is not { IsClient: true }, gone => _match?.RemoveEntity(gone)));
+        EntityKinds.RegisterStill(GatheringMark.EntityKind, detail => GatheringMark.Create(detail, Gathering, simulation));
         GD.Print($"[Sanzen] dati di gioco caricati (contentHash {Levels.ContentHash})");
         GD.Print($"[Sanzen] parametri: player.maxHealth = {Simulation.Content.Parameters.Player.MaxHealth}");
         PrepareSession(Levels.ContentHash, graphics.Value);
         var began = Time.GetTicksMsec();
         Wardrobe = new Wardrobe(simulation.Content);
         Wardrobe.Prepare();
-        Interactions = GameComposition.Interactions(simulation.Content);
+        Interactions = GameComposition.Interactions(
+            simulation.Content,
+            structure => Crafting?.Open(structure),
+            plot => Building?.Open(plot),
+            Gathering);
         GD.Print($"[vestiti] {Wardrobe.Tints.Count} materiali tinti pronti in {Time.GetTicksMsec() - began} ms");
         Session.Relay = Simulation.Content.Parameters.Relay;
         ShowMenu(Simulation);
@@ -341,12 +379,40 @@ public partial class Main : Node3D
         {
             // Il tempo riprende da dov'era e lo decide questo PC (SNZ-23). Un client non sa l'ora finché non gliela dice l'ospite.
             simulation.State.Calendar.Decide(campaign.Time.GameDay, campaign.Time.MinuteOfDay, campaign.Time.TotalGameMinutes);
+
+            // Le strutture del campo base le decide questo PC, dalla partita (SNZ-26); un client le sa dall'ospite.
+            _match?.BaseCamp?.Load(campaign);
+
+            // La mappa del gruppo nei dungeon la scrive questo PC, dalla partita (SNZ-243); un client la sa dall'ospite.
+            _match?.DungeonMap?.Load(campaign);
         }
 
         var progression = simulation.State.Progression;
         foreach (var character in campaign.Characters)
         {
             progression.Track(character.CharacterId, new CharacterProgress(character.Level, character.Experience));
+        }
+
+        if (!_remoteCharacter && _match?.Items is { Stores: { } stores } && _storesOf != campaign.CampaignId)
+        {
+            // I depositi delle strutture (SNZ-216) li tiene chi decide: si rileggono dalla partita una volta, poi vivono nella scena.
+            if (StoredItems.Load(stores, campaign.StructureStores ?? []) > 0)
+            {
+                GD.PrintErr("[Sanzen] un deposito salvato non sta nella sua griglia: resta com'era");
+            }
+
+            _storesOf = campaign.CampaignId;
+        }
+
+        if (!_remoteCharacter && _match?.Items is { Chests: { } chests } && _chestsOf != campaign.CampaignId)
+        {
+            // Le casse (SNZ-241) come i depositi: le tiene chi decide, rilette dalla partita una volta.
+            if (StoredItems.Load(chests, campaign.Chests ?? [], simulation.Content) > 0)
+            {
+                GD.PrintErr("[Sanzen] una cassa salvata non sta nella sua griglia: resta com'era");
+            }
+
+            _chestsOf = campaign.CampaignId;
         }
 
         _carried = local is null ? null : new CarriedItems(local, simulation.Content);
@@ -375,9 +441,34 @@ public partial class Main : Node3D
             Wardrobe?.Dress(rig, local.Appearance);
             Wardrobe?.Outfits.Wear(rig, local.CharacterClass.Value);
         });
+        ShowCrafting(_carried);
+        ShowBuilding(_carried);
 
         // Sull'ospite: chi è già dentro sa che c'è anche il suo personaggio.
         _match?.AnnouncePresent();
+    }
+
+    /// <summary>
+    /// <c>interact</c> sulle pile a terra e sui corpi a portata (SNZ-43): un invito che sceglie insieme a quelli dei luoghi. Su una pila la
+    /// raccoglie, su un corpo apre la sua lista nella schermata dell'inventario.
+    /// </summary>
+    private void AddItemsInvite(TestPlay testPlay, InventoryScreen screen, MatchItems items)
+    {
+        items.OwnIsDown = () => testPlay.PlayerCombat.IsDown;
+        if (Interactions is not { } interactions)
+        {
+            return;
+        }
+
+        var invite = GameScenes.Instantiate<InteractionInvite>(InteractionInvite.Scene);
+        invite.Name = ItemsInviteName;
+        invite.Nearby = new ItemsInReach(items.InReach, items.PickUp, screen.OpenCorpse).Spots;
+        (invite.Player, invite.Camera, invite.Reach) = (testPlay.Player, testPlay.Camera, interactions.Reach);
+        PointerControl? pointer = null;
+        // Da KO non si fruga né si raccoglie (SNZ-203).
+        invite.CanAct = () => !screen.Visible && !testPlay.PlayerCombat.IsDead && !testPlay.PlayerCombat.IsDown
+            && (GodotObject.IsInstanceValid(pointer) ? pointer : pointer = testPlay.GetNodeOrNull<PointerControl>(PointerPath)) is not { IsScreenOpen: true };
+        testPlay.AddChild(invite);
     }
 
     /// <summary>L'inventario del personaggio di questo PC nella scena di prova: ogni cambio salva la partita.</summary>
@@ -393,14 +484,28 @@ public partial class Main : Node3D
             content,
             () => progression.ProgressOf(characterId),
             testPlay.PlayerCombat.Combatant!.Stats);
-        screen.PotionCount = () => testPlay.PlayerCombat.PotionCount;
-        screen.NextPotion = () => testPlay.PlayerCombat.NextPotion;
+        screen.Quick = testPlay.PlayerCombat.Quick;
+        testPlay.Hud.RomboCovered = () => IsInstanceValid(screen) && screen.Visible;
         screen.DressAvatar = dressAvatar;
+        screen.ShowPieces = (rig, equipment) => Wardrobe?.Pieces.Show(rig, equipment);
         screen.WalkInput = testPlay.Player.TakeMoveInput;
         if (_match?.Items is { } items)
         {
             screen.Exchange = items;
             screen.Companions = items;
+            screen.ChestExchange = items;
+            AddItemsInvite(testPlay, screen, items);
+
+            // SNZ-241: «Apri la cassa» apre la sua griglia accanto allo zaino.
+            Action<string> openChest = key =>
+            {
+                if (IsInstanceValid(screen))
+                {
+                    screen.OpenChest(key);
+                }
+            };
+            Gathering.Opened += openChest;
+            screen.TreeExiting += () => Gathering.Opened -= openChest;
         }
 
         screen.Changed += () =>
@@ -413,6 +518,61 @@ public partial class Main : Node3D
         };
         testPlay.AddChild(screen);
         GD.Print($"[Sanzen] inventario del personaggio {characterId:D} pronto ({carried.Inventory.Slots.Count} posti)");
+    }
+
+    private static StructureStores NewStores(ContentDb content) => new(content.Structures, id => content.Items.Get(id).Size);
+
+    // SNZ-241: una cassa del dungeon si riempie dalla tabella del suo piano e si azzera alla settimana nuova; altrove resta vuota e com'è.
+    private static (IReadOnlyList<BiomeLootDef> Table, long? Week) ChestFillOf(ContentDb content, string place)
+    {
+        var biome = DungeonFloorPlaces.DungeonBiome(content);
+        return (ChestFill.TableOf(content, biome, place), ChestFill.IsDungeon(biome, place) ? DungeonFloorPlaces.Week : null);
+    }
+
+    /// <summary>La schermata della lavorazione (SNZ-27), chiusa: la apre chi offre una struttura, e decide <see cref="MatchItems"/>.</summary>
+    private void ShowCrafting(CarriedItems carried)
+    {
+        if (_match?.Items is not { Crafting: { } crafting } items)
+        {
+            return;
+        }
+
+        var screen = GameScenes.Instantiate<CraftingScreen>(CraftingScene);
+        var content = Simulation!.Content;
+        screen.Setup(crafting, new ItemRules(content.Items, content.Parameters.Inventory, Guid.NewGuid), content, carried);
+        screen.Work = items;
+        var testPlay = World.GetChild<TestPlay>(0);
+        testPlay.AddChild(screen);
+
+        // SNZ-253: aperta la lavorazione, il rombo dell'HUD non si vede, come con l'inventario; torna alla chiusura.
+        var covered = testPlay.Hud.RomboCovered;
+        testPlay.Hud.RomboCovered = () => (covered?.Invoke() ?? false) || (IsInstanceValid(screen) && screen.Visible);
+
+        // E non si vedono la barra della vita e, sotto, quella della stamina (la colonna Bars); tornano alla chiusura.
+        var hud = testPlay.Hud;
+        screen.VisibilityChanged += () =>
+        {
+            if (IsInstanceValid(hud))
+            {
+                hud.Bars.Visible = !screen.Visible;
+            }
+        };
+    }
+
+    /// <summary>La schermata della costruzione (SNZ-26), chiusa: la apre un lotto libero, e decide <see cref="MatchItems"/>.</summary>
+    private void ShowBuilding(CarriedItems carried)
+    {
+        if (_match?.Items is not { Building: { } building, BaseCamp: { } baseCamp } items)
+        {
+            return;
+        }
+
+        var screen = GameScenes.Instantiate<BuildScreen>(BuildScene);
+        screen.Setup(building, baseCamp.Built, Simulation!.Content, carried);
+        screen.Work = items;
+        baseCamp.Changed += screen.OnBuiltChanged;
+        screen.TreeExiting += () => baseCamp.Changed -= screen.OnBuiltChanged;
+        World.GetChild<TestPlay>(0).AddChild(screen);
     }
 
     /// <summary>
@@ -442,6 +602,9 @@ public partial class Main : Node3D
                     : character)
                 .Select(character => _carried is not null && character.CharacterId == _carriedBy ? _carried.WriteTo(character) with { Location = PlaceNow(character) } : character)
                 .ToList(),
+            // I depositi (SNZ-216) li scrive chi li tiene, se sono quelli di questa partita.
+            StructureStores = !_remoteCharacter && _storesOf == Campaign.CampaignId && _match?.Items?.Stores is { } stores ? StoredItems.ToSave(stores) : Campaign.StructureStores,
+            Chests = !_remoteCharacter && _chestsOf == Campaign.CampaignId && _match?.Items?.Chests is { } chests ? StoredItems.ToSave(chests) : Campaign.Chests,
         };
         if (_remoteCharacter)
         {
@@ -580,9 +743,11 @@ public partial class Main : Node3D
         return [.. BedSpots.Of(Levels.PlanOf(camp.Name), clearance, movement.Value.StandHeight).Select(spot => new CharacterLocation(camp.Name, spot.X, spot.Y, spot.Z))];
     }
 
-    // Se il personaggio è ancora a terra, morto: il suo corpo non si vede, perché è lui (SNZ-42).
+    // Se il personaggio è ancora a terra, morto: il suo corpo non si vede, perché è lui (SNZ-42). Così il nemico che muore, finché c'è
+    // il suo combattente, cioè finché fa l'animazione della morte (SNZ-214).
     private bool IsLying(Guid characterId) =>
-        (_own is { } own && own.CharacterId == characterId && own.Player.IsDead) || _match?.Combat?.PawnOf(characterId) is { IsDead: true };
+        (_own is { } own && own.CharacterId == characterId && own.Player.IsDead) || _match?.Combat?.PawnOf(characterId) is { IsDead: true }
+        || (Simulation is { } simulation && simulation.State.Combat.TryGet(characterId, out var fighter) && fighter.Team == Sanzen.Core.Rules.Combat.CombatTeam.Enemies);
 
     // Il giorno e l'ora di adesso (SNZ-23): quelli del calendario, se il tempo lo decide questo PC.
     private CampaignTime TimeNow(Campaign campaign) =>
@@ -610,10 +775,15 @@ public partial class Main : Node3D
         testPlay.Daylight = _daylight;
         testPlay.Interactions = Interactions;
         testPlay.UnderLoading = OpenUnderLoading;
+        testPlay.UnderLoadingTitled = OpenUnderLoading;
         testPlay.DebugCommandsOverride = DebugCommandsOverride;
         if (Simulation is not null)
         {
             testPlay.Dummies = new TrainingDummies(Simulation, GameEvents, testPlay.PlaceOfFighter);
+            // SNZ-244: le schegge di ciò che si rompe, su ogni PC.
+            var bursts = GameScenes.Instantiate<ShatterBursts>(ShatterBursts.Scene);
+            (bursts.Name, bursts.Board, bursts.Content) = (ShatterBursts.NodeName, Gathering, Simulation.Content);
+            testPlay.AddChild(bursts);
         }
 
         GamePlaces? places = null;
@@ -635,12 +805,55 @@ public partial class Main : Node3D
                 match.ItemPickedUp += match.Faces.ShowPickUp;
                 match.Clock = new MatchClock(match, simulation, () => _carried is not null);
                 var rules = new ItemRules(simulation.Content.Items, simulation.Content.Parameters.Inventory, Guid.NewGuid);
-                match.Items = new MatchItems(match, rules, () => _carried, SaveCampaign);
+                // SNZ-26: le strutture si costruiscono sui lotti del campo base.
+                var camp = _map?.All.FirstOrDefault(place => place.Level.Kind == LevelKind.BaseCamp);
+                match.BaseCamp = new MatchBaseCamp(match, simulation.Content, () => Campaign, campaign => CommitHosted(campaign, false))
+                {
+                    Place = camp?.Name,
+                    Plots = camp is null ? [] : [.. Plots.Of(camp.Level.Markers).Select(Plots.IdOf)],
+                    PlotMarkers = camp is null ? [] : Plots.Of(camp.Level.Markers),
+                    Locate = point => _map is { } map && map.At(point.X) is { } place ? (place.Name, point - (place.CornerX * Vector3.Right)) : (null, point),
+                };
+                match.DungeonMap = new MatchDungeonMap(match, () => Campaign, campaign => CommitHosted(campaign, false));
+                match.Items = new MatchItems(match, rules, () => _carried, SaveCampaign)
+                {
+                    Crafting = new CraftingRules(simulation.Content.Recipes, rules, Guid.NewGuid, simulation.Events.Publish),
+                    Stores = NewStores(simulation.Content),
+                    Building = new BuildingRules(simulation.Content.Structures, rules),
+                    BaseCamp = match.BaseCamp,
+                    Chests = new Chests(rules, id => simulation.Content.Items.Get(id).Size),
+                    Board = Gathering,
+                    ChestFillOf = place => ChestFillOf(simulation.Content, place),
+                    ChestReach = ((float)simulation.Content.Parameters.Interaction.Reach, (float)simulation.Content.Parameters.Combat.RemoteReachTolerance),
+                    Deposits = new ChestDeposits(rules, simulation.Content.Items),
+                };
+                // SNZ-254: arrivati nel luogo della grande cassa, un avviso breve dice che cosa vi è andato da solo.
+                match.Items.Deposited += notice => testPlay.LevelNotice.ShowText(DepositNoticeText.Of(notice));
+                _chestsOf = null;
+                match.StoreStructures = [.. simulation.Content.Structures.All.Where(structure => structure.Store is not null).Select(structure => structure.Id)];
+                _storesOf = null;
+                if (places is not null && camp is not null)
+                {
+                    var baseCamp = match.BaseCamp;
+                    places.BuiltOn = baseCamp.BuildingsOn;
+                    void ShowPlots() => places.CanBuild = match.Items?.Building is not { } rules || rules.Choices(baseCamp.Built).Count > 0;
+                    ShowPlots();
+                    baseCamp.Changed += () =>
+                    {
+                        if (IsInstanceValid(places))
+                        {
+                            ShowPlots();
+                            places.Rebuild(camp.Name);
+                        }
+                    };
+                }
                 match.Combat = new MatchCombat(match, simulation, GameEvents, rules, () => _carried, TestPlayLocationId,
                     character => MemberCharacters.ProtectionSeconds(character.Location, Places, simulation.Content.Parameters.Dungeon), SaveCampaign);
-                var spots = new MatchDeaths.Places(BedOf, PointOf, at => LocationOf(new(at.X, at.Y, at.Z)), place => Places.IsDungeon(place));
-                match.Deaths = new MatchDeaths(match, simulation, GameEvents, () => _own, new(() => Campaign, campaign => CommitHosted(campaign, true)), spots);
+                // Il luogo del proprio corpo non è chiuso a nessuno finché non c'è il blocco del morto (SNZ-44).
+                var spots = new MatchDeaths.Places(BedOf, PointOf, at => LocationOf(new(at.X, at.Y, at.Z)), place => Places.IsDungeon(place), (_, _) => false);
+                match.Deaths = new MatchDeaths(match, simulation, GameEvents, () => _own, new(() => Campaign, (campaign, save) => CommitHosted(campaign, save)), spots);
                 match.Leftovers = new MatchLeftovers(match, () => Campaign, campaign => CommitHosted(campaign, true), () => PointOf(Places.BaseCamp));
+                match.Gathering = new MatchGathering(match, Gathering, simulation, GameEvents, () => Campaign, CommitHosted) { Items = match.Items };
                 match.Falls = new MatchFalls(match, simulation, () => _own, spots, () => PointOf(Places.BaseCamp), () => SaveCampaign());
                 var pointer = testPlay.GetNodeOrNull<PointerControl>("PointerControl");
                 var view = new MatchKnockouts.View(testPlay.Player, testPlay.Camera, () => pointer is not { IsScreenOpen: true });
@@ -702,12 +915,14 @@ public partial class Main : Node3D
     {
         var session = Session;
         session.Identity = new HostIdentity(GameVersion.Current, NetProtocol.Version, contentHash);
+        session.DebugCommands = DebugCommandsOverride ?? TestPlay.HasDebugCommands;
         var settings = new SettingsStore(SaveLocation.OpenStorage()).LoadOrCreate(Guid.NewGuid);
         if (settings.IsSuccess)
         {
             session.MemberId = settings.Value.MemberId;
             session.DisplayName = settings.Value.DisplayName;
             CameraOptions.Use(settings.Value.Camera);
+            DamageNumberOptions.Use(settings.Value.DamageNumbers);
             GraphicsOptions.Load(graphics, settings.Value.Graphics);
             if (settings.Value.Graphics.Level is null && DisplayServer.GetName() != "headless")
             {
@@ -720,6 +935,7 @@ public partial class Main : Node3D
             // Le impostazioni non si leggono (il menu lo dice): per questa sessione un memberId di passaggio.
             session.MemberId = Guid.NewGuid();
             CameraOptions.Use(CameraSettings.Default);
+            DamageNumberOptions.Use(true);
             GraphicsOptions.Load(graphics, GraphicsSettings.Default);
             GD.PrintErr($"[Sanzen] rete: memberId di passaggio, impostazioni non lette ({settings.Errors[0]})");
         }

@@ -108,9 +108,10 @@ public sealed class Knockouts
     /// Chi può andare KO (<see cref="Combatant.CanGoDown"/>): ogni personaggio che ha nella partita un compagno in piedi, né KO né morto. Da soli
     /// nessuno.
     /// </summary>
-    public static void Allow(CombatState combat)
+    public static void Allow(CombatState combat, KnockoutParameters parameters)
     {
         ArgumentNullException.ThrowIfNull(combat);
+        ArgumentNullException.ThrowIfNull(parameters);
         var all = combat.All;
         var standing = 0;
         for (var index = 0; index < all.Count; index++)
@@ -124,6 +125,7 @@ public sealed class Knockouts
             if (combatant.Team == CombatTeam.Players)
             {
                 combatant.CanGoDown = standing - (IsStanding(combatant) ? 1 : 0) > 0;
+                combatant.SparedWhenDown = parameters.Enemies == KnockoutParameters.EnemiesIgnore;
             }
         }
     }
@@ -150,7 +152,7 @@ public sealed class Knockouts
             StepClocks(seconds, combat, publish);
         }
 
-        Allow(combat);
+        Allow(combat, parameters);
     }
 
     private void StepRescues(double seconds, CombatState combat, KnockoutParameters parameters, Action<IDomainEvent> publish)

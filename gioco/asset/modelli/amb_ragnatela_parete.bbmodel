@@ -1,0 +1,236 @@
+{
+	"ai_agents": "claude-code",
+	"ai_used": true,
+	"elements": [
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						0,
+						0,
+						32,
+						32
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						0,
+						0,
+						32,
+						32
+					]
+				},
+				"up": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"west": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				}
+			},
+			"from": [
+				-16,
+				16,
+				-1
+			],
+			"locked": false,
+			"name": "tela",
+			"origin": [
+				0.0,
+				32.0,
+				-0.5
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				16,
+				48,
+				0
+			],
+			"type": "cube",
+			"uuid": "65fd8bec-605e-5e6f-b104-f88ccd3c8a81"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						0,
+						32,
+						13,
+						43
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						0,
+						32,
+						13,
+						43
+					]
+				},
+				"up": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"west": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				}
+			},
+			"from": [
+				-10,
+				10,
+				-2.5
+			],
+			"locked": false,
+			"name": "ciuffo",
+			"origin": [
+				-3.5,
+				15.5,
+				-2.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				3,
+				21,
+				-1.5
+			],
+			"type": "cube",
+			"uuid": "cdf33e83-9816-536b-a1f0-c5e2a2efe9eb"
+		}
+	],
+	"groups": [
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"name": "pezzo",
+			"origin": [
+				0,
+				0,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"uuid": "bb607745-784a-5fec-b578-76fbd49480da",
+			"visibility": true
+		}
+	],
+	"meta": {
+		"box_uv": false,
+		"format_version": "5.0",
+		"model_format": "free"
+	},
+	"name": "amb_ragnatela_parete",
+	"outliner": [
+		{
+			"children": [
+				"65fd8bec-605e-5e6f-b104-f88ccd3c8a81",
+				"cdf33e83-9816-536b-a1f0-c5e2a2efe9eb"
+			],
+			"uuid": "bb607745-784a-5fec-b578-76fbd49480da"
+		}
+	],
+	"resolution": {
+		"height": 48,
+		"width": 32
+	},
+	"textures": [
+		{
+			"folder": "",
+			"height": 48,
+			"id": "0",
+			"internal": true,
+			"name": "amb_ragnatela_parete.png",
+			"relative_path": "amb_ragnatela_parete.png",
+			"render_mode": "default",
+			"saved": true,
+			"uuid": "d958a509-7bf5-5dc7-a89f-1ac75351995e",
+			"uv_height": 48,
+			"uv_width": 32,
+			"visible": true,
+			"width": 32,
+			"wrap_mode": "limited"
+		}
+	]
+}

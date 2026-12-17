@@ -15,7 +15,7 @@ namespace Sanzen.Tests;
 /// Livello 2 di T-007 sulle Opzioni e sull'avviso delle impostazioni: la lingua si sceglie e cambia
 /// subito i testi del menu; lo schema dei comandi ha una riga per ogni azione di <c>[input]</c>, tradotta,
 /// coi comandi di tastiera e controller; le voci della camera (T-067) valgono subito e restano alla riapertura, e
-/// la schermata sta nella finestra di partenza; con <c>settings.json</c> illeggibile il menu lo dice, tradotto.
+/// la schermata sta nella finestra di partenza; i numeri del danno (SNZ-225) si spengono e restano spenti alla riapertura; con <c>settings.json</c> illeggibile il menu lo dice, tradotto.
 /// </summary>
 public static class OptionsCheck
 {
@@ -255,6 +255,16 @@ public static class OptionsCheck
                 {
                     failures.Add($"opzioni: scelte {chosen}, ma valgono {CameraOptions.Current} e sul disco c'è {(saved.IsSuccess ? saved.Value.Camera : null)}");
                 }
+
+                // SNZ-225: i numeri del danno sono accesi, e si spengono col tasto.
+                var wereShown = options.DamageNumbers.ButtonPressed && DamageNumberOptions.Shown;
+                options.DamageNumbers.GrabFocus();
+                Tap(host, Key.Enter, 1);
+                var numbers = new SettingsStore(SaveLocation.OpenStorage()).LoadOrCreate(Guid.NewGuid);
+                if (!wereShown || DamageNumberOptions.Shown || !numbers.IsSuccess || numbers.Value.DamageNumbers)
+                {
+                    failures.Add($"opzioni: i numeri del danno erano accesi {wereShown}; spenti, valgono {DamageNumberOptions.Shown} e sul disco {(numbers.IsSuccess ? numbers.Value.DamageNumbers : null)}");
+                }
             }
             else
             {
@@ -262,14 +272,22 @@ public static class OptionsCheck
                 {
                     failures.Add($"opzioni: alla riapertura la camera è {CameraOptions.Current} e la schermata mostra {options.MouseSensitivity.Value} e {options.StickSensitivity.Value}");
                 }
+
+                if (DamageNumberOptions.Shown || options.DamageNumbers.ButtonPressed)
+                {
+                    failures.Add("opzioni: alla riapertura i numeri del danno spenti sono di nuovo accesi");
+                }
             }
 
             host.RemoveChild(main);
             main.Free();
             CameraOptions.Use(CameraSettings.Default);
+            DamageNumberOptions.Use(true);
         }
 
         CameraOptions.Save();
+        DamageNumberOptions.Use(true);
+        DamageNumberOptions.Save();
         return failures;
 
         bool IsChosen(CameraSettings camera) =>
@@ -315,12 +333,17 @@ public static class OptionsCheck
             }
         }
 
-        // T-067 e SNZ-93: le azioni della camera e il menu in partita, coi loro comandi.
+        // T-067 e SNZ-93: le azioni della camera e il menu in partita, coi loro comandi; SNZ-220: il rombo sulla croce, e le armi e la
+        // vista frontale che la lasciano.
         foreach (var (action, key, button) in new[]
                  {
                      ("camera_swap_shoulder", "Tab", language == "it" ? "Dorsale sinistro" : "Left shoulder"),
-                     ("camera_front_view", "V", language == "it" ? "Croce direzionale sinistra" : "D-pad left"),
-                     ("draw_weapon", "X", language == "it" ? "Croce direzionale giù" : "D-pad down"),
+                     ("camera_front_view", "V", language == "it" ? "Dorsale destro" : "Right shoulder"),
+                     ("draw_weapon", "X", language == "it" ? "Pulsante in alto (Y / Triangolo)" : "Top button (Y / Triangle)"),
+                     ("quick_up", "1", language == "it" ? "Croce direzionale su" : "D-pad up"),
+                     ("quick_right", "2", language == "it" ? "Croce direzionale destra" : "D-pad right"),
+                     ("quick_down", "3", language == "it" ? "Croce direzionale giù" : "D-pad down"),
+                     ("quick_left", "4", language == "it" ? "Croce direzionale sinistra" : "D-pad left"),
                      ("crouch", "Ctrl", language == "it" ? "Pressione della levetta destra" : "Right stick press"),
                      ("jump", "Space", language == "it" ? "Pulsante in basso (A / Croce)" : "Bottom button (A / Cross)"),
                      ("menu_toggle", "Escape", "Start / Options"),

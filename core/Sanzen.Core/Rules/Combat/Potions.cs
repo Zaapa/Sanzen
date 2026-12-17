@@ -9,9 +9,10 @@ namespace Sanzen.Core.Rules.Combat;
 
 /// <summary>
 /// Il tasto rapido della pozione (T-018, RF-22): beve la prima pozione dell'inventario, cioè la prima pila di
-/// un oggetto <c>potion</c> con <c>heal</c> maggiore di 0, e ne consuma una. Cura con l'effetto <c>heal</c>
-/// (il suo gestore registrato), della quantità scritta nell'oggetto: un numero in un posto solo (E-3). Senza
-/// pozioni, da morti o a vita piena non succede niente e non si consuma niente.
+/// un oggetto <c>potion</c> con <c>heal</c> maggiore di 0 o con degli <c>effects</c> (SNZ-28), e ne consuma una. Cura con
+/// l'effetto <c>heal</c> (il suo gestore registrato), della quantità scritta nell'oggetto: un numero in un posto solo (E-3);
+/// poi fa gli altri effetti della pozione, coi gestori delle abilità. Senza pozioni, da morti o da KO non succede niente e
+/// non si consuma niente; a vita piena nemmeno, se la pozione cura soltanto.
 /// </summary>
 public sealed class Potions(Registry<ItemId, ItemDef> items, ItemRules rules, AbilityService abilities)
 {
@@ -32,18 +33,31 @@ public sealed class Potions(Registry<ItemId, ItemDef> items, ItemRules rules, Ab
         return count;
     }
 
-    /// <summary>Il posto della pozione che si beve per prima; −1 se non ce n'è.</summary>
+    /// <summary>Il posto della pozione che si beve per prima; −1 se non ce n'è. Senza allocare: l'HUD lo chiede a ogni fotogramma.</summary>
     public int FirstSlot(IItemContainer container)
     {
         ArgumentNullException.ThrowIfNull(container);
-        return container.Slots.ToList().FindIndex(IsDrinkable);
+        for (var slot = 0; slot < container.Slots.Count; slot++)
+        {
+            if (IsDrinkable(container.Slots[slot]))
+            {
+                return slot;
+            }
+        }
+
+        return -1;
     }
 
-    /// <summary>Se <paramref name="drinker"/> può bere adesso: ha una pozione, è vivo, non è KO (SNZ-203) e non ha la vita piena.</summary>
+    /// <summary>
+    /// Se <paramref name="drinker"/> può bere adesso: ha una pozione, è vivo, non è KO (SNZ-203) e non ha la vita piena, a meno
+    /// che la prima pozione faccia anche altro (SNZ-28).
+    /// </summary>
     public bool CanDrink(Combatant drinker, IItemContainer container)
     {
         ArgumentNullException.ThrowIfNull(drinker);
-        return Count(container) > 0 && !drinker.Health.IsDead && !drinker.Health.IsDown && drinker.Health.Current < drinker.Health.Max;
+        var slot = FirstSlot(container);
+        return slot >= 0 && !drinker.Health.IsDead && !drinker.Health.IsDown
+            && (drinker.Health.Current < drinker.Health.Max || _items.Get(container.Slots[slot]!.ItemId).Effects.Count > 0);
     }
 
     /// <summary><paramref name="drinker"/> beve una pozione da <paramref name="container"/>; l'esito dice quale.</summary>
@@ -51,7 +65,68 @@ public sealed class Potions(Registry<ItemId, ItemDef> items, ItemRules rules, Ab
     {
         ArgumentNullException.ThrowIfNull(drinker);
         ArgumentNullException.ThrowIfNull(container);
-        var slot = FirstSlot(container);
+        return DrinkFrom(drinker, container, FirstSlot(container));
+    }
+
+    /// <summary>Se <paramref name="item"/> è una pozione da bere: un oggetto <c>potion</c> con <c>heal</c> maggiore di 0 o con degli <c>effects</c>.</summary>
+    public bool IsDrinkable(ItemId item) => _items.TryGet(item, out var definition) && IsDrinkable(definition);
+
+    /// <summary>Quante <paramref name="item"/> da bere ci sono in <paramref name="container"/> (SNZ-220: il numero di una scorciatoia).</summary>
+    public int Count(IItemContainer container, ItemId item)
+    {
+        ArgumentNullException.ThrowIfNull(container);
+        if (!IsDrinkable(item))
+        {
+            return 0;
+        }
+
+        var count = 0;
+        for (var slot = 0; slot < container.Slots.Count; slot++)
+        {
+            count += container.Slots[slot] is { } pile && pile.ItemId == item ? pile.Quantity : 0;
+        }
+
+        return count;
+    }
+
+    /// <summary>Il primo posto di <paramref name="container"/> con una <paramref name="item"/> da bere; −1 se non ce n'è.</summary>
+    public int FirstSlot(IItemContainer container, ItemId item)
+    {
+        ArgumentNullException.ThrowIfNull(container);
+        if (!IsDrinkable(item))
+        {
+            return -1;
+        }
+
+        for (var slot = 0; slot < container.Slots.Count; slot++)
+        {
+            if (container.Slots[slot]?.ItemId == item)
+            {
+                return slot;
+            }
+        }
+
+        return -1;
+    }
+
+    /// <summary>Se <paramref name="drinker"/> può bere adesso proprio <paramref name="item"/>: le stesse regole di <see cref="CanDrink(Combatant, IItemContainer)"/>.</summary>
+    public bool CanDrink(Combatant drinker, IItemContainer container, ItemId item)
+    {
+        ArgumentNullException.ThrowIfNull(drinker);
+        return Count(container, item) > 0 && !drinker.Health.IsDead && !drinker.Health.IsDown
+            && (drinker.Health.Current < drinker.Health.Max || _items.Get(item).Effects.Count > 0);
+    }
+
+    /// <summary><paramref name="drinker"/> beve una <paramref name="item"/> da <paramref name="container"/> (SNZ-220: la scorciatoia del rombo), con le stesse regole.</summary>
+    public Result<ItemId> Drink(Combatant drinker, IItemContainer container, ItemId item)
+    {
+        ArgumentNullException.ThrowIfNull(drinker);
+        ArgumentNullException.ThrowIfNull(container);
+        return DrinkFrom(drinker, container, FirstSlot(container, item));
+    }
+
+    private Result<ItemId> DrinkFrom(Combatant drinker, IItemContainer container, int slot)
+    {
         if (slot < 0)
         {
             return Result<ItemId>.Failure([new Error(CombatErrorCodes.NoPotion, "nessuna pozione nell'inventario")]);
@@ -67,13 +142,22 @@ public sealed class Potions(Registry<ItemId, ItemDef> items, ItemRules rules, Ab
             return Result<ItemId>.Failure([new Error(CombatErrorCodes.CasterDown, "da KO non si beve")]);
         }
 
-        if (drinker.Health.Current >= drinker.Health.Max)
+        var potion = _items.Get(container.Slots[slot]!.ItemId);
+        if (drinker.Health.Current >= drinker.Health.Max && potion.Effects.Count == 0)
         {
             return Result<ItemId>.Failure([new Error(CombatErrorCodes.HealthFull, "a vita piena la pozione non si beve")]);
         }
 
-        var potion = _items.Get(container.Slots[slot]!.ItemId);
-        _abilities.ApplyEffect(drinker, drinker, new HealEffectDef(potion.Heal));
+        if (potion.Heal > 0)
+        {
+            _abilities.ApplyEffect(drinker, drinker, new HealEffectDef(potion.Heal));
+        }
+
+        foreach (var effect in potion.Effects)
+        {
+            _abilities.ApplyEffect(drinker, drinker, effect);
+        }
+
         var removed = _rules.Remove(container, slot, 1);
         if (!removed.IsSuccess)
         {
@@ -83,6 +167,8 @@ public sealed class Potions(Registry<ItemId, ItemDef> items, ItemRules rules, Ab
         return Result<ItemId>.Success(potion.Id);
     }
 
+    private static bool IsDrinkable(ItemDef item) => item.Kind == ItemKind.Potion && (item.Heal > 0 || item.Effects.Count > 0);
+
     private bool IsDrinkable(ItemPile? pile) =>
-        pile is not null && _items.TryGet(pile.ItemId, out var item) && item.Kind == ItemKind.Potion && item.Heal > 0;
+        pile is not null && _items.TryGet(pile.ItemId, out var item) && IsDrinkable(item);
 }

@@ -20,7 +20,8 @@ namespace Sanzen.Tests;
 /// <summary>
 /// Livello 2 delle classi addosso (SNZ-5), coi dati e i modelli veri: ogni classe dà i pezzi della sua scena, coi colori loro; cambiandola
 /// non ne resta nessuno, e una che non c'è non ne dà; una nuova si aggiunge coi soli dati. Poi l'anteprima della creazione, che li contiene
-/// tutti, la partita creata e riaperta, la preparazione del luogo, il colpo con la spada in mano e il velo della schivata.
+/// tutti, la partita creata e riaperta, la preparazione del luogo, il colpo con la spada in mano e il velo della schivata. E i pezzi di ciò che si
+/// indossa (SNZ-209): sui loro socket accanto a quelli della classe, coi colori loro, senza ripetere un pezzo che la classe ha già lì.
 /// </summary>
 public sealed class ClassOutfitCheck
 {
@@ -54,6 +55,7 @@ public sealed class ClassOutfitCheck
             await check.Frames(2);
             check.EveryClassWearsItsScene();
             check.ANewClassNeedsOnlyData();
+            check.TheWornPiecesAreSeen();
             await check.ThePreviewShowsTheClass();
             foreach (var definition in check.Content.Classes.All)
             {
@@ -325,6 +327,44 @@ public sealed class ClassOutfitCheck
         }
 
         await Frames(2);
+    }
+
+    private void TheWornPiecesAreSeen()
+    {
+        var body = Body();
+        var seen = 0;
+        foreach (var definition in Content.Classes.All)
+        {
+            Wardrobe.Outfits.Wear(body, definition.Id.Value);
+            var classOnly = Pieces(body);
+            foreach (var item in Content.Items.All.Where(item => item.Wear.Count > 0))
+            {
+                var expected = item.Wear.Select(piece => (piece.Socket, Path: $"res://asset/modelli/{piece.Model}.bbmodel"))
+                    .Where(piece => body.Mounted(piece.Socket)?.SceneFilePath != piece.Path)
+                    .Select(piece => $"{piece.Socket}={piece.Path}").Order().ToList();
+                Wardrobe.Pieces.Show(body, [item.Id.Value]);
+                var added = Pieces(body);
+                foreach (var already in classOnly)
+                {
+                    added.Remove(already);
+                }
+
+                seen += added.Count;
+                Expect(added.SequenceEqual(expected), $"{definition.Id} con {item.Id}: in più ha {string.Join(", ", added)}, i dati dicono {string.Join(", ", expected)}");
+                var meshes = body.FindChildren("socket_*", nameof(Marker3D), true, false).SelectMany(socket => socket.GetChildren())
+                    .Where(piece => expected.Any(text => text.EndsWith(piece.SceneFilePath, StringComparison.Ordinal)))
+                    .SelectMany(piece => piece.FindChildren("*", nameof(MeshInstance3D), true, false)).Cast<MeshInstance3D>().ToList();
+                Expect(meshes.All(mesh => mesh.GetActiveMaterial(0) == mesh.Mesh.SurfaceGetMaterial(0)), $"{definition.Id} con {item.Id}: i pezzi non hanno i colori del loro modello");
+            }
+
+            Wardrobe.Pieces.Show(body, []);
+            Expect(Pieces(body).SequenceEqual(classOnly), $"{definition.Id}: tolto tutto restano {string.Join(", ", Pieces(body))}");
+            Wardrobe.Pieces.Show(body, ["un oggetto che non c'è"]);
+            Expect(Pieces(body).SequenceEqual(classOnly), $"{definition.Id}: un oggetto che non c'è mette {string.Join(", ", Pieces(body))}");
+        }
+
+        Expect(seen > 0, "nessun pezzo indossato si vede addosso a nessuna classe");
+        body.Free();
     }
 
     private ModularRig Body()

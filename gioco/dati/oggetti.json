@@ -1,10 +1,26 @@
 {
   "entries": [
     { "id": "iron_ore", "kind": "resource", "maxStack": 20, "model": "amb_minerale_ferro" },
+    { "id": "healing_herb", "kind": "resource", "maxStack": 20, "model": "amb_nodo_erba" },
     { "id": "healing_potion", "kind": "potion", "maxStack": 10, "heal": 30, "model": "amb_pozione_cura" },
-    { "id": "iron_sword", "kind": "weapon", "width": 1, "height": 2, "damage": 6, "classTags": ["melee"], "model": "mod_spada_ferro" },
-    { "id": "short_bow", "kind": "weapon", "width": 2, "height": 1, "damage": 5, "classTags": ["ranged"], "model": "mod_arco_corto" },
-    { "id": "leather_armor", "kind": "armor", "width": 2, "height": 2, "damageReduction": 2, "model": "amb_armatura_cuoio" },
-    { "id": "coin", "kind": "resource", "maxStack": 999, "model": "amb_moneta" }
+    { "id": "iron_sword", "kind": "weapon", "slot": "weapon", "width": 1, "height": 2, "damage": 6, "classTags": ["melee"], "model": "mod_spada_ferro" },
+    { "id": "short_bow", "kind": "weapon", "slot": "weapon", "width": 2, "height": 1, "damage": 5, "classTags": ["ranged"], "model": "mod_arco_corto" },
+    { "id": "leather_armor", "kind": "armor", "slot": "chest", "width": 2, "height": 2, "damageReduction": 2, "model": "amb_armatura_cuoio" },
+    { "id": "forged_sword", "kind": "weapon", "slot": "weapon", "width": 1, "height": 2, "damage": 9, "classTags": ["melee"], "model": "amb_spada" },
+    { "id": "reinforced_bow", "kind": "weapon", "slot": "weapon", "width": 2, "height": 1, "damage": 8, "classTags": ["ranged"], "model": "mod_arco_corto" },
+    { "id": "iron_breastplate", "kind": "armor", "slot": "chest", "width": 2, "height": 2, "damageReduction": 4, "model": "mod_corazza_guerriero",
+      "wear": [ { "socket": "socket_busto", "model": "mod_corazza_guerriero" } ] },
+    { "id": "iron_helmet", "kind": "armor", "slot": "head", "damageReduction": 3, "model": "amb_elmo" },
+    { "id": "copper_amulet", "kind": "armor", "slot": "neck", "damageReduction": 1 },
+    { "id": "iron_greaves", "kind": "armor", "slot": "legs", "height": 2, "damageReduction": 2, "model": "mod_schiniere_guerriero",
+      "wear": [ { "socket": "socket_stinco_l", "model": "mod_schiniere_guerriero" }, { "socket": "socket_stinco_r", "model": "mod_schiniere_guerriero" } ] },
+    { "id": "iron_bracers", "kind": "armor", "slot": "hands", "damageReduction": 1, "model": "mod_bracciale_guerriero",
+      "wear": [ { "socket": "socket_avambraccio_r", "model": "mod_bracciale_guerriero" } ] },
+    { "id": "leather_boots", "kind": "armor", "slot": "feet", "damageReduction": 1 },
+    { "id": "plain_shield", "kind": "armor", "slot": "offhand", "width": 2, "height": 2, "damageReduction": 2, "classTags": ["melee"], "model": "mod_scudo_guerriero" },
+    { "id": "greater_healing_potion", "kind": "potion", "maxStack": 10, "heal": 60, "model": "amb_pozione_cura" },
+    { "id": "vigor_potion", "kind": "potion", "maxStack": 10, "model": "amb_ampolle",
+      "effects": [ { "type": "modifier", "stat": "damage", "kind": "add", "value": 4, "durationSeconds": 60 } ] },
+    { "id": "coin", "kind": "resource", "maxStack": 999, "model": "amb_moneta", "deposit": false }
   ]
 }

@@ -12,6 +12,9 @@ public static class InventoryErrorCodes
     /// <summary>«Non adatta alla tua classe»: l'oggetto chiede tags che la classe non ha.</summary>
     public const string WrongClass = "item_wrong_class";
 
+    /// <summary>«Non va in questo posto» (SNZ-209): l'oggetto si indossa in un altro posto dell'equipaggiamento, quello dei suoi dati.</summary>
+    public const string WrongSlot = "item_wrong_slot";
+
     /// <summary>L'oggetto non è né un'arma né un'armatura.</summary>
     public const string NotEquippable = "item_not_equippable";
 
@@ -50,4 +53,7 @@ public static class InventoryErrorCodes
 
     /// <summary>La quantità non è fra 1 e quella della pila.</summary>
     public const string InvalidQuantity = "invalid_quantity";
+
+    /// <summary>Nel rombo delle scorciatoie va solo un consumabile (SNZ-220).</summary>
+    public const string NotQuickItem = "not_quick_item";
 }

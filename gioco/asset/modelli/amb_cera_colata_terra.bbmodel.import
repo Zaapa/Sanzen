@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://cf3mjcoogn8ck"
+path="res://.godot/imported/amb_cera_colata_terra.bbmodel-67a1122b7315634d0fea45b32a3db9da.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_cera_colata_terra.bbmodel"
+dest_files=["res://.godot/imported/amb_cera_colata_terra.bbmodel-67a1122b7315634d0fea45b32a3db9da.scn"]
+
+[params]
+

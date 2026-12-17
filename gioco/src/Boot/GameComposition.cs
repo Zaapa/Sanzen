@@ -1,9 +1,12 @@
+using System;
 using Sanzen.Core.Common;
+using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Data.Loading;
 using Sanzen.Core.Data.Registries;
 using Sanzen.Core.Events;
 using Sanzen.Core.Sim;
 using Sanzen.Gameplay;
+using Sanzen.Gameplay.Gathering;
 using Sanzen.Gameplay.Interactions;
 
 namespace Sanzen.Boot;
@@ -31,6 +34,7 @@ public static class GameComposition
             builder.Subscribe<CharacterLeveledUp>(gameEvents.Raise);
             builder.Subscribe<CombatantDamaged>(gameEvents.Raise);
             builder.Subscribe<CombatantDodged>(gameEvents.Raise);
+            builder.Subscribe<CombatantHealed>(gameEvents.Raise);
 
             // Dopo l'esperienza (sottoscritta in CreateStandard): chi salva trova già i valori nuovi.
             builder.Subscribe<EnemyKilled>(gameEvents.Raise);
@@ -52,6 +56,20 @@ public static class GameComposition
     /// Le interazioni dei luoghi (ARCHITETTURA §11.3, SNZ-30), una per tipo di marcatore: qui, e solo qui, se ne aggiunge una.
     /// </summary>
     /// <param name="content">I dati del gioco.</param>
-    public static InteractionCatalog Interactions(ContentDb content) =>
-        new InteractionCatalog((float)content.Parameters.Interaction.Reach).Register(new MerchantInteraction(content));
+    /// <param name="openStructure">Apre la schermata della lavorazione su una struttura (SNZ-27); senza, la struttura invita e non apre niente.</param>
+    /// <param name="openPlot">Apre la schermata della costruzione su un lotto (SNZ-26); senza, il lotto invita e non apre niente.</param>
+    /// <param name="gathering">I nodi di risorse e i distruttibili di questo PC (SNZ-34); senza, un elenco suo, che nessuno decide.</param>
+    public static InteractionCatalog Interactions(ContentDb content, Action<StructureId>? openStructure = null, Action<string>? openPlot = null, GatheringBoard? gathering = null)
+    {
+        var catalog = new InteractionCatalog((float)content.Parameters.Interaction.Reach)
+            .Register(new MerchantInteraction(content))
+            .Register(new StructureInteraction(content, openStructure ?? (_ => { })))
+            .Register(new PlotInteraction(openPlot ?? (_ => { })));
+        foreach (var interaction in GatheringInteraction.All(content, gathering ?? new GatheringBoard()))
+        {
+            catalog.Register(interaction);
+        }
+
+        return catalog;
+    }
 }

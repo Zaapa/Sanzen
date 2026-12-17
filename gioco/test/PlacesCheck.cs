@@ -55,6 +55,7 @@ public sealed class PlacesCheck
             await check.Travel(Town);
             check.Close();
             await check.OneResumesInTown(campaign);
+            await check.EveryBuildingTrialIsFirstPerson();
             check.Close();
         }
         finally
@@ -85,23 +86,53 @@ public sealed class PlacesCheck
         return created.CampaignId;
     }
 
+    // SNZ-219: aprendo un edificio come con --luogo, dal gioco vero (coi luoghi), al punto di arrivo la camera è in prima persona. In fondo: il luogo di prova resta costruito, e non deve pesare sulle misure delle altre prove.
+    private async Task EveryBuildingTrialIsFirstPerson()
+    {
+        var trial = Play.GetNode<LevelTrial>("LevelTrial");
+        var back = Play.Player.GlobalPosition;
+        var buildings = _main.Levels!.All.Where(level => level.Kind == LevelKind.Building && level.File.Contains("edifici", StringComparison.Ordinal)).Select(level => level.Name).Order(StringComparer.Ordinal).ToList();
+        Expect(buildings.Contains("fucina"), $"fra gli edifici non c'è la fucina ({string.Join(", ", buildings)})");
+        foreach (var building in buildings)
+        {
+            // Ogni volta da un luogo del gioco, come chi apre il gioco e poi il luogo di prova.
+            Play.Player.GlobalPosition = back;
+            await Physics(30);
+            trial.Go(building);
+            await Physics(90);
+            Expect(Play.Camera.FirstPersonHere && Play.Camera.IsIndoors && Play.Camera.IsFirstPerson, $"in {building}, aperto col luogo di prova: luogo da prima persona {Play.Camera.FirstPersonHere}, dentro {Play.Camera.IsIndoors}, prima persona {Play.Camera.IsFirstPerson}");
+        }
+
+        Play.Player.GlobalPosition = back;
+        await Physics(30);
+        Expect(Places.Current is not null, "dopo gli edifici non si è tornati su un luogo del gioco");
+    }
+
+    // SNZ-26: accanto a un lotto libero l'invito dice «Lotto libero: costruisci» (e, senza invito, la scritta «Lotto libero»).
     private async Task APlotSaysItIsFree()
     {
         var plots = Places.Level!.Plan.Markers.Where(marker => marker.Kind == LevelMarkerKind.Plot).ToList();
         Expect(plots.Count >= 4, $"nel campo ci sono {plots.Count} lotti");
         var hint = Places.Level.GetNode<PlotHint>("PlotHint");
-        Expect(!hint.Label.Visible, "all'inizio, lontano dai lotti, si legge già «Lotto libero»");
+        Expect(PlotText() is null, $"all'inizio, lontano dai lotti, si legge già «{PlotText()}»");
         foreach (var plot in plots)
         {
             await Stand(new Vector3(plot.X, 0f, plot.Z + 8.5f));
-            Expect(hint.Label.Visible && hint.Label.Atr(hint.Label.Text) == "Lotto libero", $"accanto al lotto {plot.X} {plot.Z} non si legge «Lotto libero» ({hint.Label.Visible}, «{hint.Label.Atr(hint.Label.Text)}»)");
+            Expect(PlotText() == "Lotto libero: costruisci" && !hint.Label.Visible, $"accanto al lotto {plot.X} {plot.Z} non si legge «Lotto libero: costruisci» («{PlotText()}», scritta {hint.Label.Visible})");
         }
 
         Localization.SetLanguage("en", persist: false);
-        Expect(hint.Label.Atr(hint.Label.Text) == "Free plot", $"in inglese si legge «{hint.Label.Atr(hint.Label.Text)}»");
+        await Physics(2);
+        Expect(PlotText() == "Free plot: build", $"in inglese si legge «{PlotText()}»");
         Localization.SetLanguage("it", persist: false);
         await Stand(new Vector3(37.5f, 0f, 54.5f));
-        Expect(!hint.Label.Visible, "sulla strada fra i lotti si legge «Lotto libero»");
+        Expect(PlotText() is null, $"sulla strada fra i lotti si legge «{PlotText()}»");
+
+        // Il testo dell'invito, se ce n'è uno visibile, o quello della scritta.
+        string? PlotText() =>
+            Places.Invite is { Label.Visible: true } invite ? invite.Label.Text
+            : hint.Label.Visible ? hint.Label.Atr(hint.Label.Text)
+            : null;
     }
 
     // I marcatori «uscita» della casa comune ci sono, ma l'invito non c'è.

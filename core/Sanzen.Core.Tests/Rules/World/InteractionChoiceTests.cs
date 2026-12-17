@@ -21,6 +21,10 @@ public class InteractionChoiceTests
     }
 
     [Fact]
+    public void ASpotWithoutAPoint_IsSkipped_AndTheNextInReachInvites() =>
+        Assert.Equal(1, InteractionChoice.Pick(Body, Eye, North, [new Vector3(float.NaN, float.NaN, float.NaN), new Vector3(0f, 1f, -2f)], 2.5f));
+
+    [Fact]
     public void TheOneInReach_Invites_EvenBehindTheCamera() =>
         Assert.Equal(1, InteractionChoice.Pick(Body, Eye, North, [new Vector3(0f, 1f, -4f), new Vector3(0f, 1f, 2f)], 2.5f));
 
@@ -53,4 +57,18 @@ public class InteractionChoiceTests
     [Fact]
     public void ALookWithoutDirection_IsRefused() =>
         Assert.Throws<ArgumentException>(() => InteractionChoice.Pick(Body, Eye, Vector3.Zero, [Body], 2.5f));
+
+    // Gli inviti che scelgono insieme hanno portate diverse (SNZ-43 con SNZ-203: raccogliere a 3 m, rianimare a 1,8 m): ogni posto si
+    // conta con la sua, e fra quelli a portata vince sempre il più vicino al centro dello schermo.
+    [Fact]
+    public void EachSpot_HasItsOwnReach()
+    {
+        // Il primo, dritto davanti, sta a 2,2 m: fuori dalla sua portata di 1,8, invita il secondo, di lato ma con la portata di 3.
+        var spots = new[] { new Vector3(0f, 1f, -2.2f), new Vector3(1.5f, 1f, -1f) };
+        Assert.Equal(1, InteractionChoice.Pick(Body, Eye, North, spots, [1.8f, 3f]));
+
+        // Con il primo a portata, vince lui: è il più vicino al centro dello schermo.
+        Assert.Equal(0, InteractionChoice.Pick(Body, Eye, North, spots, [2.5f, 3f]));
+        Assert.Throws<ArgumentException>(() => InteractionChoice.Pick(Body, Eye, North, spots, [3f]));
+    }
 }

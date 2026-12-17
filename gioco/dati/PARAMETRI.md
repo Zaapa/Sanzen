@@ -33,6 +33,8 @@ percorso (`sezione.campo`).
 | `combat.aimingPace` | A che parte dell'andatura si cammina mirando con un'arma da tiro | parte | > 0, al più 1 | 0.6 | SNZ-20 (il tiro) |
 | `combat.chargeSeconds` | In quanto si tende del tutto la corda, da quando la posa è presa: la carica dà la velocità del proiettile | secondi | > 0, al più 5 | 0.8 | SNZ-20 |
 | `combat.leastCharge` | Sotto questa carica, rilasciando, il tiro non parte | parte | da 0 a meno di 1 | 0.2 | SNZ-20 |
+| `combat.heldAttackSeconds` | Il ritmo dei colpi tenendo premuto l'attacco di mischia: quanto dopo un colpo parte il prossimo. Sotto la ricarica dell'attacco base (`cooldownSeconds` in `abilita.json`) aspetta la ricarica; sopra i `ComboSeconds` delle animazioni (1 s) la fila ricomincia dal primo colpo | secondi | > 0, al più 2 | 0.6 | SNZ-221 (l'attacco tenuto) |
+| `combat.heldAttackWindowSeconds` | La finestra: per quanto, da quando il colpo dopo è dovuto, lo si richiede se le regole non lo lasciano partire (la ricarica, chi barcolla); passata, la sequenza si ferma e si ripreme | secondi | da 0 a `heldAttackSeconds` | 0.25 | SNZ-221 |
 | `progression.shareRadius` | Distanza entro la quale un personaggio, nello stesso luogo, riceve l'esperienza di un nemico ucciso | metri | numero > 0 | 15.0 | T-014 (esperienza e livello) |
 | `progression.experiencePerKill` | Esperienza di base di un nemico ucciso: oggi vale per ogni nemico (vedi sotto) | punti esperienza | intero > 0 | 25 | T-014 |
 | `progression.levelThresholds` | Esperienza **totale** per raggiungere il livello 2, 3, 4…; il livello massimo è il numero delle soglie più 1 | punti esperienza | almeno una; interi > 0, ognuno maggiore del precedente | 100, 250, 450, 700, 1000, 1350, 1750, 2200, 2700 (livello massimo 10) | T-014 |
@@ -43,6 +45,7 @@ percorso (`sezione.campo`).
 | `inventory.giveDistance` | Entro quale distanza si dà un oggetto a un compagno | metri del mondo | numero > 0 | 3.0 | T-015 (dare a un compagno vicino) |
 | `inventory.pickUpDistance` | Entro quale distanza si raccoglie un oggetto da terra | metri del mondo | numero > 0 | 2.5 | T-010, T-015 (oggetti a terra) |
 | `interaction.reach` | Entro quale distanza dal corpo del personaggio compare l'invito di un'interazione (parlare con un mercante; poi il baule, il letto, il portale): basta oltre un bancone | metri del mondo | numero > 0 | 3.0 | SNZ-30 (T-030, la città) |
+| `interaction.workReach` | Entro quale distanza dal bordo del lotto si usa una struttura costruita (lavorarci, prendere dal suo deposito): lo controlla l'ospite, non la schermata | metri del mondo | numero > 0 | 4.0 | SNZ-230 |
 | `relay.address` | IPv4 del relay delle partite fra case (A-27); vuoto finché il relay non c'è, e allora «Ospita» non lo prova | indirizzo | IPv4 (non 0.0.0.0) o vuoto | vuoto (l'indirizzo lo dà la persona prima di R-6) | R-3 (Ospita via relay) |
 | `relay.clientPort` | Porta UDP del relay per i client: va nel codice d'invito di formato 2 | porta | intero da 1 a 65535 | 27450 | R-3 |
 | `relay.controlPort` | Porta UDP del canale di controllo del relay, per chi ospita | porta | intero da 1 a 65535, diversa da `clientPort` | 27451 | R-3 |
@@ -54,8 +57,10 @@ percorso (`sezione.campo`).
 | `enemies.alertSeconds` | Quanto un nemico resta girato verso un rumore, in allerta, prima di andare a vedere | secondi | numero > 0 | 1.2 | SNZ-21 |
 | `enemies.searchSeconds` | Quanto cerca intorno al punto in cui ha perso di vista qualcuno, o ha sentito il rumore, prima di rinunciare e tornare | secondi | numero > 0 | 5.0 | SNZ-21 |
 | `enemies.windupSeconds` | Quanto dura il gesto che prepara un attacco, per un'abilità che non ha il suo `windupSeconds`: il colpo arriva alla fine. Ogni attacco vero ha il suo, uguale all'istante del colpo della sua clip in `gioco/asset/ELENCO.md` (SNZ-204) | secondi | numero > 0 | 0.45 | SNZ-21 |
-| `enemies.corpseSeconds` | Quanto resta a terra un nemico morto, con l'animazione della morte, prima di sparire | secondi | numero > 0 | 2.5 | SNZ-21 |
-| `enemies.lootSpread` | Fin dove cade il bottino attorno al corpo | metri | da 0 a 200 | 0.8 | SNZ-21 |
+| `enemies.corpseSeconds` | Quanto resta a terra un nemico morto, con l'animazione della morte, prima di sparire; se ha bottino, poi resta il suo corpo da frugare (SNZ-214) | secondi | numero > 0 | 2.5 | SNZ-21 |
+| `enemies.lootSpread` | Fin dove cade il bottino di ciò che si rompe; quello dei nemici resta nel corpo (SNZ-214) | metri | da 0 a 200 | 0.8 | SNZ-21 |
+| `enemies.corpseDays` | Quanti giorni di gioco resta nella regione il corpo di un nemico non frugato; nel dungeon resta fino al reset | giorni | intero ≥ 1 | 3 | SNZ-214 |
+| `enemies.fadeSeconds` | In quanto sparisce, sfumando, il corpo di un nemico svuotato | secondi | numero > 0 | 0.6 | SNZ-214 |
 | `enemies.attackReach` | La parte della portata della prima abilità dello stadio (`abilita.json`) da cui un nemico attacca: un poco meno, per arrivare davvero | parte | > 0, al più 1 | 0.9 | SNZ-21 |
 | `noise.step` | Fin dove si sente chi cammina, da un nemico con l'udito 1 (`senses.hearing` dello stadio) | metri | da 0 a 200 | 4.0 | SNZ-21 |
 | `noise.run` | Chi corre | metri | da 0 a 200 | 10.0 | SNZ-21 |
@@ -179,12 +184,57 @@ manca, la indossano tutte).
 | `classi.json` | `warrior` | Guerriero | `tags`: `melee` |
 | `classi.json` | `archer` | Arciere | `tags`: `ranged` |
 | `oggetti.json` | `iron_ore` | Minerale di ferro | risorsa, impilabile |
+| `oggetti.json` | `healing_herb` | Erba medicinale | risorsa, impilabile (SNZ-34: dai nodi d'erba; l'icona è il cespo del nodo) |
 | `oggetti.json` | `healing_potion` | Pozione di cura | pozione, impilabile, `heal` 30 (la applica T-018) |
 | `oggetti.json` | `iron_sword` | Spada di ferro | arma, `damage` 6, `classTags` `melee` |
 | `oggetti.json` | `short_bow` | Arco corto | arma, `damage` 5, `classTags` `ranged` |
 | `oggetti.json` | `leather_armor` | Armatura di cuoio | armatura, `damageReduction` 2, per tutte le classi |
+| `oggetti.json` | `forged_sword` | Spada forgiata | arma, `damage` 9, `classTags` `melee`; dalla Fucina (SNZ-27) |
+| `oggetti.json` | `reinforced_bow` | Arco rinforzato | arma, `damage` 8, `classTags` `ranged`; dalla Fucina |
+| `oggetti.json` | `iron_breastplate` | Corazza di ferro | armatura, `damageReduction` 4, per tutte le classi; dalla Fucina |
+| `oggetti.json` | `iron_helmet` | Elmo di ferro | armatura, `damageReduction` 3, per tutte le classi; dalla Fucina |
+
+### La Fucina (SNZ-27)
+
+Segnaposto anche questi. `strutture.json` ha la struttura `forge` (Fucina; i campi li aggiunge SNZ-26) e `ricette.json` le sue
+quattro ricette, tutte del job `blacksmith`, ognuna con `structureId`, `job`, `ingredients` (`itemId`, `quantity` da 1, ogni
+oggetto una volta) e `product` (`itemId`, `quantity`): `forged_sword` 4 `iron_ore`, `reinforced_bow` 3, `iron_breastplate` 6,
+`iron_helmet` 3. Ogni prodotto supera gli oggetti dello stesso tipo e della stessa classe che nessuna ricetta produce (la prova
+`RecipeDefinitionTests`); il confronto col catalogo del fabbro della città arriva con la sua card. Le icone riusano modelli che
+c'erano già (`amb_spada`, `mod_arco_corto`, `mod_corazza_guerriero`, `amb_elmo`).
+
+### Il Laboratorio (SNZ-28)
+
+Segnaposto anche questi. `strutture.json` ha la struttura `laboratory` (Laboratorio, il marcatore `struttura` davanti al calderone di
+`laboratorio.livello`), con `store` 6 × 4; `ricette.json` le sue due ricette, del job `alchemist`:
+
+| File | Id | Nome | Valori |
+|---|---|---|---|
+| `oggetti.json` | `healing_herb` | Erba medicinale | risorsa, impilabile (20); lo stesso id della raccolta (SNZ-34) |
+| `oggetti.json` | `greater_healing_potion` | Pozione di cura forte | pozione, `heal` 60 (quella della città 30); 3 `healing_herb` |
+| `oggetti.json` | `vigor_potion` | Pozione del vigore | pozione, `effects`: `modifier` `damage` `add` 4 per 60 s; 2 `healing_herb` e 1 `iron_ore` |
+
+La prova `RecipeDefinitionTests` controlla che la cura superi quella della città e che l'altra abbia un modificatore a tempo.
+
+### I depositi
+
+Il deposito (SNZ-216): `forge` ha `store` `{ "width": 6, "height": 4 }`, la griglia dove finisce ciò che vi si lavora (una struttura
+senza `store` non ha deposito, e le sue ricette non si lavorano). Ogni prodotto ci deve entrare (la prova `RecipeDefinitionTests`).
 
 Nomi e descrizioni (`item.<id>.name`, `item.<id>.desc`) sono in `gioco/testi/testi.csv`.
+
+### La raccolta (`raccolta.json`, SNZ-34)
+
+Segnaposto del developer, da fissare col Game designer. Le regole sono in `docs/ARCHITETTURA.md` §7.5 «La raccolta» e §8.1.
+
+| ID | Marcatore | Pezzi | Dà | Torna dopo |
+|---|---|---|---|---|
+| `iron_vein` | `nodo_minerale` | `nodo_minerale` (consumato: schiacciato) | `iron_ore` ×2 | 3 giorni |
+| `herb_tuft` | `nodo_erba` | `nodo_erba` (consumato: schiacciato) | `healing_herb` ×3 | 2 giorni |
+| `crate` | `distruttibile` | `cassa`, non si rompe: si apre (SNZ-241), griglia 6 × 4 | da 2 a 4 voci della tabella del luogo (nel dungeon `room` del piano); fuori dal dungeon vuota | non torna (`days` non conta) |
+| `barrel` | `distruttibile` | `barile` → `barile_rotto`, vita 1 | `coin` 1-2 al 40%, `healing_potion` 1 al 15% | 2 giorni |
+| `vase` | `distruttibile` | `vaso` → `vaso_rotto`, vita 1 | `coin` 1-2 al 40% | 2 giorni |
+| `group_chest` | `grande_cassa` | `cassa` grande 1,6 volte (`scale`, finché non c'è il modello suo), si apre (SNZ-254), griglia 10 × 8 | niente da sé: chi arriva nel suo luogo vi lascia gli oggetti `resource`, `potion` e `product` (`deposit.kinds`), tranne le prime 5 pozioni di ogni oggetto (`deposit.keep`, la cintura) e ciò che in `oggetti.json` ha `deposit: false` (`coin`) | non torna (`days` non conta) |
 
 ### Le facce (`face`, SNZ-147)
 

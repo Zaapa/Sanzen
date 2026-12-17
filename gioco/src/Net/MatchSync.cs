@@ -4,6 +4,7 @@ using System.Linq;
 using Godot;
 using Sanzen.Boot;
 using Sanzen.Core.Common;
+using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Net.Protocol;
 using Sanzen.Core.Rules.Characters;
 using Sanzen.Gameplay;
@@ -30,6 +31,8 @@ namespace Sanzen.Net;
 /// <para>Oggetti (RF-13): le pile a terra sono entità (<see cref="GroundItem"/>); lasciarle, raccoglierle e dare
 /// a un compagno lo decide <see cref="Items"/>, e qui ci sono le RPC che portano le richieste e le risposte, e
 /// l'elenco dei personaggi presenti (<see cref="Present"/>).</para>
+/// <para>Nodi di risorse e distruttibili (SNZ-34): i loro segni sono entità, e usare un nodo è chiederne la raccolta; decide
+/// <see cref="Gathering"/>.</para>
 /// <para>Combattimento (SNZ-92): lo decide <see cref="Combat"/>, e qui ci sono le RPC delle richieste (l'abilità, la
 /// pozione), dei no, dei gesti, della vita di tutti e del livello di ognuno.</para>
 /// <para>Luoghi di prova in gruppo (SNZ-130): coi comandi di prova l'ospite porta tutti in un luogo di prova (<see cref="Gather"/>), ognuno
@@ -105,6 +108,15 @@ public partial class MatchSync : Node
     /// <summary>Le pile che aspettano a terra al campo base (SNZ-198); <c>null</c> se la scena non le segue.</summary>
     public MatchLeftovers? Leftovers { get; set; }
 
+    /// <summary>Le strutture costruite sui lotti del campo base (SNZ-26); le mette <c>Main</c> aprendo la scena. Senza, i client non le sanno.</summary>
+    public MatchBaseCamp? BaseCamp { get; set; }
+
+    /// <summary>La mappa del gruppo nei dungeon (SNZ-243): la scrive chi decide e la dice a tutti.</summary>
+    public MatchDungeonMap? DungeonMap { get; set; }
+
+    /// <summary>I nodi di risorse e i distruttibili (SNZ-34); li mette <c>Main</c> aprendo la scena. Senza, nessun nodo si raccoglie.</summary>
+    public MatchGathering? Gathering { get; set; }
+
     /// <summary>
     /// Sul client, coi luoghi di prova (SNZ-130): l'ospite porta il gruppo nel luogo di prova col nome dato. Chi lo riceve lo costruisce e
     /// poi chiama l'azione, che mette lì il personaggio di questo PC; senza, ci si va e basta. La mette chi tiene i luoghi di prova.
@@ -138,6 +150,9 @@ public partial class MatchSync : Node
 
     /// <summary>Le entità presenti qui, per numero.</summary>
     public IReadOnlyDictionary<int, Node3D> Entities => _entities;
+
+    /// <summary>Le stesse entità, per chi le scorre a ogni fotogramma: il dizionario si scorre senza allocare.</summary>
+    internal Dictionary<int, Node3D> EntityTable => _entities;
 
     /// <summary>I personaggi presenti, per peer: l'elenco lo fa l'ospite; da soli è vuoto.</summary>
     public IReadOnlyList<PresentCharacter> Present
@@ -177,6 +192,12 @@ public partial class MatchSync : Node
     /// </summary>
     public bool TryGetLastPosition(int peer, out Vector3 position) => _lastPositions.TryGetValue(peer, out position);
 
+    /// <summary>Sull'ospite: se il client <paramref name="peer"/> tiene in mano la mappa del dungeon, nell'ultimo stato accettato (SNZ-243).</summary>
+    public bool ReadsMap(int peer) => _moves.TryGetValue(peer, out var authority) && authority.LastGood.IsReadingMap;
+
+    /// <summary>Sull'ospite: dove guarda il client <paramref name="peer"/>, nell'ultimo stato accettato; 0 se non si sa.</summary>
+    public float YawOf(int peer) => _moves.TryGetValue(peer, out var authority) ? authority.LastGood.Yaw : 0f;
+
     /// <summary>
     /// Dov'è il personaggio del peer: il proprio dal nodo locale; gli altri, sull'ospite dall'ultima posizione
     /// buona e sul client dalla pedina; <c>null</c> se non si sa.
@@ -202,6 +223,9 @@ public partial class MatchSync : Node
 
     /// <summary>Da chi decide: se il personaggio del peer è morto (<see cref="MatchCombat.IsDead"/>).</summary>
     public bool IsDead(int peer) => Combat?.IsDead(peer) ?? false;
+
+    /// <summary>Sull'ospite (o da soli): se il personaggio del peer è KO (SNZ-203).</summary>
+    public bool IsDown(int peer) => Combat?.IsDown(peer) ?? false;
 
     /// <summary>Sull'ospite: un rifiuto nel registro, al più una riga al secondo per client (<see cref="RefusalLog"/>).</summary>
     public void LogRefusal(int peer, string message)
@@ -250,6 +274,7 @@ public partial class MatchSync : Node
         Combat?.Open();
         Deaths?.Open();
         Knockouts?.Open();
+        Gathering?.Open();
         if (Session is null || (!IsHost && !IsClient))
         {
             return;
@@ -288,6 +313,7 @@ public partial class MatchSync : Node
         Combat?.Close();
         Deaths?.Close();
         Knockouts?.Close();
+        Gathering?.Close();
         if (_listening)
         {
             _listening = false;
@@ -305,8 +331,14 @@ public partial class MatchSync : Node
         Faces?.Step(delta);
         Deaths?.Step();
         Falls?.Step();
-        Knockouts?.Step();
+        Knockouts?.Step(delta);
         Leftovers?.Step();
+        Gathering?.Step();
+        if (_decides)
+        {
+            Items?.StepArrivals();
+        }
+
         var refused = _refusals.Due(ReplicatedBody.Now);
         for (var line = 0; line < refused.Count; line++)
         {
@@ -348,7 +380,7 @@ public partial class MatchSync : Node
         _lastOwnState = now;
         _nextOwnState = now + NetTiming.OwnStateIntervalMsec;
         var position = _localPlayer.GlobalPosition;
-        RpcId(HostPeer, MethodName.SubmitOwnState, _epoch, now, position.X, position.Y, position.Z, _localPlayer.GlobalRotation.Y, _localPlayer.IsLow, (int)_localPlayer.Impulse, _localPlayer.IsAirborne, (int)_localPlayer.Jumps, _localPlayer.Animator.IsWeaponDrawn, _localPlayer.Combat.IsGuarding);
+        RpcId(HostPeer, MethodName.SubmitOwnState, _epoch, now, position.X, position.Y, position.Z, _localPlayer.GlobalRotation.Y, _localPlayer.IsLow, (int)_localPlayer.Impulse, _localPlayer.IsAirborne, (int)_localPlayer.Jumps, _localPlayer.Animator.IsWeaponDrawn, _localPlayer.Combat.IsGuarding, _localPlayer.ReadsMap);
     }
 
     // ---------------------------------------------------------------- entità (chi decide: l'ospite, o da soli questo PC)
@@ -469,7 +501,8 @@ public partial class MatchSync : Node
 
     private void ResolvePickup(int id, int peer)
     {
-        if (IsDead(peer))
+        // Da morti e da KO (SNZ-203) non si raccoglie.
+        if (IsDead(peer) || IsDown(peer))
         {
             Items?.Answer(peer, null);
             return;
@@ -478,6 +511,12 @@ public partial class MatchSync : Node
         if (Items is { } items && _entities.TryGetValue(id, out var entity) && entity is GroundItem item)
         {
             items.DecidePickUp(peer, id, item);
+            return;
+        }
+
+        if (Gathering is { } gathering && _entities.TryGetValue(id, out var spot) && spot is Gameplay.Gathering.GatheringMark mark)
+        {
+            gathering.Decide(peer, id, mark);
             return;
         }
 
@@ -582,6 +621,114 @@ public partial class MatchSync : Node
         }
     }
 
+    /// <summary>Il giocatore di questo PC chiede di lavorare una ricetta (SNZ-27); decide l'ospite.</summary>
+    public void RequestCraft(CraftRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (_decides)
+        {
+            Items?.DecideCraft(HostPeer, request);
+        }
+        else if (IsClient && _hostInWorld)
+        {
+            RpcId(HostPeer, MethodName.CraftRecipe, request.ToBytes());
+        }
+    }
+
+    /// <summary>Le strutture che hanno un deposito (SNZ-216): l'ospite li dice tutti a chi entra. Lo mette <c>Main</c> coi dati.</summary>
+    public IReadOnlyList<StructureId> StoreStructures { get; set; } = [];
+
+    /// <summary>Il giocatore di questo PC chiede di prendere dal deposito di una struttura (SNZ-216); decide l'ospite.</summary>
+    public void RequestStoreTake(StoreTake take)
+    {
+        ArgumentNullException.ThrowIfNull(take);
+        if (_decides)
+        {
+            Items?.DecideStoreTake(HostPeer, take);
+        }
+        else if (IsClient && _hostInWorld)
+        {
+            RpcId(HostPeer, MethodName.TakeFromStore, take.ToBytes());
+        }
+    }
+
+    /// <summary>Sull'ospite: un deposito com'è adesso, al client <paramref name="peer"/> (SNZ-216).</summary>
+    public void SendStore(int peer, StoreContents contents)
+    {
+        ArgumentNullException.ThrowIfNull(contents);
+        Send(peer, MethodName.ShowStore, contents.ToBytes());
+    }
+
+    /// <summary>Il giocatore di questo PC apre una cassa, ne prende o vi mette (SNZ-241); decide l'ospite.</summary>
+    public void RequestChest(ChestRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (_decides)
+        {
+            Items?.DecideChest(HostPeer, request);
+        }
+        else if (IsClient && _hostInWorld)
+        {
+            RpcId(HostPeer, MethodName.UseChest, request.ToBytes());
+        }
+    }
+
+    /// <summary>Sull'ospite: una cassa com'è adesso, al client <paramref name="peer"/> (SNZ-241).</summary>
+    public void SendChest(int peer, ChestContents contents)
+    {
+        ArgumentNullException.ThrowIfNull(contents);
+        Send(peer, MethodName.ShowChest, contents.ToBytes());
+    }
+
+    /// <summary>Sull'ospite: al client <paramref name="peer"/>, arrivato nel luogo della grande cassa, che cosa vi è andato da solo (SNZ-254).</summary>
+    public void SendDeposit(int peer, DepositNotice notice)
+    {
+        ArgumentNullException.ThrowIfNull(notice);
+        Send(peer, MethodName.ShowDeposit, notice.ToBytes());
+    }
+
+    /// <summary>Il giocatore di questo PC chiede di costruire su un lotto del campo base (SNZ-26); decide l'ospite.</summary>
+    public void RequestBuild(BuildRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (_decides)
+        {
+            Items?.DecideBuild(HostPeer, request);
+        }
+        else if (IsClient && _hostInWorld)
+        {
+            RpcId(HostPeer, MethodName.BuildStructure, request.ToBytes());
+        }
+    }
+
+    /// <summary>Sull'ospite: le strutture del campo base, al client <paramref name="peer"/> (SNZ-26).</summary>
+    public void SendBaseCamp(int peer, BaseCampUpdate update)
+    {
+        ArgumentNullException.ThrowIfNull(update);
+        Send(peer, MethodName.ShowBaseCamp, update.ToBytes());
+    }
+
+    /// <summary>Sull'ospite: la mappa del gruppo nei dungeon, al client <paramref name="peer"/> (SNZ-243).</summary>
+    public void SendDungeonMap(int peer, DungeonMapUpdate update)
+    {
+        ArgumentNullException.ThrowIfNull(update);
+        Send(peer, MethodName.ShowDungeonMap, update.ToBytes());
+    }
+
+    /// <summary>Il giocatore di questo PC chiede di prendere da un corpo (SNZ-43); decide l'ospite.</summary>
+    public void RequestCorpseTake(CorpseTake take)
+    {
+        ArgumentNullException.ThrowIfNull(take);
+        if (_decides)
+        {
+            Items?.DecideCorpseTake(HostPeer, take);
+        }
+        else if (IsClient && _hostInWorld)
+        {
+            RpcId(HostPeer, MethodName.LootCorpse, take.ToBytes());
+        }
+    }
+
     /// <summary>Sull'ospite: un cambio dell'inventario del client <paramref name="peer"/>, o la risposta alla sua richiesta.</summary>
     public void SendUpdate(int peer, InventoryUpdate update)
     {
@@ -592,7 +739,10 @@ public partial class MatchSync : Node
         }
     }
 
-    /// <summary>Sull'ospite: chi c'è adesso col suo personaggio, per tutti; si richiama quando entra o esce qualcuno, o cambia chi ha un'arma.</summary>
+    /// <summary>
+    /// Sull'ospite: chi c'è adesso col suo personaggio, per tutti; si richiama quando entra o esce qualcuno, o cambia chi ha un'arma o che
+    /// cosa indossa (SNZ-209).
+    /// </summary>
     public void AnnouncePresent()
     {
         if (!IsHost || Session?.Characters is not { } characters)
@@ -603,14 +753,14 @@ public partial class MatchSync : Node
         var present = new List<PresentCharacter>();
         if (Items is { HasCharacter: true } && characters.CharacterOf(Session.MemberId) is { } own)
         {
-            present.Add(new PresentCharacter(HostPeer, own.CharacterId, own.Name, Combat?.IsArmed(HostPeer) ?? false, own.CharacterClass.Value, own.Appearance));
+            present.Add(new PresentCharacter(HostPeer, own.CharacterId, own.Name, Combat?.IsArmed(HostPeer) ?? false, own.CharacterClass.Value, own.Appearance, Combat?.WornOf(HostPeer)));
         }
 
         foreach (var seat in Session.JoinedPlayers)
         {
             if (IsInWorld(seat.PeerId) && characters.CharacterOf(seat.MemberId) is { } character)
             {
-                present.Add(new PresentCharacter(seat.PeerId, character.CharacterId, character.Name, Combat?.IsArmed(seat.PeerId) ?? false, character.CharacterClass.Value, character.Appearance));
+                present.Add(new PresentCharacter(seat.PeerId, character.CharacterId, character.Name, Combat?.IsArmed(seat.PeerId) ?? false, character.CharacterClass.Value, character.Appearance, Combat?.WornOf(seat.PeerId)));
             }
         }
 
@@ -638,12 +788,15 @@ public partial class MatchSync : Node
         }
     }
 
-    /// <summary>Sul client: il personaggio beve la prima pozione, e decide l'ospite; la risposta è un cambio dell'inventario.</summary>
-    public void RequestPotion()
+    /// <summary>
+    /// Sul client: il personaggio beve una <paramref name="potion"/> (SNZ-220, protocollo 29: quella del posto del rombo), e decide
+    /// l'ospite; la risposta è un cambio dell'inventario.
+    /// </summary>
+    public void RequestPotion(ItemId potion)
     {
         if (IsClient && _hostInWorld)
         {
-            RpcId(HostPeer, MethodName.DrinkPotion);
+            RpcId(HostPeer, MethodName.DrinkPotion, potion.Value);
         }
     }
 
@@ -713,6 +866,35 @@ public partial class MatchSync : Node
         Send(peer, MethodName.ShowFace, shown.ToBytes());
     }
 
+    /// <summary>
+    /// Sull'ospite (SNZ-213): un client chiede un comando della console di prova. Lo mette chi esegue i comandi, che controlla se il
+    /// client li può chiedere; senza, nessun comando passa. Una richiesta illeggibile arriva come <c>null</c>.
+    /// </summary>
+    public Action<int, DebugCommandRequest?>? DebugCommandAsked { get; set; }
+
+    /// <summary>Sul client (SNZ-213): l'esito di un comando della console di prova chiesto all'ospite.</summary>
+    public event Action<DebugCommandOutcome>? DebugCommandAnswered;
+
+    /// <summary>Sul client: un comando della console di prova, che esegue l'ospite (SNZ-213). Falso se non c'è a chi chiederlo.</summary>
+    public bool RequestDebugCommand(DebugCommandRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (!IsClient || !_hostInWorld)
+        {
+            return false;
+        }
+
+        RpcId(HostPeer, MethodName.AskDebugCommand, request.ToBytes());
+        return true;
+    }
+
+    /// <summary>Sull'ospite: l'esito di un comando della console di prova, al client <paramref name="peer"/> che l'ha chiesto (SNZ-213).</summary>
+    public void SendDebugOutcome(int peer, DebugCommandOutcome outcome)
+    {
+        ArgumentNullException.ThrowIfNull(outcome);
+        Send(peer, MethodName.TellDebugOutcome, outcome.ToBytes());
+    }
+
     private void Send(int peer, StringName method, byte[] message)
     {
         if (IsHost && IsInWorld(peer))
@@ -741,6 +923,7 @@ public partial class MatchSync : Node
         _moves.Remove((int)id);
         _summons.Remove((int)id);
         Faces?.Forget((int)id);
+        Items?.ForgetArrival((int)id);
         if (_avatars.Remove((int)id, out var avatar))
         {
             avatar.QueueFree();
@@ -806,6 +989,10 @@ public partial class MatchSync : Node
             Combat?.Welcome(peer);
             Clock?.Welcome(peer);
             Faces?.Welcome(peer);
+            BaseCamp?.Welcome(peer);
+            DungeonMap?.Welcome(peer);
+            Items?.WelcomeStores(peer, StoreStructures);
+            Items?.WelcomeChests(peer);
         }
     }
 
@@ -847,6 +1034,7 @@ public partial class MatchSync : Node
             var body = _avatars[peer].GetNode<ModularRig>("Body");
             Wardrobe?.Dress(body, character.Appearance);
             Wardrobe?.Outfits.Wear(body, character.CharacterClass);
+            Wardrobe?.Pieces.Show(body, character.Worn); // SNZ-209: ciò che indossa, come lo dice l'ospite
         }
     }
 
@@ -875,7 +1063,7 @@ public partial class MatchSync : Node
     // ---------------------------------------------------------------- RPC
 
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.UnreliableOrdered)]
-    private void SubmitOwnState(int epoch, long stamp, float x, float y, float z, float yaw, bool isLow, int impulse, bool isAirborne, int jumps, bool isDrawn, bool isGuarding)
+    private void SubmitOwnState(int epoch, long stamp, float x, float y, float z, float yaw, bool isLow, int impulse, bool isAirborne, int jumps, bool isDrawn, bool isGuarding, bool isReadingMap)
     {
         var peer = Multiplayer.GetRemoteSenderId();
         if (!IsHost || !_moves.TryGetValue(peer, out var authority) || !_avatars.TryGetValue(peer, out var avatar) || authority.IsStale(epoch, stamp))
@@ -906,7 +1094,7 @@ public partial class MatchSync : Node
         }
 
         var footing = _ground?.Read(new Vector3(last.X, last.Y, last.Z), last.IsLow, new Vector3(x, y, z), isLow);
-        switch (authority.Submit(epoch, new BodyState(stamp, x, y, z, yaw, isLow, ToKind(impulse), isAirborne, (byte)jumps, isDrawn, isGuarding), ReplicatedBody.Now, canMove: !IsDead(peer), footing))
+        switch (authority.Submit(epoch, new BodyState(stamp, x, y, z, yaw, isLow, ToKind(impulse), isAirborne, (byte)jumps, isDrawn, isGuarding, isReadingMap), ReplicatedBody.Now, canMove: !IsDead(peer), footing))
         {
             case MoveVerdict.Accepted:
                 // Lo scudo lo alza il comando del client, con le regole di qui (SNZ-190): gli altri lo vedono come l'ha deciso l'ospite.
@@ -1063,6 +1251,101 @@ public partial class MatchSync : Node
         }
     }
 
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void CraftRecipe(byte[] data)
+    {
+        var peer = Multiplayer.GetRemoteSenderId();
+        if (IsHost && Session!.IsInWorld(peer))
+        {
+            Items?.DecideCraft(peer, CraftRequest.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void TakeFromStore(byte[] data)
+    {
+        var peer = Multiplayer.GetRemoteSenderId();
+        if (IsHost && Session!.IsInWorld(peer))
+        {
+            Items?.DecideStoreTake(peer, StoreTake.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ShowStore(byte[] data)
+    {
+        if (IsClient)
+        {
+            Items?.Receive(StoreContents.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void UseChest(byte[] data)
+    {
+        var peer = Multiplayer.GetRemoteSenderId();
+        if (IsHost && Session!.IsInWorld(peer))
+        {
+            Items?.DecideChest(peer, ChestRequest.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ShowChest(byte[] data)
+    {
+        if (IsClient)
+        {
+            Items?.Receive(ChestContents.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ShowDeposit(byte[] data)
+    {
+        if (IsClient)
+        {
+            Items?.Receive(DepositNotice.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void BuildStructure(byte[] data)
+    {
+        var peer = Multiplayer.GetRemoteSenderId();
+        if (IsHost && Session!.IsInWorld(peer))
+        {
+            Items?.DecideBuild(peer, BuildRequest.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ShowBaseCamp(byte[] data)
+    {
+        if (IsClient)
+        {
+            BaseCamp?.Receive(BaseCampUpdate.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ShowDungeonMap(byte[] data)
+    {
+        if (IsClient)
+        {
+            DungeonMap?.Receive(DungeonMapUpdate.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void LootCorpse(byte[] data)
+    {
+        var peer = Multiplayer.GetRemoteSenderId();
+        if (IsHost && Session!.IsInWorld(peer))
+        {
+            Items?.DecideCorpseTake(peer, CorpseTake.FromBytes(data));
+        }
+    }
+
     [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     private void UpdateInventory(byte[] data)
     {
@@ -1093,12 +1376,13 @@ public partial class MatchSync : Node
     }
 
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    private void DrinkPotion()
+    private void DrinkPotion(string potion)
     {
         var peer = Multiplayer.GetRemoteSenderId();
         if (IsHost && Session!.IsInWorld(peer))
         {
-            Combat?.DecidePotion(peer);
+            // Un nome che non è una pozione dei dati non si beve: lo dicono le regole, con la loro risposta.
+            Combat?.DecidePotion(peer, new ItemId(potion ?? string.Empty));
         }
     }
 
@@ -1177,6 +1461,25 @@ public partial class MatchSync : Node
             }
 
             Present = present.Characters;
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void AskDebugCommand(byte[] data)
+    {
+        var peer = Multiplayer.GetRemoteSenderId();
+        if (IsHost && Session!.IsInWorld(peer))
+        {
+            DebugCommandAsked?.Invoke(peer, DebugCommandRequest.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void TellDebugOutcome(byte[] data)
+    {
+        if (IsClient && DebugCommandOutcome.FromBytes(data) is { } outcome)
+        {
+            DebugCommandAnswered?.Invoke(outcome);
         }
     }
 }

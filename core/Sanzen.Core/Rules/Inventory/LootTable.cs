@@ -30,4 +30,26 @@ public static class LootTable
 
         return dropped;
     }
+
+    /// <summary>
+    /// Il bottino tirato come pile (SNZ-214, il corpo del nemico): ognuna con un'identità nuova da <paramref name="newId"/> e mai oltre la pila
+    /// più grande del suo oggetto, che dice <paramref name="largestOf"/>; nell'ordine del bottino.
+    /// </summary>
+    public static IReadOnlyList<ItemPile> Piles(IReadOnlyList<(ItemId Item, int Quantity)> rolled, Func<ItemId, int> largestOf, Func<Guid> newId)
+    {
+        ArgumentNullException.ThrowIfNull(rolled);
+        ArgumentNullException.ThrowIfNull(largestOf);
+        ArgumentNullException.ThrowIfNull(newId);
+        var piles = new List<ItemPile>();
+        foreach (var (item, quantity) in rolled)
+        {
+            var largest = Math.Max(1, largestOf(item));
+            for (var left = quantity; left > 0; left -= largest)
+            {
+                piles.Add(new ItemPile(newId(), item, Math.Min(left, largest)));
+            }
+        }
+
+        return piles;
+    }
 }

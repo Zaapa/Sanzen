@@ -974,6 +974,17 @@ e DG-24; le altre vengono dopo.
   - Ogni giocatore scende e sale per conto suo (D-40): due giocatori su piani diversi vedono ciascuno solo i compagni del proprio piano. I piani si caricano e si scaricano come gli altri luoghi, col posto assegnato dall'ospite (T-035).
   - Chi esce dal gioco su un piano e rientra in partita ricompare su quel piano, nell'ultimo punto in cui era (D-42).
   - Lo stato di ogni piano (nemici uccisi, bottino preso, corpi) resta dopo il salvataggio e fino al reset.
+- **Già fatto (SNZ-170, in parte)**: le regole dei piani in `Sanzen.Core` (`DungeonFloors`, ARCHITETTURA §7.5): il numero dei piani dai dati,
+  il piano dopo, l'ultimo col boss, l'uscita nella regione dal piano 1, il nome del luogo di ogni piano; la prova di livello 1 sui dieci piani
+  del primo dungeon, con le stanze di prova (piani diversi nella settimana, uguali a ogni rientro, passaggio raggiungibile dall'ingresso).
+  Poi (SNZ-170, 17/12): i gruppi di stanze veri caricati dai file, il piano messo insieme nel mondo dalle stanze vere (`FloorAssembly`, §7.5
+  «Il piano nel mondo»: stanze girate perché le uscite si guardino, raccordi dove servono, muri sulle uscite non usate), coi nemici delle
+  specie del piano, il bottino e i distruttibili ai loro punti; in gioco il comando «piano N» della console di prova, la discesa con
+  `interact` che porta all'ingresso del piano dopo sotto la schermata «Piano N» (italiano e inglese), in gruppo con l'ospite che porta tutti
+  (prova a più processi in `test-console`). Il seme della settimana è fisso in un punto solo (`DungeonFloorPlaces.Week`).
+  **Restano**, perché mancano le card da cui dipendono: il seme della settimana, lo stato dei piani nel salvataggio e il rientro sullo stesso
+  piano (SNZ-41, D-42), ognuno sul suo piano col posto assegnato dall'ospite (T-035, D-40: oggi in gruppo l'ospite porta tutti), la regione e
+  il portale del dungeon con l'uscita dal piano 1 (T-033), il boss nell'arena dell'ultimo piano.
 - **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-039 · **Stato**: Da fare
 
 ### DG-03 Il completamento e la stanza del tesoro
@@ -1211,16 +1222,30 @@ e DG-24; le altre vengono dopo.
   rinato. Prove: `DeathCheck` in `test-game` (morte nella stanza del dungeon di prova F6, che sta nella scena di prova e per la morte è regione: la stanza e
   il suo nemico restano, il corpo scade dopo i giorni) e la partita della morte in `test-combattimento`.
   **Resta**: il dungeon a più piani e il suo reset, con lo svuotamento dei corpi rimasti (SNZ-41: oggi `Corpses.Expire` li lascia per sempre quando
-  il luogo è un dungeon); svuotare un corpo e farlo sparire (SNZ-43); il blocco del morto (SNZ-44).
+  il luogo è un dungeon); svuotare un corpo e farlo sparire (fatto in SNZ-43); il blocco del morto (SNZ-44).
 
 ### T-043 Recupero dal corpo
 - **Descrizione**: i compagni prendono gli oggetti del caduto e li portano fuori (D-10, RF-81).
 - **Criteri di accettazione**:
-  - Avvicinandosi al corpo di un compagno si apre la lista dei suoi oggetti; se ne prendono uno alla volta o tutti, nei limiti dell'inventario.
+  - Vicino al corpo di un compagno, premendo E (il tasto d'interazione) si apre la lista dei suoi oggetti; se ne prendono uno alla volta o tutti, nei limiti dell'inventario. **Cambiato il 16/12/2026** (la persona: «dobbiamo cliccare E per interagire e raccogliere/aprire l'inventario del cadavere»): prima la lista si apriva avvicinandosi.
+  - Vicino a una pila di oggetti a terra, premendo E la si raccoglie.
+  - Un invito a schermo dice che cosa fa E quando c'è qualcosa a portata.
   - Gli oggetti presi sono di chi li prende: per restituirli bisogna darli (T-015).
   - Un corpo svuotato del tutto sparisce.
   - Il proprio corpo, dopo essere rinati, si può svuotare solo se si può raggiungerlo (non nel dungeon bloccato: T-044).
-- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-042 · **Stato**: Da fare
+- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-042 · **Stato**: In review
+- **Fatto (SNZ-43, 16/12/2026)**: la lista dei corpi a portata (la distanza di raccolta, `inventory.pickUpDistance`) sta nella schermata
+  dell'inventario, sotto le pile a terra: il nome del morto, una voce per pila e «Prendi tutto». Decide l'ospite (`CorpseLoot`, ARCHITETTURA
+  §6.1 «Svuotare un corpo»): da vicino, ciò che il corpo porta ancora, quanto entra nell'inventario (il resto resta al corpo); ciò che si prende
+  è di chi lo prende e passa ad altri solo dandolo. Vuoto, il corpo sparisce per tutti e dalla partita salvata. Il proprio corpo si svuota da
+  rinati come quello di un compagno; il gancio per il dungeon bloccato c'è (`MatchDeaths.Places.IsBarred`, «Non puoi raggiungere il tuo
+  corpo»), ma oggi non chiude niente: lo riempie SNZ-44. **E** (l'azione `interact`) accanto a un corpo apre la schermata dell'inventario col
+  focus sulla prima pila del corpo; accanto a una pila a terra la raccoglie, con la richiesta di sempre (`IItemExchange.PickUp`). L'invito lo
+  dice («Fruga il corpo di …», «Raccogli …»): le pile e i corpi a portata sono posti dell'invito che vanno e vengono (`ItemsInReach`), e
+  tutti gli inviti scelgono insieme con la regola di SNZ-30 (il posto a portata più vicino al centro dello schermo): uno solo alla volta, anche
+  accanto a un mercante o a un'uscita. Prove: `CorpseLootTests` e `CorpsesTests` (livello 1), il corpo nella schermata
+  (`InventoryScreenCheck`) e il proprio corpo svuotato da soli, con E sul corpo e sulla pila (`DeathCheck`), in `test-game`, Fulvia che svuota
+  il corpo di Elio in `test-combattimento`.
 
 ### T-044 Blocco del morto
 - **Descrizione**: chi muore nel dungeon non rientra fino al reset (D-11, RF-74).

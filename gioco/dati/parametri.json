@@ -35,7 +35,9 @@
     "hitCameraDegrees": 0.8,
     "aimingPace": 0.6,
     "chargeSeconds": 0.8,
-    "leastCharge": 0.2
+    "leastCharge": 0.2,
+    "heldAttackSeconds": 0.6,
+    "heldAttackWindowSeconds": 0.25
   },
   "progression": {
     "shareRadius": 15.0,
@@ -51,7 +53,8 @@
     "pickUpDistance": 2.5
   },
   "interaction": {
-    "reach": 3.0
+    "reach": 3.0,
+    "workReach": 4.0
   },
   "relay": {
     "address": "",
@@ -84,7 +87,14 @@
     "windupSeconds": 0.45,
     "corpseSeconds": 2.5,
     "lootSpread": 0.8,
-    "attackReach": 0.9
+    "attackReach": 0.9,
+    "corpseDays": 3,
+    "fadeSeconds": 0.6,
+    "awareness": {
+      "alertFill": 0.45,
+      "investigateFill": 0.85,
+      "showDistance": 24.0
+    }
   },
   "noise": {
     "step": 4.0,
@@ -108,6 +118,6 @@
     "rescueReach": 1.8,
     "rescueHealthShare": 0.3,
     "crawlShare": 0.04,
-    "enemies": "engaged"
+    "enemies": "ignore"
   }
 }

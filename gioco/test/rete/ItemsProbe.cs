@@ -7,6 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Godot;
 using Sanzen.Boot;
+using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Rules.Inventory;
 using Sanzen.Core.Save;
@@ -27,7 +28,9 @@ namespace Sanzen.Tests.Net;
 /// chi dà o a terra; se il compagno cambia l'inventario mentre il dono viaggia, ciò che non gli entra va a
 /// terra; chi cade col dono in viaggio lo ritrova rientrando; chi cade mentre dà non lo perde né lo duplica. Nella griglia
 /// dell'inventario (SNZ-198) decide l'ospite: chi chiede di mettere un'armatura sopra un'altra o fuori dalla griglia è respinto, uno
-/// spostamento su celle libere passa, e l'ospite tiene la stessa griglia del client.
+/// spostamento su celle libere passa, e l'ospite tiene la stessa griglia del client. Alla Fucina (SNZ-27, SNZ-216) il prodotto va nel deposito
+/// della struttura, che decide l'ospite, si salva con la partita e vedono tutti; col deposito pieno la lavorazione non parte; dal deposito
+/// una pila va nello zaino, col pulsante o trascinandola. Al Laboratorio (SNZ-28) solo l'Alchimista lavora le erbe in pozioni.
 /// I processi si aspettano coi file dei passi nella cartella comune. Tutto sul loopback, con le porte date da
 /// strumenti/test-oggetti, l'unico che la lancia.
 /// </summary>
@@ -46,6 +49,18 @@ public partial class ItemsProbe : Node
     private static readonly ItemId Potion = new("healing_potion");
     private static readonly ItemId Sword = new("iron_sword");
     private static readonly ItemId Armor = new("leather_armor");
+
+    // SNZ-27: la Fucina, e una sua ricetta da tre minerali.
+    private static readonly StructureId Forge = new("forge");
+    private static readonly RecipeId HelmetRecipe = new("iron_helmet");
+    private static readonly ItemId Helmet = new("iron_helmet");
+    private static readonly StructureId Laboratory = new("laboratory");
+    private static readonly RecipeId StrongPotionRecipe = new("greater_healing_potion");
+    private static readonly RecipeId VigorRecipe = new("vigor_potion");
+    private static readonly ItemId Herb = new("healing_herb");
+    private static readonly ItemId StrongPotion = new("greater_healing_potion");
+    private static readonly ItemId Vigor = new("vigor_potion");
+    private static readonly JobId Alchemist = new("alchemist");
 
     // Un oggetto da una cella che riempie la griglia: le monete non le conta nessun passo.
     private static readonly ItemId Filler = new("coin");
@@ -145,7 +160,61 @@ public partial class ItemsProbe : Node
         menu.HostScreen.PlayButton.EmitSignal(BaseButton.SignalName.Pressed);
         await NextFrame();
         Step("aperta");
+
+        // 0. SNZ-27, SNZ-216: l'ospite, Fabbro, lavora alla Fucina coi suoi minerali: decide lui, il minerale si consuma, l'elmo va nel
+        // deposito della Fucina (non nello zaino, non a terra) e si salva con la partita; dal deposito lo mette nello zaino.
+        var before = Mine.Slots.ToList();
+        Carry((Ore, 5));
+        var crafted = await CraftAtForge(HelmetRecipe);
+        var saved = Load(campaignId);
+        Check(Count(Ore) == 2 && Count(Helmet) == 0 && InStore(Helmet) == 1 && Ground.Count == 0 && OnDisk(saved, HostName, Ore) == 2 && StoredOnDisk(saved, Helmet) == 1
+              && crafted == "Pronto: Elmo di ferro è nel deposito",
+            $"alla Fucina: addosso {Count(Ore)} minerali e {Count(Helmet)} elmi, nel deposito {InStore(Helmet)}, a terra {Ground.Count}; su disco {OnDisk(saved, HostName, Ore)} minerali e {StoredOnDisk(saved, Helmet)} elmi nel deposito («{crafted}»)");
+        var taken = await TakeFromForge(Helmet);
+        saved = Load(campaignId);
+        Check(Count(Helmet) == 1 && InStore(Helmet) == 0 && OnDisk(saved, HostName, Helmet) == 1 && StoredOnDisk(saved, Helmet) == 0 && taken == "Nello zaino",
+            $"dal deposito allo zaino: addosso {Count(Helmet)} elmi, nel deposito {InStore(Helmet)}, su disco {OnDisk(saved, HostName, Helmet)} e {StoredOnDisk(saved, Helmet)} («{taken}»)");
+
+        // Il deposito pieno: la lavorazione non parte, i minerali restano, e si legge «Il deposito è pieno».
+        var store = Match.Items!.Stores!.Of(Forge)!;
+        for (var cell = 0; cell < store.Slots.Count; cell++)
+        {
+            store.Set(cell, new ItemPile(Guid.NewGuid(), Filler, 1));
+        }
+
+        Carry((Ore, 5));
+        var full = await CraftAtForge(HelmetRecipe);
+        Check(Count(Ore) == 5 && InStore(Helmet) == 0 && Ground.Count == 0 && full == "Il deposito è pieno",
+            $"col deposito pieno: addosso {Count(Ore)} minerali, nel deposito {InStore(Helmet)} elmi, a terra {Ground.Count} («{full}»)");
+        for (var cell = 0; cell < store.Slots.Count; cell++)
+        {
+            store.Set(cell, null);
+        }
+
+        // Una risposta senza codice (un rifiuto senza parole) non è una riuscita: la schermata non dice «Pronto».
+        var forge = _main.Crafting!;
+        var real = forge.Work;
+        forge.Work = new FakeRecipeWork { Stores = Match.Items.Stores };
+        var silent = await CraftAtForge(HelmetRecipe, waitForMessage: false);
+        forge.Work = new FakeRecipeWork { Code = "items_dead", Stores = Match.Items.Stores };
+        var dead = await CraftAtForge(HelmetRecipe);
+        forge.Work = real;
+        Check(!silent.StartsWith("Pronto", StringComparison.Ordinal) && dead == "Da morto non puoi toccare gli oggetti",
+            $"alla Fucina una risposta senza codice o un rifiuto non dicono «Pronto»: «{silent}», «{dead}»");
+        for (var slot = 0; slot < before.Count; slot++)
+        {
+            Mine.Set(slot, before[slot]);
+        }
+
+        _main.SaveCampaign();
         Screen.Toggle();
+        Step("ospite-fucina");
+
+        // 0b. SNZ-216: l'elmo che lavora Aldo, da client, è nel deposito dell'ospite, e si salva con la partita.
+        await WaitStep("aldo-in-deposito");
+        await WaitUntil(() => InStore(Helmet) == 1, 5);
+        Check(InStore(Helmet) == 1 && StoredOnDisk(Load(campaignId), Helmet) == 1,
+            $"l'elmo di Aldo è nel deposito dell'ospite ({InStore(Helmet)}) e su disco ({StoredOnDisk(Load(campaignId), Helmet)})");
 
         // 1. Aldo lascia a terra: il segnaposto compare anche qui, dove stava lui.
         var at = ParsePosition(await WaitStep("aldo-lasciato"));
@@ -153,6 +222,21 @@ public partial class ItemsProbe : Node
         CheckPlaceholder("quello lasciato da Aldo", at);
         Check(Truth(Aldo, Ore) == 0, $"l'ospite sa che Aldo non ha più il minerale ({Truth(Aldo, Ore)})");
         Step("ospite-visto");
+
+        // SNZ-209: il rapporto di Aldo con l'elmo nel busto non si tiene; quello con l'elmo in testa sì, e l'ospite lo dice a tutti.
+        await WaitStep("aldo-rapporto-storto");
+        await Delay(1);
+        var refused = _main.Campaign?.Characters.FirstOrDefault(character => character.Name == Aldo);
+        Check(refused is { Equipment.Chest: null, Equipment.Head: null } && Truth(Aldo, Helmet) == 1,
+            $"l'ospite respinge l'elmo nel busto: busto {refused?.Equipment.Chest?.ItemId.Value ?? "-"}, testa {refused?.Equipment.Head?.ItemId.Value ?? "-"}, nello zaino {Truth(Aldo, Helmet)}");
+        Step("ospite-respinto");
+        await WaitStep("aldo-elmo-in-testa");
+        var seen = await WaitUntil(
+            () => _main.Campaign?.Characters.FirstOrDefault(character => character.Name == Aldo)?.Equipment.Head?.ItemId == Helmet
+                  && Match.Present.Any(present => present.Name == Aldo && present.Worn?.Contains(Helmet.Value) == true),
+            5);
+        Check(seen && Truth(Aldo, Helmet) == 0, $"l'ospite tiene l'elmo in testa ad Aldo e lo dice a tutti: {string.Join(", ", Match.Present.Select(present => $"{present.Name} [{string.Join(" ", present.Worn ?? [])}]"))}");
+        Step("ospite-elmo-visto");
 
         // 4. La contesa: i due premono insieme, lo prende uno solo.
         await WaitStep("aldo-pronto-contesa");
@@ -242,6 +326,27 @@ public partial class ItemsProbe : Node
         await Enter(Aldo);
         Carry((Ore, 7));
 
+        // 0. SNZ-27, SNZ-216: Aldo, Fabbro, lavora alla Fucina da client: chiede, l'ospite consuma e mette l'elmo nel deposito della Fucina,
+        // che Aldo vede com'è per l'ospite. Lo vede anche Bruna, che entra dopo; poi Aldo lo trascina nello zaino (al passo 4).
+        await WaitStep("ospite-fucina");
+        var crafted = await CraftAtForge(HelmetRecipe);
+        await WaitUntil(() => InStore(Helmet) == 1, 5);
+        Check(Count(Ore) == 4 && Count(Helmet) == 0 && InStore(Helmet) == 1 && !Play!.Play!.Carried!.Settling && crafted == "Pronto: Elmo di ferro è nel deposito",
+            $"alla Fucina da client: addosso {Count(Ore)} minerali e {Count(Helmet)} elmi, nel deposito {InStore(Helmet)} («{crafted}»)");
+        Step("aldo-in-deposito");
+        Carry((Ore, 7));
+
+        // 0b. SNZ-28: al Laboratorio Aldo, Fabbro, vede «Serve il job Alchimista» e le ricette spente.
+        var laboratory = _main.Crafting!;
+        laboratory.Open(Laboratory);
+        await NextFrame();
+        laboratory.Select(StrongPotionRecipe);
+        var dimmed = laboratory.RecipeButtons.Count >= 2 && laboratory.RecipeButtons.All(CraftingScreen.IsDimmed);
+        Check(laboratory.TitleLabel.Text == "Laboratorio" && laboratory.JobLabel.Text == "Serve il job Alchimista" && dimmed && laboratory.CraftButton.Disabled,
+            $"al Laboratorio senza il job: «{laboratory.TitleLabel.Text}», «{laboratory.JobLabel.Text}», {laboratory.RecipeButtons.Count} ricette spente {dimmed}, «Lavora» spento {laboratory.CraftButton.Disabled}");
+        laboratory.Close();
+        await NextFrame();
+
         // 1. Lascia a terra, dopo aver fatto due passi.
         await Walk("move_right", 0.3);
         await PressItem(Ore, () => Screen.DropButton);
@@ -251,6 +356,29 @@ public partial class ItemsProbe : Node
             $"lasciato a terra: addosso {Count(Ore)}, a terra «{GroundText()}»");
         CheckPlaceholder("il proprio", here);
         Step("aldo-lasciato", FormatPosition(here));
+
+        // 0c. SNZ-216: Bruna, entrata dopo, ha visto l'elmo nel deposito: Aldo lo trascina nello zaino.
+        await WaitStep("bruna-vede-deposito");
+        var taken = await TakeFromForge(Helmet, drag: true);
+        await WaitUntil(() => InStore(Helmet) == 0, 5);
+        Check(Count(Helmet) == 1 && InStore(Helmet) == 0 && taken == "Nello zaino",
+            $"da client, trascinato dal deposito allo zaino: addosso {Count(Helmet)} elmi, nel deposito {InStore(Helmet)} («{taken}»)");
+
+        // 0d. SNZ-209: decide l'ospite. Un rapporto con l'elmo indossato nel posto del busto non si tiene; con «Indossa» l'elmo va in testa,
+        // e l'ospite lo tiene e lo dice a tutti.
+        var mine = Play!.Play!.Carried!.WriteTo(_main.Campaign!.Characters.First(character => character.CharacterId == Play.Play.CharacterId));
+        var helmet = mine.Inventory.First(placed => placed.Item.ItemId == Helmet).Item;
+        var forged = mine with { Inventory = [.. mine.Inventory.Where(placed => placed.Item.ItemId != Helmet)], Equipment = mine.Equipment.With(EquipmentSlot.Chest, helmet) };
+        _main.Session.ReportCharacter(CharacterWire.ToNet(forged), Match.Items!.Applied, Match.Items.Spilled);
+        Step("aldo-rapporto-storto");
+        await WaitStep("ospite-respinto");
+        await PressItem(Helmet, () => Screen.EquipButton);
+        var worn = Play.Play.Carried.Equipment;
+        Check(worn[EquipmentSlot.Head]?.ItemId == Helmet && worn[EquipmentSlot.Chest] is null && Count(Helmet) == 0 && Screen.Figure.SlotButton(EquipmentSlot.Head).Icon is not null,
+            $"«Indossa» mette l'elmo in testa: testa {worn[EquipmentSlot.Head]?.ItemId.Value ?? "-"}, busto {worn[EquipmentSlot.Chest]?.ItemId.Value ?? "-"}, nello zaino {Count(Helmet)}");
+        Step("aldo-elmo-in-testa");
+        await WaitStep("ospite-elmo-visto");
+        Carry();
 
         // 4. La contesa.
         await WaitStep("bruna-lontana");
@@ -343,7 +471,46 @@ public partial class ItemsProbe : Node
 
     private async Task RunBruna()
     {
-        await Enter(Bruna);
+        await Enter(Bruna, job: Alchemist);
+
+        // 0. SNZ-27: Bruna, Alchimista, vede «Serve il job Fabbro» e la ricetta spenta; chiedendolo lo stesso all'ospite, lui rifiuta e niente cambia.
+        var before = Mine.Slots.ToList();
+        Carry((Ore, 5));
+        var forge = _main.Crafting ?? throw new InvalidOperationException("la scena non ha la schermata della lavorazione");
+        forge.Open(Forge);
+        await NextFrame();
+        forge.Select(HelmetRecipe);
+        var spent = forge.RecipeButtonOf(HelmetRecipe) is { } tile && CraftingScreen.IsDimmed(tile);
+        Check(forge.JobLabel.Text == "Serve il job Fabbro" && spent && forge.CraftButton.Disabled,
+            $"alla Fucina senza il job: «{forge.JobLabel.Text}», ricetta spenta {spent}, «Lavora» spento {forge.CraftButton.Disabled}");
+        // La schermata non la chiede: la risposta la scrive l'inventario, che ascolta le stesse risposte.
+        Screen.ShowMessage(null);
+        Match.Items!.Craft(HelmetRecipe);
+        await WaitUntil(() => Screen.MessageLabel.Text.Length > 0, 5);
+        Check(Count(Ore) == 5 && Count(Helmet) == 0 && !Play!.Play!.Carried!.Settling && Screen.MessageLabel.Text == "Questa ricetta è di un altro job",
+            $"l'ospite rifiuta la ricetta a chi non ha il job: addosso {Count(Ore)} minerali e {Count(Helmet)} elmi («{Screen.MessageLabel.Text}»)");
+        forge.Close();
+
+        // 0b. SNZ-28: al Laboratorio Bruna, Alchimista, fa le due pozioni dalle erbe: i materiali vanno via, le pozioni nel suo deposito.
+        Carry((Herb, 5), (Ore, 1));
+        var strong = await CraftAt(Laboratory, StrongPotionRecipe);
+        var vigor = await CraftAt(Laboratory, VigorRecipe);
+        await WaitUntil(() => InStore(Vigor, Laboratory) == 1, 5);
+        Check(Count(Herb) == 0 && Count(Ore) == 0 && InStore(StrongPotion, Laboratory) == 1 && InStore(Vigor, Laboratory) == 1
+            && strong == "Pronto: Pozione di cura forte è nel deposito" && vigor == "Pronto: Pozione del vigore è nel deposito",
+            $"al Laboratorio: addosso {Count(Herb)} erbe e {Count(Ore)} minerali, nel deposito {InStore(StrongPotion, Laboratory)} e {InStore(Vigor, Laboratory)} pozioni («{strong}», «{vigor}»)");
+        for (var slot = 0; slot < before.Count; slot++)
+        {
+            Mine.Set(slot, before[slot]);
+        }
+
+        _main.SaveCampaign();
+
+        // SNZ-216: il deposito della Fucina lo vedono tutti, anche chi entra dopo: l'elmo lavorato da Aldo c'è anche qui.
+        await WaitStep("aldo-in-deposito");
+        await WaitUntil(() => InStore(Helmet) == 1, 5);
+        Check(InStore(Helmet) == 1, $"Bruna vede l'elmo di Aldo nel deposito della Fucina ({InStore(Helmet)})");
+        Step("bruna-vede-deposito");
 
         // 2. Chi entra dopo vede ciò che è già a terra.
         var seen = await WaitUntil(() => Ground.Count == 1, 5);
@@ -426,7 +593,7 @@ public partial class ItemsProbe : Node
         await Delay(0.5);
         Step("bruna-si-ferma");
         FreezeUntil("aldo-dato-a-ferma");
-        Screen.ArmorButton.EmitSignal(BaseButton.SignalName.Pressed);
+        Screen.ChestButton.EmitSignal(BaseButton.SignalName.Pressed);
         Check(FreeCells() == 0, "Bruna si è tolta l'armatura prima di sapere del dono: inventario pieno");
         await WaitUntil(() => Screen.GroundButtons.Count == 1, 5);
         Check(Count(Ore) == 0 && Count(Armor) == 1 && GroundText().Contains("×2", StringComparison.Ordinal),
@@ -482,7 +649,7 @@ public partial class ItemsProbe : Node
     // ---------------------------------------------------------------- gesti
 
     /// <summary>Entra da «Unisciti», crea il personaggio se serve, aspetta l'ospite e apre l'inventario.</summary>
-    private async Task Enter(string name, bool create = true)
+    private async Task Enter(string name, bool create = true, JobId? job = null)
     {
         var menu = _main.Menu!;
         menu.JoinButton.EmitSignal(BaseButton.SignalName.Pressed);
@@ -494,14 +661,80 @@ public partial class ItemsProbe : Node
             var screen = _main.JoinCreation ?? throw new InvalidOperationException("l'ospite non chiede di creare il personaggio");
             screen.CharacterNameEdit.Text = name;
             screen.CharacterNameEdit.EmitSignal(LineEdit.SignalName.TextChanged, name);
+            if (job is { } chosen)
+            {
+                var index = screen.Choices.Jobs.ToList().FindIndex(choice => choice.Id == chosen.Value);
+                screen.JobButtons[index].ButtonPressed = true;
+            }
             screen.CreateButton.EmitSignal(BaseButton.SignalName.Pressed);
         }
 
         await WaitUntil(() => Play?.Play is not null && Match.HostInWorld, StepTimeoutSec);
-        Check(Play?.Play is not null, $"{name} è in partita");
+        Check(Play?.Play is not null && (job is null || Play.Play.Carried!.Job == job), $"{name} è in partita");
         Screen.Toggle();
         await NextFrame();
     }
+
+    /// <summary>Apre la Fucina, sceglie e lavora la ricetta <paramref name="recipe"/> e aspetta la risposta; poi la chiude e dice il messaggio a schermo.</summary>
+    private Task<string> CraftAtForge(RecipeId recipe, bool waitForMessage = true) => CraftAt(Forge, recipe, waitForMessage);
+
+    private async Task<string> CraftAt(StructureId structure, RecipeId recipe, bool waitForMessage = true)
+    {
+        var forge = _main.Crafting ?? throw new InvalidOperationException("la scena non ha la schermata della lavorazione");
+        forge.Open(structure);
+        await NextFrame();
+        var tile = forge.RecipeButtonOf(recipe) ?? throw new InvalidOperationException($"{structure.Value} non ha la ricetta {recipe.Value}");
+        tile.EmitSignal(BaseButton.SignalName.Pressed);
+        await NextFrame();
+        Check(forge.Selected == recipe && !forge.CraftButton.Disabled, $"a {forge.TitleLabel.Text} «{tile.Text}» si sceglie e «{forge.CraftButton.Text}» si preme ({forge.JobLabel.Text})");
+        forge.CraftButton.EmitSignal(BaseButton.SignalName.Pressed);
+        if (waitForMessage)
+        {
+            await WaitUntil(() => forge.MessageLabel.Text.Length > 0, 5);
+        }
+        else
+        {
+            await NextFrame();
+        }
+
+        var message = forge.MessageLabel.Text;
+        forge.Close();
+        await NextFrame();
+        return message;
+    }
+
+    /// <summary>
+    /// Apre la Fucina e mette nello zaino la pila di <paramref name="item"/> del deposito: sceglie la pila e preme «Nello zaino», o la
+    /// trascina col mouse sullo zaino (<paramref name="drag"/>). Aspetta la risposta e dice il messaggio a schermo.
+    /// </summary>
+    private async Task<string> TakeFromForge(ItemId item, bool drag = false)
+    {
+        var forge = _main.Crafting ?? throw new InvalidOperationException("la scena non ha la schermata della lavorazione");
+        forge.Open(Forge);
+        await NextFrame();
+        var store = Match.Items!.Stores!.Of(Forge)!;
+        var slot = store.Slots.ToList().FindIndex(pile => pile?.ItemId == item);
+        Check(slot >= 0 && forge.StoreGrid.Tiles.ContainsKey(slot), $"nel deposito a schermo c'è {item.Value} (posto {slot})");
+        forge.StoreGrid.Choose(slot);
+        if (drag)
+        {
+            Check(forge.StoreGrid.DroppedOutside(slot, forge.BagGrid.GetGlobalRect().GetCenter()), "la pila lasciata sullo zaino si prende");
+        }
+        else
+        {
+            forge.TakeButton.EmitSignal(BaseButton.SignalName.Pressed);
+        }
+
+        await WaitUntil(() => forge.MessageLabel.Text.Length > 0, 5);
+        var message = forge.MessageLabel.Text;
+        forge.Close();
+        await NextFrame();
+        return message;
+    }
+
+    /// <summary>Quanti <paramref name="item"/> ci sono nel deposito della Fucina, come lo vede questo PC.</summary>
+    private int InStore(ItemId item, StructureId? structure = null) =>
+        Match.Items?.Stores?.Of(structure ?? Forge)?.Slots.Where(pile => pile?.ItemId == item).Sum(pile => pile!.Quantity) ?? -1;
 
     /// <summary>Addosso solo queste pile (il comando della prova), e il rapporto all'ospite.</summary>
     private void Carry(params (ItemId Item, int Quantity)[] piles)
@@ -648,6 +881,10 @@ public partial class ItemsProbe : Node
     private static int OnDisk(Campaign? campaign, string name, ItemId item) =>
         campaign?.Characters.FirstOrDefault(character => character.Name == name)?.Inventory
             .Where(stack => stack.Item.ItemId == item).Sum(stack => stack.Item.Quantity) ?? -1;
+
+    private static int StoredOnDisk(Campaign? campaign, ItemId item) =>
+        campaign?.StructureStores?.Where(store => store.StructureId == Forge).SelectMany(store => store.Items)
+            .Where(placed => placed.Item.ItemId == item).Sum(placed => placed.Item.Quantity) ?? -1;
 
     private Campaign? Load(Guid campaignId)
     {

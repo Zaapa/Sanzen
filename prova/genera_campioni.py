@@ -453,6 +453,7 @@ def fucina():
     e.copia('candela', (10.9, 0.75, 12.35, 0))
     e.copia('barile', (12.5, 0, 10.5, 20), (12.5, 0, 11.4, 70))
     e.marca('baule', 3, 0, 12)
+    e.marca('struttura', 4, 0, 4, ' forge')  # SNZ-27: l'incudine davanti alla forgia apre la Fucina
     # Sotto il portico ciò che aspetta: il minerale, il carbone, la legna.
     e.copia('carrello', (2.0, 0, -1.5, 12))
     e.copia('legna', (0.6, 0, -0.5, 0), (11.4, 0, -0.5, 0), (12.4, 0, -0.5, 0))
@@ -524,6 +525,7 @@ def laboratorio():
     e.copia('camino', (1.5, 0, 2.5, 270))
     e.copia('camino_canna', *((1.49, 4.95 + 1.375 * i, 2.5, 270) for i in range(3)))
     e.copia('calderone', (4.6, 0, 3.6, 15))
+    e.marca('struttura', 5, 0, 5, ' laboratory')  # SNZ-28: davanti al calderone si apre il Laboratorio
     e.copia('sgabello', (3.6, 0, 5.2, 30))
     e.copia('secchio', (5.4, 0, 4.7, 60))
     e.copia('scaffale_pozioni', (1.5, 0, 5.9, 270))

@@ -66,6 +66,8 @@ public sealed class LevelReader
         ["baule"] = LevelMarkerKind.Chest,
         ["mercante"] = LevelMarkerKind.Merchant,
         ["luce"] = LevelMarkerKind.Light,
+        ["struttura"] = LevelMarkerKind.Structure,
+        ["grande_cassa"] = LevelMarkerKind.GroupChest,
     };
 
     private static readonly string[] HeaderWords = ["nome", "tipo", "ambiente", "dimensioni", "seme"];
@@ -415,6 +417,8 @@ public sealed class LevelReader
                 LevelMarkerKind.Exit => " nord|sud|est|ovest <x> <strato> <z> [larga <celle>]",
                 LevelMarkerKind.Light => " <x> <strato> <z> <forza> <portata> [ombra]",
                 LevelMarkerKind.Merchant => " <x> <strato> <z> <mercante>",
+                LevelMarkerKind.Structure => " <x> <strato> <z> <struttura>",
+                LevelMarkerKind.Plot => " <x> <strato> <z> [0|90|180|270]",
                 _ => " <x> <strato> <z>",
             });
         }
@@ -453,10 +457,21 @@ public sealed class LevelReader
             return Light(rest) is { } light ? new LevelMarker(kind, x, layer, z, null, 1, light, _line) : null;
         }
 
-        // Il mercante dice chi è (SNZ-30): se c'è in mercanti.json lo dice LevelLibrary.
-        if (kind == LevelMarkerKind.Merchant)
+        // Il mercante dice chi è (SNZ-30), la struttura quale (SNZ-27): se c'è in mercanti.json o in strutture.json lo dice LevelLibrary.
+        if (kind is LevelMarkerKind.Merchant or LevelMarkerKind.Structure)
         {
             return rest.Length == 1 && ContentIdFormat.IsValid(rest[0]) ? new LevelMarker(kind, x, layer, z, null, 1, null, _line) { Id = rest[0] } : null;
+        }
+
+        // Il lotto dice come si gira l'edificio che ci si costruisce (SNZ-26); senza, 0.
+        if (kind == LevelMarkerKind.Plot)
+        {
+            return rest.Length switch
+            {
+                0 => new LevelMarker(kind, x, layer, z, null, 1, null, _line),
+                1 when Quarter(rest[0]) is { } quarter => new LevelMarker(kind, x, layer, z, null, 1, null, _line) { Quarter = quarter },
+                _ => null,
+            };
         }
 
         int? width = rest.Length == 0 ? (side is null ? 1 : DoorWidth) : side is not null && rest.Length == 2 && rest[0] == "larga" ? Whole(rest[1], 1, MaxSide) : null;

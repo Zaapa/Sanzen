@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bepwp1f5sddc3"
+path="res://.godot/imported/amb_grotta_angolo_dentro_arena.bbmodel-f3365dfca0ee11564f33b6fe5d3e7faf.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_grotta_angolo_dentro_arena.bbmodel"
+dest_files=["res://.godot/imported/amb_grotta_angolo_dentro_arena.bbmodel-f3365dfca0ee11564f33b6fe5d3e7faf.scn"]
+
+[params]
+

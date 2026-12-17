@@ -87,6 +87,12 @@ public sealed class Combatant
     /// </summary>
     public bool CanGoDown { get; set; }
 
+    /// <summary>
+    /// Se i colpi dei nemici lasciano stare questo personaggio quando è KO (SNZ-210, <c>knockout.enemies</c> a <c>ignore</c>): un colpo già partito
+    /// o di un altro goblin, che arriva a KO fatto, non fa niente e non lo uccide. Lo tiene aggiornato <see cref="Knockouts.Allow"/>.
+    /// </summary>
+    public bool SparedWhenDown { get; set; }
+
     /// <summary>I secondi in cui schiva ancora i colpi (SNZ-113); 0 se non sta schivando.</summary>
     public double DodgeSecondsLeft { get; private set; }
 
@@ -95,6 +101,12 @@ public sealed class Combatant
     /// ritardo, e il suo dash arriva in ritardo: l'ospite aspetta che il colpo lo abbia visto anche lui, e poi vale la regola di tutti.
     /// </summary>
     public double BlowDelaySeconds { get; set; }
+
+    /// <summary>
+    /// Il riflesso di un nemico (SNZ-223): un colpo di chi è dato sta per prenderlo, e restituisce per quanti secondi lo schiva (0 se non lo
+    /// schiva). Lo mette chi decide il nemico, con <c>Rules/Ai/DodgeReflex</c>; <c>null</c> non schiva mai da sé.
+    /// </summary>
+    public Func<Combatant, double>? Evade { get; set; }
 
     /// <summary>È cominciato un dash: da ora, per <paramref name="seconds"/> secondi, i colpi non gli fanno danno. Ciò che è già arrivato resta.</summary>
     public void Dodge(double seconds)

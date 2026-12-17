@@ -139,6 +139,7 @@ menu.options.camera.invert_y,Asse verticale invertito,Inverted vertical axis
 menu.options.camera.shoulder,Spalla di partenza,Starting shoulder
 menu.options.camera.shoulder.left,Sinistra,Left
 menu.options.camera.shoulder.right,Destra,Right
+menu.options.damage_numbers,Numeri del danno sopra i personaggi,Damage numbers above characters
 menu.options.group_key,"Chiave del gruppo (per ospitare amici di altre case)","Group key (to host friends in other homes)"
 menu.options.group_key.field,"32 cifre esadecimali","32 hexadecimal digits"
 menu.options.group_key.save,"Salva la chiave","Save the key"
@@ -165,6 +166,8 @@ controls.action.aim_down,Guarda in giù,Look down
 controls.mouse.button_1,Tasto sinistro del mouse,Left mouse button
 controls.mouse.button_2,Tasto destro del mouse,Right mouse button
 controls.mouse.button_3,Rotellina del mouse,Mouse wheel button
+controls.mouse.button_4,Rotellina del mouse in su,Mouse wheel up
+controls.mouse.button_5,Rotellina del mouse in giù,Mouse wheel down
 controls.gamepad.axis_0_minus,Levetta sinistra a sinistra,Left stick left
 controls.gamepad.axis_0_plus,Levetta sinistra a destra,Left stick right
 controls.gamepad.axis_1_minus,Levetta sinistra in su,Left stick up
@@ -190,6 +193,36 @@ controls.gamepad.button_11,Croce direzionale su,D-pad up
 controls.gamepad.button_12,Croce direzionale giù,D-pad down
 controls.gamepad.button_13,Croce direzionale sinistra,D-pad left
 controls.gamepad.button_14,Croce direzionale destra,D-pad right
+controls.glyph.mouse.button_1,Clic sinistro,Left click
+controls.glyph.mouse.button_2,Clic destro,Right click
+controls.glyph.mouse.button_3,Rotellina,Wheel
+controls.glyph.mouse.button_4,Rotellina su,Wheel up
+controls.glyph.mouse.button_5,Rotellina giù,Wheel down
+controls.glyph.gamepad.button_0,A,A
+controls.glyph.gamepad.button_1,B,B
+controls.glyph.gamepad.button_2,X,X
+controls.glyph.gamepad.button_3,Y,Y
+controls.glyph.gamepad.button_4,Back,Back
+controls.glyph.gamepad.button_5,Guida,Guide
+controls.glyph.gamepad.button_6,Start,Start
+controls.glyph.gamepad.button_7,L3,L3
+controls.glyph.gamepad.button_8,R3,R3
+controls.glyph.gamepad.button_9,LB,LB
+controls.glyph.gamepad.button_10,RB,RB
+controls.glyph.gamepad.button_11,Croce su,D-pad up
+controls.glyph.gamepad.button_12,Croce giù,D-pad down
+controls.glyph.gamepad.button_13,Croce sinistra,D-pad left
+controls.glyph.gamepad.button_14,Croce destra,D-pad right
+controls.glyph.gamepad.axis_0_minus,Levetta S sinistra,LS left
+controls.glyph.gamepad.axis_0_plus,Levetta S destra,LS right
+controls.glyph.gamepad.axis_1_minus,Levetta S su,LS up
+controls.glyph.gamepad.axis_1_plus,Levetta S giù,LS down
+controls.glyph.gamepad.axis_2_minus,Levetta D sinistra,RS left
+controls.glyph.gamepad.axis_2_plus,Levetta D destra,RS right
+controls.glyph.gamepad.axis_3_minus,Levetta D su,RS up
+controls.glyph.gamepad.axis_3_plus,Levetta D giù,RS down
+controls.glyph.gamepad.axis_4_plus,LT,LT
+controls.glyph.gamepad.axis_5_plus,RT,RT
 controls.action.ui_accept,Conferma,Confirm
 controls.action.ui_cancel,Indietro,Back
 race.human.name,Umano,Human
@@ -274,10 +307,13 @@ error.character_name_empty,Scegli un nome per il personaggio,Choose a name for t
 error.character_name_too_long,Il nome del personaggio è troppo lungo,The character's name is too long
 error.character_choice_unknown,"Razza, classe o job non disponibili","Race, class or job not available"
 error.character_already_created,Hai già un personaggio in questa partita,You already have a character in this game
-hud.level_up,Livello {level},Level {level}
 controls.action.inventory_toggle,Apri e chiudi l'inventario,Open and close the inventory
+controls.action.map_toggle,Estrai e riponi la mappa del piano,Take out and put away the floor map
+controls.action.inventory_quick_equip,Indossa o togli (Maiusc + clic),Wear or take off (Shift + click)
 item.iron_ore.name,Minerale di ferro,Iron ore
 item.iron_ore.desc,Un pezzo di roccia col ferro dentro: alla Fucina diventa metallo.,A lump of rock with iron inside: at the Forge it becomes metal.
+item.healing_herb.name,Erba medicinale,Healing herb
+item.healing_herb.desc,Un ciuffo di germogli accesi colto nella regione: serve alle pozioni.,A tuft of glowing sprouts picked in the region: it goes into potions.
 item.coin.name,Moneta,Coin
 item.coin.desc,Una moneta di rame consumata: in città la prendono tutti.,A worn copper coin: everyone in town takes it.
 item.healing_potion.name,Pozione di cura,Healing potion
@@ -288,6 +324,67 @@ item.short_bow.name,Arco corto,Short bow
 item.short_bow.desc,Un arco leggero per chi colpisce da lontano.,A light bow for those who strike from afar.
 item.leather_armor.name,Armatura di cuoio,Leather armour
 item.leather_armor.desc,Cuoio spesso che attutisce i colpi; la indossa chiunque.,Thick leather that softens blows; anyone can wear it.
+item.forged_sword.name,Spada forgiata,Forged sword
+item.forged_sword.desc,"Battuta alla Fucina del campo: più pesante e più tagliente di quella della città.","Hammered at the camp Forge: heavier and sharper than the one from town."
+item.reinforced_bow.name,Arco rinforzato,Reinforced bow
+item.reinforced_bow.desc,"Un arco con le guance di ferro, fatto alla Fucina: tira più forte di quello della città.","A bow with iron-clad limbs, made at the Forge: it shoots harder than the one from town."
+item.iron_breastplate.name,Corazza di ferro,Iron breastplate
+item.iron_breastplate.desc,"Piastre di ferro battuto sul petto e sulla schiena; la indossa chiunque.","Hammered iron plates on chest and back; anyone can wear it."
+item.iron_helmet.name,Elmo di ferro,Iron helmet
+item.iron_helmet.desc,"Un elmo forgiato al campo: ferma più colpi del cuoio; lo indossa chiunque.","A helmet forged at the camp: it stops more blows than leather; anyone can wear it."
+item.copper_amulet.name,Amuleto di rame,Copper amulet
+item.copper_amulet.desc,"Un disco di rame appeso a un laccio: si porta al collo, e un colpo lo devia appena.","A copper disc on a cord: it hangs at the neck, and barely turns a blow aside."
+item.iron_greaves.name,Schinieri di ferro,Iron greaves
+item.iron_greaves.desc,"Due lastre di ferro sugli stinchi; li indossa chiunque.","Two iron plates over the shins; anyone can wear them."
+item.iron_bracers.name,Bracciali di ferro,Iron bracers
+item.iron_bracers.desc,"Ferro battuto sugli avambracci, al posto dei guanti; li indossa chiunque.","Hammered iron on the forearms, in place of gloves; anyone can wear them."
+item.leather_boots.name,Stivali di cuoio,Leather boots
+item.leather_boots.desc,"Stivali alti e robusti; li indossa chiunque.","Tall, sturdy boots; anyone can wear them."
+item.plain_shield.name,Scudo,Shield
+item.plain_shield.desc,"Uno scudo da tenere nella mano secondaria: lo porta chi combatte da vicino.","A shield for the off hand: it is carried by those who fight up close."
+structure.forge.name,Fucina,Forge
+structure.laboratory.name,Laboratorio,Laboratory
+recipe.forged_sword.name,Spada forgiata,Forged sword
+recipe.reinforced_bow.name,Arco rinforzato,Reinforced bow
+recipe.iron_breastplate.name,Corazza di ferro,Iron breastplate
+recipe.iron_helmet.name,Elmo di ferro,Iron helmet
+recipe.greater_healing_potion.name,Pozione di cura forte,Strong healing potion
+recipe.vigor_potion.name,Pozione del vigore,Vigor potion
+recipe_category.weapons.name,Armi,Weapons
+recipe_category.armor.name,Armature,Armour
+recipe_category.potions.name,Pozioni,Potions
+item.greater_healing_potion.name,Pozione di cura forte,Strong healing potion
+item.greater_healing_potion.desc,"Distillata al Laboratorio: chiude le ferite il doppio di quella della città.","Distilled at the Laboratory: it closes wounds twice as well as the one from town."
+item.vigor_potion.name,Pozione del vigore,Vigor potion
+item.vigor_potion.desc,"Amara e calda: per un minuto ogni colpo pesa di più.","Bitter and warm: for a minute every blow lands harder."
+crafting.needs_job,Serve il job {job},Requires the {job} job
+crafting.ingredient,{item} {have}/{need},{item} {have}/{need}
+crafting.craft,Lavora,Craft
+crafting.close,Chiudi,Close
+crafting.crafted,Pronto: {item} è nel deposito,Done: {item} is in the store
+crafting.hint,"Scegli una ricetta e premi Lavora (Invio o A) · LB/RB o Q/E: schede · dal deposito trascina nello zaino, o scegli e premi Nello zaino · Esc o B: chiudi","Pick a recipe and press Craft (Enter or A) · LB/RB or Q/E: tabs · drag from the store into the bag, or pick and press Into the bag · Esc or B: close"
+crafting.recipes,Ricette,Recipes
+crafting.category.all,Tutto,All
+crafting.needs,Servono,Needs
+crafting.store,Deposito,Store
+crafting.bag,Zaino,Bag
+crafting.take,Nello zaino,Into the bag
+crafting.taken,Nello zaino,In the bag
+crafting.stat.damage,Danno {value},Damage {value}
+crafting.stat.defense,Difesa {value},Defence {value}
+crafting.stat.heal,Cura {value},Heals {value}
+crafting.compare.worn,"{stat} · indossi {worn} ({difference})","{stat} · you wear {worn} ({difference})"
+crafting.compare.nothing,"{stat} · non indossi niente","{stat} · nothing worn"
+building.title,Costruisci sul lotto,Build on the plot
+building.job,Per chi fa il {job},For the {job}
+building.cost_item,{item} {have}/{need},{item} {have}/{need}
+building.build,Costruisci,Build
+building.close,Chiudi,Close
+building.missing,Ti mancano: {items},You are missing: {items}
+building.missing_item,{item} ×{quantity},{item} ×{quantity}
+building.nothing_left,"Hai già costruito tutto: ogni struttura c'è una volta sola","You have built everything: each structure exists only once"
+building.built,Costruito: {name},Built: {name}
+building.hint,"Scegli una struttura e premi Costruisci (Invio o A) · Esc o B: chiudi","Pick a structure and press Build (Enter or A) · Esc or B: close"
 inventory.title,Inventario,Inventory
 inventory.slot.head,Testa,Head
 inventory.slot.neck,Collana,Neck
@@ -320,12 +417,22 @@ inventory.give_to,Dai a {name},Give to {name}
 inventory.fill_test,Riempi (prova),Fill (test)
 inventory.ground,A terra qui vicino,On the ground nearby
 inventory.hint,"Trascina o A: sposta · sull'omino: indossa · clic destro o B: annulla · I: chiudi","Drag or A: move · onto the figure: equip · right click or B: cancel · I: close"
+inventory.corpse,Il corpo di {name},The body of {name}
+inventory.enemy_corpse,Resti: {name},Remains: {name}
+inventory.corpse_take_all,Prendi tutto,Take everything
+inventory.chest,La cassa,The crate
+inventory.put_in_chest,Metti nella cassa,Put in the crate
 error.inventory_full,Inventario pieno,Inventory full
 error.item_wrong_class,Non adatta alla tua classe,Not suited to your class
 error.item_not_equippable,Questo oggetto non si indossa,This item cannot be worn
+error.item_wrong_slot,Non va in questo posto,It does not go in this slot
+error.character_equipment_refused,Un pezzo indossato non va nel suo posto,A worn piece is not in its slot
+error.not_quick_item,Nel rombo delle scorciatoie vanno solo i consumabili,Only consumables go in the quick slots
 error.nothing_equipped,Non c'è niente da togliere,There is nothing to take off
 error.give_too_far,Il compagno è troppo lontano,Your companion is too far away
 error.pickup_too_far,È troppo lontano per raccoglierlo,It is too far away to pick up
+error.corpse_changed,Qualcuno l'ha già preso,Someone has already taken it
+error.corpse_unreachable,Non puoi raggiungere il tuo corpo,You cannot reach your body
 error.companion_full,"Il compagno ha l'inventario pieno: ciò che non gli entra resta a te","Your companion's inventory is full: what does not fit stays with you"
 error.companion_gone,Il compagno non è più in partita,Your companion is no longer in the game
 error.items_dead,Da morto non puoi toccare gli oggetti,You cannot touch items while dead
@@ -334,6 +441,26 @@ error.host_not_in_world,"L'ospite non è ancora entrato in partita: aspettalo","
 error.slot_empty,Il posto è vuoto,The slot is empty
 error.item_does_not_fit,Lì non entra,It does not fit there
 error.invalid_quantity,Quantità non valida,Invalid quantity
+error.crafting_unknown_recipe,Questa ricetta non esiste,This recipe does not exist
+error.crafting_wrong_job,Questa ricetta è di un altro job,This recipe belongs to another job
+error.crafting_missing_materials,Mancano dei materiali,Some materials are missing
+error.crafting_done,Pronto,Done
+error.crafting_unavailable,"Qui ora non si può lavorare","You cannot work here right now"
+error.crafting_store_full,Il deposito è pieno,The store is full
+error.crafting_store_changed,"Nel deposito non c'è più","It is no longer in the store"
+error.building_structure_not_built,"La struttura non è ancora costruita","The structure is not built yet"
+error.building_structure_too_far,"Sei troppo lontano dalla struttura","You are too far from the structure"
+error.crafting_taken,Nello zaino,In the bag
+error.chest_changed,"Nella cassa non c'è più","It is no longer in the crate"
+error.chest_full,La cassa è piena,The crate is full
+error.chest_unreachable,La cassa è troppo lontana,The crate is too far away
+error.building_unknown_structure,Questa struttura non esiste,This structure does not exist
+error.building_unknown_plot,Qui non c'è un lotto,There is no plot here
+error.building_plot_taken,"Su questo lotto c'è già una struttura","There is already a structure on this plot"
+error.building_already_built,"Questa struttura c'è già","This structure already exists"
+error.building_missing_cost,Non hai abbastanza per costruirla,You do not have enough to build it
+error.building_unavailable,"Qui ora non si può costruire","You cannot build here right now"
+error.building_done,Costruito,Built
 ability.basic_strike.name,Colpo,Strike
 ability.basic_strike.desc,L'attacco base: un colpo davanti a sé nella direzione dello sguardo.,The basic attack: a blow in front of you in the direction you face.
 ability.arrow_shot.name,Tiro con l'arco,Bow shot
@@ -356,14 +483,20 @@ species.lantern_spider.stage.base.name,Ragno di Lume,Lantern Spider
 biome.primo_dungeon.name,Il primo dungeon,The first dungeon
 controls.action.attack,Attacca,Attack
 controls.action.shield,Alza lo scudo (tieni premuto),Raise the shield (hold)
-controls.action.use_potion,Bevi una pozione,Drink a potion
+controls.action.quick_up,Scorciatoia in alto (rombo),Top quick slot (diamond)
+controls.action.quick_right,Scorciatoia a destra (rombo),Right quick slot (diamond)
+controls.action.quick_down,Scorciatoia in basso (rombo),Bottom quick slot (diamond)
+controls.action.quick_left,Scorciatoia a sinistra (rombo),Left quick slot (diamond)
 controls.action.draw_weapon,Estrai e riponi l'arma,Draw and sheathe the weapon
-hud.health,Vita {current}/{max},Health {current}/{max}
-hud.potion,Pozione ×{count},Potion ×{count}
+hud.health,{current}/{max},{current}/{max}
 hud.companion_away,{name} · {distance} m,{name} · {distance} m
 hud.knockout.time,KO · ancora {seconds} s,Knocked out · {seconds} s left
 hud.knockout.rescuers,Può rianimarti: {names},Who can revive you: {names}
 hud.knockout.nobody,Nessuno può rianimarti,Nobody can revive you
+hud.knockout.reviving,Ti rianima {name},{name} is reviving you
+hud.damage.heal,+{amount},+{amount}
+hud.damage.parry,Parata!,Parried!
+hud.damage.dodge,Schivata,Dodged
 controls.action.camera_swap_shoulder,Cambia spalla,Swap shoulder
 controls.action.camera_front_view,Vista frontale (tieni premuto),Front view (hold)
 debug.performance,{fps} fotogrammi/s · {calls} chiamate di disegno · {primitives} primitive,{fps} frames/s · {calls} draw calls · {primitives} primitives
@@ -424,6 +557,17 @@ hud.frames,{fps} fotogrammi/s,{fps} frames/s
 merchant.blacksmith.name,il fabbro,the blacksmith
 merchant.herbalist.name,l'erborista,the herbalist
 interaction.talk,Parla con {name},Talk to {name}
+interaction.gather,Raccogli {name},Gather {name}
+interaction.work,Lavora: {name},Work: {name}
+interaction.build,Lotto libero: costruisci,Free plot: build
+interaction.pick_up,Raccogli {name},Pick up {name}
+interaction.corpse,Fruga il corpo di {name},Search the body of {name}
+interaction.enemy_corpse,Fruga {name},Search {name}
+interaction.open_chest,Apri la cassa,Open the crate
+group_chest.deposited,Depositati: {items},Stored: {items}
+group_chest.deposited_left,Depositati: {items}. Non entrano nella cassa: {left},Stored: {items}. Not fitting in the chest: {left}
+group_chest.full,La grande cassa è piena: restano nello zaino {left},The big chest is full: {left} stay in your backpack
+group_chest.item,{quantity} {item},{quantity} {item}
 interaction.rescue,Rianima {name} (tieni premuto),Revive {name} (hold)
 interaction.rescue.progress,Rianimi {name}… {percent}%,Reviving {name}… {percent}%
 interaction.travel.citta,Vai in città,Go to town
@@ -431,6 +575,51 @@ interaction.travel.campo_base,Torna al campo base,Back to base camp
 place.campo_base.name,Campo base,Base camp
 place.citta.name,Città,Town
 place.free_plot,Lotto libero,Free plot
+dungeon.floor.title,Piano {floor},Floor {floor}
+interaction.descend,Scendi al piano {floor},Go down to floor {floor}
 controls.action.interact,Interagisci (parla),Interact (talk)
+controls.action.interact_previous,Scelta prima nell'elenco degli inviti,Previous choice in the interaction list
+controls.action.interact_next,Scelta dopo nell'elenco degli inviti,Next choice in the interaction list
 controls.action.menu_tab_previous,Scheda prima (nei menu),Previous tab (in menus)
 controls.action.menu_tab_next,Scheda dopo (nei menu),Next tab (in menus)
+debug.console.prompt,"Scrivi un comando: «aiuto» li elenca, Tab completa i nomi","Type a command: «aiuto» lists them, Tab completes names"
+debug.console.help,Comandi:{commands},Commands:{commands}
+debug.console.help_line,{usage} — {help},{usage} — {help}
+debug.console.about.go,"porta nel luogo, nella stanza o nell'edificio; in gruppo porta tutti","takes you to the place, room or building; in a group it takes everyone"
+debug.console.about.floor,"porta all'ingresso del piano del dungeon; in gruppo porta tutti","takes you to the entrance of the dungeon floor; in a group it takes everyone"
+debug.console.about.enemy,fa nascere nemici della specie davanti a te,spawns enemies of the species in front of you
+debug.console.about.give,mette oggetti nel tuo inventario,puts items in your inventory
+debug.console.about.clock,porta l'ora del giorno,sets the time of day
+debug.console.about.day,porta il giorno della partita,sets the day of the game
+debug.console.about.heal,ti rende tutta la vita,restores all your health
+debug.console.about.help,elenca i comandi,lists the commands
+debug.console.arg.place,luogo,place
+debug.console.arg.floor,piano,floor
+debug.console.arg.species,specie,species
+debug.console.arg.item,oggetto,item
+debug.console.arg.count,quanti,how many
+debug.console.arg.clock,hh:mm,hh:mm
+debug.console.arg.day,n,n
+debug.console.done.go,Si va in {place},Going to {place}
+debug.console.done.floor,Si va al piano {floor},Going to floor {floor}
+debug.console.done.enemy,Nemici: {count} × {species},Enemies: {count} × {species}
+debug.console.done.give,Nell'inventario: {count} × {item},In the inventory: {count} × {item}
+debug.console.done.clock,Ora: {time},Time: {time}
+debug.console.done.day,Giorno: {day},Day: {day}
+debug.console.done.heal,Vita piena: {health},Full health: {health}
+debug.console.refused,L'ospite non esegue i comandi di prova di chi non li ha accesi,The host does not run test commands for those who have not turned them on
+debug.console.no_host,Non c'è l'ospite a cui chiedere il comando,There is no host to ask for the command
+debug.console.cannot,Adesso non si può: {value},Not possible now: {value}
+debug.console.heal_down,"Da KO o da morto la vita la rendono la rianimazione e la rinascita","When knocked out or dead, health comes back by rescue or rebirth"
+error.console.empty,Scrivi un comando: «aiuto» li elenca,Type a command: «aiuto» lists them
+error.console.unknown_command,Comando sconosciuto: {value} («aiuto» li elenca),Unknown command: {value} («aiuto» lists them)
+error.console.missing_argument,Manca qualcosa: si scrive {value},Something is missing: write {value}
+error.console.too_many_arguments,Di troppo: {value},Too much: {value}
+error.console.too_long,Riga troppo lunga,Line too long
+error.console.unknown_place,Luogo sconosciuto: {value},Unknown place: {value}
+error.console.unknown_species,Specie sconosciuta: {value},Unknown species: {value}
+error.console.unknown_item,Oggetto sconosciuto: {value},Unknown item: {value}
+error.console.bad_count,"Quanti: da 1 a 99, non {value}","How many: from 1 to 99, not {value}"
+error.console.bad_clock,"L'ora si scrive hh:mm, come 22:30: non {value}","Write the time as hh:mm, like 22:30: not {value}"
+error.console.bad_day,"Il giorno è un numero da 1, non {value}","The day is a number from 1, not {value}"
+error.console.no_character,Nessun personaggio a cui dare,No character to give to

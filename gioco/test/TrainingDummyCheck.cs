@@ -100,7 +100,7 @@ public sealed class TrainingDummyCheck
         // In città due, messi con due righe; e tornando al campo c'è ancora.
         await GoTo("citta", new Vector3(32f, 0f, 35f));
         var there = Level.GetChildren().OfType<TrainingDummy>().ToList();
-        Expect(there.Count == 2 && there.All(other => other.Combatant is not null) && Fighters.All.Select(fighter => fighter.Id).Distinct().Count() == 4, $"con due righe nella città ce ne sono {there.Count}");
+        Expect(there.Count == 2 && there.All(other => other.Combatant is not null) && Fighters.All.Where(fighter => !IsGathering(fighter)).Select(fighter => fighter.Id).Distinct().Count() == 4, $"con due righe nella città ce ne sono {there.Count}");
         if (there.Count == 2)
         {
             await Strike(there[1], Vector3.Back);
@@ -117,7 +117,13 @@ public sealed class TrainingDummyCheck
     {
         var hits = dummy.Hits;
         var health = dummy.Combatant!.Health.Current;
+        var landed = new List<Core.Events.CombatantDamaged>();
+        _main.GameEvents.BlowLanded += landed.Add;
         await Strike(dummy, from);
+        _main.GameEvents.BlowLanded -= landed.Add;
+        // SNZ-252: sopra di lui si legge il danno vero del colpo, non 0.
+        var shown = landed.Count == 1 ? DamageNumber.Of(landed[0], dummy.Combatant!.Team) : default;
+        Expect(landed.Count == 1 && landed[0].Amount > 0 && shown.Kind == DamageNumberKind.EnemyDamage && shown.Value == landed[0].Amount, $"il numero sul manichino: {landed.Count} colpi, danno {(landed.Count == 1 ? landed[0].Amount : -1)}");
         Expect(dummy.Hits == hits + 1 && dummy.LastSide == side, $"colpito da {from} reagisce {dummy.Hits - hits} volte, dalla parte {dummy.LastSide} e non {side}");
         Expect(dummy.Combatant.Health.Current == health, "colpito perde vita");
         Expect(dummy.Straw.Count is > 0 and <= 10, $"volano {dummy.Straw.Count} fili");
@@ -321,6 +327,9 @@ public sealed class TrainingDummyCheck
 
         bool IsComing() => _main.GameEvents.IsBlowComing?.Invoke(dummy.Combatant!.Id) == true;
     }
+
+    // I distruttibili della raccolta (SNZ-34) combattono anche loro, dalla parte degli oggetti: qui non contano.
+    private bool IsGathering(Combatant fighter) => _main.Gathering.Looks.Keys.Any(key => Sanzen.Core.Rules.World.GatheringSpots.CombatantIdOf(key) == fighter.Id);
 
     private async Task GoTo(string place, Vector3 at)
     {

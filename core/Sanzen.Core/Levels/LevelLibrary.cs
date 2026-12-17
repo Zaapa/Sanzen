@@ -71,6 +71,8 @@ public sealed class LevelLibrary
             CheckReferences(level, levels, content, errors);
         }
 
+        CheckStructures(levels, content, errors);
+
         if (errors.Count > 0)
         {
             return Result<LevelLibrary>.Failure(errors);
@@ -83,12 +85,79 @@ public sealed class LevelLibrary
     public Level Get(string name) =>
         _levels.TryGetValue(name, out var level) ? level : throw new KeyNotFoundException($"Nessun luogo «{name}» in gioco/livelli.");
 
+    /// <summary>Il luogo che ha questo nome, se c'è.</summary>
+    public bool TryGet(string name, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out Level? level) => _levels.TryGetValue(name, out level);
+
     /// <summary>Il luogo pronto da costruire, con gli edifici dentro.</summary>
-    public LevelPlan PlanOf(string name)
+    public LevelPlan PlanOf(string name) => PlanOf(name, null);
+
+    /// <summary>
+    /// Il luogo pronto da costruire, con gli edifici dentro e, sui lotti di <paramref name="built"/> (il nome del lotto,
+    /// <see cref="Plots.IdOf"/>, e quello dell'edificio), gli edifici costruiti (SNZ-26): ognuno al suo posto (<see cref="Plots.Placement"/>),
+    /// e del lotto non resta niente, né il marcatore né le copie che ci stavano sopra (il segno del lotto vuoto). Un lotto che il luogo non
+    /// ha, o un edificio che non c'è o non ci sta, non cambia niente.
+    /// </summary>
+    public LevelPlan PlanOf(string name, IReadOnlyDictionary<string, string>? built)
     {
         var level = Get(name);
+        return PlanOf(built is { Count: > 0 } ? WithBuilt(level, built) : level);
+    }
+
+    /// <summary>
+    /// Un luogo che non sta in un file, pronto da costruire coi pezzi dei dati: un piano del dungeon fatto dalle sue stanze (SNZ-170).
+    /// </summary>
+    public LevelPlan PlanOf(Level level)
+    {
+        ArgumentNullException.ThrowIfNull(level);
         var plan = new LevelPlanner(level, _levels, _content.Pieces).Plan();
         return level.RoomType is { } type && _content.RoomTypes.TryGet(new RoomTypeId(type.Name), out var definition) ? plan with { RoomType = definition } : plan;
+    }
+
+    private Level WithBuilt(Level level, IReadOnlyDictionary<string, string> built)
+    {
+        var taken = new List<LevelMarker>();
+        var buildings = new List<LevelBuilding>(level.Buildings);
+        foreach (var plot in Plots.Of(level.Markers))
+        {
+            if (built.TryGetValue(Plots.IdOf(plot), out var name) && _levels.TryGetValue(name, out var building) && building.Kind == LevelKind.Building
+                && Plots.Placement(plot, building, plot.Line) is { } placed)
+            {
+                taken.Add(plot);
+                buildings.Add(placed);
+            }
+        }
+
+        return taken.Count == 0 ? level : level with
+        {
+            Buildings = buildings,
+            Copies = [.. level.Copies.Where(copy => !taken.Any(plot => Plots.Covers(plot, copy.X, copy.Z)))],
+            Markers = [.. level.Markers.Where(marker => !taken.Contains(marker))],
+        };
+    }
+
+    /// <summary>
+    /// Ogni struttura di <c>strutture.json</c> si può costruire su ogni lotto (SNZ-26): il suo <c>visual</c> è un edificio, e girato come
+    /// dice il lotto ci sta. L'errore sta sulla riga del lotto. Senza lotti non c'è niente da controllare.
+    /// </summary>
+    private static void CheckStructures(Dictionary<string, Level> levels, ContentDb content, List<ContentError> errors)
+    {
+        foreach (var level in levels.Values)
+        {
+            foreach (var plot in Plots.Of(level.Markers))
+            {
+                foreach (var structure in content.Structures.All)
+                {
+                    if (!levels.TryGetValue(structure.Visual, out var building) || building.Kind != LevelKind.Building)
+                    {
+                        errors.Add(LevelErrorCodes.At(level.File, plot.Line, "marcatori", LevelErrorCodes.UnknownBuilding, $"{structure.Id.Value}: {structure.Visual} → {content.Structures.FileName}"));
+                    }
+                    else if (Plots.Placement(plot, building) is null)
+                    {
+                        errors.Add(LevelErrorCodes.At(level.File, plot.Line, "marcatori", LevelErrorCodes.Outside, $"{structure.Id.Value}: {structure.Visual} {building.Width} × {building.Depth} ∉ {Plots.Width} × {Plots.Depth}"));
+                    }
+                }
+            }
+        }
     }
 
     private static void CheckReferences(Level level, Dictionary<string, Level> levels, ContentDb content, List<ContentError> errors)
@@ -159,6 +228,15 @@ public sealed class LevelLibrary
             if (!content.Merchants.TryGet(new MerchantId(marker.Id!), out _))
             {
                 Report(marker.Line, "marcatori", ContentErrorCodes.UnknownReference, $"{marker.Id} → {content.Merchants.FileName}");
+            }
+        }
+
+        // La struttura che un marcatore nomina c'è (SNZ-27).
+        foreach (var marker in level.Markers.Where(marker => marker.Id is not null && marker.Kind == LevelMarkerKind.Structure))
+        {
+            if (!content.Structures.TryGet(new StructureId(marker.Id!), out _))
+            {
+                Report(marker.Line, "marcatori", ContentErrorCodes.UnknownReference, $"{marker.Id} → {content.Structures.FileName}");
             }
         }
 

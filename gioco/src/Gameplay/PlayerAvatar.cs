@@ -114,6 +114,13 @@ public partial class PlayerAvatar : Node3D
         set => Animator.IsGuarding = value;
     }
 
+    /// <summary>Se tiene in mano la pergamena con la mappa del dungeon (SNZ-243): posa e pergamena, per gli altri come per sé.</summary>
+    public bool IsReadingMap
+    {
+        get => Animator.IsHoldingMap;
+        set => Animator.IsHoldingMap = value;
+    }
+
     /// <summary>
     /// L'ospite dice se è vivo o morto: morendo il corpo cade e resta a terra. Se è già morto la prima volta che se ne sa
     /// qualcosa, è a terra da subito: chi entra dopo non lo vede cadere.

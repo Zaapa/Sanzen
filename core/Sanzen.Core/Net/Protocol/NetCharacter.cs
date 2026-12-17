@@ -5,7 +5,7 @@ namespace Sanzen.Core.Net.Protocol;
 /// <summary>
 /// Il personaggio di un membro come viaggia fra ospite e client (T-011, ARCHITETTURA §6.5): ciò che serve al
 /// client per giocarlo (nome, razza, classe e job come ID di testo, livello, esperienza, aspetto, inventario a griglia
-/// con le pile nei loro posti, SNZ-198, ed equipaggiamento). La posizione non è qui: da dove comincia lo dice l'offerta
+/// con le pile nei loro posti, SNZ-198, ed equipaggiamento, un posto per pila: SNZ-209). La posizione non è qui: da dove comincia lo dice l'offerta
 /// dell'ospite (<see cref="CharacterOffer.Place"/>), e dove sta lo sa l'ospite dalla pedina.
 /// </summary>
 public sealed record NetCharacter(
@@ -18,6 +18,5 @@ public sealed record NetCharacter(
     int Level,
     int Experience,
     IReadOnlyList<NetPlacedItem> Inventory,
-    NetItem? Weapon,
-    NetItem? Armor,
+    IReadOnlyList<NetWornItem> Equipment,
     CharacterAppearance? Appearance = null);

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Godot;
 using Sanzen.Boot;
 using Sanzen.Core.Common;
+using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Data.Parameters;
 using Sanzen.Core.Events;
 using Sanzen.Core.Rules.Ai;
@@ -19,8 +20,9 @@ namespace Sanzen.Gameplay.Enemies;
 /// I sensi e il bottino dei nemici di un luogo (SNZ-21), su chi decide: a ogni passo raccoglie i giocatori vivi, con un raggio per sapere
 /// se un muro li copre, e i rumori che fanno (i passi, la corsa, lo scatto, l'atterraggio; i colpi che arrivano e le frecce che si
 /// piantano), e li dà a ogni nemico (<see cref="Enemy.Think"/>), che decide col suo cervello. Chi si mette in allerta avvisa i vicini
-/// entro il suo <c>senses.alertRadius</c>, al passo dopo. Quanto rumore fa un corpo, e se arriva, lo dice Sanzen.Core
-/// (<see cref="Noise"/>). Quando un nemico muore cade il suo bottino (<see cref="LootTable"/>), e lo fa nascere chi compone la scena.
+/// entro il suo <c>senses.alertRadius</c>, al passo dopo. Ognuno sa dove stanno gli altri (SNZ-223), per combattere senza ammassarsi. Quanto rumore fa un corpo, e se arriva, lo dice Sanzen.Core
+/// (<see cref="Noise"/>). Quando un nemico muore si tira il suo bottino (<see cref="LootTable"/>), che resta nel suo corpo (SNZ-214): il corpo
+/// lo fa nascere chi compone la scena.
 /// Sui client non fa niente: lì i nemici li muove l'ospite.
 /// </summary>
 public partial class EnemyPack : Node
@@ -35,6 +37,7 @@ public partial class EnemyPack : Node
     private readonly List<FighterBody> _players = [];
     private readonly List<SensedPlayer> _sensed = [];
     private readonly List<HeardNoise> _heard = [];
+    private readonly List<SensedAlly> _allies = [];
     private readonly List<(CoreVector3 At, double Radius)> _noises = [];
     private readonly List<(CoreVector3 At, double Radius)> _comingNoises = [];
     private readonly Dictionary<Guid, (Vector3 At, bool IsAirborne)> _lastBodies = [];
@@ -64,8 +67,11 @@ public partial class EnemyPack : Node
     /// <summary>Fa nascere per tutti un nemico col testo <see cref="Enemy.DetailOf"/>, dove e girato come detto; <c>null</c> se non nasce.</summary>
     public Func<string, Vector3, float, Enemy?>? Spawn { get; set; }
 
-    /// <summary>Lascia a terra, per tutti, una pila nel punto detto.</summary>
-    public Action<ItemPile, Vector3>? Drop { get; set; }
+    /// <summary>Un nemico è morto col bottino detto, già tirato (SNZ-214): chi compone la scena ne fa il corpo, per tutti.</summary>
+    public Action<Enemy, IReadOnlyList<ItemPile>>? Fall { get; set; }
+
+    /// <summary>Il caso del bottino, un numero fra 0 (compreso) e 1 alla volta: le prove lo scelgono.</summary>
+    public Func<double>? Roll { get; set; }
 
     /// <summary>Un nemico comincia a preparare un attacco, su ogni PC: chi compone la scena accende l'avviso a chi può prenderlo.</summary>
     public Action<Enemy>? AttackBegun { get; set; }
@@ -163,6 +169,53 @@ public partial class EnemyPack : Node
         return born;
     }
 
+    /// <summary>
+    /// Il comando di prova «nemico» (SNZ-213): <paramref name="count"/> nemici della specie, al primo stadio dei dati, in fila a
+    /// <paramref name="distance"/> metri davanti a <paramref name="from"/> verso <paramref name="yaw"/>, girati verso di lui. Quanti ne sono nati.
+    /// </summary>
+    public int SpawnSpecies(SpeciesId species, int count, Vector3 from, float yaw, float distance, float spacing)
+    {
+        if (_simulation is null || Spawn is null || !IsDeciding || !_simulation.Content.Species.TryGet(species, out var definition) || definition.Stages.Count == 0)
+        {
+            return 0;
+        }
+
+        var ahead = new Vector3(-Mathf.Sin(yaw), 0f, -Mathf.Cos(yaw));
+        var side = ahead.Cross(Vector3.Up);
+        var born = 0;
+        for (var index = 0; index < count; index++)
+        {
+            var at = from + (ahead * distance) + (side * (spacing * (index - ((count - 1) / 2f))));
+            if (Spawn(Enemy.DetailOf(species, definition.Stages[0].Id, Guid.NewGuid()), at, yaw + Mathf.Pi) is { } enemy)
+            {
+                enemy.Home = at;
+                born++;
+            }
+        }
+
+        return born;
+    }
+
+    /// <summary>
+    /// Un nemico della specie, al primo stadio dei dati, nel punto <paramref name="at"/> e girato di <paramref name="yaw"/>, che resta lì: un
+    /// punto <c>nemico</c> di un piano del dungeon (SNZ-170). Lo fa nascere chi decide, per tutti; <c>null</c> se non nasce.
+    /// </summary>
+    public Enemy? SpawnAt(SpeciesId species, Vector3 at, float yaw)
+    {
+        if (_simulation is null || Spawn is null || !IsDeciding || !_simulation.Content.Species.TryGet(species, out var definition) || definition.Stages.Count == 0)
+        {
+            return null;
+        }
+
+        if (Spawn(Enemy.DetailOf(species, definition.Stages[0].Id, Guid.NewGuid()), at, yaw) is not { } enemy)
+        {
+            return null;
+        }
+
+        enemy.Home = at;
+        return enemy;
+    }
+
     public override void _PhysicsProcess(double delta)
     {
         if (!IsDeciding || _simulation is null || _noise is null)
@@ -238,7 +291,18 @@ public partial class EnemyPack : Node
             // Il raggio contro i muri solo per chi potrebbe vedere: chi insegue guarda tutti, se no chi l'ha colpito e chi ha nello sguardo.
             var at = ToCore(body);
             var looks = isChasing || id == hurtBy || Sight.Covers(senses, ToCore(enemy.GlobalPosition), enemy.GlobalRotation.Y, at);
-            _sensed.Add(new SensedPlayer(id, at, looks && !Blocked(eyes, body + (Vector3.Up * ChestHeight))));
+            _sensed.Add(new SensedPlayer(id, at, looks && !Blocked(eyes, body + (Vector3.Up * ChestHeight)), player.Body.GlobalRotation.Y));
+        }
+
+        // Gli altri nemici vivi di qui (SNZ-223): nella mischia non si ammassano, e contano per lo svantaggio.
+        _allies.Clear();
+        for (var index = 0; index < _enemies.Count; index++)
+        {
+            var other = _enemies[index];
+            if (other != enemy && !other.IsDying && other.GlobalPosition.DistanceSquaredTo(enemy.GlobalPosition) <= reach * reach)
+            {
+                _allies.Add(new SensedAlly(other.Combatant.Id, ToCore(other.GlobalPosition)));
+            }
         }
 
         var hearing = enemy.Stage.Senses.Hearing;
@@ -259,6 +323,7 @@ public partial class EnemyPack : Node
         {
             Alarm = _alarms.TryGetValue(enemy, out var alarm) ? alarm : null,
             HurtBy = hurtBy,
+            Allies = _allies,
         };
     }
 
@@ -317,10 +382,10 @@ public partial class EnemyPack : Node
         }
     }
 
-    // Il bottino del nemico morto, sparso attorno al corpo.
+    // Il bottino del nemico morto, tirato adesso, resta nel suo corpo (SNZ-214).
     private void OnEnemyKilled(EnemyKilled kill)
     {
-        if (!IsDeciding || _simulation is null || Drop is null || kill.EnemyId is not { } id)
+        if (!IsDeciding || _simulation is null || kill.EnemyId is not { } id)
         {
             return;
         }
@@ -331,15 +396,11 @@ public partial class EnemyPack : Node
             return;
         }
 
-        var spread = (float)_simulation.Content.Parameters.Enemies.LootSpread;
-        foreach (var (item, quantity) in LootTable.Roll(dead.Stage.Loot, _random.NextDouble))
-        {
-            var angle = (float)(_random.NextDouble() * Math.Tau);
-            var away = new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle)) * (spread * (float)_random.NextDouble());
-            Drop(new ItemPile(Guid.NewGuid(), item, quantity), dead.GlobalPosition + away);
-        }
-
-        GD.Print($"[nemici] {dead.Species.Id}/{dead.Stage.Id} ucciso da {kill.KillerId:D}");
+        var items = _simulation.Content.Items;
+        var rolled = LootTable.Roll(dead.Stage.Loot, Roll ?? _random.NextDouble);
+        var loot = LootTable.Piles(rolled, item => items.TryGet(item, out var known) ? known.MaxStack : 1, Guid.NewGuid);
+        Fall?.Invoke(dead, loot);
+        GD.Print($"[nemici] {dead.Species.Id}/{dead.Stage.Id} ucciso da {kill.KillerId:D}: {loot.Count} pile di bottino");
     }
 
     private void Unbind()

@@ -1159,7 +1159,7 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
     public void Dead_TheWeaponIsOnTheSameSide_ForEveryone(float after, bool isInHand)
     {
         const int Late = 9;
-        var rule = new WeaponDraw(new CombatParameters(0.5, SheatheAfterSeconds: 8, DrawSeconds, Grip, Clear, HitStopSeconds: 0, HeavyHitStopSeconds: 0, HitCameraDegrees: 0, AimingPace: 0.6, ChargeSeconds: 0.8, LeastCharge: 0.2), strikesWithIt: true);
+        var rule = new WeaponDraw(new CombatParameters(0.5, SheatheAfterSeconds: 8, DrawSeconds, Grip, Clear, HitStopSeconds: 0, HeavyHitStopSeconds: 0, HitCameraDegrees: 0, AimingPace: 0.6, ChargeSeconds: 0.8, LeastCharge: 0.2, HeldAttackSeconds: 0.6, HeldAttackWindowSeconds: 0.25), strikesWithIt: true);
         CharacterMotion own = Create(), companion = Create(), newcomer = Create();
         foreach (var one in new[] { own, companion, newcomer })
         {
@@ -1458,6 +1458,69 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
             Rotations = new Quaternion[clip.Rotations.Count][],
             Positions = new Vector3[clip.Positions.Count][],
         };
+    }
+
+    // SNZ-243: con la pergamena in mano busto e braccia la estraggono (map_draw) e la tengono (map_hold), e le gambe camminano come prima;
+    // ripostala (map_stow), la posa torna quella di prima. Chi non ha le clip della mappa non cambia posa.
+    [Fact]
+    public void IsHoldingMap_DrawsHoldsAndStowsTheMapOverTheStep_AndWithoutTheClipsNothingChanges()
+    {
+        var withoutClips = Create(Clips().Where(clip => !clip.Name.StartsWith("map_", StringComparison.Ordinal)));
+        Assert.True(withoutClips.IsSuccess, string.Join('\n', withoutClips.Errors));
+        var (motion, plain, without) = (Create(), Create(), withoutClips.Value);
+        (without.WalkSpeed, without.RunSpeed, without.SlideSeconds, without.DashSeconds) = (Speed, RunSpeed, SlideSeconds, DashSeconds);
+        (without.TakeOffSpeed, without.FlightSeconds) = (TakeOff, 2f * TakeOff / 15f);
+        var (arm, thigh) = (Rig.Find("upper_arm_r"), Rig.Find("thigh_l"));
+        var (draw, stow) = (ClipOf(CharacterMotion.MapDraw), ClipOf(CharacterMotion.MapStow));
+        void All(float seconds)
+        {
+            Run(motion, seconds, 0f, 2f, () => { });
+            Run(plain, seconds, 0f, 2f, () => { });
+            Run(without, seconds, 0f, 2f, () => { });
+        }
+
+        Assert.Null(motion.MapGesture);
+        motion.IsHoldingMap = true;
+        without.IsHoldingMap = true;
+        All(0.2f);
+        Assert.Equal(CharacterMotion.MapDraw, motion.MapGesture);
+        Assert.InRange(motion.MapTime, 0.15f, 0.25f);
+        All(draw.Length + 0.3f);
+        Assert.Equal(CharacterMotion.MapHold, motion.MapGesture);
+        Assert.Equal(1f, motion.MapWeight);
+        Assert.True(Between(motion.Rotations[arm], plain.Rotations[arm]) > 5f, "le braccia non tengono la pergamena");
+        Assert.True(Between(motion.Rotations[thigh], plain.Rotations[thigh]) < 0.5f, "le gambe non camminano come prima");
+        Assert.Null(without.MapGesture);
+        Assert.Equal(0f, without.MapWeight);
+        Assert.True(Between(without.Rotations[arm], plain.Rotations[arm]) < 0.01f, "senza le clip della mappa la posa è cambiata");
+
+        // Riponendola la posa resta finché map_stow non finisce, poi torna quella di prima.
+        motion.IsHoldingMap = false;
+        All(0.2f);
+        Assert.Equal(CharacterMotion.MapStow, motion.MapGesture);
+        Assert.Equal(1f, motion.MapWeight);
+        All(stow.Length + 0.5f);
+        Assert.Null(motion.MapGesture);
+        Assert.Equal(0f, motion.MapWeight);
+        Assert.True(Between(motion.Rotations[arm], plain.Rotations[arm]) < 0.5f, "ripostala, le braccia non tornano");
+    }
+
+    // SNZ-243: ripensandoci a metà, il gesto contrario riparte dalla stessa posa (map_stow è map_draw al contrario), non dall'inizio.
+    [Fact]
+    public void IsHoldingMap_ChangedHalfway_TurnsBackFromTheSamePose()
+    {
+        var motion = Create();
+        var draw = ClipOf(CharacterMotion.MapDraw);
+        motion.IsHoldingMap = true;
+        Run(motion, draw.Length + 0.5f, 0f, 0f, () => { });
+        motion.IsHoldingMap = false;
+        Run(motion, 0.2f, 0f, 0f, () => { });
+        var stowed = motion.MapTime;
+        motion.IsHoldingMap = true;
+        Run(motion, Frame, 0f, 0f, () => { });
+
+        Assert.Equal(CharacterMotion.MapDraw, motion.MapGesture);
+        Assert.Equal(draw.Length - stowed + Frame, motion.MapTime, 0.02f);
     }
 
     // Cammina per due secondi e guarda i quattro dopo. Il piede a terra ruota sul punto che appoggia, e il punto

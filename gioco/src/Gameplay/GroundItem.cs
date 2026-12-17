@@ -20,6 +20,22 @@ public partial class GroundItem : Node3D
     /// <summary>Che cosa c'è a terra.</summary>
     public ItemPile? Pile { get; private set; }
 
+    /// <summary>
+    /// Se se ne legge il nome (SNZ-245): solo a portata d'interazione, dentro l'invito (<see cref="Interactions.ItemsInReach"/>); da
+    /// lontano resta l'anello, che luccica. La portata è quella della raccolta, nei dati.
+    /// </summary>
+    public bool NameShown
+    {
+        get => Label.Visible;
+        set
+        {
+            if (Label.Visible != value)
+            {
+                Label.Visible = value;
+            }
+        }
+    }
+
     public Label3D Label => GetNode<Label3D>("Label");
 
     /// <summary>Il segnaposto di <paramref name="pile"/>; <c>null</c> senza una pila leggibile.</summary>

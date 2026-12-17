@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Sanzen.Core.Common;
 using Sanzen.Core.Data.Definitions;
+using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Data.Registries;
 using Sanzen.Core.Save.Migrations;
 
@@ -18,7 +19,21 @@ public static class CampaignCodec
     public static string Write(Campaign campaign)
     {
         ArgumentNullException.ThrowIfNull(campaign);
-        return VersionedJson.Write(campaign with { SchemaVersion = CampaignSchema.CurrentVersion, Corpses = Corpses.Of(campaign), BaseCampGround = campaign.BaseCampGround ?? [] });
+        var baseCamp = campaign.BaseCamp ?? CampaignBaseCamp.Empty;
+        var stores = campaign.StructureStores ?? [];
+        var built = baseCamp.Plots.Select(plot => plot.StructureId).ToHashSet();
+        var plots = baseCamp.Plots.Select(plot => plot with { Store = StoreOf(stores, plot.StructureId) }).ToList();
+        return VersionedJson.Write(campaign with
+        {
+            SchemaVersion = CampaignSchema.CurrentVersion,
+            Corpses = Corpses.Of(campaign),
+            BaseCampGround = campaign.BaseCampGround ?? [],
+            BaseCamp = baseCamp with { Plots = plots },
+            SpentSpots = campaign.SpentSpots ?? [],
+            StructureStores = stores.Where(store => !built.Contains(store.StructureId)).ToList(),
+            DungeonMaps = campaign.DungeonMaps ?? [],
+            Chests = campaign.Chests ?? [],
+        });
     }
 
     /// <summary>
@@ -26,10 +41,16 @@ public static class CampaignCodec
     /// recente, <see cref="SaveErrorCodes.SaveUnreadable"/> se è danneggiata, se ha un giorno o un'ora che non esistono, se un personaggio ha un livello
     /// sotto 1 o un'esperienza negativa, se cita un ID che i registri non hanno, se ha una pila con quantità
     /// non maggiore di 0 (o maggiore di 1 per un oggetto che non si impila), o se indossa più di un oggetto o
-    /// uno che non è del tipo del suo posto (un errore per caso, che nomina il suo campo). Un aspetto che non si può portare non è
+    /// uno che non si indossa (un errore per caso, che nomina il suo campo). Un pezzo indossato fuori dal suo posto non è un errore (SNZ-209):
+    /// va nel suo, o nella griglia. Un aspetto che non si può portare non è
     /// un errore: vale quello di partenza (SNZ-121). Neanche una pila dell'inventario senza posto, fuori dalla griglia o sopra un'altra
     /// (SNZ-198): va nel primo posto libero dove entra, in ordine di lettura, e se non entra da nessuna parte aspetta a terra al campo
-    /// base (<see cref="Campaign.BaseCampGround"/>).
+    /// base (<see cref="Campaign.BaseCampGround"/>). Le strutture del campo base (SNZ-26) sono di <c>strutture.json</c>, su lotti col nome, e
+    /// né un lotto né una struttura si ripetono. Le pile di un deposito (SNZ-216), che sul disco sta col lotto della sua struttura o, se non è
+    /// costruita, in <c>structureStores</c>, vanno nella griglia del deposito della loro struttura come quelle dell'inventario; il deposito di
+    /// una struttura che nei dati non ne ha più uno aspetta tutto al campo base. In memoria i depositi stanno tutti in
+    /// <see cref="Campaign.StructureStores"/>. Le casse (SNZ-241) sono di <c>raccolta.json</c>, con la chiave, e le loro pile vanno nella griglia
+    /// della loro voce come quelle dell'inventario; quelle di una voce che non è più una cassa aspettano al campo base.
     /// </summary>
     public static Result<Campaign> Read(string text, ContentDb content)
     {
@@ -46,6 +67,12 @@ public static class CampaignCodec
         RequireNoNull(read.Value.Members, "members", missing);
         RequireNoNull(read.Value.Characters, "characters", missing);
         RequireNoNull(read.Value.BaseCampGround ?? [], "baseCampGround", missing);
+        RequireNoNull(read.Value.BaseCamp?.Plots ?? [], "baseCamp.plots", missing);
+        RequireNoNull(read.Value.SpentSpots ?? [], "spentSpots", missing);
+        foreach (var (spot, index) in (read.Value.SpentSpots ?? []).Select((spot, index) => (spot, index)).Where(pair => pair.spot is { Key: null }))
+        {
+            missing.Add(new Error(SaveErrorCodes.SaveUnreadable, $"spentSpots[{index}].key: è null"));
+        }
         foreach (var (character, index) in read.Value.Characters.Select((character, index) => (character, index)).Where(pair => pair.character is not null))
         {
             RequireNoNull(character.Inventory, $"characters[{index}].inventory", missing);
@@ -54,6 +81,57 @@ public static class CampaignCodec
                 if (character.Inventory[entry] is { Item: null })
                 {
                     missing.Add(new Error(SaveErrorCodes.SaveUnreadable, $"characters[{index}].inventory[{entry}].item: è null"));
+                }
+            }
+        }
+
+        // SNZ-216: i depositi delle strutture non costruite stanno in structureStores, quelli delle costruite col loro lotto.
+        RequireNoNull(read.Value.StructureStores ?? [], "structureStores", missing);
+        RequireNoNull(read.Value.DungeonMaps ?? [], "dungeonMaps", missing);
+        foreach (var (map, index) in (read.Value.DungeonMaps ?? []).Select((map, index) => (map, index)).Where(pair => pair.map is not null))
+        {
+            if (string.IsNullOrEmpty(map.Dungeon))
+            {
+                missing.Add(new Error(SaveErrorCodes.SaveUnreadable, $"dungeonMaps[{index}].dungeon"));
+            }
+
+            RequireNoNull(map.Floors ?? [], $"dungeonMaps[{index}].floors", missing);
+        }
+
+        var stores = (read.Value.StructureStores ?? []).Select((store, index) => (Store: store, Field: $"structureStores[{index}]"))
+            .Where(pair => pair.Store is not null)
+            .Concat((read.Value.BaseCamp?.Plots ?? []).Select((plot, index) => (Plot: plot, Index: index))
+                .Where(pair => pair.Plot is { Store: not null })
+                .Select(pair => (Store: new StructureStore(pair.Plot.StructureId, pair.Plot.Store!), Field: $"baseCamp.plots[{pair.Index}].store")))
+            .ToList();
+        foreach (var (store, field) in stores)
+        {
+            var items = store.Items;
+            RequireNoNull(items, Items(field), missing);
+            for (var entry = 0; entry < (items?.Count ?? 0); entry++)
+            {
+                if (items![entry] is { Item: null })
+                {
+                    missing.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{Items(field)}[{entry}].item: è null"));
+                }
+            }
+        }
+
+        // SNZ-241: le casse, con la chiave e le pile.
+        RequireNoNull(read.Value.Chests ?? [], "chests", missing);
+        foreach (var (chest, index) in (read.Value.Chests ?? []).Select((chest, index) => (chest, index)).Where(pair => pair.chest is not null))
+        {
+            if (string.IsNullOrEmpty(chest.Key))
+            {
+                missing.Add(new Error(SaveErrorCodes.SaveUnreadable, $"chests[{index}].key: è vuota"));
+            }
+
+            RequireNoNull(chest.Items, $"chests[{index}].items", missing);
+            for (var entry = 0; entry < (chest.Items?.Count ?? 0); entry++)
+            {
+                if (chest.Items![entry] is { Item: null })
+                {
+                    missing.Add(new Error(SaveErrorCodes.SaveUnreadable, $"chests[{index}].items[{entry}].item: è null"));
                 }
             }
         }
@@ -96,14 +174,17 @@ public static class CampaignCodec
                 CheckStack(content, character.Inventory[entry].Item, $"{field}.inventory[{entry}].item", unknown);
             }
 
-            CheckWorn(content, character.Equipment.Weapon, ItemKind.Weapon, $"{field}.equipment.weapon", unknown);
-            CheckWorn(content, character.Equipment.Armor, ItemKind.Armor, $"{field}.equipment.armor", unknown);
+            foreach (var (slot, stack) in character.Equipment.Worn)
+            {
+                CheckWorn(content, stack, $"{field}.equipment.{EquipmentSlots.Name(slot)}", unknown);
+            }
         }
 
-        // SNZ-42: ciò che porta un corpo si rilegge come ciò che porta un personaggio.
+        // SNZ-42: ciò che porta un corpo si rilegge come ciò che porta un personaggio; SNZ-214: quello di un nemico ha la sua specie e il suo stadio.
         var corpses = Corpses.Of(read.Value);
         for (var index = 0; index < corpses.Count; index++)
         {
+            CheckEnemy(content, corpses[index].Enemy, $"corpses[{index}].enemy", unknown);
             for (var item = 0; item < corpses[index].Items.Count; item++)
             {
                 CheckStack(content, corpses[index].Items[item], $"corpses[{index}].items[{item}]", unknown);
@@ -116,6 +197,31 @@ public static class CampaignCodec
             CheckStack(content, ground[item], $"baseCampGround[{item}]", unknown);
         }
 
+        for (var index = 0; index < stores.Count; index++)
+        {
+            var (store, field) = stores[index];
+            if (!field.EndsWith(".store", StringComparison.Ordinal))
+            {
+                Check(content, store.StructureId, $"{field}.structureId", unknown);
+            }
+
+            for (var item = 0; item < store.Items.Count; item++)
+            {
+                CheckStack(content, store.Items[item].Item, $"{Items(field)}[{item}].item", unknown);
+            }
+        }
+
+        var chests = read.Value.Chests ?? [];
+        for (var index = 0; index < chests.Count; index++)
+        {
+            Check(content, chests[index].GatheringId, $"chests[{index}].gatheringId", unknown);
+            for (var item = 0; item < chests[index].Items.Count; item++)
+            {
+                CheckStack(content, chests[index].Items[item].Item, $"chests[{index}].items[{item}].item", unknown);
+            }
+        }
+
+        CheckBaseCamp(content, read.Value.BaseCamp ?? CampaignBaseCamp.Empty, unknown);
         if (unknown.Count > 0)
         {
             return Result<Campaign>.Failure(unknown);
@@ -124,26 +230,64 @@ public static class CampaignCodec
         // SNZ-121: un aspetto che manca, rovinato o di un vestito che non c'è più non costa la partita.
         // SNZ-198: neanche una pila senza un posto giusto nella griglia: si rimette a posto, o a terra al campo base.
         var leftOver = new List<ItemStack>(ground);
+        var characterGrid = (content.Parameters.Inventory.Width, content.Parameters.Inventory.Height);
+        var placedCharacters = characters.Select(character => InOwnSlots(content, character)).Select(character => character with
+        {
+            Appearance = Appearances.OrStarting(content, character.Appearance),
+            Inventory = InGrid(content, characterGrid, character.Inventory, leftOver),
+        }).ToList();
         return Result<Campaign>.Success(read.Value with
         {
+            StructureStores = InStores(content, stores.Select(pair => pair.Store), leftOver),
+            Chests = InChests(content, chests, leftOver),
             Time = MorningIfNeverRun(read.Value.Time, content),
             Corpses = corpses,
-            Characters = [.. characters.Select(character => character with
-            {
-                Appearance = Appearances.OrStarting(content, character.Appearance),
-                Inventory = InGrid(content, character.Inventory, leftOver),
-            })],
+            Characters = placedCharacters,
             BaseCampGround = leftOver,
+            BaseCamp = read.Value.BaseCamp is { } baseCamp ? baseCamp with { Plots = baseCamp.Plots.Select(plot => plot with { Store = null }).ToList() } : CampaignBaseCamp.Empty,
+            DungeonMaps = [.. (read.Value.DungeonMaps ?? []).Select(map => map with { Floors = [.. (map.Floors ?? []).Select(floor => floor with { Areas = floor.Areas ?? [] })] })],
         });
+    }
+
+    /// <summary>
+    /// SNZ-209: ogni pezzo indossato nel posto che dicono i suoi dati. Uno che sta nel posto di un altro (l'elmo che nella versione 11 era
+    /// «l'armatura», o un oggetto a cui i dati hanno cambiato posto) va nel suo, se è libero; se no nella griglia, senza un posto, e da lì
+    /// dove entra (<see cref="InGrid"/>). Chi è già al suo posto non si sposta.
+    /// </summary>
+    private static CampaignCharacter InOwnSlots(ContentDb content, CampaignCharacter character)
+    {
+        var equipment = character.Equipment;
+        var astray = equipment.Worn.Where(worn => content.Items.Get(worn.Stack.ItemId).Slot != worn.Slot).ToList();
+        if (astray.Count == 0)
+        {
+            return character;
+        }
+
+        var homeless = new List<PlacedStack>();
+        equipment = astray.Aggregate(equipment, (current, worn) => current.With(worn.Slot, null));
+        foreach (var (_, stack) in astray)
+        {
+            var own = content.Items.Get(stack.ItemId).Slot!.Value;
+            if (equipment[own] is null)
+            {
+                equipment = equipment.With(own, stack);
+            }
+            else
+            {
+                homeless.Add(new PlacedStack(null, null, stack));
+            }
+        }
+
+        return character with { Equipment = equipment, Inventory = [.. character.Inventory, .. homeless] };
     }
 
     /// <summary>
     /// Le pile dell'inventario nella griglia dei parametri (SNZ-198): prima, nel loro ordine, quelle che hanno un posto dove entrano;
     /// poi le altre nel primo posto libero dove entrano, in ordine di lettura. Quelle che non entrano vanno in <paramref name="leftOver"/>.
     /// </summary>
-    private static List<PlacedStack> InGrid(ContentDb content, IReadOnlyList<PlacedStack> inventory, List<ItemStack> leftOver)
+    private static List<PlacedStack> InGrid(ContentDb content, (int Width, int Height) bounds, IReadOnlyList<PlacedStack> inventory, List<ItemStack> leftOver)
     {
-        var grid = new CellGrid(content.Parameters.Inventory.Width, content.Parameters.Inventory.Height);
+        var grid = new CellGrid(bounds.Width, bounds.Height);
         var placed = new List<PlacedStack>();
         var homeless = new List<ItemStack>();
         foreach (var entry in inventory)
@@ -176,6 +320,86 @@ public static class CampaignCodec
         }
 
         return placed;
+    }
+
+    /// <summary>
+    /// I depositi nelle griglie delle loro strutture (SNZ-216), uno per struttura nell'ordine del file (due voci della stessa struttura
+    /// diventano una): le pile come quelle dell'inventario (<see cref="InGrid"/>). Il deposito di una struttura che non ne ha più uno va
+    /// tutto in <paramref name="leftOver"/>.
+    /// </summary>
+    private static List<StructureStore> InStores(ContentDb content, IEnumerable<StructureStore> stores, List<ItemStack> leftOver)
+    {
+        var placed = new List<StructureStore>();
+        foreach (var group in stores.GroupBy(store => store.StructureId))
+        {
+            var items = group.SelectMany(store => store.Items).ToList();
+            if (content.Structures.Get(group.Key).Store is not { } size)
+            {
+                leftOver.AddRange(items.Select(entry => entry.Item));
+                continue;
+            }
+
+            placed.Add(new StructureStore(group.Key, InGrid(content, (size.Width, size.Height), items, leftOver)));
+        }
+
+        return placed;
+    }
+
+    /// <summary>
+    /// Le casse nelle griglie delle loro voci (SNZ-241), una per chiave nell'ordine del file (due voci della stessa chiave diventano una, con
+    /// la voce e la settimana della prima): le pile come quelle dell'inventario (<see cref="InGrid"/>). Le pile di una voce che non è più una
+    /// cassa vanno tutte in <paramref name="leftOver"/>.
+    /// </summary>
+    private static List<CampaignChest> InChests(ContentDb content, IEnumerable<CampaignChest> chests, List<ItemStack> leftOver)
+    {
+        var placed = new List<CampaignChest>();
+        foreach (var group in chests.GroupBy(chest => chest.Key, StringComparer.Ordinal))
+        {
+            var first = group.First();
+            var items = group.SelectMany(chest => chest.Items).ToList();
+            if (content.Gatherings.Get(first.GatheringId).Store is not { } size)
+            {
+                leftOver.AddRange(items.Select(entry => entry.Item));
+                continue;
+            }
+
+            placed.Add(first with { Items = InGrid(content, (size.Width, size.Height), items, leftOver) });
+        }
+
+        return placed;
+    }
+
+    /// <summary>SNZ-216: le pile del deposito di <paramref name="structure"/>, da scrivere col suo lotto; <c>null</c> se non ne ha.</summary>
+    private static IReadOnlyList<PlacedStack>? StoreOf(IReadOnlyList<StructureStore> stores, StructureId structure)
+    {
+        var items = stores.Where(store => store.StructureId == structure).SelectMany(store => store.Items).ToList();
+        return items.Count == 0 ? null : items;
+    }
+
+    /// <summary>Il campo delle pile di un deposito: <c>structureStores[i].items</c>, o <c>baseCamp.plots[i].store</c>.</summary>
+    private static string Items(string field) => field.EndsWith(".store", StringComparison.Ordinal) ? field : $"{field}.items";
+
+    /// <summary>SNZ-26: ogni struttura costruita è nei dati e su un lotto col nome; un lotto ha una struttura sola, e una struttura sta su un lotto solo.</summary>
+    private static void CheckBaseCamp(ContentDb content, CampaignBaseCamp baseCamp, List<Error> unknown)
+    {
+        for (var index = 0; index < baseCamp.Plots.Count; index++)
+        {
+            var (plot, field) = (baseCamp.Plots[index], $"baseCamp.plots[{index}]");
+            if (string.IsNullOrWhiteSpace(plot.PlotId))
+            {
+                unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{field}.plotId: un lotto senza nome"));
+            }
+            else if (baseCamp.Plots.Take(index).Any(earlier => earlier.PlotId == plot.PlotId))
+            {
+                unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{field}.plotId: sul lotto '{plot.PlotId}' c'è già una struttura"));
+            }
+
+            Check(content, plot.StructureId, $"{field}.structureId", unknown);
+            if (baseCamp.Plots.Take(index).Any(earlier => earlier.StructureId == plot.StructureId))
+            {
+                unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{field}.structureId: '{plot.StructureId.Value}' è già costruita"));
+            }
+        }
     }
 
     // SNZ-23: prima che il tempo scorresse ogni partita si salvava alla prima mezzanotte, e riaprirebbe al buio. Oggi una partita nuova
@@ -237,25 +461,35 @@ public static class CampaignCodec
     }
 
     /// <summary>
-    /// Una pila indossata: l'oggetto nei registri, del tipo del suo posto (un'arma nel posto dell'arma,
-    /// un'armatura in quello dell'armatura), e uno solo.
+    /// Una pila indossata: l'oggetto nei registri, uno che si indossa (un'arma o un'armatura), e uno solo. Il posto non conta qui: un pezzo
+    /// fuori dal suo posto lo rimette a posto la lettura (SNZ-209, <see cref="InOwnSlots"/>).
     /// </summary>
-    private static void CheckWorn(ContentDb content, ItemStack? stack, ItemKind kind, string field, List<Error> unknown)
+    private static void CheckWorn(ContentDb content, ItemStack stack, string field, List<Error> unknown)
     {
-        if (stack is null)
-        {
-            return;
-        }
-
         Check(content, stack.ItemId, $"{field}.itemId", unknown);
-        if (content.Items.TryGet(stack.ItemId, out var item) && item.Kind != kind)
+        if (content.Items.TryGet(stack.ItemId, out var item) && !item.IsEquipment)
         {
-            unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{field}.itemId: '{stack.ItemId.Value}' è {item.Kind}, il posto vuole {kind}"));
+            unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{field}.itemId: '{stack.ItemId.Value}' è {item.Kind}, e non si indossa"));
         }
 
         if (stack.Quantity != 1)
         {
             unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{field}.quantity: {stack.Quantity}, un oggetto indossato è uno solo"));
+        }
+    }
+
+    // SNZ-214: la specie del nemico di un corpo, e uno dei suoi stadi.
+    private static void CheckEnemy(ContentDb content, CorpseEnemy? enemy, string field, List<Error> unknown)
+    {
+        if (enemy is null)
+        {
+            return;
+        }
+
+        Check(content, enemy.Species, $"{field}.species", unknown);
+        if (content.Species.TryGet(enemy.Species, out var species) && species.StageOf(enemy.Stage) is null)
+        {
+            unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{field}.stage: la specie '{enemy.Species.Value}' non ha lo stadio '{enemy.Stage.Value}'"));
         }
     }
 

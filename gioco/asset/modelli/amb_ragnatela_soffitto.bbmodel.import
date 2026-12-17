@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://62wexuskjqb0"
+path="res://.godot/imported/amb_ragnatela_soffitto.bbmodel-ec4d966a28d04ffba093ea8dceb1970a.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_ragnatela_soffitto.bbmodel"
+dest_files=["res://.godot/imported/amb_ragnatela_soffitto.bbmodel-ec4d966a28d04ffba093ea8dceb1970a.scn"]
+
+[params]
+

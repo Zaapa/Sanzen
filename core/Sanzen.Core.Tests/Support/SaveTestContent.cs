@@ -6,8 +6,8 @@ using Sanzen.Core.Data.Registries;
 namespace Sanzen.Core.Tests.Support;
 
 /// <summary>
-/// I contenuti che citano i salvataggi di prova: una razza (con la vita), una classe, un job e due
-/// oggetti, letti dal disco come nel gioco.
+/// I contenuti che citano i salvataggi di prova: una razza (con la vita), una classe, un job, gli
+/// oggetti e due strutture (SNZ-26), letti dal disco come nel gioco.
 /// </summary>
 public static class SaveTestContent
 {
@@ -20,6 +20,9 @@ public static class SaveTestContent
         new ContentFile<WearableId, WearableDef>("vestiti.json"),
         new ContentFile<DyeId, DyeDef>("tinte.json"),
         new ContentFile<EyesId, EyesDef>("occhi.json"),
+        new ContentFile<StructureId, StructureDef>("strutture.json"),
+        new ContentFile<PieceId, PieceDef>("pezzi.json"),
+        new ContentFile<GatheringId, GatheringDef>("raccolta.json"),
     ]);
 
     public static ContentDb Load(int humanMaxHealth = 100)
@@ -31,7 +34,7 @@ public static class SaveTestContent
     /// <summary>I file di questi contenuti, da cambiare.</summary>
     public static TestDataDirectory Data(int humanMaxHealth = 100) =>
         new TestDataDirectory()
-            .Write("oggetti.json", """{ "entries": [ { "id": "iron_sword", "kind": "weapon", "height": 2 }, { "id": "healing_herb", "kind": "resource", "maxStack": 20 }, { "id": "leather_armor", "kind": "armor", "width": 2, "height": 2 } ] }""")
+            .Write("oggetti.json", """{ "entries": [ { "id": "iron_sword", "kind": "weapon", "slot": "weapon", "height": 2 }, { "id": "healing_herb", "kind": "resource", "maxStack": 20 }, { "id": "leather_armor", "kind": "armor", "slot": "chest", "width": 2, "height": 2 }, { "id": "iron_helmet", "kind": "armor", "slot": "head" }, { "id": "iron_boots", "kind": "armor", "slot": "feet" } ] }""")
             .Write("razze.json", $$"""{ "entries": [ { "id": "human", "maxHealth": {{humanMaxHealth}} } ] }""")
             .Write("classi.json", """{ "entries": [ { "id": "warrior" } ] }""")
             .Write("job.json", """{ "entries": [ { "id": "blacksmith" } ] }""")
@@ -42,6 +45,17 @@ public static class SaveTestContent
                   { "id": "trousers", "part": "bottom", "model": "m", "dye": "cloth_blue" }, { "id": "shorts", "part": "bottom", "model": "m", "dye": "cloth_red" },
                   { "id": "low_shoes", "part": "shoes", "model": "m", "dye": "cloth_linen" },
                   { "id": "beard_none", "part": "beard", "model": null, "dye": "hair_brown" }, { "id": "beard_full", "part": "beard", "model": "m", "dye": "hair_brown" } ] }
+                """)
+            .Write("strutture.json", """
+                { "entries": [
+                  { "id": "test_forge", "job": "blacksmith", "cost": [ { "itemId": "healing_herb", "quantity": 1 } ], "visual": "test_forge", "store": { "width": 3, "height": 2 } },
+                  { "id": "test_lab", "job": "blacksmith", "cost": [ { "itemId": "healing_herb", "quantity": 2 } ], "visual": "test_lab" } ] }
+                """)
+            .Write("pezzi.json", """{ "entries": [ { "id": "cassa" }, { "id": "barile" } ] }""")
+            .Write("raccolta.json", """
+                { "entries": [
+                  { "id": "test_crate", "kind": "breakable", "piece": "cassa", "days": 1, "loot": [], "store": { "width": 3, "height": 2 }, "draws": [1, 2] },
+                  { "id": "test_barrel", "kind": "breakable", "piece": "barile", "days": 1, "health": 1, "loot": [] } ] }
                 """)
             .Write("occhi.json", """{ "entries": [ { "id": "eyes_large", "model": "m" }, { "id": "eyes_button", "model": "n" } ] }""")
             .Write("tinte.json", """

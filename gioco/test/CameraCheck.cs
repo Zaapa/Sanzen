@@ -340,7 +340,7 @@ public sealed class CameraCheck
             SkipCooldowns();
             var health = Enemy.Health.Current;
             var before = _player.Rotation.Y;
-            Push(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true });
+            ClickAttack();
             Expect(Enemy.Health.Current < health, $"spalla {shoulder}: il nemico sotto il mirino non è colpito");
 
             // Con la camera di lato il corpo guardava di sbieco; il punto di mira è sulla faccia del nemico.
@@ -843,7 +843,7 @@ public sealed class CameraCheck
         foreach (var (press, release, name) in new (InputEvent, InputEvent, string)[]
                  {
                      (FrontKey(true), FrontKey(false), "V"),
-                     (new InputEventJoypadButton { ButtonIndex = JoyButton.DpadLeft, Pressed = true }, new InputEventJoypadButton { ButtonIndex = JoyButton.DpadLeft, Pressed = false }, "la croce direzionale a sinistra"),
+                     (new InputEventJoypadButton { ButtonIndex = JoyButton.RightShoulder, Pressed = true }, new InputEventJoypadButton { ButtonIndex = JoyButton.RightShoulder, Pressed = false }, "il dorsale destro (SNZ-220: la croce è del rombo)"),
                  })
         {
             await Look(0.2f, -0.3f);
@@ -883,7 +883,7 @@ public sealed class CameraCheck
             // Niente mirino, ma si colpisce davanti al personaggio, col clic e col grilletto.
             _player.GlobalPosition = from;
             await Physics(_host, 2);
-            Push(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true });
+            ClickAttack();
             var clicked = Enemy.Health.Current;
             SkipCooldowns();
             Push(new InputEventJoypadMotion { Axis = JoyAxis.TriggerRight, AxisValue = 1f });
@@ -897,14 +897,14 @@ public sealed class CameraCheck
             await Mouse(new Vector2(-500f, 0f));
             Push(release);
             var back = Sweep(before, TurnSeconds * 0.8, there.Offset);
-            Push(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true });
+            ClickAttack();
             Expect(!_camera.FrontView && !_camera.Crosshair.Visible && Enemy.Health.Current < health, $"lasciando {name}, prima che la camera sia tornata c'è il mirino ({_camera.Crosshair.Visible}) o non si colpisce");
             Enemy.Health.Restore(Enemy.Health.Max);
             SkipCooldowns();
             back = Join(back, Sweep(before, TurnSeconds * 0.3, back.Offset));
             Expect(back.Wrong is null && back.Biggest < 8f && back.Offset == 0f && IsAt(_camera.GlobalTransform, before),
                 $"lasciando {name} la camera torna in {_camera.GlobalPosition}, era in {before.Origin}, col passo più grande di {back.Biggest:0.0}°; {back.Wrong}");
-            Push(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true });
+            ClickAttack();
             Expect(_camera.Crosshair.Visible && Enemy.Health.Current < health, $"lasciando {name} non si torna a colpire");
             Enemy.Health.Restore(Enemy.Health.Max);
             await Physics(_host, 30);
@@ -976,7 +976,7 @@ public sealed class CameraCheck
                 SkipCooldowns();
                 var health = Enemy.Health.Current;
                 _player.Animator.IsArmed = armed;
-                Push(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true });
+                ClickAttack();
                 var hit = _player.Animator.Motion!.Hit;
                 Expect(Enemy.Health.Current < health == ahead && (armed || StrikesWithWeapon ? hit?.StartsWith("attack", StringComparison.Ordinal) == true : hit is "jab_right" or "jab_left") && !_camera.Crosshair.Visible,
                     $"vista frontale {when}, nemico {(ahead ? "davanti" : "dietro")}: vita {health} → {Enemy.Health.Current}, animazione «{hit}», mirino {_camera.Crosshair.Visible}");
@@ -1232,7 +1232,7 @@ public sealed class CameraCheck
         await Mouse(new Vector2(400f, 0f));
         _main.Simulation.Tick(new SimTick(0, _main.Simulation.Content.Parameters.Death.RespawnSeconds / 2));
         var use = _play.PlayerCombat.Attack();
-        Push(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true });
+        ClickAttack();
         await Physics(_host, 30);
         Expect(_player.GlobalPosition.DistanceTo(place) < 0.001f && Same(_player.GlobalRotation.Y, turn) && Math.Abs(SentYaw() - sent) < 0.001,
             $"da morto il personaggio va da {place} a {_player.GlobalPosition} e gira da {turn / Degree:0}° a {_player.GlobalRotation.Y / Degree:0}°; agli altri va {SentYaw() / Degree:0}°");
@@ -1302,6 +1302,13 @@ public sealed class CameraCheck
         Push(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, Position = at, GlobalPosition = at });
         Push(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = false, Position = at, GlobalPosition = at });
         await Frames(_host, 2);
+    }
+
+    // Un clic del tasto sinistro, premuto e rilasciato: tenuto, i colpi proseguirebbero da soli (SNZ-221).
+    private static void ClickAttack()
+    {
+        Push(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true });
+        Push(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = false });
     }
 
     /// <summary>L'evento arriva subito, dalla strada di quelli veri: cambia anche lo stato delle azioni (le levette).</summary>

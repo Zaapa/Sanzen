@@ -12,6 +12,7 @@ using Sanzen.Core.Save;
 using Sanzen.Core.Sim;
 using Sanzen.Gameplay;
 using Sanzen.Gameplay.Enemies;
+using Sanzen.Gameplay.Interactions;
 using Sanzen.UI;
 using Sanzen.World;
 
@@ -22,10 +23,11 @@ namespace Sanzen.Tests;
 /// aspetto con le animazioni <c>idle</c>, <c>walk</c>, <c>attack</c> e <c>death</c>; due nemici girati dall'altra parte non si accorgono
 /// di chi sta fermo alle loro spalle, ma lo sentono correre, si girano, lo vedono e lo inseguono, e l'altro lo avvisa; lo raggiungono,
 /// preparano il colpo e gli tolgono vita; il personaggio li colpisce con l'attacco base finché il primo muore: fa l'animazione della
-/// morte, lascia a terra il suo bottino, dà l'esperienza e dopo un poco sparisce. Chi prepara un colpo alle spalle accende l'avviso fuori
+/// morte, dà l'esperienza e dopo un poco sparisce, lasciando il suo corpo col bottino (SNZ-214), che si fruga con E. Chi prepara un colpo alle spalle accende l'avviso fuori
 /// schermo (SNZ-94). Poi (SNZ-175) chi attacca con lo spostamento (<c>lunge</c>) balza in avanti e colpisce, e chi si sposta di lato
-/// quando si stacca lo schiva; le luci di un aspetto con <c>Glow</c> pulsano da vivo e si spengono alla morte. Nessuna specie scritta
-/// qui: si scelgono dai dati.
+/// quando si stacca lo schiva; le luci di un aspetto con <c>Glow</c> pulsano da vivo e si spengono alla morte. Poi (SNZ-223) chi ha le
+/// tattiche schiva un colpo che vede arrivare, ma non due di fila, e due nemici vicini si dividono attorno al personaggio. Nessuna specie
+/// scritta qui: si scelgono dai dati.
 /// </summary>
 public static class EnemyCheck
 {
@@ -230,25 +232,259 @@ public static class EnemyCheck
         await Physics(host, 10);
         Expect(target.IsDying && target.Animation?.CurrentAnimation == "death", $"morto, non fa l'animazione della morte ({target.Animation?.CurrentAnimation})");
         Expect(!play.Enemies.Enemies.Contains(target), "morto, pensa ancora");
-        Expect(Items(play) > items, $"morto, non lascia il bottino ({items} pile a terra prima, {Items(play)} dopo)");
+        Expect(Items(play) == items, $"morto, sparge il bottino a terra ({items} pile a terra prima, {Items(play)} dopo)");
         Expect(main.Simulation.State.Progression.ProgressOf(characterId).Experience > experience, "morto, non dà esperienza");
+        await EnemyCorpse(host, main, play, store, campaign.CampaignId, target, Expect);
+
+        // SNZ-175: via gli altri, e senza la protezione; poi il balzo e le luci.
+        // SNZ-214: senza bottino il nemico non lascia il corpo, e sparisce dopo l'animazione della morte.
+        play.Enemies.Roll = () => 1;
+        var bodies = Corpses(play).Count;
+        foreach (var enemy in play.Enemies.Enemies.ToList())
+        {
+            enemy.Roll = () => 1; // non schiva (SNZ-223)
+            Damage.Deal(hero, enemy.Combatant, enemy.Combatant.Health.Current, main.Simulation.Events.Publish);
+        }
+
+        await Physics(host, 200);
+        Expect(Corpses(play).Count == bodies && play.Enemies.Enemies.Count == 0, $"senza bottino resta un corpo ({bodies} prima, {Corpses(play).Count} dopo)");
+        play.Enemies.Roll = null;
+        hero.Tick(1000);
+        await Leap(host, main, play, hero, Expect);
+        await Glow(host, main, play, hero, Expect);
+        await Dodge(host, main, play, hero, Expect);
+        await Split(host, main, play, hero, Expect);
+        await Wounded(host, main, play, hero, Expect);
+    }
+
+    // SNZ-214: il nemico ucciso lascia il suo corpo col bottino, che non si vede finché lui fa l'animazione della morte; poi resta a terra nella
+    // posa della morte, salvato. Accanto, l'invito dice «Fruga ‹specie›» ed E apre la sua lista; preso tutto, il bottino è nello zaino e il
+    // corpo sparisce sfumando, anche dalla partita salvata.
+    private static async Task EnemyCorpse(Node host, Main main, TestPlay play, CampaignStore store, Guid campaignId, Enemy target, Action<bool, string> expect)
+    {
+        var enemyId = target.Combatant.Id;
+        var corpse = Corpses(play).SingleOrDefault(each => each.Look.CharacterId == enemyId);
+        expect(corpse is not null && corpse.IsEnemy && !corpse.Visible && corpse.Items.Count > 0 && GodotObject.IsInstanceValid(target) && target.IsInsideTree(),
+            $"morto, non lascia il corpo col bottino, nascosto mentre muore ({Corpses(play).Count} corpi, bottino {corpse?.Items.Count}, visibile {corpse?.Visible})");
+        var saved = store.Load(campaignId);
+        var kept = saved.IsSuccess ? Sanzen.Core.Save.Corpses.Of(saved.Value).SingleOrDefault(each => each.CharacterId == enemyId) : null;
+        expect(kept?.Enemy is { } kind && kind.Species == target.Species.Id && kind.Stage == target.Stage.Id && kept.Items.Count == corpse?.Items.Count,
+            $"il corpo del nemico non è nella partita salvata ({(saved.IsSuccess ? Sanzen.Core.Save.Corpses.Of(saved.Value).Count : -1)} corpi)");
         for (var frame = 0; frame < 400 && GodotObject.IsInstanceValid(target) && target.IsInsideTree(); frame++)
         {
             await Physics(host, 1);
         }
 
-        Expect(!GodotObject.IsInstanceValid(target) || !target.IsInsideTree(), "dopo l'animazione della morte non sparisce");
-
-        // SNZ-175: via gli altri, e senza la protezione; poi il balzo e le luci.
-        foreach (var enemy in play.Enemies.Enemies.ToList())
+        await Physics(host, 2);
+        expect(!GodotObject.IsInstanceValid(target) || !target.IsInsideTree(), "dopo l'animazione della morte il nemico non sparisce");
+        if (corpse is null || !GodotObject.IsInstanceValid(corpse))
         {
-            Damage.Deal(hero, enemy.Combatant, enemy.Combatant.Health.Current, main.Simulation.Events.Publish);
+            expect(false, "il corpo del nemico non c'è più");
+            return;
+        }
+
+        var pose = corpse.EnemyAnimation;
+        expect(corpse.Visible && pose is not null && pose.AssignedAnimation == "death" && !pose.IsPlaying() && pose.CurrentAnimationPosition >= pose.CurrentAnimationLength - 0.01,
+            $"sparito il nemico, il corpo non si vede a terra nella posa della morte (visibile {corpse.Visible}, {pose?.AssignedAnimation} a {pose?.CurrentAnimationPosition:0.00} di {pose?.CurrentAnimationLength:0.00} s)");
+
+        // Accanto al corpo: l'invito, ed E apre la sua lista.
+        var match = play.GetNode<Sanzen.Net.MatchSync>("Match");
+        var items = match.Items!;
+        var inMemory = play.Play!.Carried!;
+        play.Player.PutBack(corpse.GlobalPosition + new Vector3(0.6f, 0.05f, 0f));
+        await Physics(host, 3);
+        var speciesName = TranslationServer.Translate(Sanzen.Core.Data.Localization.ContentTextKeys.NameKey("species", target.Species.Id.Value)).ToString();
+        var text = Sanzen.Core.Data.Localization.TextTemplate.Fill(TranslationServer.Translate("interaction.enemy_corpse").ToString(), new Dictionary<string, string> { ["name"] = speciesName });
+        var (invite, shown) = Invite(play);
+        expect(invite is not null && shown == text && !text.Contains("interaction.", StringComparison.Ordinal) && !text.Contains("species.", StringComparison.Ordinal),
+            $"accanto al corpo del nemico l'invito è «{shown}», atteso «{text}»");
+        var reach = items.CorpsesInReach();
+        await PressInteract(host);
+        var screen = main.Inventory!;
+        expect(screen.Visible && reach.Count == 1 && reach[0].Name == speciesName && screen.Loot.Visible && screen.Loot.Grid.Tiles.Count == reach[0].Items.Count,
+            $"E accanto al corpo del nemico non apre la sua griglia ({(screen.Visible ? "aperta" : "chiusa")}, {screen.Loot.Grid.Tiles.Count} pile, {reach.Count} corpi a portata)");
+        var title = Sanzen.Core.Data.Localization.TextTemplate.Fill(TranslationServer.Translate("inventory.enemy_corpse").ToString(), new Dictionary<string, string> { ["name"] = speciesName });
+        expect(screen.CorpseTitles.SequenceEqual([title]) && !title.Contains("inventory.", StringComparison.Ordinal) && !title.StartsWith("Il corpo di", StringComparison.Ordinal) && !title.StartsWith("The body of", StringComparison.Ordinal),
+            $"il titolo della lista del corpo del nemico è «{string.Join("», «", screen.CorpseTitles)}», atteso «{title}»");
+        screen.Toggle();
+
+        // Preso tutto: il bottino nello zaino, il corpo sparisce sfumando, anche dalla partita salvata.
+        var loot = corpse.Items.Sum(pile => pile.Quantity);
+        var coins = corpse.Items[0].ItemId;
+        var before = inMemory.Inventory.Slots.Where(pile => pile?.ItemId == coins).Sum(pile => pile!.Quantity);
+        var answers = new List<string?>();
+        items.Answered += answers.Add;
+        items.TakeFromCorpse(reach[0].Id, null);
+        await Physics(host, 3);
+        items.Answered -= answers.Add;
+        var after = inMemory.Inventory.Slots.Where(pile => pile?.ItemId == coins).Sum(pile => pile!.Quantity);
+        var fading = Corpses(play).SingleOrDefault(each => each.Look.CharacterId == enemyId);
+        expect(answers.SequenceEqual([null]) && after > before && fading is { IsFading: true } && items.CorpsesInReach().Count == 0,
+            $"preso tutto: risposte {string.Join(", ", answers)}, {coins} {before} -> {after} su {loot}, il corpo {(fading is null ? "non c'è" : fading.IsFading ? "sfuma" : "resta")}");
+        var looted = store.Load(campaignId);
+        expect(looted.IsSuccess && Sanzen.Core.Save.Corpses.Of(looted.Value).All(each => each.CharacterId != enemyId), "svuotato, il corpo del nemico resta nella partita salvata");
+        for (var frame = 0; frame < 200 && Corpses(play).Any(each => each.Look.CharacterId == enemyId); frame++)
+        {
+            await Physics(host, 1);
+        }
+
+        expect(Corpses(play).All(each => each.Look.CharacterId != enemyId), $"svuotato, il corpo del nemico non sparisce dopo {main.Simulation!.Content.Parameters.Enemies.FadeSeconds} s");
+    }
+
+    // L'invito che c'è adesso, fra tutti quelli della partita, e il suo testo; uno solo alla volta.
+    private static (InteractionInvite? Invite, string Text) Invite(TestPlay play)
+    {
+        var invites = play.FindChildren("*", nameof(CanvasLayer), true, false).OfType<InteractionInvite>().ToList();
+        invites.ForEach(invite => invite.Refresh());
+        var chosen = invites.Where(invite => invite.Chosen is not null && invite.Label.Visible).ToList();
+        return chosen.Count == 1 ? (chosen[0], chosen[0].Label.Text) : (null, $"{chosen.Count} inviti: {string.Join(" | ", chosen.Select(invite => invite.Label.Text))}");
+    }
+
+    private static async Task PressInteract(Node host)
+    {
+        Input.ActionPress(InteractionInvite.Action);
+        await host.ToSignal(host.GetTree(), SceneTree.SignalName.ProcessFrame);
+        await host.ToSignal(host.GetTree(), SceneTree.SignalName.ProcessFrame);
+        Input.ActionRelease(InteractionInvite.Action);
+        await host.ToSignal(host.GetTree(), SceneTree.SignalName.ProcessFrame);
+    }
+
+    private static List<Corpse> Corpses(TestPlay play) => [.. play.GetNode<Node>("Match").FindChildren("*", nameof(Node3D), true, false).OfType<Corpse>()];
+
+    // SNZ-223: chi ha le tattiche, col suo attacco che si ricarica, vede arrivare il colpo del personaggio e lo schiva, all'indietro: la vita
+    // resta, si vede il velo e si allontana. Subito dopo, nel suo tempo di recupero, il colpo lo prende: non schiva di continuo.
+    private static async Task Dodge(Node host, Main main, TestPlay play, Combatant hero, Action<bool, string> expect)
+    {
+        var content = main.Simulation!.Content;
+        var (species, stage) = content.Species.All.SelectMany(each => each.Stages.Select(one => (each, one))).First(pair => pair.one.Tactics is { DodgeChance: > 0 });
+        var name = $"{species.Id}/{stage.Id}";
+        var tactics = stage.Tactics!;
+        play.Player.PutBack(Start);
+        hero.Protect(1000);
+        await Physics(host, 2);
+        var foe = play.Enemies.Spawn!(Enemy.DetailOf(species.Id, stage.Id, Guid.NewGuid()), Start + new Vector3(0f, 0f, -1.3f), Mathf.Pi);
+        if (foe is null)
+        {
+            expect(false, $"{name} non nasce");
+            return;
+        }
+
+        foe.Patrol = [];
+        foe.Roll = () => 0; // schiva sempre, all'indietro
+        foe.Combatant.Abilities.StartCooldown(stage.Abilities[0], 1000);
+        var (health, veils) = (foe.Combatant.Health.Current, foe.HitFlash.Dodges);
+        var from = await Swing(host, main, play, foe);
+        await Physics(host, (int)(tactics.DodgeSeconds * Engine.PhysicsTicksPerSecond) + 10);
+        var away = ((foe.GlobalPosition - from) with { Y = 0f }).Length();
+        GD.Print($"[test-game] {name} schiva: {foe.DodgesMade} schivate, si sposta di {away:0.00} m, vita {foe.Combatant.Health.Current}/{health}");
+        expect(foe.DodgesMade == 1 && foe.Combatant.Health.Current == health && foe.HitFlash.Dodges == veils + 1 && away > tactics.DodgeMetres * 0.6,
+            $"{name}: il colpo annunciato non è schivato ({foe.DodgesMade} schivate, vita {foe.Combatant.Health.Current}/{health}, veli {foe.HitFlash.Dodges - veils}, spostato di {away:0.00} m)");
+
+        // Di nuovo, subito: nel tempo di recupero il colpo lo prende.
+        await Swing(host, main, play, foe);
+        await Physics(host, 10);
+        expect(foe.DodgesMade == 1 && foe.Combatant.Health.Current < health,
+            $"{name}: schiva di continuo ({foe.DodgesMade} schivate, vita {foe.Combatant.Health.Current}/{health})");
+        foe.Roll = () => 1;
+        Damage.Deal(hero, foe.Combatant, foe.Combatant.Health.Current, main.Simulation.Events.Publish);
+        await Physics(host, 200);
+    }
+
+    // Il nemico davanti al personaggio, girato verso di lui, e il colpo: dove stava il nemico quando è partito.
+    private static async Task<Vector3> Swing(Node host, Main main, TestPlay play, Enemy foe)
+    {
+        play.Player.PutBack(Start);
+        foe.GlobalPosition = Start + new Vector3(0f, 0f, -1.3f);
+        foe.Rotation = new Vector3(0f, Mathf.Pi, 0f);
+        play.Camera.SetLook(0f, 0f);
+        await Physics(host, 3);
+        main.Simulation!.Tick(new SimTick(0, 5)); // la ricarica del personaggio; il recupero della schivata no, è del nemico
+        var from = foe.GlobalPosition;
+        play.PlayerCombat.Attack();
+        return from;
+    }
+
+    // SNZ-223: due nemici vicini davanti al personaggio, col loro attacco che si ricarica, non gli stanno davanti ammassati: gli girano attorno da
+    // parti opposte.
+    private static async Task Split(Node host, Main main, TestPlay play, Combatant hero, Action<bool, string> expect)
+    {
+        var content = main.Simulation!.Content;
+        var (species, stage) = content.Species.All.SelectMany(each => each.Stages.Select(one => (each, one))).First(pair => pair.one.Tactics is not null);
+        play.Player.PutBack(Start);
+        play.Camera.SetLook(0f, 0f);
+        hero.Protect(1000);
+        await Physics(host, 2);
+        var pair = new List<Enemy>();
+        foreach (var x in new[] { -0.4f, 0.4f })
+        {
+            if (play.Enemies.Spawn!(Enemy.DetailOf(species.Id, stage.Id, Guid.NewGuid()), Start + new Vector3(x, 0f, -3f), Mathf.Pi) is { } foe)
+            {
+                foe.Patrol = [];
+                foe.Roll = () => 1;
+                foe.Combatant.Abilities.StartCooldown(stage.Abilities[0], 1000);
+                pair.Add(foe);
+            }
+        }
+
+        if (pair.Count != 2)
+        {
+            expect(false, $"{species.Id}/{stage.Id}: i due nemici non nascono");
+            return;
+        }
+
+        var apart = 0f;
+        for (var frame = 0; frame < 360; frame++)
+        {
+            await Physics(host, 1);
+            var (a, b) = (pair[0].GlobalPosition - play.Player.GlobalPosition, pair[1].GlobalPosition - play.Player.GlobalPosition);
+            apart = Mathf.Max(apart, Mathf.RadToDeg(Mathf.Abs(Mathf.Wrap(Mathf.Atan2(-a.X, -a.Z) - Mathf.Atan2(-b.X, -b.Z), -Mathf.Pi, Mathf.Pi))));
+        }
+
+        GD.Print($"[test-game] {species.Id}/{stage.Id} in due: {apart:0}° l'uno dall'altro attorno al personaggio, {Modes(pair)}");
+        expect(pair.All(foe => foe.Memory.Mode == AiMode.Chase) && apart >= 90f,
+            $"{species.Id}/{stage.Id}: in due restano insieme davanti al personaggio ({apart:0}° l'uno dall'altro, {Modes(pair)})");
+        foreach (var foe in pair)
+        {
+            Damage.Deal(hero, foe.Combatant, foe.Combatant.Health.Current, main.Simulation.Events.Publish);
         }
 
         await Physics(host, 200);
-        hero.Tick(1000);
-        await Leap(host, main, play, hero, Expect);
-        await Glow(host, main, play, hero, Expect);
+    }
+
+    // SNZ-239: un nemico con poca vita non fugge per sempre: a 4 m dal personaggio, ferito quasi a morte e deciso a ritirarsi, entro pochi secondi
+    // torna ad attaccarlo (il suo attacco parte, e si ricarica).
+    private static async Task Wounded(Node host, Main main, TestPlay play, Combatant hero, Action<bool, string> expect)
+    {
+        var content = main.Simulation!.Content;
+        var (species, stage) = content.Species.All.SelectMany(each => each.Stages.Select(one => (each, one))).First(pair => pair.one.Tactics is { RetreatHealthShare: > 0 });
+        var name = $"{species.Id}/{stage.Id}";
+        play.Player.PutBack(Start);
+        play.Camera.SetLook(0f, 0f);
+        hero.Protect(1000);
+        await Physics(host, 2);
+        var foe = play.Enemies.Spawn!(Enemy.DetailOf(species.Id, stage.Id, Guid.NewGuid()), Start + new Vector3(0f, 0f, -4f), Mathf.Pi);
+        if (foe is null)
+        {
+            expect(false, $"{name} non nasce");
+            return;
+        }
+
+        foe.Patrol = [];
+        foe.Roll = () => 1;
+        Damage.Deal(hero, foe.Combatant, foe.Combatant.Health.Current - 1, main.Simulation.Events.Publish);
+        foe.Roll = () => 0; // se può scegliere di ritirarsi, si ritira
+        var attackedAt = -1.0;
+        for (var frame = 0; frame < 15 * Engine.PhysicsTicksPerSecond && attackedAt < 0; frame++)
+        {
+            await Physics(host, 1);
+            attackedAt = foe.Combatant.Abilities.IsReady(stage.Abilities[0]) ? -1.0 : (double)frame / Engine.PhysicsTicksPerSecond;
+        }
+
+        GD.Print($"[test-game] {name} con {foe.Combatant.Health.Current}/{foe.Combatant.Health.Max} di vita: attacca dopo {attackedAt:0.0} s");
+        expect(attackedAt is >= 0 and <= 10, $"{name}: con poca vita non torna ad attaccare (vita {foe.Combatant.Health.Current}/{foe.Combatant.Health.Max}, {Modes([foe])})");
+        foe.Roll = () => 1;
+        Damage.Deal(hero, foe.Combatant, foe.Combatant.Health.Current, main.Simulation.Events.Publish);
+        await Physics(host, 200);
     }
 
     // Chi attacca con lo spostamento: a 3,2 m davanti al personaggio, girato verso di lui, lo vede, balza e lo morde; la seconda volta il
@@ -273,6 +509,7 @@ public static class EnemyCheck
             }
 
             leaper.Patrol = [];
+            leaper.Roll = () => 1; // non schiva il colpo che lo toglie di mezzo (SNZ-223)
             hero.Health.Restore(hero.Health.Max);
             var health = hero.Health.Current;
             // La camera guarda dall'altra parte (verso +Z): chi balza prepara il colpo alle sue spalle, oltre la portata del morso ma entro
@@ -362,6 +599,7 @@ public static class EnemyCheck
 
                 var name = $"{species.Id}/{stage.Id}";
                 enemy.Patrol = [];
+                enemy.Roll = () => 1; // non schiva (SNZ-223)
                 await Physics(host, 30);
                 var alive = Lights(enemy);
                 expect(enemy.Glow.IsPlaying() && alive > 0.1f, $"{name}: le luci non sono accese ({enemy.Glow.CurrentAnimation}, {Lights(enemy):0.00})");

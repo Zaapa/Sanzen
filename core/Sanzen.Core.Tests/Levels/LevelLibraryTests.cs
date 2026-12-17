@@ -34,6 +34,7 @@ public class LevelLibraryTests
     [InlineData("marcatori\n", "edifici\ncapanna 1 1 0\ncapanna 4 1 0\nmarcatori\n", 84, LevelErrorCodes.Overlap)]
     [InlineData("nome sala ", "nome salone ", 1, LevelErrorCodes.Line)]
     [InlineData("nemico 3 1 3", "mercante 3 1 3 goblin_king", 84, ContentErrorCodes.UnknownReference)]
+    [InlineData("nemico 3 1 3", "struttura 3 1 3 throne", 84, ContentErrorCodes.UnknownReference)]
     public void WhatALevelNames_MustExist(string right, string wrong, int line, string code)
     {
         var text = LevelSample.Room.ReplaceLineEndings("\n");

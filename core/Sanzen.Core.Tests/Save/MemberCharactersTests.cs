@@ -78,7 +78,7 @@ public sealed class MemberCharactersTests
             Level = 4,
             Experience = 410,
             Inventory = [own.Inventory[1]],
-            Equipment = new CampaignEquipment(sword, null),
+            Equipment = new CampaignEquipment(Weapon: sword),
             Location = new CharacterLocation("altrove", 99f, 0f, 99f),
         };
 

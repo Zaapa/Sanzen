@@ -3,8 +3,12 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using Sanzen.Core.Common;
+using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Net.Protocol;
+using Sanzen.Core.Rules.Building;
 using Sanzen.Core.Rules.Combat;
+using Sanzen.Core.Rules.Crafting;
+using Sanzen.Core.Rules.Death;
 using Sanzen.Core.Rules.Inventory;
 using Sanzen.Core.Save;
 using Sanzen.Gameplay;
@@ -15,7 +19,7 @@ namespace Sanzen.Net;
 
 /// <summary>
 /// Gli oggetti che passano di mano nella partita (RF-13, ARCHITETTURA §6.5): lasciare a terra, raccogliere, dare
-/// a un compagno, e spostare una pila nella griglia del proprio inventario (SNZ-198). Decide l'ospite, con le regole di <see cref="ItemRules"/> sull'inventario che lui tiene di
+/// a un compagno, spostare una pila nella griglia del proprio inventario (SNZ-198), prendere dal corpo di chi è morto (SNZ-43, con <see cref="CorpseLoot"/> e i corpi di <see cref="MatchDeaths"/>). Decide l'ospite, con le regole di <see cref="ItemRules"/> sull'inventario che lui tiene di
 /// ogni membro; da soli decide questo PC, con lo stesso codice. Una decisione è tutta in un colpo: toglie di
 /// qua, mette di là, salva una volta sola, e solo dopo lo dice ai client; un salvataggio, un'uscita o una
 /// caduta cadono prima o dopo, mai nel mezzo.
@@ -29,9 +33,12 @@ namespace Sanzen.Net;
 /// <param name="rules">Le regole dei posti, delle pile e delle distanze.</param>
 /// <param name="carried">Ciò che ha addosso il personaggio di questo PC; <c>null</c> senza personaggio.</param>
 /// <param name="save">Salva la partita (sul client: manda il rapporto all'ospite).</param>
-public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedItems?> carried, Func<Result<Campaign>> save) : IItemExchange, ICompanionLocator
+public sealed partial class MatchItems(MatchSync match, ItemRules rules, Func<CarriedItems?> carried, Func<Result<Campaign>> save) : IItemExchange, IChestExchange, IRecipeWork, IStructureBuild, ICompanionLocator
 {
     private const string Tag = "[Sanzen] oggetti:";
+
+    /// <summary>Il codice del no di <see cref="DecideGift"/> a chi non ha un personaggio che riceve.</summary>
+    public const string NoCharacterCode = "console.no_character";
 
     private readonly InventoryInbox _inbox = new(rules);
 
@@ -47,6 +54,23 @@ public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedIte
 
     /// <summary>Se questo PC ha un personaggio che può ricevere.</summary>
     public bool HasCharacter => carried() is not null;
+
+    /// <summary>La lavorazione delle ricette (SNZ-27); senza, nessuna ricetta si lavora.</summary>
+    public CraftingRules? Crafting { get; set; }
+
+    /// <summary>
+    /// I depositi delle strutture (SNZ-216): su chi decide quelli veri, dove va il prodotto e che si salvano con la partita; sul client
+    /// come li dice l'ospite (<see cref="Receive(StoreContents?)"/>). Senza, nessuna ricetta si lavora.
+    /// </summary>
+    public StructureStores? Stores { get; set; }
+
+    public event Action? StoresChanged;
+
+    /// <summary>La costruzione sui lotti (SNZ-26); senza, non si costruisce niente.</summary>
+    public BuildingRules? Building { get; set; }
+
+    /// <summary>Le strutture del campo base e i suoi lotti (SNZ-26); senza, non si costruisce niente.</summary>
+    public MatchBaseCamp? BaseCamp { get; set; }
 
     // ---------------------------------------------------------------- chi c'è intorno
 
@@ -69,12 +93,52 @@ public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedIte
         return new CompanionsAround(ToCore(own), companions);
     }
 
-    public IReadOnlyList<GroundPile> GroundInReach() => match.PositionOf(match.OwnPeer) is not { } own || carried() is { OwnerIsDead: true }
+    /// <summary>Se il personaggio di questo PC è KO (SNZ-203): da KO non si vede niente da raccogliere né da frugare. Senza, mai.</summary>
+    public Func<bool>? OwnIsDown { get; set; }
+
+    public IReadOnlyList<GroundPile> GroundInReach() => match.PositionOf(match.OwnPeer) is not { } own || carried() is { OwnerIsDead: true } || OwnIsDown?.Invoke() == true
         ? []
         : [.. match.Entities
             .Where(entity => entity.Value is GroundItem { Pile: not null } item && rules.CanPickUp(ToCore(own), ToCore(item.Position)))
             .OrderBy(entity => entity.Key)
             .Select(entity => new GroundPile(entity.Key, ((GroundItem)entity.Value).Pile!))];
+
+    public IReadOnlyList<CorpseInReach> CorpsesInReach() => match.PositionOf(match.OwnPeer) is not { } own || carried() is null or { OwnerIsDead: true } || OwnIsDown?.Invoke() == true
+        ? []
+        : [.. match.Entities
+            .Where(entity => entity.Value is Corpse corpse && corpse.IsInsideTree() && corpse.Look.Items.Count > 0 && rules.CanPickUp(ToCore(own), ToCore(corpse.GlobalPosition)))
+            .OrderBy(entity => entity.Key)
+            .Select(entity => (entity.Key, Corpse: (Corpse)entity.Value))
+            .Select(entity => new CorpseInReach(entity.Key, entity.Corpse.DeadName, entity.Corpse.Items, entity.Corpse.IsEnemy, entity.Corpse.Look.CorpseId))];
+
+    /// <summary>
+    /// Le pile a terra e i corpi con qualcosa che il personaggio di questo PC può prendere adesso, gli stessi di <see cref="GroundInReach"/>
+    /// e <see cref="CorpsesInReach"/>, in <paramref name="into"/>, svuotata: per l'invito di <c>interact</c> (SNZ-43), a ogni fotogramma e
+    /// senza allocare.
+    /// </summary>
+    public void InReach(List<(int Id, Node3D Entity)> into)
+    {
+        ArgumentNullException.ThrowIfNull(into);
+        into.Clear();
+        if (match.PositionOf(match.OwnPeer) is not { } own || carried() is null or { OwnerIsDead: true } || OwnIsDown?.Invoke() == true)
+        {
+            return;
+        }
+
+        foreach (var (id, entity) in match.EntityTable)
+        {
+            var reachable = entity switch
+            {
+                GroundItem { Pile: not null } item => rules.CanPickUp(ToCore(own), ToCore(item.Position)),
+                Corpse corpse => corpse.IsInsideTree() && corpse.Look.Items.Count > 0 && rules.CanPickUp(ToCore(own), ToCore(corpse.GlobalPosition)),
+                _ => false,
+            };
+            if (reachable)
+            {
+                into.Add((id, entity));
+            }
+        }
+    }
 
     // ---------------------------------------------------------------- richieste del giocatore di questo PC
 
@@ -110,6 +174,80 @@ public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedIte
 
         own.Settling = match.IsClient;
         match.RequestArrange(new ItemArrange(slot, pile.ItemId.Value, quantity ?? pile.Quantity, to));
+    }
+
+    /// <summary>
+    /// Chiede di lavorare la ricetta <paramref name="recipe"/> coi materiali dell'inventario (SNZ-27). Decide chi tiene gli inventari: da
+    /// soli e sull'ospite questo PC, subito; un client manda la richiesta (<see cref="CraftRequest"/>) e il suo inventario sta fermo fino
+    /// alla risposta.
+    /// </summary>
+    public void Craft(RecipeId recipe)
+    {
+        if (ReadyToAsk() is not { } own)
+        {
+            return;
+        }
+
+        own.Settling = match.IsClient;
+        match.RequestCraft(new CraftRequest(recipe.Value));
+    }
+
+    /// <summary>
+    /// Chiede di mettere nello zaino la pila del posto <paramref name="slot"/> del deposito di <paramref name="structure"/> (SNZ-216), com'è
+    /// a schermo; decide l'ospite, e se intanto la pila è cambiata la risposta è un no.
+    /// </summary>
+    public void TakeFromStore(StructureId structure, int slot)
+    {
+        if (ReadyToAsk() is not { } own)
+        {
+            return;
+        }
+
+        if (Stores?.Of(structure) is not { } store || slot < 0 || slot >= store.Slots.Count || store.Slots[slot] is not { } pile)
+        {
+            Answered?.Invoke(CraftingErrorCodes.StoreChanged);
+            return;
+        }
+
+        own.Settling = match.IsClient;
+        match.RequestStoreTake(new StoreTake(structure.Value, slot, pile.ItemId.Value, pile.Quantity));
+    }
+
+    /// <summary>
+    /// Chiede di costruire <paramref name="structure"/> sul lotto <paramref name="plotId"/> col costo dell'inventario (SNZ-26). Decide chi
+    /// tiene gli inventari: da soli e sull'ospite questo PC, subito; un client manda la richiesta (<see cref="BuildRequest"/>) e il suo
+    /// inventario sta fermo fino alla risposta.
+    /// </summary>
+    public void Build(string plotId, StructureId structure)
+    {
+        if (ReadyToAsk() is not { } own)
+        {
+            return;
+        }
+
+        own.Settling = match.IsClient;
+        match.RequestBuild(new BuildRequest(plotId, structure.Value));
+    }
+
+    public void TakeFromCorpse(int id, int? slot)
+    {
+        if (ReadyToAsk() is not { } own)
+        {
+            return;
+        }
+
+        // Si chiede ciò che si vede: se l'ospite ha già un corpo diverso, la richiesta non passa.
+        var items = match.Entities.GetValueOrDefault(id) is Corpse corpse ? corpse.Items : [];
+        if (slot is { } one && (one < 0 || one >= items.Count))
+        {
+            Answered?.Invoke(CorpseErrorCodes.Changed);
+            return;
+        }
+
+        own.Settling = match.IsClient;
+        match.RequestCorpseTake(slot is { } seen
+            ? new CorpseTake(id, seen, items[seen].ItemId.Value, items[seen].Quantity, false)
+            : new CorpseTake(id, 0, string.Empty, 0, true));
     }
 
     private void Offer(int slot, Guid? to)
@@ -283,10 +421,88 @@ public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedIte
     }
 
     /// <summary>
-    /// Il peer beve la prima pozione del suo inventario, con le regole di <see cref="Potions"/>: cura e pozione tolta nello
-    /// stesso passo e un salvataggio solo, poi lo sa il client. <paramref name="drinker"/> è il suo combattente, se combatte.
+    /// Il peer riceve dal mondo le pile <paramref name="piles"/> (SNZ-34: la risorsa di un nodo raccolto): entrano nel suo inventario come
+    /// una raccolta da terra, e ciò che non entra resta a terra in <paramref name="place"/>, per tutti, come le altre pile. Senza un
+    /// personaggio che riceve, tutto resta a terra.
     /// </summary>
-    public void DecideDrink(int peer, Combatant? drinker, Potions potions)
+    public void DecideGift(int peer, IReadOnlyList<ItemPile> piles, Vector3 place)
+    {
+        ArgumentNullException.ThrowIfNull(piles);
+        var to = PartyOf(peer);
+        foreach (var pile in piles)
+        {
+            if (to is null)
+            {
+                PlaceOnGround(pile, place);
+                continue;
+            }
+
+            var ground = new LooseItems();
+            ground.Set(0, pile);
+            var taken = rules.PickUp(ground, 0, pile.Quantity, to.Inventory);
+            foreach (var rest in ground.Piles)
+            {
+                PlaceOnGround(rest, place);
+            }
+
+            if (!taken.IsSuccess)
+            {
+                GD.Print($"{Tag} al peer {peer} non entra {pile.ItemId.Value} ×{pile.Quantity}: è a terra");
+                Answer(peer, taken.Errors[0].Code);
+                continue;
+            }
+
+            GD.Print($"{Tag} il peer {peer} raccoglie {pile.ItemId.Value} ×{taken.Value}");
+            Settle(null, to, null, pile with { Quantity = taken.Value }, taken.Value < pile.Quantity ? InventoryErrorCodes.InventoryFull : null);
+        }
+    }
+
+    /// <summary>
+    /// Il peer prende dal corpo una pila, o tutto (SNZ-43), con le regole di <see cref="CorpseLoot"/>: da vicino, ciò che il corpo porta
+    /// ancora, nei limiti del suo inventario, e il proprio corpo solo se il suo luogo è aperto. Tolto dal corpo e messo nell'inventario nello
+    /// stesso passo, e un salvataggio solo; poi lo sa il client, una pila alla volta. Una richiesta illeggibile (<c>null</c>) ha il suo no.
+    /// </summary>
+    public void DecideCorpseTake(int peer, CorpseTake? take)
+    {
+        if (match.IsDead(peer) || match.IsDown(peer) || PartyOf(peer) is not { } to || match.PositionOf(peer) is not { } at || match.Deaths is not { } deaths
+            || deaths.CharacterOf(peer) is not { } looterId)
+        {
+            // Da morti, da KO (SNZ-203) o senza personaggio, non si prende niente, senza parole: sul client la schermata è già ferma.
+            Answer(peer, null);
+            return;
+        }
+
+        if (take is null || deaths.Find(take.EntityId) is not { } found || (!take.All && string.IsNullOrEmpty(take.ItemId)))
+        {
+            match.LogRefusal(peer, $"{Tag} il peer {peer} non prende dal corpo {take?.EntityId}: non c'è più");
+            Answer(peer, CorpseErrorCodes.Changed);
+            return;
+        }
+
+        var corpse = new LootableCorpse(found.Corpse.CharacterId, ToCore(found.Position), [.. found.Corpse.Items.Select(CarriedItems.ToPile).OfType<ItemPile>()]);
+        var looter = new Looter(looterId, ToCore(at), deaths.IsBarred(looterId, found.Corpse));
+        var loot = new CorpseLoot(rules);
+        var taken = take.All
+            ? loot.TakeAll(corpse, looter, to.Inventory)
+            : loot.TakeOne(corpse, take.Slot, new ItemId(take.ItemId), take.Quantity, looter, to.Inventory);
+        if (!taken.IsSuccess)
+        {
+            match.LogRefusal(peer, $"{Tag} il peer {peer} non prende dal corpo {take.EntityId} ({taken.Errors[0]})");
+            Answer(peer, taken.Errors[0].Code);
+            return;
+        }
+
+        deaths.Loot(found.Corpse, [.. taken.Value.Left.Select(CarriedItems.ToStack).OfType<ItemStack>()]);
+        GD.Print($"{Tag} il peer {peer} prende dal corpo di {found.Corpse.CharacterId:D}: {string.Join(", ", taken.Value.Taken.Select(pile => $"{pile.ItemId.Value} ×{pile.Quantity}"))}");
+        SettleTaken(to, taken.Value.Taken, taken.Value.Partial ? InventoryErrorCodes.InventoryFull : null);
+    }
+
+    /// <summary>
+    /// Il peer beve una <paramref name="potion"/> del suo inventario (SNZ-220: quella del posto del rombo), con le regole di
+    /// <see cref="Potions"/>: cura e pozione tolta nello stesso passo e un salvataggio solo, poi lo sa il client.
+    /// <paramref name="drinker"/> è il suo combattente, se combatte.
+    /// </summary>
+    public void DecideDrink(int peer, Combatant? drinker, Potions potions, ItemId potion)
     {
         ArgumentNullException.ThrowIfNull(potions);
         if (drinker is null || PartyOf(peer) is not { } from)
@@ -295,9 +511,9 @@ public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedIte
             return;
         }
 
-        var slot = potions.FirstSlot(from.Inventory);
+        var slot = potions.FirstSlot(from.Inventory, potion);
         var pile = slot < 0 ? null : from.Inventory.Slots[slot];
-        var drunk = potions.Drink(drinker, from.Inventory);
+        var drunk = potions.Drink(drinker, from.Inventory, potion);
         if (pile is null || !drunk.IsSuccess)
         {
             match.LogRefusal(peer, $"{Tag} il peer {peer} non beve ({string.Join("; ", drunk.Errors)})");
@@ -307,6 +523,288 @@ public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedIte
 
         GD.Print($"{Tag} il peer {peer} beve {pile.ItemId.Value}: vita {drinker.Health.Current}/{drinker.Health.Max}");
         Settle(from, null, slot, pile with { Quantity = 1 }, null);
+    }
+
+    /// <summary>
+    /// Il comando di prova «dai» (SNZ-213): <paramref name="quantity"/> oggetti nuovi nell'inventario del peer, a pile piene, ognuna messa
+    /// con <see cref="ItemRules.Apply"/> come la metterà il client; si salva una volta, e poi il client lo sa una pila alla volta. Quanti
+    /// ne sono entrati, o il codice del no.
+    /// </summary>
+    public Result<int> DecideGift(int peer, ItemId item, int quantity)
+    {
+        if (PartyOf(peer) is not { } to)
+        {
+            return Result<int>.Failure([new CoreError(NoCharacterCode, $"peer {peer}")]);
+        }
+
+        var piles = new List<ItemPile>();
+        var most = rules.MaxStackOf(item);
+        for (var left = quantity; left > 0; left -= most)
+        {
+            var pile = new ItemPile(Guid.NewGuid(), item, Math.Min(left, most));
+            var refused = rules.Apply(new InventoryChange(0, null, pile), to.Inventory);
+            var placed = refused.IsSuccess ? pile.Quantity - refused.Value : 0;
+            if (placed > 0)
+            {
+                piles.Add(pile with { Quantity = placed });
+            }
+
+            if (placed < pile.Quantity)
+            {
+                break;
+            }
+        }
+
+        var given = piles.Sum(pile => pile.Quantity);
+        if (given == 0)
+        {
+            return Result<int>.Failure([new CoreError(InventoryErrorCodes.InventoryFull, item.Value)]);
+        }
+
+        GD.Print($"{Tag} comando di prova: al peer {peer} {item.Value} ×{given}");
+        SettleTaken(to, piles, given < quantity ? InventoryErrorCodes.InventoryFull : null);
+        return Result<int>.Success(given);
+    }
+
+    /// <summary>
+    /// Il peer chiede di lavorare una ricetta (SNZ-27): il job è quello che il suo personaggio ha nella partita, letto qui e non dalla
+    /// richiesta. Una richiesta illeggibile (<c>null</c>) ha lo stesso il suo no.
+    /// </summary>
+    public void DecideCraft(int peer, CraftRequest? request)
+    {
+        var job = peer == match.OwnPeer ? carried()?.Job
+            : match.Session?.JoinedPlayers.FirstOrDefault(seat => seat.PeerId == peer) is { } seat ? match.Session.Characters?.CharacterOf(seat.MemberId)?.Job
+            : null;
+        if (request is null || job is not { } known)
+        {
+            Answer(peer, request is null ? CraftingErrorCodes.UnknownRecipe : IRecipeWork.Unavailable);
+            return;
+        }
+
+        DecideCraft(peer, new RecipeId(request.RecipeId), known);
+    }
+
+    /// <summary>
+    /// Il peer, che ha il job <paramref name="job"/>, lavora la ricetta <paramref name="recipe"/> con <see cref="CraftingRules"/> sul suo
+    /// inventario (SNZ-27): i materiali si tolgono e il prodotto entra nel deposito della struttura (SNZ-216) nello stesso passo, mai a
+    /// terra; poi si salva una volta sola, e solo dopo lo sa chi ha chiesto: i cambi uno per uno, nell'ordine, e per ultima la risposta, e
+    /// tutti il deposito nuovo. Un no (job, materiali, deposito pieno, morto) non cambia niente, e ha sempre il suo codice: la riuscita è
+    /// <see cref="IRecipeWork.Crafted"/>.
+    /// </summary>
+    public void DecideCraft(int peer, RecipeId recipe, JobId job)
+    {
+        if (match.IsDead(peer))
+        {
+            Answer(peer, InventoryErrorCodes.Dead);
+            return;
+        }
+
+        if (Crafting is null || PartyOf(peer) is not { } from || match.PositionOf(peer) is null)
+        {
+            Answer(peer, IRecipeWork.Unavailable);
+            return;
+        }
+
+        // Il prodotto va nel deposito della struttura della ricetta (SNZ-216). Una ricetta che non c'è ha il suo no dalla lavorazione.
+        var store = Crafting.RecipeOf(recipe) is { } known ? Stores?.Of(known.StructureId) : null;
+        if (store is null && Crafting.RecipeOf(recipe) is not null)
+        {
+            Answer(peer, IRecipeWork.Unavailable);
+            return;
+        }
+
+        // SNZ-230: la struttura deve essere costruita e chi chiede vicino al suo lotto; lo giudica l'ospite, non la schermata.
+        if (Crafting.RecipeOf(recipe) is { } where && Unreachable(peer, where.StructureId) is { } far)
+        {
+            match.LogRefusal(peer, $"{Tag} il peer {peer} non lavora {recipe.Value}: {where.StructureId.Value} non raggiungibile ({far})");
+            Answer(peer, far.Code);
+            return;
+        }
+
+        // SNZ-254: ciò che manca nello zaino si prende dalla grande cassa del luogo, se c'è.
+        var reserveLook = match.PositionOf(peer) is { } at ? GroupChestAt(at) : null;
+        var reserve = reserveLook is null ? null : Chests?.Of(reserveLook.Key);
+        var crafted = Crafting.Craft(recipe, job, from.Inventory, store ?? from.Inventory, reserve?.Items);
+        if (!crafted.IsSuccess)
+        {
+            match.LogRefusal(peer, $"{Tag} il peer {peer} non lavora {recipe.Value} ({crafted.Errors[0]})");
+            Answer(peer, crafted.Errors[0].Code);
+            return;
+        }
+
+        var made = crafted.Value;
+        var changes = new List<InventoryChange>();
+        if (from.Member is { } member)
+        {
+            changes.AddRange(made.Taken.Select(taken => member.Ledger.Took(taken.Slot, taken.Pile)));
+        }
+
+        var notSaved = from.Member is { } changed ? match.Session!.Characters!.Store([changed]) : SaveOwn();
+        var structure = Crafting.RecipeOf(recipe)!.StructureId;
+        GD.Print($"{Tag} il peer {peer} lavora {recipe.Value}: {made.Delivered.ItemId.Value} ×{made.Delivered.Quantity} nel deposito di {structure.Value}"
+            + (made.FromReserve.Count > 0 ? $", coi materiali della grande cassa: {string.Join(", ", made.FromReserve.Select(taken => $"{taken.Pile.ItemId.Value} ×{taken.Pile.Quantity}"))}" : string.Empty));
+        AnnounceStore(structure);
+        if (made.FromReserve.Count > 0)
+        {
+            AnnounceChest(reserve!);
+        }
+        foreach (var change in changes)
+        {
+            Tell(peer, change, false, null);
+        }
+
+        Tell(peer, null, true, OwnError(from, notSaved) ?? IRecipeWork.Crafted);
+    }
+
+    /// <summary>
+    /// Il peer chiede di mettere nello zaino una pila del deposito di una struttura (SNZ-216), con <see cref="CraftingRules.TakeFromStore"/>:
+    /// la pila esce dal deposito ed entra nello zaino nello stesso passo, si salva una volta sola, poi tutti sanno il deposito nuovo e chi ha
+    /// chiesto il suo cambio e la risposta. Un no (la pila è cambiata, lo zaino è pieno, morto) non cambia niente.
+    /// </summary>
+    public void DecideStoreTake(int peer, StoreTake? take)
+    {
+        if (match.IsDead(peer))
+        {
+            Answer(peer, InventoryErrorCodes.Dead);
+            return;
+        }
+
+        if (Crafting is null || PartyOf(peer) is not { } to)
+        {
+            Answer(peer, IRecipeWork.Unavailable);
+            return;
+        }
+
+        var structure = take is null ? default : new StructureId(take.StructureId);
+        if (take is null || Stores?.Of(structure) is not { } store)
+        {
+            match.LogRefusal(peer, $"{Tag} il peer {peer} non prende da un deposito che non c'è ({take?.StructureId})");
+            Answer(peer, CraftingErrorCodes.StoreChanged);
+            return;
+        }
+
+        if (Unreachable(peer, structure) is { } far)
+        {
+            match.LogRefusal(peer, $"{Tag} il peer {peer} non prende dal deposito di {take.StructureId}: non raggiungibile ({far})");
+            Answer(peer, far.Code);
+            return;
+        }
+
+        var taken = Crafting.TakeFromStore(store, take.Slot, new ItemId(take.ItemId), take.Quantity, to.Inventory);
+        if (!taken.IsSuccess)
+        {
+            match.LogRefusal(peer, $"{Tag} il peer {peer} non prende dal deposito di {take.StructureId} ({taken.Errors[0]})");
+            Answer(peer, taken.Errors[0].Code);
+            return;
+        }
+
+        var added = to.Member?.Ledger.Added(taken.Value);
+        var notSaved = to.Member is { } member ? match.Session!.Characters!.Store([member]) : SaveOwn();
+        GD.Print($"{Tag} il peer {peer} prende dal deposito di {take.StructureId}: {taken.Value.ItemId.Value} ×{taken.Value.Quantity}");
+        AnnounceStore(structure);
+        Tell(peer, added, true, OwnError(to, notSaved) ?? IRecipeWork.Taken);
+    }
+
+    // SNZ-230: l'errore se il peer non può usare la struttura da dove sta (non costruita, lontana); senza il campo base o la posizione, no.
+    private CoreError? Unreachable(int peer, StructureId structure) =>
+        BaseCamp is not null && match.PositionOf(peer) is { } at ? BaseCamp.CanUse(structure, at) : new CoreError(BuildingErrorCodes.StructureNotBuilt, structure.Value);
+
+    /// <summary>Sull'ospite: i depositi di tutte le strutture che ne hanno uno, al client <paramref name="peer"/> appena entrato (SNZ-216).</summary>
+    public void WelcomeStores(int peer, IEnumerable<StructureId> structures)
+    {
+        ArgumentNullException.ThrowIfNull(structures);
+        foreach (var structure in structures)
+        {
+            if (Stores?.Of(structure) is { } store)
+            {
+                match.SendStore(peer, ContentsOf(structure, store));
+            }
+        }
+    }
+
+    /// <summary>Sul client: un deposito com'è per l'ospite (SNZ-216); illeggibile o che non sta nella griglia, si scarta.</summary>
+    public void Receive(StoreContents? contents)
+    {
+        if (contents is null || Stores is null)
+        {
+            GD.PushError($"{Tag} deposito illeggibile o senza depositi: scartato");
+            return;
+        }
+
+        var placed = contents.Items.Select(entry => CharacterWire.ToPile(entry.Item) is { } pile ? new PlacedPile(entry.X, entry.Y, pile) : null).ToList();
+        if (placed.Any(entry => entry is null) || !Stores.Load(new StructureId(contents.StructureId), placed.OfType<PlacedPile>()))
+        {
+            GD.PushError($"{Tag} il deposito di {contents.StructureId} non sta nella sua griglia: scartato");
+            return;
+        }
+
+        StoresChanged?.Invoke();
+    }
+
+    // Il deposito cambiato: a tutti i client, e alla schermata di questo PC.
+    private void AnnounceStore(StructureId structure)
+    {
+        if (Stores?.Of(structure) is { } store && match.Session is { } session && match.IsHost)
+        {
+            var contents = ContentsOf(structure, store);
+            foreach (var peer in session.PeersInWorld)
+            {
+                match.SendStore(peer, contents);
+            }
+        }
+
+        StoresChanged?.Invoke();
+    }
+
+    private static StoreContents ContentsOf(StructureId structure, CharacterInventory store) =>
+        new(structure.Value, [.. store.Placed.Select(placed => new NetPlacedItem(placed.X, placed.Y, CharacterWire.ToNet(placed.Pile)))]);
+
+    /// <summary>
+    /// Il peer costruisce una struttura su un lotto del campo base (SNZ-26), con <see cref="BuildingRules"/> sul suo inventario: il costo
+    /// si toglie e la struttura è sul lotto nello stesso passo, e la partita la tiene; poi si salva una volta sola, inventario e campo
+    /// insieme, e solo dopo lo sa chi ha chiesto (i cambi uno per uno e per ultima la risposta) e lo sanno tutti (le strutture). Un no
+    /// (lotto, struttura già costruita, costo, morto) non cambia niente, e ha sempre il suo codice: la riuscita è
+    /// <see cref="IStructureBuild.Built"/>. Una richiesta illeggibile (<c>null</c>) ha lo stesso il suo no.
+    /// </summary>
+    public void DecideBuild(int peer, BuildRequest? request)
+    {
+        if (request is null)
+        {
+            Answer(peer, BuildingErrorCodes.UnknownStructure);
+            return;
+        }
+
+        if (match.IsDead(peer))
+        {
+            Answer(peer, InventoryErrorCodes.Dead);
+            return;
+        }
+
+        if (Building is null || BaseCamp is null || PartyOf(peer) is not { } from)
+        {
+            Answer(peer, IStructureBuild.Unavailable);
+            return;
+        }
+
+        var built = Building.Build(new StructureId(request.StructureId), request.PlotId, BaseCamp.Plots, from.Inventory, BaseCamp.Built);
+        if (!built.IsSuccess)
+        {
+            match.LogRefusal(peer, $"{Tag} il peer {peer} non costruisce {request.StructureId} sul lotto {request.PlotId} ({built.Errors[0]})");
+            Answer(peer, built.Errors[0].Code);
+            return;
+        }
+
+        var changes = from.Member is { } member ? built.Value.Paid.Select(paid => member.Ledger.Took(paid.Slot, paid.Pile)).ToList() : [];
+        BaseCamp.Record();
+        var notSaved = from.Member is { } changed ? match.Session!.Characters!.Store([changed]) : SaveOwn();
+        GD.Print($"{Tag} il peer {peer} costruisce {request.StructureId} sul lotto {request.PlotId}: pagate {built.Value.Paid.Count} pile");
+        foreach (var change in changes)
+        {
+            Tell(peer, change, false, null);
+        }
+
+        Tell(peer, null, true, OwnError(from, notSaved) ?? IStructureBuild.Built);
+        BaseCamp.TellAll();
     }
 
     /// <summary>Una pila che a un membro non è entrata (<see cref="InventoryLedger"/>): a terra accanto a lui, non persa.</summary>
@@ -341,6 +839,18 @@ public sealed class MatchItems(MatchSync match, ItemRules rules, Func<CarriedIte
         if (to is not null)
         {
             Tell(to.Peer, added, from is null, from is null ? code ?? OwnError(to, notSaved) : null);
+        }
+    }
+
+    /// <summary>Le pile prese da un corpo sono nell'inventario dell'ospite: si salva una volta, poi chi ha preso sa un cambio per pila.</summary>
+    private void SettleTaken(Party to, IReadOnlyList<ItemPile> piles, string? code)
+    {
+        var added = piles.Select(pile => to.Member?.Ledger.Added(pile)).ToList();
+        var notSaved = to.Member is { } member ? match.Session!.Characters!.Store([member]) : SaveOwn();
+        for (var index = 0; index < piles.Count; index++)
+        {
+            var last = index == piles.Count - 1;
+            Tell(to.Peer, added[index], last, last ? code ?? OwnError(to, notSaved) : null);
         }
     }
 

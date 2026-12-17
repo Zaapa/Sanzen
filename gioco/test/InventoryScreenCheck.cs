@@ -31,7 +31,9 @@ namespace Sanzen.Tests;
 /// (nome, descrizione, valori di oggetti.json), indossare col controller, togliere e lasciare a terra con la
 /// tastiera, raccogliere col controller (il focus torna al primo posto quando a terra non resta niente),
 /// «Dai» disattivato senza compagni e attivo con un compagno finto entro <c>inventory.giveDistance</c>, il
-/// cambio di lingua con la schermata aperta senza perdere il focus, e «Riempi (prova)» solo in debug.
+/// cambio di lingua con la schermata aperta senza perdere il focus, e «Riempi (prova)» solo in debug. Dalla SNZ-43, i corpi a portata
+/// di uno scambio finto: il nome del morto, una voce per pila e «Prendi tutto», che chiedono la pila o tutto; un corpo cambiato (un
+/// numero nuovo) rifà la lista, uno lontano la toglie, e la risposta «già preso» si legge.
 /// </summary>
 public static class InventoryScreenCheck
 {
@@ -91,8 +93,12 @@ public static class InventoryScreenCheck
         failures.AddRange(await DetailsShowNameDescriptionAndValues(host, screen, carried, [weapon, armor, potion]));
         failures.AddRange(await WearTakeOffDropAndPickUp(host, screen, carried, weapon, play.PlayerCombat.Combatant!.Stats));
         failures.AddRange(await GiveOnlyToANearbyCompanion(host, screen, carried, content));
+        failures.AddRange(await TakeFromANearbyCorpse(host, screen, potion, weapon));
+        failures.AddRange(await OnlyTheOpenedCorpse(host, screen, potion, weapon));
+        failures.AddRange(await AnOpenedChest(host, screen, carried, potion, weapon, content));
         failures.AddRange(await LanguageChangeKeepsTheFocus(host, screen, carried));
         failures.AddRange(await InventoryGridCheck.Run(host, screen, carried, content, armor));
+        failures.AddRange(await InventoryCommandsCheck.Run(host, screen, carried, screen.Exchange!, armor));
 
         await Send(host, KeyPress(Godot.Key.Escape, physical: false));
         if (screen.Visible)
@@ -382,7 +388,7 @@ public static class InventoryScreenCheck
         await StatsSettle(host);
         if (carried.Equipment.Weapon?.ItemId != weapon.Id || stats.Rounded(StatId.Damage) != unarmed + weapon.Damage)
         {
-            failures.Add($"schermata dell'inventario: col controller l'arma non si indossa o il danno del combattente ({unarmed} → {stats.Rounded(StatId.Damage)}) non la conta: «{screen.WeaponButton.TooltipText}» · «{screen.MessageLabel.Text}»");
+            failures.Add($"schermata dell'inventario: col controller l'arma non si indossa o il danno del combattente ({unarmed} → {stats.Rounded(StatId.Damage)}) non la conta: «{screen.Figure.WornText(EquipmentSlot.Weapon)}» · «{screen.MessageLabel.Text}»");
         }
 
         failures.AddRange(ShownStatsAreTheCombatants(screen, stats, "con l'arma indossata"));
@@ -427,7 +433,7 @@ public static class InventoryScreenCheck
         await Send(host, KeyPress(Godot.Key.Enter, physical: false));
         if (carried.Equipment.Weapon is not null || !carried.Inventory.Slots.Any(pile => pile?.ItemId == weapon.Id) || screen.Details.Item is not null)
         {
-            failures.Add($"schermata dell'inventario: con la tastiera l'arma non si toglie: «{screen.WeaponButton.TooltipText}» · «{screen.MessageLabel.Text}»");
+            failures.Add($"schermata dell'inventario: con la tastiera l'arma non si toglie: «{screen.Figure.WornText(EquipmentSlot.Weapon)}» · «{screen.MessageLabel.Text}»");
         }
 
         await StatsSettle(host);
@@ -538,6 +544,200 @@ public static class InventoryScreenCheck
 
         screen.Companions = realCompanions;
         screen.Exchange = realExchange;
+        return failures;
+    }
+
+    private static async Task<List<string>> TakeFromANearbyCorpse(Node host, InventoryScreen screen, ItemDef potion, ItemDef weapon)
+    {
+        var failures = new List<string>();
+        var exchange = new FakeExchange();
+        var realExchange = screen.Exchange;
+        screen.Exchange = exchange;
+        await Frames(host, 1);
+        if (screen.Loot.Visible)
+        {
+            failures.Add("schermata dell'inventario: senza corpi vicini il pannello del corpo si vede");
+        }
+
+        // SNZ-240: E sul corpo apre il suo pannello al centro, con le pile in una griglia alla loro misura e «Prendi tutto».
+        var key = Guid.NewGuid();
+        var potions = new ItemPile(Guid.NewGuid(), potion.Id, 2);
+        var blade = new ItemPile(Guid.NewGuid(), weapon.Id, 1);
+        exchange.Corpses.Add(new CorpseInReach(41, "Ettore", [potions, blade], Key: key));
+        screen.OpenCorpse(41);
+        await Frames(host, 2);
+        var loot = screen.Loot;
+        var title = loot.Title.Text;
+        var center = loot.GetGlobalRect().GetCenter();
+        var middle = screen.GetViewportRect().Size / 2f;
+        if (!loot.Visible || !title.Contains("Ettore", StringComparison.Ordinal) || title.StartsWith("inventory.", StringComparison.Ordinal) || loot.Grid.Tiles.Count != 2
+            || loot.Shown?.SlotOf(1) is not { } bladeCell || Translate(loot.TakeAllButton.Text) == loot.TakeAllButton.Text
+            || Math.Abs(center.X - middle.X) > 2f || Math.Abs(center.Y - middle.Y) > 2f || loot.GetGlobalRect().Intersects(screen.Panel.GetGlobalRect()))
+        {
+            failures.Add($"schermata dell'inventario: il corpo aperto non mostra nome, griglia e «Prendi tutto» al centro, accanto allo zaino («{title}», {loot.Grid.Tiles.Count} pile, «{loot.TakeAllButton.Text}», centro {center} su {middle}, {loot.GetGlobalRect()} e lo zaino {screen.Panel.GetGlobalRect()})");
+            screen.Exchange = realExchange;
+            return failures;
+        }
+
+        var size = loot.Grid.Tiles[bladeCell].Frame.Size;
+        var cell = loot.Grid.GetThemeConstant("cell_size", "InventoryGrid");
+        var inset = 2 * loot.Grid.GetThemeConstant("tile_inset", "InventoryGrid");
+        var weaponSize = weapon.Size;
+        if (Math.Abs(size.X - ((weaponSize.Width * cell) - inset)) > 1f || Math.Abs(size.Y - ((weaponSize.Height * cell) - inset)) > 1f)
+        {
+            failures.Add($"schermata dell'inventario: nel corpo l'arma {weaponSize.Width}×{weaponSize.Height} ha un riquadro di {size}");
+        }
+
+        // Col controller: A sulla seconda pila, poi su «Prendi tutto».
+        loot.Grid.Cells[bladeCell].GrabFocus();
+        await Send(host, Button(JoyButton.A));
+        loot.TakeAllButton.GrabFocus();
+        await Send(host, Button(JoyButton.A));
+        if (!exchange.Taken.SequenceEqual([(41, (int?)1), (41, null)]) || screen.Details.Item?.Id != weapon.Id)
+        {
+            failures.Add($"schermata dell'inventario: la griglia del corpo non chiede la pila e tutto ({string.Join(", ", exchange.Taken)}), o i dettagli non seguono la pila col focus");
+        }
+
+        // Col mouse: la prima pila trascinata sullo zaino si chiede; lasciata sul corpo stesso torna dov'era.
+        exchange.Taken.Clear();
+        var firstCell = loot.Shown!.SlotOf(0)!.Value;
+        var onPack = loot.Grid.DroppedOutside(firstCell, screen.Panel.GetGlobalRect().GetCenter());
+        var onCorpse = loot.Grid.DroppedOutside(firstCell, loot.Title.GetGlobalRect().GetCenter());
+        if (!onPack || onCorpse || !exchange.Taken.SequenceEqual([(41, (int?)0)]))
+        {
+            failures.Add($"schermata dell'inventario: la pila del corpo trascinata sullo zaino non si chiede, o altrove sì ({onPack}, {onCorpse}, {string.Join(", ", exchange.Taken)})");
+        }
+
+        exchange.Answer(Sanzen.Core.Rules.Death.CorpseErrorCodes.Changed);
+        if (screen.MessageLabel.Text != Translate("error.corpse_changed") || screen.MessageLabel.Text.StartsWith("error.", StringComparison.Ordinal))
+        {
+            failures.Add($"schermata dell'inventario: la risposta «già preso» non si legge («{screen.MessageLabel.Text}»)");
+        }
+
+        // Il corpo cambia (un numero nuovo, lo stesso corpo): il pannello lo segue, col focus nella schermata; lontano, sparisce.
+        loot.Grid.Cells[bladeCell].GrabFocus();
+        exchange.Corpses[0] = new CorpseInReach(42, "Ettore", [potions], Key: key);
+        await Frames(host, 1);
+        if (!loot.Visible || loot.Grid.Tiles.Count != 1 || Focus(screen) is not { } owner || !screen.IsAncestorOf(owner))
+        {
+            failures.Add($"schermata dell'inventario: il corpo cambiato non rifà la griglia ({loot.Visible}, {loot.Grid.Tiles.Count} pile) o il focus esce dalla schermata");
+        }
+
+        exchange.Corpses.Clear();
+        await Frames(host, 1);
+        if (loot.Visible || Focus(screen) is not { } after || !screen.IsAncestorOf(after))
+        {
+            failures.Add("schermata dell'inventario: il corpo lontano resta a schermo, o il focus esce dalla schermata");
+        }
+
+        screen.Exchange = realExchange;
+        return failures;
+    }
+
+    // SNZ-240: due corpi vicini; E su uno ne apre solo quello, e I non mostra nessun corpo.
+    private static async Task<List<string>> OnlyTheOpenedCorpse(Node host, InventoryScreen screen, ItemDef potion, ItemDef weapon)
+    {
+        var failures = new List<string>();
+        var exchange = new FakeExchange();
+        var realExchange = screen.Exchange;
+        var wasOpen = screen.Visible;
+        if (wasOpen)
+        {
+            screen.Toggle();
+        }
+
+        screen.Exchange = exchange;
+        exchange.Corpses.Add(new CorpseInReach(51, "Ettore", [new ItemPile(Guid.NewGuid(), potion.Id, 2)]));
+        exchange.Corpses.Add(new CorpseInReach(52, "Achille", [new ItemPile(Guid.NewGuid(), weapon.Id, 1)]));
+        screen.OpenCorpse(52);
+        await Frames(host, 2);
+        if (!screen.Visible || screen.CorpseTitles.Count != 1 || !screen.CorpseTitles[0].Contains("Achille", StringComparison.Ordinal))
+        {
+            failures.Add($"schermata dell'inventario: con due corpi vicini, E su uno ne mostra «{string.Join("», «", screen.CorpseTitles)}», atteso solo quello di Achille");
+        }
+
+        screen.Toggle();
+        screen.Toggle();
+        await Frames(host, 2);
+        if (!screen.Visible || screen.CorpseTitles.Count != 0)
+        {
+            failures.Add($"schermata dell'inventario: aperta con I mostra i corpi «{string.Join("», «", screen.CorpseTitles)}»");
+        }
+
+        screen.Toggle();
+        screen.Exchange = realExchange;
+        if (wasOpen)
+        {
+            screen.Toggle();
+        }
+
+        return failures;
+    }
+
+    // SNZ-241: E sulla cassa apre la sua griglia accanto allo zaino, con le pile ai loro posti; si prende come da un corpo, e una pila dello
+    // zaino trascinata sulla cassa, o con «Metti nella cassa», si mette dentro. Lontana, il pannello si chiude.
+    private static async Task<List<string>> AnOpenedChest(Node host, InventoryScreen screen, CarriedItems carried, ItemDef potion, ItemDef weapon, ContentDb content)
+    {
+        const string Key = "campo_campione/Breakable/19/1/19";
+        var failures = new List<string>();
+        var chests = new FakeChests();
+        var realChests = screen.ChestExchange;
+        screen.ChestExchange = chests;
+        chests.InReach.Add(Key);
+        screen.OpenChest(Key);
+        await Frames(host, 2);
+        if (!chests.Opened.SequenceEqual([Key]) || !screen.Visible || screen.Loot.Visible || screen.OpenedChest != Key)
+        {
+            failures.Add($"schermata dell'inventario: «Apri la cassa» non chiede la cassa all'ospite, o mostra qualcosa prima che risponda ({string.Join(", ", chests.Opened)}, {screen.Loot.Visible})");
+        }
+
+        var items = new CharacterInventory(6, 4, id => content.Items.Get(id).Size);
+        items.Set(items.SlotAt(3, 1), new ItemPile(Guid.NewGuid(), weapon.Id, 1));
+        items.Set(items.SlotAt(0, 0), new ItemPile(Guid.NewGuid(), potion.Id, 2));
+        chests.Tell(Key, items);
+        await Frames(host, 2);
+        var loot = screen.Loot;
+        var bladeCell = items.SlotAt(3, 1);
+        if (!loot.Visible || loot.Title.Text != Translate("inventory.chest") || loot.Title.Text.StartsWith("inventory.", StringComparison.Ordinal)
+            || loot.Grid.Tiles.Count != 2 || loot.Shown?.Grid.Slots[bladeCell]?.ItemId != weapon.Id || loot.GetGlobalRect().Intersects(screen.Panel.GetGlobalRect()))
+        {
+            failures.Add($"schermata dell'inventario: la cassa aperta non mostra titolo e pile ai loro posti accanto allo zaino («{loot.Title.Text}», {loot.Grid.Tiles.Count} pile)");
+            screen.ChestExchange = realChests;
+            return failures;
+        }
+
+        loot.Grid.Cells[bladeCell].GrabFocus();
+        await Send(host, Button(JoyButton.A));
+        loot.TakeAllButton.GrabFocus();
+        await Send(host, Button(JoyButton.A));
+        var onPack = loot.Grid.DroppedOutside(0, screen.Panel.GetGlobalRect().GetCenter());
+        if (!chests.Taken.SequenceEqual([(Key, (int?)bladeCell), (Key, null), (Key, (int?)0)]) || !onPack)
+        {
+            failures.Add($"schermata dell'inventario: dalla cassa non si chiede la pila del suo posto, tutto, o la pila trascinata sullo zaino ({string.Join(", ", chests.Taken)})");
+        }
+
+        // Una pila dello zaino lasciata sulla cassa si mette dentro; con la pila presa c'è anche «Metti nella cassa».
+        var slot = carried.Inventory.Slots.ToList().FindIndex(pile => pile is not null);
+        var onChest = screen.Grid.DroppedOutside(slot, loot.Title.GetGlobalRect().GetCenter());
+        screen.Grid.Cells[slot].GrabFocus();
+        await Send(host, Button(JoyButton.A));
+        await Frames(host, 1);
+        var shown = screen.PutInChestButton.IsVisibleInTree();
+        screen.PutInChestButton.EmitSignal(BaseButton.SignalName.Pressed);
+        if (!onChest || !shown || !chests.Put.SequenceEqual([(Key, slot), (Key, slot)]) || Translate(screen.PutInChestButton.Text) == screen.PutInChestButton.Text)
+        {
+            failures.Add($"schermata dell'inventario: una pila dello zaino non si mette nella cassa ({onChest}, «Metti nella cassa» {(shown ? "visibile" : "nascosto")}, {string.Join(", ", chests.Put)})");
+        }
+
+        screen.Grid.Release();
+        chests.InReach.Clear();
+        await Frames(host, 1);
+        if (loot.Visible || screen.OpenedChest is not null || Focus(screen) is not { } after || !screen.IsAncestorOf(after))
+        {
+            failures.Add("schermata dell'inventario: la cassa lontana resta a schermo, o il focus esce dalla schermata");
+        }
+
+        screen.ChestExchange = realChests;
         return failures;
     }
 

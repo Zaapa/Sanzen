@@ -157,6 +157,9 @@ public sealed class UiPicture
             case TabContainer tabs:
                 PaintTabs(tabs, rect, tint);
                 break;
+            case TabBar bar when bar.GetParent() is not TabContainer:
+                PaintTabBar(bar, bar, rect, tint);
+                break;
             case CheckBox or CheckButton:
                 PaintCheck((Button)control, rect, tint);
                 break;
@@ -322,16 +325,22 @@ public sealed class UiPicture
         var bar = tabs.GetTabBar();
         var barRect = bar.GetGlobalRect();
         PaintStyleBox(tabs.GetThemeStylebox("panel"), new Rect2(rect.Position.X, barRect.End.Y, rect.Size.X, rect.End.Y - barRect.End.Y), tint);
+        PaintTabBar(tabs, bar, barRect, tint);
+    }
+
+    // Le linguette di una barra di schede (SNZ-253: anche una TabBar da sola), con gli stili e i colori di chi le porta.
+    private void PaintTabBar(Control owner, TabBar bar, Rect2 barRect, Color tint)
+    {
         for (var i = 0; i < bar.TabCount; i++)
         {
             var tab = bar.GetTabRect(i);
             tab.Position += barRect.Position;
             var selected = i == bar.CurrentTab;
-            var style = tabs.GetThemeStylebox(bar.IsTabDisabled(i) ? "tab_disabled" : selected ? "tab_selected" : "tab_unselected");
+            var style = owner.GetThemeStylebox(bar.IsTabDisabled(i) ? "tab_disabled" : selected ? "tab_selected" : "tab_unselected");
             PaintStyleBox(style, tab, tint);
             var inner = new Rect2(tab.Position.X + style.GetMargin(Side.Left), tab.Position.Y, tab.Size.X - style.GetMargin(Side.Left) - style.GetMargin(Side.Right), tab.Size.Y);
-            var color = tabs.GetThemeColor(bar.IsTabDisabled(i) ? "font_disabled_color" : selected ? "font_selected_color" : "font_unselected_color");
-            PaintText(tabs.Atr(bar.GetTabTitle(i)), tabs.GetThemeFont("font"), tabs.GetThemeFontSize("font_size"), inner, HorizontalAlignment.Center, VerticalAlignment.Center, false,
+            var color = owner.GetThemeColor(bar.IsTabDisabled(i) ? "font_disabled_color" : selected ? "font_selected_color" : "font_unselected_color");
+            PaintText(owner.Atr(bar.GetTabTitle(i)), owner.GetThemeFont("font"), owner.GetThemeFontSize("font_size"), inner, HorizontalAlignment.Center, VerticalAlignment.Center, false,
                 color * tint, 0, default, default, Vector2.Zero, 0, 0);
         }
     }

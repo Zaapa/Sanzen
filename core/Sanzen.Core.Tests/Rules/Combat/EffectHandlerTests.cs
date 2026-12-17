@@ -114,6 +114,20 @@ public class EffectHandlerTests
         Assert.Equal(110, player.Health.Current);
     }
 
+    // SNZ-225: la cura si vede sopra chi la riceve, coi punti resi davvero; a vita piena non c'è niente da vedere.
+    [Fact]
+    public void Heal_PublishesThePointsGivenBack_AndNothingAtFullHealth()
+    {
+        var player = Player(Id(1));
+        Damage.Deal(Enemy(Id(2)), player, 20, _published.Add);
+        _published.Clear();
+
+        Apply(new HealEffectHandler(), new HealEffectDef(30), player, player);
+        Apply(new HealEffectHandler(), new HealEffectDef(30), player, player);
+
+        Assert.Equal(new CombatantHealed(player.Id, 20, 110), Assert.Single(_published));
+    }
+
     [Fact]
     public void Heal_DoesNotBringBackTheDead()
     {

@@ -14,4 +14,7 @@ public sealed record AiPerception(IReadOnlyList<SensedPlayer> Players, IReadOnly
 
     /// <summary>Chi l'ha appena colpito, se è un giocatore fra <see cref="Players"/>; <c>null</c> se nessuno.</summary>
     public Guid? HurtBy { get; init; }
+
+    /// <summary>Gli altri nemici vivi che pensano nello stesso luogo (SNZ-223), per non ammassarsi e per contare lo svantaggio.</summary>
+    public IReadOnlyList<SensedAlly> Allies { get; init; } = [];
 }

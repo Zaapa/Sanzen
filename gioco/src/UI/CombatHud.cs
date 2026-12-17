@@ -3,84 +3,206 @@ using System.Collections.Generic;
 using System.Globalization;
 using Godot;
 using Sanzen.Boot;
+using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Data.Localization;
 using Sanzen.Core.Rules.Combat;
+using Sanzen.Gameplay;
 
 namespace Sanzen.UI;
 
 /// <summary>
-/// L'HUD minimo del combattimento (T-018): la vita del personaggio di questo PC, in numeri e in una barra (nel tema «Forgia»,
-/// SNZ-75), e il tasto della pozione con
-/// quante ne ha; il tasto è disattivato quando la pozione non si può bere (senza pozioni, a vita piena o con una schermata aperta). Premerlo è come il tasto rapido. Solo presentazione:
-/// la vita e le pozioni le dice Sanzen.Core.
+/// L'HUD del combattimento (T-018, rifatto in SNZ-220, nel tema «Forgia» di SNZ-75): in basso al centro la vita del personaggio di
+/// questo PC in una barra sottile, coi numeri «x/y» a destra sulla stessa riga, senza scritta, e sotto la resistenza dello scudo per chi ce l'ha; nell'angolo in basso a destra
+/// il rombo delle quattro scorciatoie (<see cref="QuickBarKeeper"/>: su, destra, giù, sinistra), ognuna con l'icona del suo oggetto,
+/// quante se ne hanno e il tasto. Un posto che adesso non si può usare è spento. Le misure stanno nel tema (<c>HudBars</c>,
+/// <c>QuickRombo</c>). Solo presentazione: vita, resistenza e scorciatoie le dice Sanzen.Core.
 /// </summary>
 public partial class CombatHud : CanvasLayer
 {
     /// <summary>Il testo della vita, con <c>{current}</c> e <c>{max}</c>.</summary>
     public const string HealthKey = "hud.health";
 
-    /// <summary>Il testo del tasto della pozione, con <c>{count}</c>.</summary>
-    public const string PotionKey = "hud.potion";
+    private const string BarsType = "HudBars";
+    private const string RomboType = "QuickRombo";
 
+    private readonly Button[] _slots = new Button[QuickBar.Size];
+    private readonly Label[] _counts = new Label[QuickBar.Size];
+    private readonly (ItemId? Item, int Count, bool Usable)[] _shownQuick = new (ItemId?, int, bool)[QuickBar.Size];
     private Combatant? _combatant;
-    private Func<int>? _potionCount;
-    private Func<bool>? _canDrink;
-    private Action? _drink;
-    private (int Current, int Max, int Potions, bool CanDrink, string Language)? _shown;
+    private PlayerCombat? _player;
+    private (int Current, int Max, int Stamina, string Language)? _shown;
+    private bool _quickShown;
+    private Control? _rombo;
 
-    public Label HealthLabel => GetNode<Label>("Box/Row/HealthBar/Health");
+    public Label HealthLabel => GetNode<Label>("Bars/HealthBar/Health");
 
     /// <summary>La barra della vita, piena quanto la vita.</summary>
-    public ProgressBar HealthBar => GetNode<ProgressBar>("Box/Row/HealthBar");
+    public ProgressBar HealthBar => GetNode<ProgressBar>("Bars/HealthBar");
 
-    public Button PotionButton => GetNode<Button>("Box/Row/Potion");
+    /// <summary>La barra della resistenza dello scudo: c'è solo per chi ha lo scudo (SNZ-190).</summary>
+    public ProgressBar StaminaBar => GetNode<ProgressBar>("Bars/StaminaBar");
+
+    /// <summary>La colonna delle barre, in basso al centro.</summary>
+    public VBoxContainer Bars => GetNode<VBoxContainer>("Bars");
+
+    /// <summary>Il rombo delle scorciatoie, nell'angolo in basso a destra.</summary>
+    public Control Rombo => _rombo ??= GetNode<Control>("Quick");
+
+    /// <summary>
+    /// Vero mentre una schermata copre l'angolo del rombo (l'inventario, che ha i suoi posti del rombo): allora il rombo dell'HUD non
+    /// si vede. Lo mette chi apre la schermata.
+    /// </summary>
+    public Func<bool>? RomboCovered { get; set; }
+
+    /// <summary>I quattro posti del rombo, nell'ordine di <see cref="QuickSlot"/>.</summary>
+    public IReadOnlyList<Button> QuickSlots => _slots;
+
+    /// <summary>Il numero di ogni posto: quanti oggetti del posto si hanno addosso, vuoto per un posto vuoto.</summary>
+    public IReadOnlyList<Label> QuickCounts => _counts;
 
     public override void _Ready()
     {
         Visible = false;
-        PotionButton.Pressed += () => _drink?.Invoke();
+        BuildRombo();
+        Layout();
     }
 
-    /// <summary>Da ora l'HUD mostra <paramref name="combatant"/> e le sue pozioni.</summary>
-    public void Bind(Combatant combatant, Func<int> potionCount, Func<bool> canDrink, Action drink)
+    /// <summary>Da ora l'HUD mostra <paramref name="combatant"/> e il rombo di <paramref name="player"/>.</summary>
+    public void Bind(Combatant combatant, PlayerCombat player)
     {
         _combatant = combatant;
-        _potionCount = potionCount;
-        _canDrink = canDrink;
-        _drink = drink;
+        _player = player;
         _shown = null;
+        _quickShown = false;
         Visible = true;
         Refresh();
     }
 
     public override void _Process(double delta) => Refresh();
 
-    /// <summary>Riscrive i testi se vita, pozioni o lingua sono cambiate.</summary>
+    /// <summary>Riscrive barre, testi e rombo se vita, resistenza, scorciatoie o lingua sono cambiate.</summary>
     public void Refresh()
     {
-        if (_combatant is null || _potionCount is null || _canDrink is null)
+        if (_combatant is null)
         {
             return;
         }
 
-        var now = (Current: _combatant.Health.Current, Max: _combatant.Health.Max, Potions: _potionCount(), CanDrink: _canDrink(), Language: Localization.Language);
-        if (_shown == now)
+        var guard = _combatant.Guard;
+        var stamina = guard is null ? -1 : (int)Math.Round(guard.Stamina);
+        var now = (Current: _combatant.Health.Current, Max: _combatant.Health.Max, Stamina: stamina, Language: Localization.Language);
+        if (_shown != now)
+        {
+            _shown = now;
+            HealthBar.MaxValue = Math.Max(1, now.Max);
+            HealthBar.Value = now.Current;
+            HealthLabel.Text = TextTemplate.Fill(Tr(HealthKey), new Dictionary<string, string>
+            {
+                ["current"] = now.Current.ToString(CultureInfo.InvariantCulture),
+                ["max"] = now.Max.ToString(CultureInfo.InvariantCulture),
+            });
+            StaminaBar.Visible = guard is not null;
+            if (guard is not null)
+            {
+                StaminaBar.MaxValue = Math.Max(1, guard.Definition.Stamina);
+                StaminaBar.Value = guard.Stamina;
+            }
+        }
+
+        RefreshQuick();
+    }
+
+    // Il rombo: un posto si riscrive solo se il suo oggetto, il suo numero o il poterlo usare sono cambiati.
+    private void RefreshQuick()
+    {
+        var rombo = Rombo;
+        var covered = RomboCovered?.Invoke() ?? false;
+        if (rombo.Visible == covered)
+        {
+            rombo.Visible = !covered;
+        }
+
+        if (_player?.Quick is not { } quick)
         {
             return;
         }
 
-        _shown = now;
-        HealthBar.MaxValue = Math.Max(1, now.Max);
-        HealthBar.Value = now.Current;
-        HealthLabel.Text = TextTemplate.Fill(Tr(HealthKey), new Dictionary<string, string>
+        for (var i = 0; i < QuickBar.Size; i++)
         {
-            ["current"] = now.Current.ToString(CultureInfo.InvariantCulture),
-            ["max"] = now.Max.ToString(CultureInfo.InvariantCulture),
-        });
-        PotionButton.Text = TextTemplate.Fill(Tr(PotionKey), new Dictionary<string, string>
+            var slot = (QuickSlot)i;
+            var now = (Item: quick.ItemAt(slot), Count: quick.CountAt(slot), Usable: _player.CanUseQuick(slot));
+            if (_quickShown && _shownQuick[i] == now)
+            {
+                continue;
+            }
+
+            _shownQuick[i] = now;
+            _slots[i].Icon = now.Item is { } item ? ItemIcon.Of(item) : null;
+            _counts[i].Text = now.Item is null ? string.Empty : now.Count.ToString(CultureInfo.InvariantCulture);
+            _slots[i].Disabled = !now.Usable;
+        }
+
+        _quickShown = true;
+    }
+
+    private void BuildRombo()
+    {
+        var rombo = Rombo;
+        for (var i = 0; i < QuickBar.Size; i++)
         {
-            ["count"] = now.Potions.ToString(CultureInfo.InvariantCulture),
-        });
-        PotionButton.Disabled = !now.CanDrink;
+            var slot = new Button
+            {
+                Name = ((QuickSlot)i).ToString(),
+                ThemeTypeVariation = "QuickSlot",
+                FocusMode = Control.FocusModeEnum.None,
+                MouseFilter = Control.MouseFilterEnum.Ignore,
+                ExpandIcon = true,
+                IconAlignment = HorizontalAlignment.Center,
+                TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
+                AutoTranslateMode = Node.AutoTranslateModeEnum.Disabled,
+                Disabled = true,
+            };
+            var key = InventoryFigure.Corner(HorizontalAlignment.Left, VerticalAlignment.Top);
+            key.Text = InventoryFigure.KeyOf(PlayerCombat.QuickActions[i]);
+            _counts[i] = InventoryFigure.Corner(HorizontalAlignment.Right, VerticalAlignment.Bottom);
+            slot.AddChild(key);
+            slot.AddChild(_counts[i]);
+            rombo.AddChild(slot);
+            _slots[i] = slot;
+        }
+    }
+
+    // Le misure del tema: la colonna delle barre in basso al centro, il rombo nell'angolo in basso a destra.
+    private void Layout()
+    {
+        var bars = Bars;
+        var width = bars.GetThemeConstant("width", BarsType);
+        bars.AddThemeConstantOverride("separation", bars.GetThemeConstant("separation", BarsType));
+        bars.OffsetLeft = -width / 2f;
+        bars.OffsetRight = width / 2f;
+        bars.OffsetBottom = -bars.GetThemeConstant("margin_bottom", BarsType);
+        bars.OffsetTop = bars.OffsetBottom;
+        HealthBar.CustomMinimumSize = new Vector2(width, 0);
+        HealthLabel.OffsetLeft = bars.GetThemeConstant("label_gap", BarsType);
+        StaminaBar.CustomMinimumSize = new Vector2(width, 0);
+
+        var rombo = Rombo;
+        var size = rombo.GetThemeConstant("slot_size", RomboType);
+        var step = size + rombo.GetThemeConstant("gap", RomboType);
+        var margin = rombo.GetThemeConstant("margin", RomboType);
+        var side = (2 * step) + size;
+        rombo.OffsetLeft = -margin - side;
+        rombo.OffsetTop = -margin - side;
+        rombo.OffsetRight = -margin;
+        rombo.OffsetBottom = -margin;
+
+        // Su, destra, giù, sinistra: i quattro vertici del rombo.
+        Vector2[] places = [new(step, 0), new(2 * step, step), new(step, 2 * step), new(0, step)];
+        for (var i = 0; i < QuickBar.Size; i++)
+        {
+            _slots[i].CustomMinimumSize = new Vector2(size, size);
+            _slots[i].Position = places[i];
+            _slots[i].Size = new Vector2(size, size);
+        }
     }
 }

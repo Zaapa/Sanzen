@@ -16,9 +16,9 @@ namespace Sanzen.Gameplay;
 
 /// <summary>
 /// Il combattimento del personaggio di questo PC (T-018). Nodo sottile, figlio del corpo: legge le azioni
-/// della InputMap <c>attack</c> (clic sinistro, grilletto destro del controller) e <c>use_potion</c> (il
-/// tasto rapido), e chiede a chi decide (<see cref="ICombatAuthority"/>: questo PC, o l'ospite) l'attacco base della
-/// classe verso il mirino e la pozione (<see cref="Potions"/>). Le azioni arrivano dopo l'interfaccia (<c>_UnhandledInput</c>): un clic su un
+/// della InputMap <c>attack</c> (clic sinistro, grilletto destro del controller) e le quattro del rombo delle scorciatoie,
+/// <c>quick_up</c>, <c>quick_right</c>, <c>quick_down</c> e <c>quick_left</c> (tasti 1-4 e croce del controller, SNZ-220, <see cref="QuickBarKeeper"/>), e chiede a chi decide (<see cref="ICombatAuthority"/>: questo PC, o l'ospite) l'attacco base della
+/// classe verso il mirino e la pozione del posto premuto (<see cref="Potions"/>). Le azioni arrivano dopo l'interfaccia (<c>_UnhandledInput</c>): un clic su un
 /// pulsante non è un colpo; e finché un controllo dell'interfaccia ha il focus (l'inventario aperto) non si
 /// colpisce e non si beve, così un pulsante del controller premuto su un menu non diventa un colpo. Col
 /// <c>draw_weapon</c> estrae e ripone le armi, che da sole escono combattendo (<see cref="WeaponDraw"/>). Col
@@ -29,11 +29,17 @@ namespace Sanzen.Gameplay;
 /// <para>Chi ha lo scudo nei dati della sua classe (SNZ-190, <see cref="ShieldGuard"/>) lo alza tenendo <c>shield</c> (tasto destro, grilletto
 /// sinistro): le armi escono, si va più piano e i colpi da davanti si parano. Le regole sono del combattente; qui solo il comando tenuto. Su un client
 /// decide l'ospite, che lo sa dallo stato del corpo; le altre classi col tasto destro non fanno niente.</para>
+/// <para>Tenendo premuto l'attacco di mischia i colpi proseguono da soli, al ritmo di <c>combat.heldAttackSeconds</c> (SNZ-221, <see cref="HeldAttack"/>):
+/// ognuno è chiesto a chi decide come un clic, quindi su un client è la stessa richiesta all'ospite di sempre. Rilasciando, alzando lo scudo, scattando,
+/// o quando il comando passa all'interfaccia, la sequenza finisce; il colpo in corso resta.</para>
 /// </summary>
 public partial class PlayerCombat : Node
 {
     private static readonly StringName AttackAction = "attack";
-    private static readonly StringName PotionAction = "use_potion";
+
+    /// <summary>Le azioni del rombo, nell'ordine dei posti di <see cref="QuickSlot"/>.</summary>
+    public static readonly StringName[] QuickActions = ["quick_up", "quick_right", "quick_down", "quick_left"];
+
     private static readonly StringName DrawAction = "draw_weapon";
     private static readonly StringName ShieldAction = "shield";
 
@@ -51,6 +57,7 @@ public partial class PlayerCombat : Node
     private Func<bool>? _inventoryHeld;
     private bool _triggerDown;
     private WeaponDraw? _weapon;
+    private HeldAttack? _held;
     private GameEvents? _events;
 
     /// <summary>Il combattente del personaggio; <c>null</c> finché non entra in partita.</summary>
@@ -67,28 +74,37 @@ public partial class PlayerCombat : Node
 
     public AbilityCaster Caster => GetNode<AbilityCaster>("../AbilityCaster");
 
-    /// <summary>Se adesso si può bere una pozione: ce n'è una, la vita non è piena, nessuna schermata ha il focus e l'ospite non sta decidendo sull'inventario (anche per il tasto dell'HUD).</summary>
+    /// <summary>Se adesso si può bere una pozione: ce n'è una, la vita non è piena, nessuna schermata ha il focus e l'ospite non sta decidendo sull'inventario.</summary>
     public bool CanDrinkPotion => !UiHasFocus && !InventoryHeld && Combatant is not null && _potions is not null && _inventory is not null && _potions.CanDrink(Combatant, _inventory);
 
     private bool InventoryHeld => _inventoryHeld?.Invoke() ?? false;
 
-    private bool UiHasFocus => GetViewport().GuiGetFocusOwner() is { } focused && focused.IsVisibleInTree();
+    // Una schermata col focus tiene i comandi; e con la pergamena della mappa in mano (SNZ-243) le mani sono piene: niente colpi, scudo, mira,
+    // armi né pozioni (MapHold.AllowsActions).
+    private bool UiHasFocus => (GetViewport().GuiGetFocusOwner() is { } focused && focused.IsVisibleInTree()) || GetParent<PlayerController>().ReadsMap;
 
     /// <summary>Quante pozioni da bere ha addosso il personaggio.</summary>
     public int PotionCount => _potions is not null && _inventory is not null ? _potions.Count(_inventory) : 0;
 
-    /// <summary>La pozione che si beve per prima (la cintura della schermata dell'inventario, SNZ-81), o <c>null</c> se non ce n'è.</summary>
+    /// <summary>La pozione che si beve per prima, o <c>null</c> se non ce n'è.</summary>
     public ItemId? NextPotion => _potions is not null && _inventory is not null && _potions.FirstSlot(_inventory) is var slot and >= 0
         ? _inventory.Slots[slot]?.ItemId
         : null;
 
+    /// <summary>Il rombo delle scorciatoie del personaggio (SNZ-220); <c>null</c> finché non entra in partita.</summary>
+    public QuickBarKeeper? Quick { get; private set; }
+
+    /// <summary>Se adesso si può usare il posto <paramref name="slot"/> del rombo: come <see cref="CanDrinkPotion"/>, per il suo oggetto.</summary>
+    public bool CanUseQuick(QuickSlot slot) => !UiHasFocus && !InventoryHeld && Combatant is not null && Quick is not null && Quick.CanUse(slot, Combatant);
+
     /// <summary>
-    /// Da ora il nodo fa combattere <paramref name="combatant"/>, della classe <paramref name="characterClass"/>;
-    /// mentre <paramref name="inventoryHeld"/> è vero (<see cref="CarriedItems.Settling"/>) non si beve.
+    /// Da ora il nodo fa combattere <paramref name="combatant"/>, della classe <paramref name="characterClass"/>, col rombo
+    /// <paramref name="quick"/>; mentre <paramref name="inventoryHeld"/> è vero (<see cref="CarriedItems.Settling"/>) non si beve.
     /// </summary>
-    public void Bind(Combatant combatant, ClassDef characterClass, Potions potions, IItemContainer inventory, ICombatAuthority authority, Func<bool>? inventoryHeld = null)
+    public void Bind(Combatant combatant, ClassDef characterClass, Potions potions, IItemContainer inventory, ICombatAuthority authority, QuickBarKeeper quick, Func<bool>? inventoryHeld = null)
     {
         Combatant = combatant;
+        Quick = quick;
         _class = characterClass;
         _potions = potions;
         _inventory = inventory;
@@ -106,6 +122,7 @@ public partial class PlayerCombat : Node
         _ExitTree();
         _weapon = new WeaponDraw(parameters, _class?.ShowsWeapon ?? false);
         _charge = new ShotCharge(parameters);
+        _held = new HeldAttack(parameters);
         GetParent<PlayerController>().AimingPace = (float)parameters.AimingPace;
         _events = events;
         _events.CombatantDamaged += OnDamaged;
@@ -123,6 +140,12 @@ public partial class PlayerCombat : Node
 
     /// <summary>A che parte dell'andatura si cammina adesso: da KO si striscia (SNZ-203), con lo scudo alzato quella della classe (SNZ-190), se no tutta.</summary>
     public float PaceShare => IsDown ? CrawlShare : Combatant?.Guard?.PaceShare ?? 1f;
+
+    /// <summary>Quanti colpi sono partiti da qui (<see cref="Attack"/> riuscito), dal clic o tenendo premuto (SNZ-221).</summary>
+    public int Strikes { get; private set; }
+
+    /// <summary>Vero finché tenendo premuto l'attacco i colpi proseguono da soli (SNZ-221).</summary>
+    public bool IsHoldingAttack => _held?.IsOn ?? false;
 
     /// <summary>La carica del tiro che si sta tendendo, da 0 a 1 (<see cref="ShotCharge"/>).</summary>
     public double Charge => _charge?.Value ?? 0;
@@ -148,6 +171,7 @@ public partial class PlayerCombat : Node
         // Questo nodo gira anche col gioco fermo, per i comandi: il tempo no.
         if (_weapon is null || GetTree().Paused)
         {
+            _held?.Stop();
             return;
         }
 
@@ -196,6 +220,12 @@ public partial class PlayerCombat : Node
             animator.IsGuarding = guard.IsRaised;
         }
 
+        // Tenendo premuto l'attacco (SNZ-221): il prossimo colpo, quando è dovuto.
+        if (_held is not null && _held.Step(delta, holds, !shoots && !IsHelpless && !UiHasFocus && !IsGuarding && !GetParent<PlayerController>().IsDashing))
+        {
+            StrikeHeld();
+        }
+
         // Da KO le armi si ripongono (SNZ-203): a terra, in mano entrerebbero nel pavimento. Da morti restano dove sono.
         _weapon.Step(delta, IsHelpless, !IsDown && (animator.Motion?.IsWeaponInHand ?? false));
         animator.IsWeaponDrawn = _weapon.IsDrawn;
@@ -234,7 +264,7 @@ public partial class PlayerCombat : Node
             var down = @event.IsActionPressed(AttackAction);
             if (down && !_triggerDown && !uiFocused)
             {
-                Attack();
+                PressAttack();
             }
 
             _triggerDown = down;
@@ -249,18 +279,33 @@ public partial class PlayerCombat : Node
         }
         else if (@event.IsActionPressed(AttackAction))
         {
-            Attack();
+            PressAttack();
             GetViewport().SetInputAsHandled();
         }
-        else if (@event.IsActionPressed(PotionAction))
+        else if (QuickSlotOf(@event) is { } quick)
         {
-            DrinkPotion();
+            UseQuick(quick);
             GetViewport().SetInputAsHandled();
         }
         else if (@event.IsActionPressed(DrawAction) && !IsHelpless && !GetTree().Paused)
         {
             _weapon?.Toggle();
             GetViewport().SetInputAsHandled();
+        }
+    }
+
+    // Il tasto premuto: un colpo, e se lo si tiene la sequenza prosegue (SNZ-221).
+    private void PressAttack()
+    {
+        _held?.Press();
+        StrikeHeld();
+    }
+
+    private void StrikeHeld()
+    {
+        if (Attack() is { IsSuccess: true })
+        {
+            _held?.Struck();
         }
     }
 
@@ -279,21 +324,22 @@ public partial class PlayerCombat : Node
             player.Strike();
             _weapon?.Strike();
             player.Animator.PlayAttack();
+            Strikes++;
         }
 
         return use;
     }
 
-    /// <summary>L'ultimo tiro rilasciato, com'è andato: <c>null</c> se la carica era poca o non si poteva mirare.</summary>
+    /// <summary>L'ultimo tiro rilasciato, com'è andato: <c>null</c> se non si poteva mirare.</summary>
     public Result<AbilityUse>? LastShot { get; private set; }
 
-    // Rilasciando: con abbastanza carica il tiro parte verso il punto sotto il mirino, dall'altezza da cui parte il proiettile. Chi decide lo fa partire
-    // davvero (AbilityCaster.Cast); se decide l'ospite, qui si vede partire lo stesso.
+    // Rilasciando: il tiro parte sempre (SNZ-224), con la carica che c'è e non meno del minimo dei parametri, verso il punto sotto il mirino, dall'altezza da cui
+    // parte il proiettile. Chi decide lo fa partire davvero (AbilityCaster.Cast); se decide l'ospite, qui si vede partire lo stesso.
     private void Loose()
     {
         var charge = _charge?.Release();
         var player = GetParent<PlayerController>();
-        if (charge is not { } draw || _bow is not { IsDrawing: true } || _class?.BasicAttack is not { } basicAttack
+        if (charge is not { } draw || _bow is not { IsHeld: true, HasBow: true } || _class?.BasicAttack is not { } basicAttack
             || Caster.TargetingOf(basicAttack) is not { } targeting || player.FaceAim((float)targeting.LaunchHeight) is not { } aim)
         {
             LastShot = null;
@@ -322,5 +368,23 @@ public partial class PlayerCombat : Node
         && ResourceLoader.Exists(ProjectileShot.VisualPath(definition.Visual)) ? GD.Load<PackedScene>(ProjectileShot.VisualPath(definition.Visual)) : null;
 
     /// <summary>Beve la prima pozione dell'inventario; senza pozioni non succede niente.</summary>
-    public Result<ItemId>? DrinkPotion() => Combatant is null || InventoryHeld ? null : _authority?.Drink(Combatant);
+    public Result<ItemId>? DrinkPotion() => Combatant is null || InventoryHeld || NextPotion is not { } potion ? null : _authority?.Drink(Combatant, potion);
+
+    /// <summary>Usa il posto <paramref name="slot"/> del rombo (SNZ-220): beve il suo oggetto; un posto vuoto non fa niente.</summary>
+    public Result<ItemId>? UseQuick(QuickSlot slot) =>
+        Combatant is null || InventoryHeld || Quick?.ItemAt(slot) is not { } item ? null : _authority?.Drink(Combatant, item);
+
+    // Il posto del rombo di un'azione premuta, o null.
+    private static QuickSlot? QuickSlotOf(InputEvent @event)
+    {
+        for (var i = 0; i < QuickActions.Length; i++)
+        {
+            if (@event.IsActionPressed(QuickActions[i]))
+            {
+                return (QuickSlot)i;
+            }
+        }
+
+        return null;
+    }
 }

@@ -29,4 +29,10 @@ public static class CombatErrorCodes
 
     /// <summary>La vita è già piena: la pozione non si beve.</summary>
     public const string HealthFull = "health_full";
+
+    /// <summary>Il posto del rombo delle scorciatoie è vuoto (SNZ-220).</summary>
+    public const string QuickSlotEmpty = "quick_slot_empty";
+
+    /// <summary>Chi vuole usare l'abilità tiene in mano la pergamena con la mappa del dungeon (SNZ-243): con lei non si attacca.</summary>
+    public const string MapInHand = "combat_map_in_hand";
 }

@@ -17,4 +17,10 @@ public enum LevelMarkerKind
     Chest,
     Merchant,
     Light,
+
+    /// <summary>Una struttura in cui si lavora (SNZ-27), con l'id di <c>strutture.json</c>: <c>struttura &lt;x&gt; &lt;strato&gt; &lt;z&gt; &lt;struttura&gt;</c>.</summary>
+    Structure,
+
+    /// <summary>La grande cassa del gruppo (SNZ-254), che si apre e raccoglie le cose comuni di chi arriva: <c>grande_cassa &lt;x&gt; &lt;strato&gt; &lt;z&gt;</c>.</summary>
+    GroupChest,
 }

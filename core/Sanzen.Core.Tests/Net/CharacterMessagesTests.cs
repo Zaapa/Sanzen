@@ -19,15 +19,15 @@ public sealed class CharacterMessagesTests
         3,
         260,
         [new NetPlacedItem(0, 0, new NetItem(Guid.Parse("a1b2c3d4-e5f6-4789-8abc-def012345678"), "iron_sword", 1))],
-        null,
-        new NetItem(Guid.Parse("b2c3d4e5-f6a7-4890-9bcd-ef0123456789"), "leather_armor", 1));
+        [new NetWornItem("chest", new NetItem(Guid.Parse("b2c3d4e5-f6a7-4890-9bcd-ef0123456789"), "leather_armor", 1)),
+         new NetWornItem("offhand", new NetItem(Guid.Parse("c3d4e5f6-a7b8-4901-8cde-f01234567890"), "wooden_shield", 1))]);
 
     [Fact]
-    public void TheProtocolVersion_IsTwentyTwo_AndAClientOfTwentyOneIsRefused()
+    public void TheProtocolVersion_IsThirtySix_AndAClientOfThirtyFiveIsRefused()
     {
-        Assert.Equal(23, NetProtocol.Version);
+        Assert.Equal(37, NetProtocol.Version);
         var host = new HostIdentity("0.1.0", NetProtocol.Version, "impronta");
-        var before = new JoinRequest("0.1.0", 21, "impronta", Character.MemberId, "Aiko");
+        var before = new JoinRequest("0.1.0", 36, "impronta", Character.MemberId, "Aiko");
 
         Assert.Equal(JoinRejection.VersionMismatch, JoinPolicy.Check(before, host, playersInSession: 1));
         Assert.Null(JoinPolicy.Check(before with { ProtocolVersion = NetProtocol.Version }, host, playersInSession: 1));
@@ -44,7 +44,7 @@ public sealed class CharacterMessagesTests
         Assert.NotNull(read);
         Assert.Equal(Character.CharacterId, read.Character!.CharacterId);
         Assert.Equal(Character.Inventory, read.Character.Inventory);
-        Assert.Equal(Character.Armor, read.Character.Armor);
+        Assert.Equal(Character.Equipment, read.Character.Equipment);
         Assert.Equal(new NetPlace("test_play", 4.5f, 0f, -2f), read.Place);
         Assert.Equal(3, read.ProtectionSeconds);
         Assert.True(CharacterOffer.FromBytes(create.ToBytes())!.MustCreate);
@@ -74,6 +74,20 @@ public sealed class CharacterMessagesTests
                 ItemOffer.TypeId, InventoryUpdate.TypeId, PresentCharacters.TypeId,
                 AbilityRequest.TypeId, AbilityRefusal.TypeId, HealthUpdate.TypeId, ProgressUpdate.TypeId, AbilityUsed.TypeId, TimeUpdate.TypeId],
             new byte[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14 });
+    }
+
+    [Fact]
+    public void TheRequestToTakeFromACorpse_GoesAndComesBack_AndAnotherMessageIsNotIt()
+    {
+        var one = new CorpseTake(42, 1, "coin", 15, false);
+        var all = new CorpseTake(43, 0, string.Empty, 0, true);
+
+        Assert.Equal(one, CorpseTake.FromBytes(one.ToBytes()));
+        Assert.Equal(all, CorpseTake.FromBytes(all.ToBytes()));
+        Assert.Equal(17, CorpseTake.TypeId);
+        Assert.Equal(CorpseTake.TypeId, one.ToBytes()[0]);
+        Assert.Null(CorpseTake.FromBytes(new ItemOffer(1, "coin", 15, null).ToBytes()));
+        Assert.Null(ItemOffer.FromBytes(one.ToBytes()));
     }
 
     [Fact]
@@ -125,6 +139,116 @@ public sealed class CharacterMessagesTests
         Assert.Equal(rescue, RescueRequest.FromBytes(rescue.ToBytes()));
         Assert.Equal(19, RescueRequest.TypeId);
         Assert.Null(RescueRequest.FromBytes(down.ToBytes()));
+    }
+
+    // SNZ-27: la richiesta di lavorare una ricetta va e torna, col suo numero di tipo; senza ricetta non si legge.
+    [Fact]
+    public void TheCraftRequestGoesAndComesBack()
+    {
+        var craft = new CraftRequest("iron_helmet");
+
+        Assert.Equal(craft, CraftRequest.FromBytes(craft.ToBytes()));
+        Assert.Equal(21, CraftRequest.TypeId);
+        Assert.Null(CraftRequest.FromBytes(new RescueRequest(Character.CharacterId, true).ToBytes()));
+        Assert.Null(CraftRequest.FromBytes([CraftRequest.TypeId, .. System.Text.Encoding.UTF8.GetBytes("{\"recipeId\":\"\"}")]));
+        Assert.Null(CraftRequest.FromBytes([CraftRequest.TypeId, .. System.Text.Encoding.UTF8.GetBytes("{\"recipeId\":null}")]));
+    }
+
+    // SNZ-216: prendere dal deposito e il deposito com'è vanno e tornano coi loro numeri di tipo; senza struttura od oggetto non si leggono.
+    [Fact]
+    public void TheStoreMessagesGoAndComeBack()
+    {
+        var take = new StoreTake("forge", 7, "iron_helmet", 1);
+        var contents = new StoreContents("forge", [new NetPlacedItem(1, 0, new NetItem(Guid.Parse("b2c3d4e5-f6a7-4890-9bcd-ef0123456789"), "iron_helmet", 1))]);
+
+        Assert.Equal((26, 27), (StoreTake.TypeId, StoreContents.TypeId));
+        Assert.Equal(take, StoreTake.FromBytes(take.ToBytes()));
+        var back = StoreContents.FromBytes(contents.ToBytes());
+        Assert.Equal(contents.StructureId, back!.StructureId);
+        Assert.Equal(contents.Items, back.Items);
+        Assert.Null(StoreTake.FromBytes(contents.ToBytes()));
+        Assert.Null(StoreTake.FromBytes([StoreTake.TypeId, .. System.Text.Encoding.UTF8.GetBytes("{\"structureId\":\"\",\"slot\":0,\"itemId\":\"x\",\"quantity\":1}")]));
+        Assert.Null(StoreContents.FromBytes([StoreContents.TypeId, .. System.Text.Encoding.UTF8.GetBytes("{\"structureId\":\"forge\",\"items\":null}")]));
+    }
+
+    // SNZ-241: le richieste a una cassa e la cassa com'è vanno e tornano, coi loro numeri di tipo; una richiesta senza cassa, con un gesto
+    // che non c'è o che prende senza dire che cosa non si legge, e nemmeno una cassa senza griglia o con una pila vuota.
+    [Fact]
+    public void TheChestMessagesGoAndComeBack()
+    {
+        var open = new ChestRequest("campo_base/Breakable/19/1/72", ChestAct.Open, 0, string.Empty, 0);
+        var put = new ChestRequest("campo_base/Breakable/19/1/72", ChestAct.Put, 3, "coin", 12);
+        var contents = new ChestContents("campo_base/Breakable/19/1/72", "crate", 6, 4, [new NetPlacedItem(2, 1, new NetItem(Guid.Parse("b2c3d4e5-f6a7-4890-9bcd-ef0123456789"), "coin", 12))]);
+
+        Assert.Equal((29, 30), (ChestRequest.TypeId, ChestContents.TypeId));
+        Assert.Equal(open, ChestRequest.FromBytes(open.ToBytes()));
+        Assert.Equal(put, ChestRequest.FromBytes(put.ToBytes()));
+        var back = ChestContents.FromBytes(contents.ToBytes());
+        Assert.Equal((contents.Key, contents.GatheringId, contents.Width, contents.Height), (back!.Key, back.GatheringId, back.Width, back.Height));
+        Assert.Equal(contents.Items, back.Items);
+        Assert.Null(ChestRequest.FromBytes(contents.ToBytes()));
+        Assert.Null(ChestRequest.FromBytes((put with { Key = string.Empty }).ToBytes()));
+        Assert.Null(ChestRequest.FromBytes((put with { ItemId = string.Empty }).ToBytes()));
+        Assert.Null(ChestRequest.FromBytes((put with { Act = (ChestAct)9 }).ToBytes()));
+        Assert.Null(ChestContents.FromBytes((contents with { Width = 0 }).ToBytes()));
+        Assert.Null(ChestContents.FromBytes([ChestContents.TypeId, .. System.Text.Encoding.UTF8.GetBytes("{\"key\":\"a\",\"gatheringId\":\"crate\",\"width\":1,\"height\":1,\"items\":null}")]));
+    }
+
+    // SNZ-254: l'avviso della grande cassa va e torna col suo numero di tipo; senza cassa, vuoto, o con un oggetto senza nome o senza
+    // quantità non si legge.
+    [Fact]
+    public void TheDepositNoticeGoesAndComesBack()
+    {
+        var notice = new DepositNotice("campo_base/GroupChest/37/1/33", [new NetItemCount("iron_ore", 12), new NetItemCount("healing_herb", 3)], [new NetItemCount("healing_potion", 2)]);
+
+        Assert.Equal(31, DepositNotice.TypeId);
+        var back = DepositNotice.FromBytes(notice.ToBytes());
+        Assert.Equal(notice.Key, back!.Key);
+        Assert.Equal(notice.Deposited, back.Deposited);
+        Assert.Equal(notice.Left, back.Left);
+        Assert.Null(DepositNotice.FromBytes((notice with { Key = string.Empty }).ToBytes()));
+        Assert.Null(DepositNotice.FromBytes((notice with { Deposited = [], Left = [] }).ToBytes()));
+        Assert.Null(DepositNotice.FromBytes((notice with { Left = [new NetItemCount("healing_potion", 0)] }).ToBytes()));
+        Assert.Null(DepositNotice.FromBytes((notice with { Left = [new NetItemCount(string.Empty, 1)] }).ToBytes()));
+        Assert.Null(DepositNotice.FromBytes(new ChestRequest("a", ChestAct.Open, 0, string.Empty, 0).ToBytes()));
+    }
+
+    // SNZ-26: la richiesta di costruire su un lotto e le strutture del campo base vanno e tornano, coi loro numeri di tipo; una richiesta
+    // senza lotto o senza struttura non si legge, e nemmeno un elenco con un buco.
+    [Fact]
+    public void TheBuildRequestAndTheBaseCamp_GoAndComeBack()
+    {
+        var build = new BuildRequest("18_38", "forge");
+        var camp = new BaseCampUpdate([new NetPlot("18_38", "forge"), new NetPlot("58_58", "laboratory")]);
+
+        Assert.Equal(build, BuildRequest.FromBytes(build.ToBytes()));
+        Assert.Equal(camp.Plots, BaseCampUpdate.FromBytes(camp.ToBytes())!.Plots);
+        Assert.Empty(BaseCampUpdate.FromBytes(new BaseCampUpdate([]).ToBytes())!.Plots);
+        Assert.Equal((24, 25), (BuildRequest.TypeId, BaseCampUpdate.TypeId));
+        Assert.Null(BuildRequest.FromBytes(new CraftRequest("iron_helmet").ToBytes()));
+        Assert.Null(BuildRequest.FromBytes([BuildRequest.TypeId, .. System.Text.Encoding.UTF8.GetBytes("{\"plotId\":\"\",\"structureId\":\"forge\"}")]));
+        Assert.Null(BuildRequest.FromBytes([BuildRequest.TypeId, .. System.Text.Encoding.UTF8.GetBytes("{\"plotId\":\"18_38\"}")]));
+        Assert.Null(BaseCampUpdate.FromBytes([BaseCampUpdate.TypeId, .. System.Text.Encoding.UTF8.GetBytes("{\"plots\":[null]}")]));
+        Assert.Null(BaseCampUpdate.FromBytes([BaseCampUpdate.TypeId, .. System.Text.Encoding.UTF8.GetBytes("{\"plots\":[{\"plotId\":\"18_38\"}]}")]));
+    }
+
+    // SNZ-243: la mappa del gruppo nei dungeon va dall'ospite ai client intera; una illeggibile il client la scarta.
+    [Fact]
+    public void TheDungeonMap_GoesAndComesBack_AndABrokenOneIsNotRead()
+    {
+        var map = new DungeonMapUpdate([new NetDungeonMap("primo_dungeon", 3, [new NetFloorMap(1, [0, 2, 5]), new NetFloorMap(2, [0])])]);
+
+        var read = DungeonMapUpdate.FromBytes(map.ToBytes())!;
+
+        Assert.Equal(28, DungeonMapUpdate.TypeId);
+        Assert.Equal(("primo_dungeon", 3L), (read.Dungeons[0].Dungeon, read.Dungeons[0].Week));
+        Assert.Equal([0, 2, 5], read.Dungeons[0].Floors[0].Areas);
+        Assert.Equal([0], read.Dungeons[0].Floors[1].Areas);
+        Assert.Empty(DungeonMapUpdate.FromBytes(new DungeonMapUpdate([]).ToBytes())!.Dungeons);
+        Assert.Null(DungeonMapUpdate.FromBytes(new BaseCampUpdate([]).ToBytes()));
+        Assert.Null(DungeonMapUpdate.FromBytes([DungeonMapUpdate.TypeId, .. System.Text.Encoding.UTF8.GetBytes("{\"dungeons\":[{\"dungeon\":\"\",\"week\":1,\"floors\":[]}]}")]));
+        Assert.Null(DungeonMapUpdate.FromBytes([DungeonMapUpdate.TypeId, .. System.Text.Encoding.UTF8.GetBytes("{\"dungeons\":[{\"dungeon\":\"d\",\"week\":1,\"floors\":[{\"floor\":1,\"areas\":[-1]}]}]}")]));
+        Assert.Null(DungeonMapUpdate.FromBytes([DungeonMapUpdate.TypeId, .. System.Text.Encoding.UTF8.GetBytes("{\"dungeons\":[null]}")]));
     }
 
     // SNZ-94: senza una vita massima la barra del compagno non si può fare; il client scarta il messaggio.
@@ -181,6 +305,16 @@ public sealed class CharacterMessagesTests
         Assert.Equal(refused, InventoryUpdate.FromBytes(refused.ToBytes()));
         Assert.Equal(present.Characters, PresentCharacters.FromBytes(present.ToBytes())!.Characters);
         Assert.Null(ItemOffer.FromBytes(taken.ToBytes()));
+    }
+
+    [Fact]
+    public void ThePresentCharacters_CarryThePiecesTheyWear()
+    {
+        var present = new PresentCharacters([new PresentCharacter(1, Character.CharacterId, "Aiko", true, "warrior", null, ["iron_helmet", "wooden_shield"])]);
+
+        var read = Assert.Single(PresentCharacters.FromBytes(present.ToBytes())!.Characters);
+
+        Assert.Equal(["iron_helmet", "wooden_shield"], read.Worn!);
     }
 
     [Fact]

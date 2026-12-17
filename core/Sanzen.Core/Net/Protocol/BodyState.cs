@@ -10,9 +10,10 @@ namespace Sanzen.Core.Net.Protocol;
 /// <paramref name="IsAirborne"/> dice se non ha niente sotto i piedi, e serve solo a mostrarlo; <paramref name="Jumps"/> quanti salti ha fatto
 /// (SNZ-118, <see cref="Rules.Characters.Jump.Count"/>): quando cambia ne è cominciato un altro. <paramref name="IsDrawn"/> dice se ha l'arma estratta, e serve solo a mostrarlo.
 /// <paramref name="IsGuarding"/> dice se tiene lo scudo alzato (SNZ-190): dal client all'ospite è il comando tenuto, che l'ospite fa valere con le sue
-/// regole; dall'ospite agli altri è lo scudo come l'ha deciso lui.
+/// regole; dall'ospite agli altri è lo scudo come l'ha deciso lui. <paramref name="IsReadingMap"/> dice se tiene in mano la pergamena con la
+/// mappa del dungeon (SNZ-243): serve a mostrarlo, e l'ospite non gli fa usare abilità.
 /// </summary>
-public readonly record struct BodyState(long Stamp, float X, float Y, float Z, float Yaw, bool IsLow = false, ImpulseKind Impulse = ImpulseKind.None, bool IsAirborne = false, byte Jumps = 0, bool IsDrawn = false, bool IsGuarding = false)
+public readonly record struct BodyState(long Stamp, float X, float Y, float Z, float Yaw, bool IsLow = false, ImpulseKind Impulse = ImpulseKind.None, bool IsAirborne = false, byte Jumps = 0, bool IsDrawn = false, bool IsGuarding = false, bool IsReadingMap = false)
 {
     /// <summary>Se tutti i numeri sono finiti (uno stato con NaN o infiniti non si accetta).</summary>
     public bool IsFinite => float.IsFinite(X) && float.IsFinite(Y) && float.IsFinite(Z) && float.IsFinite(Yaw);

@@ -4,7 +4,7 @@ namespace Sanzen.Core.Rules.Combat;
 
 /// <summary>
 /// La carica di un tiro (SNZ-20): sale mentre si tende, in <see cref="CombatParameters.ChargeSeconds"/> fino a 1, e resta lì; rilasciando, il tiro
-/// parte solo da <see cref="CombatParameters.LeastCharge"/> in su, se no non succede niente. In ogni caso dopo si ricomincia da 0.
+/// parte sempre, con la carica che c'è ma non meno di <see cref="CombatParameters.LeastCharge"/> (SNZ-224). Dopo si ricomincia da 0.
 /// </summary>
 public sealed class ShotCharge(CombatParameters parameters)
 {
@@ -12,9 +12,6 @@ public sealed class ShotCharge(CombatParameters parameters)
 
     /// <summary>Quanto è carico, da 0 a 1.</summary>
     public double Value { get; private set; }
-
-    /// <summary>Se rilasciando adesso il tiro partirebbe.</summary>
-    public bool IsReady => Value >= _parameters.LeastCharge && Value > 0;
 
     /// <summary>Un passo: tendendo (<paramref name="drawing"/>) la carica sale, se no resta com'è.</summary>
     public void Step(bool drawing, double seconds)
@@ -25,10 +22,10 @@ public sealed class ShotCharge(CombatParameters parameters)
         }
     }
 
-    /// <summary>Si rilascia: la carica con cui parte il tiro, o <c>null</c> se era troppo poca. Dopo è 0.</summary>
-    public double? Release()
+    /// <summary>Si rilascia: la carica con cui parte il tiro, quella che c'è e non meno del minimo dei parametri. Dopo è 0.</summary>
+    public double Release()
     {
-        var charge = IsReady ? Value : (double?)null;
+        var charge = Math.Max(Value, _parameters.LeastCharge);
         Value = 0;
         return charge;
     }
@@ -49,4 +46,11 @@ public sealed class ShotCharge(CombatParameters parameters)
     /// </summary>
     public static double Bound(double claimed, double sinceLastUse, double chargeSeconds) =>
         Math.Min(Bound(claimed), chargeSeconds > 0 ? sinceLastUse / chargeSeconds : 1);
+
+    /// <summary>
+    /// Come sopra, ma mai sotto <paramref name="leastCharge"/> (SNZ-224): il tiro di chi ha rilasciato subito parte col minimo dei parametri anche se
+    /// l'ospite ha visto il suo tiro di prima poco fa, e l'ospite rifiuta solo le cariche impossibili, cioè sopra il tempo passato.
+    /// </summary>
+    public static double Bound(double claimed, double sinceLastUse, double chargeSeconds, double leastCharge) =>
+        Math.Max(Math.Min(Bound(claimed), leastCharge), Bound(claimed, sinceLastUse, chargeSeconds));
 }

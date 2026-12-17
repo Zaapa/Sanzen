@@ -1,3 +1,22 @@
 {
-  "entries": []
+  "entries": [
+    { "id": "forged_sword", "structureId": "forge", "job": "blacksmith", "category": "weapons",
+      "ingredients": [ { "itemId": "iron_ore", "quantity": 4 } ],
+      "product": { "itemId": "forged_sword", "quantity": 1 } },
+    { "id": "reinforced_bow", "structureId": "forge", "job": "blacksmith", "category": "weapons",
+      "ingredients": [ { "itemId": "iron_ore", "quantity": 3 } ],
+      "product": { "itemId": "reinforced_bow", "quantity": 1 } },
+    { "id": "iron_breastplate", "structureId": "forge", "job": "blacksmith", "category": "armor",
+      "ingredients": [ { "itemId": "iron_ore", "quantity": 6 } ],
+      "product": { "itemId": "iron_breastplate", "quantity": 1 } },
+    { "id": "iron_helmet", "structureId": "forge", "job": "blacksmith", "category": "armor",
+      "ingredients": [ { "itemId": "iron_ore", "quantity": 3 } ],
+      "product": { "itemId": "iron_helmet", "quantity": 1 } },
+    { "id": "greater_healing_potion", "structureId": "laboratory", "job": "alchemist", "category": "potions",
+      "ingredients": [ { "itemId": "healing_herb", "quantity": 3 } ],
+      "product": { "itemId": "greater_healing_potion", "quantity": 1 } },
+    { "id": "vigor_potion", "structureId": "laboratory", "job": "alchemist", "category": "potions",
+      "ingredients": [ { "itemId": "healing_herb", "quantity": 2 }, { "itemId": "iron_ore", "quantity": 1 } ],
+      "product": { "itemId": "vigor_potion", "quantity": 1 } }
+  ]
 }

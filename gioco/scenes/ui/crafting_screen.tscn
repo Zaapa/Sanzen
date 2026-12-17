@@ -1,0 +1,166 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/UI/CraftingScreen.cs" id="1_crafting"]
+[ext_resource type="Script" path="res://src/UI/InventoryGrid.cs" id="2_grid"]
+
+[node name="CraftingScreen" type="PanelContainer"]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -900.0
+offset_top = -500.0
+offset_right = 900.0
+offset_bottom = 500.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"InventoryPanel"
+script = ExtResource("1_crafting")
+
+[node name="Box" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Header" type="HBoxContainer" parent="Box"]
+layout_mode = 2
+theme_override_constants/separation = 32
+
+[node name="Title" type="Label" parent="Box/Header"]
+layout_mode = 2
+auto_translate_mode = 2
+theme_type_variation = &"SubheaderLabel"
+
+[node name="Job" type="Label" parent="Box/Header"]
+layout_mode = 2
+size_flags_vertical = 4
+auto_translate_mode = 2
+theme_type_variation = &"WarningLabel"
+
+[node name="Body" type="HBoxContainer" parent="Box"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 28
+
+[node name="RecipesBox" type="VBoxContainer" parent="Box/Body"]
+custom_minimum_size = Vector2(560, 0)
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="RecipesTitle" type="Label" parent="Box/Body/RecipesBox"]
+layout_mode = 2
+text = "crafting.recipes"
+theme_type_variation = &"SmallLabel"
+
+[node name="Tabs" type="TabBar" parent="Box/Body/RecipesBox"]
+layout_mode = 2
+auto_translate_mode = 2
+clip_tabs = false
+
+[node name="Scroll" type="ScrollContainer" parent="Box/Body/RecipesBox"]
+layout_mode = 2
+size_flags_vertical = 3
+follow_focus = true
+horizontal_scroll_mode = 0
+
+[node name="Recipes" type="GridContainer" parent="Box/Body/RecipesBox/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 12
+columns = 2
+
+[node name="Detail" type="VBoxContainer" parent="Box/Body"]
+custom_minimum_size = Vector2(500, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="Product" type="HBoxContainer" parent="Box/Body/Detail"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Icon" type="TextureRect" parent="Box/Body/Detail/Product"]
+texture_filter = 1
+custom_minimum_size = Vector2(96, 96)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Name" type="Label" parent="Box/Body/Detail/Product"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+auto_translate_mode = 2
+theme_type_variation = &"ValueLabel"
+autowrap_mode = 3
+
+[node name="IngredientsTitle" type="Label" parent="Box/Body/Detail"]
+layout_mode = 2
+text = "crafting.needs"
+theme_type_variation = &"SmallLabel"
+
+[node name="Ingredients" type="VBoxContainer" parent="Box/Body/Detail"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Compare" type="VBoxContainer" parent="Box/Body/Detail"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Craft" type="Button" parent="Box/Body/Detail"]
+layout_mode = 2
+size_flags_horizontal = 0
+auto_translate_mode = 2
+
+[node name="Message" type="Label" parent="Box/Body/Detail"]
+layout_mode = 2
+auto_translate_mode = 2
+theme_type_variation = &"ValueLabel"
+autowrap_mode = 3
+
+[node name="Storage" type="VBoxContainer" parent="Box/Body"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="StoreTitle" type="Label" parent="Box/Body/Storage"]
+layout_mode = 2
+text = "crafting.store"
+theme_type_variation = &"SmallLabel"
+
+[node name="Store" type="Control" parent="Box/Body/Storage"]
+layout_mode = 2
+size_flags_horizontal = 0
+script = ExtResource("2_grid")
+
+[node name="Take" type="Button" parent="Box/Body/Storage"]
+layout_mode = 2
+size_flags_horizontal = 0
+auto_translate_mode = 2
+
+[node name="BagTitle" type="Label" parent="Box/Body/Storage"]
+layout_mode = 2
+text = "crafting.bag"
+theme_type_variation = &"SmallLabel"
+
+[node name="Bag" type="Control" parent="Box/Body/Storage"]
+layout_mode = 2
+size_flags_horizontal = 0
+script = ExtResource("2_grid")
+
+[node name="Footer" type="HBoxContainer" parent="Box"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="Close" type="Button" parent="Box/Footer"]
+layout_mode = 2
+size_flags_vertical = 4
+auto_translate_mode = 2
+
+[node name="Hint" type="Label" parent="Box/Footer"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+text = "crafting.hint"
+theme_type_variation = &"SmallLabel"
+autowrap_mode = 3

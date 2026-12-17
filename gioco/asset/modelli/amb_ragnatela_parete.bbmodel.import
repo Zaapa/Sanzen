@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://c4mjmk377sonr"
+path="res://.godot/imported/amb_ragnatela_parete.bbmodel-5468b522e88b7d77c777a972c743c9a4.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_ragnatela_parete.bbmodel"
+dest_files=["res://.godot/imported/amb_ragnatela_parete.bbmodel-5468b522e88b7d77c777a972c743c9a4.scn"]
+
+[params]
+

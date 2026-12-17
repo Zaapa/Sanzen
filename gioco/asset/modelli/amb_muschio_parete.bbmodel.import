@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://h8gl7y71adhn"
+path="res://.godot/imported/amb_muschio_parete.bbmodel-c646d211a6cfc6dcac8d7db8c1ebda68.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_muschio_parete.bbmodel"
+dest_files=["res://.godot/imported/amb_muschio_parete.bbmodel-c646d211a6cfc6dcac8d7db8c1ebda68.scn"]
+
+[params]
+

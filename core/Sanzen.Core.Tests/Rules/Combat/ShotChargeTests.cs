@@ -3,8 +3,7 @@ using static Sanzen.Core.Tests.Rules.Combat.CombatTestContent;
 
 namespace Sanzen.Core.Tests.Rules.Combat;
 
-// SNZ-20: la carica di un tiro sale in combat.chargeSeconds (1 s nei parametri di prova) fino a 1; sotto combat.leastCharge (0,25) il rilascio non
-// tira; dopo si riparte da 0.
+// SNZ-20: la carica di un tiro sale in combat.chargeSeconds (1 s nei parametri di prova) fino a 1; rilasciando il tiro parte sempre, con la carica che c'è ma non meno di combat.leastCharge (0,25, SNZ-224); dopo si riparte da 0.
 public class ShotChargeTests
 {
     [Fact]
@@ -24,19 +23,33 @@ public class ShotChargeTests
     }
 
     [Fact]
-    public void Release_TooEarlyDoesNotShootAndStartsOver()
+    public void Release_TooEarlyStillShootsWithTheLeastChargeAndStartsOver()
     {
         var charge = new ShotCharge(Content.Parameters.Combat);
-        charge.Step(drawing: true, 0.2);
+        var least = Content.Parameters.Combat.LeastCharge;
+        charge.Step(drawing: true, 0.1);
 
         var early = charge.Release();
         charge.Step(drawing: true, 0.6);
         var drawn = charge.Release();
+        var untouched = charge.Release();
 
-        Assert.Null(early);
-        Assert.Equal(0.6, drawn!.Value, 6);
+        Assert.Equal(least, early, 6);
+        Assert.Equal(0.6, drawn, 6);
         Assert.Equal(0, charge.Value);
-        Assert.Null(charge.Release());
+        Assert.Equal(least, untouched, 6);
+    }
+
+    // Sull'ospite il minimo dei parametri passa sempre, anche a un tiro ravvicinato: si rifiuta solo ciò che è impossibile.
+    [Theory]
+    [InlineData(0.25, 0.05, 1, 0.25)]
+    [InlineData(0.6, 0.05, 1, 0.25)]
+    [InlineData(0.6, 0.4, 1, 0.4)]
+    [InlineData(1, 5, 1, 1)]
+    [InlineData(0.1, 5, 1, 0.1)]
+    public void Bound_AlwaysLetsTheLeastChargeThrough(double claimed, double sinceLastUse, double chargeSeconds, double kept)
+    {
+        Assert.Equal(kept, ShotCharge.Bound(claimed, sinceLastUse, chargeSeconds, 0.25), 6);
     }
 
     [Fact]
@@ -47,7 +60,6 @@ public class ShotChargeTests
 
         charge.Cancel();
 
-        Assert.False(charge.IsReady);
         Assert.Equal(0, charge.Value);
     }
 

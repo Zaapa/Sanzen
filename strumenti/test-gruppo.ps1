@@ -3,7 +3,8 @@
 # (res://test/rete/group_probe.tscn, che usa la scena principale e il menu veri, coi comandi di prova), ognuna con la sua
 # cartella dei salvataggi:
 #   ospite     apre la partita dal campo base vero, preme F7 e poi F6
-#   primo      entra e crea il personaggio; arriva nel campo, preme F7 (l'avviso), cammina, corre e salta; nel dungeon passa la porta
+#   primo      entra e crea il personaggio, prende minerale e spada; arriva nel campo e il minerale va nella grande cassa (SNZ-254),
+#              preme F7 (l'avviso), cammina, corre e salta; nel dungeon passa la porta
 #   secondo    entra a partita iniziata e arriva nel campo; nel dungeon passa la porta, poi esce
 #   secondo-2  la stessa cartella di secondo: rientra e arriva nel dungeon, dove sta il gruppo
 # Ognuno controlla di essere nel luogo costruito, al suo posto, e di vedere gli altri; nessuno e' mai riportato indietro.

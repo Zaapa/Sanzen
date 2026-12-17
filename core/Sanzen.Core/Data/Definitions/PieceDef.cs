@@ -54,6 +54,12 @@ public sealed record PieceDef(PieceId Id) : IContentDef<PieceId>
 
     public bool CastsShadow { get; init; } = true;
 
+    /// <summary>
+    /// Se è la discesa a un piano più in basso (SNZ-38): un pozzo senza pavimento, con la sua <see cref="Ramp"/> che scende. Il
+    /// controllo dei luoghi non lo conta come un buco: le celle sotto le sue scatole contano come pavimento a quota 0.
+    /// </summary>
+    public bool Descent { get; init; }
+
     /// <summary>La parte delle copie che resta con la distanza Corta, da 0 a 1; senza, non si dirada.</summary>
     public double? LowShare { get; init; }
 
@@ -93,6 +99,11 @@ public sealed record PieceDef(PieceId Id) : IContentDef<PieceId>
         if (Ramp is not null && (!IsABox(Ramp) || (!BlocksWalk && !BlocksCamera)))
         {
             scope.Report("ramp", ContentErrorCodes.InvalidValue, $"{BoxForm}, blocksWalk ∨ blocksCamera");
+        }
+
+        if (Descent && !(Ramp is { Count: 6 } && Ramp[1] < 0))
+        {
+            scope.Report("descent", ContentErrorCodes.InvalidValue, "ramp che scende sotto y = 0");
         }
 
         if (LowShare is { } share)

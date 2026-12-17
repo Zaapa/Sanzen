@@ -126,6 +126,7 @@ public partial class CombatProbe : Node
                 "carla" => RunCarla(),
                 "ospite-nemici" => RunEnemyHost(),
                 "dario" => RunDario(),
+                "enea" => RunEnea(),
                 "ospite-morte" => RunDeathHost(),
                 "elio" => RunElio(),
                 "fulvia" => RunFulvia(),
@@ -329,7 +330,10 @@ public partial class CombatProbe : Node
         Step("carla-stanca");
         await WaitStep("carla-vista-stanca");
         Damage.Deal(Enemy, carla, 1000, _main.Simulation.Events.Publish);
-        Damage.Deal(Enemy, carla, 1, _main.Simulation.Events.Publish); // coi compagni in partita il primo la mette KO, il secondo la finisce (SNZ-203)
+        // Coi compagni in partita il colpo la mette KO, e i nemici la lasciano stare (SNZ-210): muore quando il tempo del KO finisce (SNZ-203).
+        var knockout = _main.Simulation.Content.Parameters.Knockout;
+        Check(await WaitUntil(() => carla.Health.IsDown, BlowSeconds + 3), "il colpo mortale mette Carla KO, coi compagni in partita");
+        _main.Simulation.State.Knockouts.Step(knockout.Seconds + 1, Fighters, knockout, _main.Simulation.Events.Publish);
         await Delay(BlowSeconds);
         Step("carla-morta", fallen.ToString(CultureInfo.InvariantCulture));
         await WaitStep("carla-da-morta");
@@ -370,7 +374,9 @@ public partial class CombatProbe : Node
         Damage.Deal(Enemy, aldo, 20, _main.Simulation.Events.Publish);
         await WaitStep("aldo-colpito");
         Damage.Deal(Enemy, aldo, 1000, _main.Simulation.Events.Publish);
-        Damage.Deal(Enemy, aldo, 1, _main.Simulation.Events.Publish); // il primo lo mette KO, il secondo lo finisce (SNZ-203)
+        knockout = _main.Simulation.Content.Parameters.Knockout; // il colpo lo mette KO, e muore finito il tempo del KO (SNZ-203, SNZ-210)
+        Check(await WaitUntil(() => aldo.Health.IsDown, BlowSeconds + 3), "il colpo mortale mette Aldo KO, coi compagni in partita");
+        _main.Simulation.State.Knockouts.Step(knockout.Seconds + 1, Fighters, knockout, _main.Simulation.Events.Publish);
         await WaitStep("aldo-morto");
         _dungeon = true;
         Step("bruna-caduta");
@@ -607,6 +613,10 @@ public partial class CombatProbe : Node
         Check(struck >= 20 && _hits == struck && refused.Count == 0,
             $"con la rete lenta, fermo a 2,2 m, appena la ricarica finisce: {_hits} a segno su {struck}, rifiutati {refused.Count} {string.Join(", ", refused.Take(3))}");
 
+        // 2c. Tenendo premuto l'attacco (SNZ-221): i colpi proseguono da soli, ognuno con la richiesta all'ospite di sempre, e tutti a segno;
+        // rilasciando non ne parte più nessuno.
+        await HeldStrikes(refused);
+
         // 3. Vicinissimo, con la vista girata di lato: gli stessi bersagli di chi gioca da solo.
         await NearStrikes();
 
@@ -740,6 +750,33 @@ public partial class CombatProbe : Node
     /// Vicinissimo al nemico, guardando da davanti a 90° di lato: dove il colpo, da solo, lo prende, lo prende anche
     /// deciso dall'ospite, che ha solo la direzione e la posizione buona del client.
     /// </summary>
+    private async Task HeldStrikes(List<string> refused)
+    {
+        var rhythm = _main.Simulation!.Content.Parameters.Combat.HeldAttackSeconds;
+        await WaitUntil(() => Own.Abilities.IsReady(Strike), 2);
+        await AimAt(DummyAt);
+        (_hits, var before) = (0, Play!.PlayerCombat.Strikes);
+        HoldAttack(true);
+        var until = Time.GetTicksMsec() + (ulong)(((rhythm * 3) + 0.1) * 1000);
+        while (Time.GetTicksMsec() < until)
+        {
+            await AimAt(DummyAt);
+        }
+
+        HoldAttack(false);
+        var held = Play.PlayerCombat.Strikes - before;
+        await Delay(rhythm * 3);
+        var after = Play.PlayerCombat.Strikes - before;
+        Check(held >= 3 && after == held && _hits == held && refused.Count == 0,
+            $"tenendo premuto l'attacco con la rete lenta: {held} colpi (almeno 3), {after - held} dopo il rilascio (0), {_hits} a segno sull'ospite, rifiutati {refused.Count}");
+
+        static void HoldAttack(bool pressed)
+        {
+            Input.ParseInputEvent(new InputEventAction { Action = "attack", Pressed = pressed, Strength = pressed ? 1f : 0f });
+            Input.FlushBufferedEvents();
+        }
+    }
+
     private async Task NearStrikes()
     {
         var camera = Play!.GetNode<ThirdPersonCamera>("ThirdPersonCamera");
@@ -978,7 +1015,7 @@ public partial class CombatProbe : Node
         Check(Own.Health.IsDead && Play.PlayerCombat.Attack() is null, "da morta il colpo non parte nemmeno");
         refused.Clear();
         Send(new AbilityRequest(8, Strike.Value, yaw, 0f, 1f).ToBytes());
-        Match.RequestPotion();
+        Match.RequestPotion(Potion);
         await WaitUntil(() => refused.Count > 0, 3);
         await Delay(0.2);
         Check(refused.SequenceEqual([$"8 {CombatErrorCodes.CasterDead}"]) && PotionCount == 0, $"e l'ospite dice di no ({string.Join(", ", refused)}); la pozione è già del corpo");

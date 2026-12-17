@@ -1,10 +1,11 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://src/UI/InventoryScreen.cs" id="1_inventory"]
 [ext_resource type="Script" path="res://src/UI/ItemDetails.cs" id="2_details"]
 [ext_resource type="Script" path="res://src/UI/InventoryGrid.cs" id="3_grid"]
 [ext_resource type="PackedScene" path="res://scenes/ui/inventory_avatar.tscn" id="4_avatar"]
 [ext_resource type="Script" path="res://src/UI/InventoryFigure.cs" id="5_figure"]
+[ext_resource type="Script" path="res://src/UI/ContainerPanel.cs" id="6_container"]
 
 [node name="InventoryScreen" type="Control"]
 layout_mode = 3
@@ -89,7 +90,7 @@ layout_mode = 2
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="Belt" type="HBoxContainer" parent="Panel/Box/Figure"]
+[node name="Quick" type="HBoxContainer" parent="Panel/Box/Figure"]
 layout_mode = 2
 alignment = 1
 theme_override_constants/separation = 8
@@ -110,6 +111,39 @@ layout_mode = 2
 text = "inventory.hint"
 autowrap_mode = 3
 theme_type_variation = &"SmallLabel"
+
+[node name="Loot" type="PanelContainer" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"InventoryPanel"
+script = ExtResource("6_container")
+
+[node name="Box" type="VBoxContainer" parent="Loot"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="Loot/Box"]
+layout_mode = 2
+auto_translate_mode = 2
+theme_type_variation = &"SubheaderLabel"
+horizontal_alignment = 1
+
+[node name="Grid" type="Control" parent="Loot/Box"]
+layout_mode = 2
+size_flags_horizontal = 4
+script = ExtResource("3_grid")
+
+[node name="TakeAll" type="Button" parent="Loot/Box"]
+layout_mode = 2
+size_flags_horizontal = 4
+text = "inventory.corpse_take_all"
 
 [node name="Tip" type="PanelContainer" parent="."]
 visible = false
@@ -158,6 +192,11 @@ text = "inventory.equip"
 [node name="Drop" type="Button" parent="Tip/Box/Actions"]
 layout_mode = 2
 text = "inventory.drop"
+
+[node name="PutInChest" type="Button" parent="Tip/Box/Actions"]
+visible = false
+layout_mode = 2
+text = "inventory.put_in_chest"
 
 [node name="Give" type="Button" parent="Tip/Box/Actions"]
 layout_mode = 2

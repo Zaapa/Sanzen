@@ -136,6 +136,12 @@ public partial class Session : Node
 
     public string? DisplayName { get; set; }
 
+    /// <summary>
+    /// Se questo PC ha i comandi di prova (SNZ-213): il client lo dice all'ingresso, e l'ospite esegue i comandi della console solo a chi
+    /// li ha (<see cref="DebugCommandPolicy"/>). Lo mette la scena principale.
+    /// </summary>
+    public bool DebugCommands { get; set; }
+
     public SessionState State { get; private set; } = SessionState.Idle;
 
     /// <summary>La partita ospitata, se questo PC ospita.</summary>
@@ -655,7 +661,7 @@ public partial class Session : Node
     {
         if (State == SessionState.Connecting && Identity is not null)
         {
-            Api.SendAuth((int)id, JoinRequest.From(Identity, MemberId, DisplayName).ToBytes());
+            Api.SendAuth((int)id, JoinRequest.From(Identity, MemberId, DisplayName, DebugCommands).ToBytes());
         }
     }
 

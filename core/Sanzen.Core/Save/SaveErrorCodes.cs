@@ -37,6 +37,12 @@ public static class SaveErrorCodes
     /// <summary>Il rapporto del client cambia nome, razza, classe o job del personaggio (T-011, T-013).</summary>
     public const string CharacterIdentityChanged = "character_identity_changed";
 
+    /// <summary>
+    /// Il rapporto del client indossa un pezzo fuori dal suo posto, o uno che la sua classe non porta (SNZ-209): decide l'ospite, e il
+    /// rapporto non si tiene.
+    /// </summary>
+    public const string EquipmentRefused = "character_equipment_refused";
+
     /// <summary>Le impostazioni locali non sono leggibili.</summary>
     public const string SettingsUnreadable = "settings_unreadable";
 

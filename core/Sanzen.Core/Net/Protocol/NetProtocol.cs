@@ -36,9 +36,25 @@ public static class NetProtocol
     /// <see cref="HealthUpdate.Guard"/>), 21
     /// quella dell'inventario a griglia (SNZ-198: le pile coi loro posti in <see cref="NetCharacter.Inventory"/>, <see cref="ItemArrange"/>
     /// e il posto di arrivo in <see cref="InventoryUpdate.PutAt"/>), 22
-    /// quella del KO (SNZ-203: <see cref="HealthUpdate.Down"/> e <see cref="RescueRequest"/>), 23.
+    /// quella del KO (SNZ-203: <see cref="HealthUpdate.Down"/> e <see cref="RescueRequest"/>), 23
+    /// quella dei corpi da svuotare (SNZ-43: <see cref="CorpseTake"/> e la RPC che lo porta, e ciò che il corpo porta nel testo della sua
+    /// entità), 24;
+    /// quella della lavorazione chiesta all'ospite (SNZ-27: <see cref="CraftRequest"/>), 25;
+    /// quella della console di prova (SNZ-213: <see cref="DebugCommandRequest"/>, <see cref="DebugCommandOutcome"/> e
+    /// <see cref="JoinRequest.DebugCommands"/>), 26;
+    /// quella delle strutture costruite sui lotti (SNZ-26: <see cref="BuildRequest"/>, 24, e <see cref="BaseCampUpdate"/>, 25), 27;
+    /// quella dei depositi delle strutture (SNZ-216: <see cref="StoreTake"/>, 26, e <see cref="StoreContents"/>, 27, e le RPC che li portano), 28;
+    /// quella della pozione chiesta all'ospite, che dice quale (SNZ-220: il rombo delle scorciatoie), 29;
+    /// quella dei corpi dei nemici (SNZ-214: la specie e lo stadio nel testo dell'entità <c>corpse</c>), 30;
+    /// quella dell'icona dell'attenzione dei nemici (SNZ-234: il byte di <see cref="Rules.Ai.Awareness.Pack"/> nello stato replicato del nemico), 31;
+    /// quella degli otto posti dell'equipaggiamento (SNZ-209: <see cref="NetCharacter.Equipment"/>, un <see cref="NetWornItem"/> per pezzo
+    /// indossato, e i pezzi che si vedono in <see cref="PresentCharacter.Worn"/>), 32; le due insieme, 33;
+    /// quella della mappa del dungeon (SNZ-243: <see cref="DungeonMapUpdate"/>, 28, e <see cref="BodyState.IsReadingMap"/>, la pergamena in
+    /// mano, negli stati del proprio personaggio e in quelli delle pedine), 34; quella delle casse che si aprono (SNZ-241: <see cref="ChestRequest"/>,
+    /// 29, e <see cref="ChestContents"/>, 30, e le RPC che li portano), 35; le due insieme, 36;
+    /// quella della grande cassa del gruppo (SNZ-254: <see cref="DepositNotice"/>, 31, e la RPC che lo porta), 37.
     /// </summary>
-    public const int Version = 23;
+    public const int Version = 37;
 
     /// <summary>La porta UDP di default su cui l'ospite ascolta e che apre sul router.</summary>
     public const int DefaultPort = 27450;

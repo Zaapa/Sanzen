@@ -1,3 +1,4 @@
+using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Rules.Inventory;
 
 namespace Sanzen.Core.Rules.Death;
@@ -10,7 +11,7 @@ public static class Belongings
 {
     /// <summary>
     /// Toglie tutto: l'inventario resta coi suoi posti, vuoti, e niente è indossato. L'esito è ciò che c'era, nell'ordine dei posti,
-    /// poi l'arma e l'armatura.
+    /// poi ciò che era indossato, nell'ordine dei posti dell'equipaggiamento (<see cref="EquipmentSlot"/>).
     /// </summary>
     public static IReadOnlyList<ItemPile> Strip(CharacterInventory inventory, CharacterEquipment equipment)
     {
@@ -26,13 +27,10 @@ public static class Belongings
             }
         }
 
-        foreach (var slot in new[] { EquipmentSlot.Weapon, EquipmentSlot.Armor })
+        foreach (var (slot, worn) in equipment.Worn.ToList())
         {
-            if (equipment[slot] is { } worn)
-            {
-                taken.Add(worn);
-                equipment.Set(slot, null);
-            }
+            taken.Add(worn);
+            equipment.Set(slot, null);
         }
 
         return taken;
