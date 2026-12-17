@@ -153,6 +153,12 @@ public partial class PlayerCombat : Node
     /// </summary>
     public bool WantsLockOn { get; private set; }
 
+    /// <summary>Vero finché c'è un nemico agganciato (lo dice <see cref="LockOnKeeper"/>): fermata da uno scudo o da uno scatto, la sequenza dei colpi tenuti riprende da sola.</summary>
+    public bool IsLockedOn { get; set; }
+
+    // Lo scudo o lo scatto hanno fermato la sequenza mentre si era agganciati e il tasto è ancora tenuto (SNZ-267).
+    private bool _resumes;
+
     /// <summary>Vero finché tenendo premuto l'attacco i colpi proseguono da soli (SNZ-221).</summary>
     public bool IsHoldingAttack => _held?.IsOn ?? false;
 
@@ -232,9 +238,30 @@ public partial class PlayerCombat : Node
         }
 
         // Tenendo premuto l'attacco (SNZ-221): il prossimo colpo, quando è dovuto.
-        if (_held is not null && _held.Step(delta, holds, !shoots && !IsHelpless && !UiHasFocus && !IsGuarding && !GetParent<PlayerController>().IsDashing))
+        if (_held is not null)
         {
-            StrikeHeld();
+            var wasOn = _held.IsOn;
+            var free = !shoots && !IsHelpless && !UiHasFocus && !IsGuarding && !GetParent<PlayerController>().IsDashing;
+            if (_held.Step(delta, holds, free))
+            {
+                StrikeHeld();
+            }
+            else if (!holds)
+            {
+                _resumes = false;
+            }
+            else if (wasOn && !_held.IsOn && !free && IsLockedOn)
+            {
+                _resumes = true; // fermata da uno scudo o da uno scatto, agganciati
+            }
+            else if (_resumes && free && IsLockedOn)
+            {
+                // Finita la parata o lo scatto, col tasto ancora tenuto e il nemico agganciato, la sequenza riprende da sola (SNZ-267).
+                // Se il colpo non è pronto (la ricarica, la stamina finita) si riprova a ogni passo, finché parte o si rilascia.
+                var before = Strikes;
+                PressAttack();
+                _resumes = Strikes == before;
+            }
         }
 
         // Da KO le armi si ripongono (SNZ-203): a terra, in mano entrerebbero nel pavimento. Da morti restano dove sono.

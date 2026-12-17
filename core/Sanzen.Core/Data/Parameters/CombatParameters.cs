@@ -32,10 +32,11 @@ namespace Sanzen.Core.Data.Parameters;
 /// </param>
 /// <param name="LockOnKeepRange">Fin dove l'aggancio tiene, in metri: oltre si scioglie. Almeno <paramref name="LockOnRange"/>.</param>
 /// <param name="LockOnArcDegrees">Quanto è largo, in gradi, il davanti in cui si cerca il nemico da agganciare: in (0, 360].</param>
+/// <param name="LockOnMaxDownDegrees">Quanto, al più, la camera agganciata guarda in basso, in gradi: in [0, 60]. Così il nemico è inquadrato all'altezza del busto e l'orizzonte resta in vista.</param>
 public sealed record CombatParameters(
     double RemoteReachTolerance, double SheatheAfterSeconds, double DrawSeconds, double DrawGripShare, double DrawClearShare, double HitStopSeconds, double HeavyHitStopSeconds, double HitCameraDegrees,
     double AimingPace, double ChargeSeconds, double LeastCharge, double HeldAttackSeconds, double HeldAttackWindowSeconds, double SpentSlowdown,
-    double LockOnRange, double LockOnKeepRange, double LockOnArcDegrees)
+    double LockOnRange, double LockOnKeepRange, double LockOnArcDegrees, double LockOnMaxDownDegrees)
 {
     /// <summary>Oltre, tenere premuto non sembrerebbe più una sequenza.</summary>
     public const double MostHeldAttackSeconds = 2;
