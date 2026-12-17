@@ -99,6 +99,37 @@ internal static class RealRooms
 
     public static IReadOnlyList<RoomGroup> Groups(BiomeDef biome) => [.. biome.Themes.Select(theme => Group(theme.RoomGroup).Value)];
 
+    /// <summary>
+    /// Il piano <paramref name="floor"/> della settimana <paramref name="week"/> messo insieme dalle stanze vere, come lo fa il gioco: la prima
+    /// composizione, fra quelle dei tentativi, i cui pezzi stanno nel mondo senza sovrapporsi.
+    /// </summary>
+    public static (FloorLayout Layout, Level? Level) Floor(BiomeDef biome, long week, int floor)
+    {
+        var simulation = Sanzen.Core.Sim.SimulationBuilder.CreateStandard(LevelSample.Content).Build();
+        var groups = Groups(biome);
+        var theme = biome.ThemeOn(floor)!;
+        var dressing = new FloorDressing(theme.Pieces.Wall.Value, theme.Pieces.Floor.Value, theme.Pieces.Ceiling.Value,
+            [.. theme.Pieces.BreakablesOrNone.Select(piece => piece.Value)], [.. theme.LootOrNone.Select(loot => new FloorLoot(loot.ItemId.Value, loot.Count, loot.Weight))]);
+        FloorLayout? layout = null;
+        for (var attempt = 0; attempt < Attempts; attempt++)
+        {
+            layout = simulation.ComposeFloor(new FloorSeed(week + (attempt * AttemptStride), floor), biome, groups).Value;
+            var parts = layout.Rooms.Select(room => new FloorPart(VariantName(room.Piece, room.Variant), room.Turns,
+                [.. room.Enemies.Select(species => species?.Value)], room.Loot, room.Breakables)).ToList();
+            var joins = layout.Links.Select(link => new FloorJoin(link.From, (LevelSide)(int)link.FromExit, link.To, (LevelSide)(int)link.ToExit)).ToList();
+            var place = new DungeonFloors(biome).PlaceOf(floor);
+            if (FloorAssembly.Build(place, theme.Surroundings, unchecked((int)((week * 31) + floor)), parts, joins, dressing, Library.Get) is { } level)
+            {
+                return (layout, level);
+            }
+        }
+
+        return (layout!, null);
+    }
+
+    private const int Attempts = 16;
+    private const long AttemptStride = 1L << 32;
+
     private static RoomShape? ShapeOf(string name)
     {
         if (!Library.TryGet(name, out var level))
