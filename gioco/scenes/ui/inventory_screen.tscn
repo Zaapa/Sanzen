@@ -50,6 +50,11 @@ layout_mode = 2
 auto_translate_mode = 2
 theme_type_variation = &"SmallLabel"
 
+[node name="JobExperience" type="Label" parent="Panel/Box/Stats"]
+layout_mode = 2
+auto_translate_mode = 2
+theme_type_variation = &"SmallLabel"
+
 [node name="MaxHealth" type="Label" parent="Panel/Box/Stats"]
 layout_mode = 2
 auto_translate_mode = 2

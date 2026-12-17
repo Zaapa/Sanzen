@@ -1,7 +1,7 @@
 namespace Sanzen.Core.Net.Protocol;
 
-/// <summary>Dall'ospite al client: il livello e l'esperienza del suo personaggio, quando entra e a ogni cambio (SNZ-92).</summary>
-public sealed record ProgressUpdate(Guid CharacterId, int Level, int Experience)
+/// <summary>Dall'ospite al client: il livello e l'esperienza del suo personaggio, e l'esperienza del suo job (SNZ-273), quando entra e a ogni cambio (SNZ-92).</summary>
+public sealed record ProgressUpdate(Guid CharacterId, int Level, int Experience, int JobExperience = 0)
 {
     /// <summary>Il numero di tipo stabile del messaggio.</summary>
     public const byte TypeId = 12;

@@ -150,8 +150,35 @@ internal static class ParametersReader
             RequirePositive(parameters.Death.BedClearance, Path(nameof(GameParameters.Death), nameof(DeathParameters.BedClearance)), Report);
             RequirePositive(parameters.Death.VoidDepth, Path(nameof(GameParameters.Death), nameof(DeathParameters.VoidDepth)), Report);
             CheckKnockout(parameters.Knockout, Report);
+            CheckCrafting(parameters.Crafting, Report);
             return errors.Count > before ? null : parameters;
         }
+    }
+
+    /// <summary>SNZ-273: l'esperienza del lavoro a mano ha un numero per grado, mai sotto 0 e mai sotto quello del grado prima; quella del clic è maggiore di 0.</summary>
+    private static void CheckCrafting(CraftingParameters crafting, Action<string, string, string> report)
+    {
+        var field = Path(nameof(GameParameters.Crafting), nameof(CraftingParameters.GradeExperience));
+        var count = ItemGrades.All.Count;
+        if (crafting.GradeExperience.Count != count)
+        {
+            report(field, ContentErrorCodes.OutOfRange,
+                $"{crafting.GradeExperience.Count.ToString(CultureInfo.InvariantCulture)} numeri: ne serve uno per grado, {count.ToString(CultureInfo.InvariantCulture)} ({string.Join(", ", ItemGrades.All.Select(ItemGrades.Name))})");
+        }
+
+        var previous = 0;
+        for (var index = 0; index < crafting.GradeExperience.Count; index++)
+        {
+            if (crafting.GradeExperience[index] < previous)
+            {
+                report($"{field}[{index.ToString(CultureInfo.InvariantCulture)}]", ContentErrorCodes.OutOfRange,
+                    $"{crafting.GradeExperience[index].ToString(CultureInfo.InvariantCulture)} ∉ [{previous.ToString(CultureInfo.InvariantCulture)}, ∞): un grado non dà meno di quello prima");
+            }
+
+            previous = Math.Max(previous, crafting.GradeExperience[index]);
+        }
+
+        RequirePositive(crafting.QuickCraftExperience, Path(nameof(GameParameters.Crafting), nameof(CraftingParameters.QuickCraftExperience)), report);
     }
 
     /// <summary>SNZ-272: per ogni tipo un bonus per grado, nell'ordine dei gradi, mai sotto 0 e mai sotto quello del grado prima.</summary>

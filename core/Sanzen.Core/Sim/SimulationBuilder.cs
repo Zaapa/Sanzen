@@ -34,6 +34,9 @@ public sealed class SimulationBuilder(ContentDb content)
         // T-014: l'esperienza di un nemico ucciso va ai personaggi vicini.
         builder.Subscribe<EnemyKilled>(kill => state.Progression.OnEnemyKilled(kill, content.Parameters.Progression, events.Publish));
 
+        // SNZ-273: l'esperienza del job di chi ha lavorato una ricetta.
+        builder.Subscribe<ItemCrafted>(crafted => state.Progression.OnItemCrafted(crafted, content.Parameters.Crafting));
+
         // T-018: gli effetti delle abilità, ognuno col nome del suo tipo in abilita.json.
         builder.AddStrategy<IEffectHandler>(DamageEffectDef.Name, new DamageEffectHandler());
         builder.AddStrategy<IEffectHandler>(HealEffectDef.Name, new HealEffectHandler());

@@ -27,7 +27,8 @@ public static class CharacterWire
         character.Experience,
         [.. character.Inventory.Select(placed => new NetPlacedItem(placed.X ?? 0, placed.Y ?? 0, ToNet(placed.Item)!))],
         [.. character.Equipment.Worn.Select(worn => new NetWornItem(EquipmentSlots.Name(worn.Slot), ToNet(worn.Stack)!))],
-        character.Appearance);
+        character.Appearance,
+        character.JobExperience);
 
     public static NetPlace ToNet(CharacterLocation location) => new(location.LocationId, location.X, location.Y, location.Z);
 
@@ -50,7 +51,8 @@ public static class CharacterWire
         location,
         character.Level,
         character.Experience,
-        character.Appearance);
+        character.Appearance,
+        character.JobExperience);
 
     /// <summary>Vero se il personaggio arrivato indossa qualcosa in un posto che non esiste, o due pezzi nello stesso posto (SNZ-209).</summary>
     public static bool UnknownSlots(NetCharacter character)

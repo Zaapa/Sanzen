@@ -2919,6 +2919,11 @@ per le armature la riduzione) lo somma `ItemRules.BonusOf`. In rete viaggia come
 la pila, cioè l'ospite; una pila di un grado che non c'è non si legge, e un rapporto che ne ha una non si tiene. Il nome a schermo lo dice col testo
 `inventory.grade.<grado>` (il Comune è il nome e basta) e la pila ha la cornice del tipo `ItemGrade<Grado>` del tema «Forgia» (`UI/ItemGradeFrame`). La
 console di prova lo chiede con `dai ‹oggetto› [quanti] [grado]`.
+**La versione 17 (SNZ-273)** aggiunge a ogni personaggio l'esperienza del suo job, `jobExperience` (MINIGIOCO_FABBRO §4.3): la migrazione dalla 16 la mette 0; un
+numero negativo rende la partita illeggibile. Si conta soltanto (livelli e sblocchi del job non ci sono: D-3). Vive nel `CharacterProgress` accanto al livello e
+all'esperienza, e `CharacterProgression.OnItemCrafted` (sottoscritto in `SimulationBuilder` all'`ItemCrafted` col suo `CrafterId`) dà `crafting.quickCraftExperience`
+a chi ha lavorato una ricetta, alla Fucina come al Laboratorio; `crafting.gradeExperience` (10/15/20/30 per grado) aspetta il lavoro a mano. In rete la decide l'ospite:
+viaggia in `NetCharacter.JobExperience` e in `ProgressUpdate.JobExperience` (`protocolVersion` 39). La scheda del personaggio la mostra (`inventory.job_experience`).
 **La versione 3 (T-015)** aggiunge `equipment: { weapon, armor }` (due `ItemStack|null`; la
 migrazione dalla 2 li mette a `null`) e la lettura rifiuta una pila con `quantity` ≤ 0, una pila da più
 di uno di un oggetto che non si impila, e nell'equipaggiamento una pila che non sia un oggetto solo del

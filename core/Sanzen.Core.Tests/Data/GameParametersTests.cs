@@ -342,6 +342,42 @@ public class GameParametersTests
         Assert.Equal((Parameters, field, ContentErrorCodes.OutOfRange), (error.File, error.Field, error.Code));
     }
 
+    // SNZ-273: l'esperienza del job, uno per grado per il lavoro a mano e uno per il lavoro col clic.
+    [Fact]
+    public void Load_ReadsTheCraftingExperience()
+    {
+        var crafting = LoadParameters(TestParameters.Valid).Crafting;
+
+        Assert.Equal([10, 15, 20, 30], crafting.GradeExperience);
+        Assert.Equal(10, crafting.QuickCraftExperience);
+        Assert.Equal(20, crafting.ExperienceOf(Sanzen.Core.Data.Definitions.ItemGrade.Fine));
+    }
+
+    [Fact]
+    public void Load_RealRepositoryCrafting_HasTheNumbersOfTheDesign()
+    {
+        var result = ContentLoader.Load(new DirectoryContentSource(RepositoryPaths.GameData));
+
+        Assert.True(result.IsSuccess, string.Join("\n", result.Errors));
+        Assert.Equal([10, 15, 20, 30], result.Value.Parameters.Crafting.GradeExperience);
+        Assert.Equal(10, result.Value.Parameters.Crafting.QuickCraftExperience);
+    }
+
+    [Theory]
+    [InlineData("\"gradeExperience\": [10, 15, 20, 30]", "\"gradeExperience\": [10, 15, 20]", "crafting.gradeExperience")]
+    [InlineData("\"gradeExperience\": [10, 15, 20, 30]", "\"gradeExperience\": [-1, 15, 20, 30]", "crafting.gradeExperience[0]")]
+    [InlineData("\"gradeExperience\": [10, 15, 20, 30]", "\"gradeExperience\": [10, 15, 12, 30]", "crafting.gradeExperience[2]")]
+    [InlineData("\"quickCraftExperience\": 10", "\"quickCraftExperience\": 0", "crafting.quickCraftExperience")]
+    public void Load_CraftingExperienceNotValid_IsOutOfRangeNamingItsPath(string valid, string wrong, string field)
+    {
+        var text = TestParameters.Valid.Replace(valid, wrong, StringComparison.Ordinal);
+        Assert.NotEqual(TestParameters.Valid, text);
+
+        var error = Assert.Single(LoadErrors(text));
+
+        Assert.Equal((Parameters, field, ContentErrorCodes.OutOfRange), (error.File, error.Field, error.Code));
+    }
+
     // T-014: la crescita del personaggio.
     [Fact]
     public void Load_ReadsTheProgressionParameters()

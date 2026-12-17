@@ -166,6 +166,11 @@ public static class CampaignCodec
                 unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{field}.experience: {character.Experience.ToString(CultureInfo.InvariantCulture)} ∉ [0, ∞)"));
             }
 
+            if (character.JobExperience < 0)
+            {
+                unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{field}.jobExperience: {character.JobExperience.ToString(CultureInfo.InvariantCulture)} ∉ [0, ∞)"));
+            }
+
             Check(content, character.Race, $"{field}.race", unknown);
             Check(content, character.CharacterClass, $"{field}.characterClass", unknown);
             Check(content, character.Job, $"{field}.job", unknown);

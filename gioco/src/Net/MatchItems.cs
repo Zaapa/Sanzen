@@ -625,7 +625,9 @@ public sealed partial class MatchItems(MatchSync match, ItemRules rules, Func<Ca
         // SNZ-254: ciò che manca nello zaino si prende dalla grande cassa del luogo, se c'è.
         var reserveLook = match.PositionOf(peer) is { } at ? GroupChestAt(at) : null;
         var reserve = reserveLook is null ? null : Chests?.Of(reserveLook.Key);
-        var crafted = Crafting.Craft(recipe, job, from.Inventory, store ?? from.Inventory, reserve?.Items);
+        // SNZ-273: chi lavora è nominato, così l'esperienza del job va a lui (le regole stanno in CharacterProgression).
+        var crafter = from.Member is { } who ? match.Session?.Characters?.CharacterOf(who.Seat.MemberId)?.CharacterId : carried()?.CharacterId;
+        var crafted = Crafting.Craft(recipe, job, from.Inventory, store ?? from.Inventory, reserve?.Items, crafter);
         if (!crafted.IsSuccess)
         {
             match.LogRefusal(peer, $"{Tag} il peer {peer} non lavora {recipe.Value} ({crafted.Errors[0]})");

@@ -23,11 +23,11 @@ public sealed class CharacterMessagesTests
          new NetWornItem("offhand", new NetItem(Guid.Parse("c3d4e5f6-a7b8-4901-8cde-f01234567890"), "wooden_shield", 1, "common"))]);
 
     [Fact]
-    public void TheProtocolVersion_IsThirtyEight_AndAClientOfThirtySevenIsRefused()
+    public void TheProtocolVersion_IsThirtyNine_AndAClientOfThirtyEightIsRefused()
     {
-        Assert.Equal(38, NetProtocol.Version);
+        Assert.Equal(39, NetProtocol.Version);
         var host = new HostIdentity("0.1.0", NetProtocol.Version, "impronta");
-        var before = new JoinRequest("0.1.0", 37, "impronta", Character.MemberId, "Aiko");
+        var before = new JoinRequest("0.1.0", 38, "impronta", Character.MemberId, "Aiko");
 
         Assert.Equal(JoinRejection.VersionMismatch, JoinPolicy.Check(before, host, playersInSession: 1));
         Assert.Null(JoinPolicy.Check(before with { ProtocolVersion = NetProtocol.Version }, host, playersInSession: 1));
@@ -97,7 +97,7 @@ public sealed class CharacterMessagesTests
         var refusal = new AbilityRefusal(7, "ability_not_ready");
         var hit = new HealthUpdate(Guid.NewGuid(), 12, 30, Character.CharacterId, 5);
         var healed = new HealthUpdate(Character.CharacterId, 80, 110, null, 0);
-        var progress = new ProgressUpdate(Character.CharacterId, 2, 125);
+        var progress = new ProgressUpdate(Character.CharacterId, 2, 125, 45); // SNZ-273: anche l'esperienza del job
         var used = new AbilityUsed(Character.CharacterId, "arrow_shot", 1.2345678f, -0.3f, 0.45f); // SNZ-20: la mira e la carica, per la freccia degli altri
 
         Assert.Equal(request, AbilityRequest.FromBytes(request.ToBytes()));
@@ -113,6 +113,8 @@ public sealed class CharacterMessagesTests
         Assert.Equal(parried, HealthUpdate.FromBytes(parried.ToBytes()));
         Assert.Null(HealthUpdate.FromBytes((hit with { Guard = (GuardOutcome)7 }).ToBytes()));
         Assert.Equal(progress, ProgressUpdate.FromBytes(progress.ToBytes()));
+        Assert.Equal(45, ProgressUpdate.FromBytes(progress.ToBytes())!.JobExperience);
+        Assert.Equal(0, ProgressUpdate.FromBytes(new ProgressUpdate(Character.CharacterId, 2, 125).ToBytes())!.JobExperience);
         Assert.Equal(used, AbilityUsed.FromBytes(used.ToBytes()));
         Assert.True(used.IsFinite);
         Assert.Null(AbilityRequest.FromBytes(refusal.ToBytes()));

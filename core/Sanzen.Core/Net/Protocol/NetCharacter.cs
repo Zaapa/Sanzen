@@ -19,4 +19,5 @@ public sealed record NetCharacter(
     int Experience,
     IReadOnlyList<NetPlacedItem> Inventory,
     IReadOnlyList<NetWornItem> Equipment,
-    CharacterAppearance? Appearance = null);
+    CharacterAppearance? Appearance = null,
+    int JobExperience = 0);

@@ -390,7 +390,7 @@ public partial class Main : Node3D
         var progression = simulation.State.Progression;
         foreach (var character in campaign.Characters)
         {
-            progression.Track(character.CharacterId, new CharacterProgress(character.Level, character.Experience));
+            progression.Track(character.CharacterId, new CharacterProgress(character.Level, character.Experience, character.JobExperience));
         }
 
         if (!_remoteCharacter && _match?.Items is { Stores: { } stores } && _storesOf != campaign.CampaignId)
@@ -598,6 +598,7 @@ public partial class Main : Node3D
                     {
                         Level = progression.ProgressOf(character.CharacterId).Level,
                         Experience = progression.ProgressOf(character.CharacterId).Experience,
+                        JobExperience = progression.ProgressOf(character.CharacterId).JobExperience,
                     }
                     : character)
                 .Select(character => _carried is not null && character.CharacterId == _carriedBy ? _carried.WriteTo(character) with { Location = PlaceNow(character) } : character)
@@ -974,7 +975,7 @@ public partial class Main : Node3D
             Campaign = loaded.Value;
             foreach (var character in loaded.Value.Characters)
             {
-                Simulation.State.Progression.Track(character.CharacterId, new CharacterProgress(character.Level, character.Experience));
+                Simulation.State.Progression.Track(character.CharacterId, new CharacterProgress(character.Level, character.Experience, character.JobExperience));
             }
         }
 
@@ -1001,7 +1002,7 @@ public partial class Main : Node3D
         var progression = Simulation!.State.Progression;
         foreach (var character in campaign.Characters.Where(character => !progression.Characters.Contains(character.CharacterId)))
         {
-            progression.Track(character.CharacterId, new CharacterProgress(character.Level, character.Experience));
+            progression.Track(character.CharacterId, new CharacterProgress(character.Level, character.Experience, character.JobExperience));
         }
 
         return save ? SaveCampaign() : Result<Campaign>.Success(campaign);

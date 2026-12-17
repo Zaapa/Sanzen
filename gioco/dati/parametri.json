@@ -124,5 +124,9 @@
     "rescueHealthShare": 0.3,
     "crawlShare": 0.04,
     "enemies": "ignore"
+  },
+  "crafting": {
+    "gradeExperience": [10, 15, 20, 30],
+    "quickCraftExperience": 10
   }
 }
