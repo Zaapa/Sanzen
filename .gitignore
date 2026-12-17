@@ -12,3 +12,6 @@ gioco/.godot/
 .idea/
 *.user
 *.suo
+
+# File temporanei che Windows lascia durante l importazione delle immagini
+*.TMP
