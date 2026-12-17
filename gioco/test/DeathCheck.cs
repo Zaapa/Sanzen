@@ -191,8 +191,9 @@ public static class DeathCheck
         var (invite, shown) = Invite(play);
         Expect(invite is not null && shown == bodyText && !bodyText.Contains("interaction.", StringComparison.Ordinal), $"accanto al corpo l'invito è «{shown}», atteso «{bodyText}»");
         await PressInteract(host);
-        Expect(screen.Visible && screen.CorpseButtons.Count == 4 && screen.GetViewport().GuiGetFocusOwner() == screen.CorpseButtons[0] && invite?.Chosen is null,
-            $"E accanto al corpo non apre la sua lista ({(screen.Visible ? "aperta" : "chiusa")}, {screen.CorpseButtons.Count} bottoni, focus su {screen.GetViewport().GuiGetFocusOwner()?.Name})");
+        Expect(screen.Visible && screen.Loot.Visible && screen.Loot.Grid.Tiles.Count == 3 && screen.Loot.Shown?.SlotOf(0) is { } firstCell
+            && screen.GetViewport().GuiGetFocusOwner() == screen.Loot.Grid.Cells[firstCell] && invite?.Chosen is null,
+            $"E accanto al corpo non apre la sua griglia ({(screen.Visible ? "aperta" : "chiusa")}, {screen.Loot.Grid.Tiles.Count} pile, focus su {screen.GetViewport().GuiGetFocusOwner()?.Name})");
         screen.Toggle();
         answers.Clear();
         items.TakeFromCorpse(first, 0);

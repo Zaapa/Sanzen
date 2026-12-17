@@ -94,6 +94,7 @@ public static class InventoryScreenCheck
         failures.AddRange(await WearTakeOffDropAndPickUp(host, screen, carried, weapon, play.PlayerCombat.Combatant!.Stats));
         failures.AddRange(await GiveOnlyToANearbyCompanion(host, screen, carried, content));
         failures.AddRange(await TakeFromANearbyCorpse(host, screen, potion, weapon));
+        failures.AddRange(await OnlyTheOpenedCorpse(host, screen, potion, weapon));
         failures.AddRange(await LanguageChangeKeepsTheFocus(host, screen, carried));
         failures.AddRange(await InventoryGridCheck.Run(host, screen, carried, content, armor));
 
@@ -551,33 +552,58 @@ public static class InventoryScreenCheck
         var realExchange = screen.Exchange;
         screen.Exchange = exchange;
         await Frames(host, 1);
-        if (screen.CorpseList.GetChildCount() != 0)
+        if (screen.Loot.Visible)
         {
-            failures.Add($"schermata dell'inventario: senza corpi vicini la lista dei corpi ha {screen.CorpseList.GetChildCount()} voci");
+            failures.Add("schermata dell'inventario: senza corpi vicini il pannello del corpo si vede");
         }
 
+        // SNZ-240: E sul corpo apre il suo pannello al centro, con le pile in una griglia alla loro misura e «Prendi tutto».
+        var key = Guid.NewGuid();
         var potions = new ItemPile(Guid.NewGuid(), potion.Id, 2);
         var blade = new ItemPile(Guid.NewGuid(), weapon.Id, 1);
-        exchange.Corpses.Add(new CorpseInReach(41, "Ettore", [potions, blade]));
-        await Frames(host, 1);
-        var title = screen.CorpseList.GetChildren().OfType<Label>().FirstOrDefault()?.Text ?? string.Empty;
-        var buttons = screen.CorpseButtons;
-        if (!title.Contains("Ettore", StringComparison.Ordinal) || title.StartsWith("inventory.", StringComparison.Ordinal) || buttons.Count != 3
-            || buttons[0].Text != ItemText.Of(potions) || buttons[2].Text != Translate("inventory.corpse_take_all"))
+        exchange.Corpses.Add(new CorpseInReach(41, "Ettore", [potions, blade], Key: key));
+        screen.OpenCorpse(41);
+        await Frames(host, 2);
+        var loot = screen.Loot;
+        var title = loot.Title.Text;
+        var center = loot.GetGlobalRect().GetCenter();
+        var middle = screen.GetViewportRect().Size / 2f;
+        if (!loot.Visible || !title.Contains("Ettore", StringComparison.Ordinal) || title.StartsWith("inventory.", StringComparison.Ordinal) || loot.Grid.Tiles.Count != 2
+            || loot.Shown?.SlotOf(1) is not { } bladeCell || loot.TakeAllButton.Text != Translate("inventory.corpse_take_all")
+            || Math.Abs(center.X - middle.X) > 2f || Math.Abs(center.Y - middle.Y) > 2f || loot.GetGlobalRect().Intersects(screen.Panel.GetGlobalRect()))
         {
-            failures.Add($"schermata dell'inventario: il corpo vicino non mostra nome, pile e «Prendi tutto» («{title}», {string.Join(", ", buttons.Select(button => button.Text))})");
+            failures.Add($"schermata dell'inventario: il corpo aperto non mostra nome, griglia e «Prendi tutto» al centro, accanto allo zaino («{title}», {loot.Grid.Tiles.Count} pile, centro {center} su {middle})");
             screen.Exchange = realExchange;
             return failures;
         }
 
+        var size = loot.Grid.Tiles[bladeCell].Frame.Size;
+        var cell = loot.Grid.GetThemeConstant("cell_size", "InventoryGrid");
+        var inset = 2 * loot.Grid.GetThemeConstant("tile_inset", "InventoryGrid");
+        var weaponSize = weapon.Size;
+        if (Math.Abs(size.X - ((weaponSize.Width * cell) - inset)) > 1f || Math.Abs(size.Y - ((weaponSize.Height * cell) - inset)) > 1f)
+        {
+            failures.Add($"schermata dell'inventario: nel corpo l'arma {weaponSize.Width}×{weaponSize.Height} ha un riquadro di {size}");
+        }
+
         // Col controller: A sulla seconda pila, poi su «Prendi tutto».
-        buttons[1].GrabFocus();
+        loot.Grid.Cells[bladeCell].GrabFocus();
         await Send(host, Button(JoyButton.A));
-        buttons[2].GrabFocus();
+        loot.TakeAllButton.GrabFocus();
         await Send(host, Button(JoyButton.A));
         if (!exchange.Taken.SequenceEqual([(41, (int?)1), (41, null)]) || screen.Details.Item?.Id != weapon.Id)
         {
-            failures.Add($"schermata dell'inventario: le voci del corpo non chiedono la pila e tutto ({string.Join(", ", exchange.Taken)}), o i dettagli non seguono la pila col focus");
+            failures.Add($"schermata dell'inventario: la griglia del corpo non chiede la pila e tutto ({string.Join(", ", exchange.Taken)}), o i dettagli non seguono la pila col focus");
+        }
+
+        // Col mouse: la prima pila trascinata sullo zaino si chiede; lasciata sul corpo stesso torna dov'era.
+        exchange.Taken.Clear();
+        var firstCell = loot.Shown!.SlotOf(0)!.Value;
+        var onPack = loot.Grid.DroppedOutside(firstCell, screen.Panel.GetGlobalRect().GetCenter());
+        var onCorpse = loot.Grid.DroppedOutside(firstCell, loot.Title.GetGlobalRect().GetCenter());
+        if (!onPack || onCorpse || !exchange.Taken.SequenceEqual([(41, (int?)0)]))
+        {
+            failures.Add($"schermata dell'inventario: la pila del corpo trascinata sullo zaino non si chiede, o altrove sì ({onPack}, {onCorpse}, {string.Join(", ", exchange.Taken)})");
         }
 
         exchange.Answer(Sanzen.Core.Rules.Death.CorpseErrorCodes.Changed);
@@ -586,22 +612,63 @@ public static class InventoryScreenCheck
             failures.Add($"schermata dell'inventario: la risposta «già preso» non si legge («{screen.MessageLabel.Text}»)");
         }
 
-        // Il corpo cambia (un numero nuovo): la lista si rifà, col focus nella schermata; lontano, sparisce.
-        exchange.Corpses[0] = new CorpseInReach(42, "Ettore", [potions]);
+        // Il corpo cambia (un numero nuovo, lo stesso corpo): il pannello lo segue, col focus nella schermata; lontano, sparisce.
+        loot.Grid.Cells[bladeCell].GrabFocus();
+        exchange.Corpses[0] = new CorpseInReach(42, "Ettore", [potions], Key: key);
         await Frames(host, 1);
-        if (screen.CorpseButtons.Count != 2 || Focus(screen) is not { } owner || !screen.IsAncestorOf(owner))
+        if (!loot.Visible || loot.Grid.Tiles.Count != 1 || Focus(screen) is not { } owner || !screen.IsAncestorOf(owner))
         {
-            failures.Add($"schermata dell'inventario: il corpo cambiato non rifà la lista ({screen.CorpseButtons.Count} voci) o il focus esce dalla schermata");
+            failures.Add($"schermata dell'inventario: il corpo cambiato non rifà la griglia ({loot.Visible}, {loot.Grid.Tiles.Count} pile) o il focus esce dalla schermata");
         }
 
         exchange.Corpses.Clear();
         await Frames(host, 1);
-        if (screen.CorpseList.GetChildCount() != 0)
+        if (loot.Visible || Focus(screen) is not { } after || !screen.IsAncestorOf(after))
         {
-            failures.Add($"schermata dell'inventario: il corpo lontano resta nella lista ({screen.CorpseList.GetChildCount()} voci)");
+            failures.Add("schermata dell'inventario: il corpo lontano resta a schermo, o il focus esce dalla schermata");
         }
 
         screen.Exchange = realExchange;
+        return failures;
+    }
+
+    // SNZ-240: due corpi vicini; E su uno ne apre solo quello, e I non mostra nessun corpo.
+    private static async Task<List<string>> OnlyTheOpenedCorpse(Node host, InventoryScreen screen, ItemDef potion, ItemDef weapon)
+    {
+        var failures = new List<string>();
+        var exchange = new FakeExchange();
+        var realExchange = screen.Exchange;
+        var wasOpen = screen.Visible;
+        if (wasOpen)
+        {
+            screen.Toggle();
+        }
+
+        screen.Exchange = exchange;
+        exchange.Corpses.Add(new CorpseInReach(51, "Ettore", [new ItemPile(Guid.NewGuid(), potion.Id, 2)]));
+        exchange.Corpses.Add(new CorpseInReach(52, "Achille", [new ItemPile(Guid.NewGuid(), weapon.Id, 1)]));
+        screen.OpenCorpse(52);
+        await Frames(host, 2);
+        if (!screen.Visible || screen.CorpseTitles.Count != 1 || !screen.CorpseTitles[0].Contains("Achille", StringComparison.Ordinal))
+        {
+            failures.Add($"schermata dell'inventario: con due corpi vicini, E su uno ne mostra «{string.Join("», «", screen.CorpseTitles)}», atteso solo quello di Achille");
+        }
+
+        screen.Toggle();
+        screen.Toggle();
+        await Frames(host, 2);
+        if (!screen.Visible || screen.CorpseTitles.Count != 0)
+        {
+            failures.Add($"schermata dell'inventario: aperta con I mostra i corpi «{string.Join("», «", screen.CorpseTitles)}»");
+        }
+
+        screen.Toggle();
+        screen.Exchange = realExchange;
+        if (wasOpen)
+        {
+            screen.Toggle();
+        }
+
         return failures;
     }
 

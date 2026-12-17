@@ -30,9 +30,11 @@ namespace Sanzen.UI;
 /// pannello sul lato sinistro. Si prende una pila e poi un'azione (indossa, lascia a terra, dai a un compagno), si preme l'arma o
 /// l'armatura per toglierla e una pila a terra per raccoglierla. Spostare, lasciare, raccogliere e dare passano da <see cref="Exchange"/>: decide
 /// l'ospite (da soli, questo PC), e la risposta arriva a schermo quando c'è. A terra si vedono le pile che si
-/// raccolgono da dove si sta, anche quelle lasciate dagli altri. Sotto, nello stesso pannello, i corpi a portata (SNZ-43): per ognuno il nome del morto, ciò che
-/// porta (si preme una pila per prenderla) e «Prendi tutto»; anche questo decide l'ospite, e un corpo cambiato rinasce con un numero nuovo,
-/// così la lista si rifà. «Dai» c'è per ogni compagno che <see cref="Companions"/> dice nel luogo e
+/// raccolgono da dove si sta, anche quelle lasciate dagli altri. Il corpo aperto con <c>interact</c> (SNZ-43), e solo quello (SNZ-240), sta
+/// in un pannello al centro (<see cref="ContainerPanel"/>): il nome del morto, ciò che porta in una griglia come quella dello zaino
+/// (<see cref="ContainerGrid"/>) e «Prendi tutto»; una pila si prende con A, Invio, il doppio clic o trascinandola sullo zaino. Anche questo
+/// decide l'ospite; un corpo cambiato rinasce con un numero nuovo, e il pannello lo segue col numero del corpo che non cambia
+/// (<see cref="CorpseInReach.Key"/>). Aperta con I, la schermata non mostra corpi. «Dai» c'è per ogni compagno che <see cref="Companions"/> dice nel luogo e
 /// che <see cref="ItemRules.CanGive"/> trova entro <c>inventory.giveDistance</c>; senza, la voce è
 /// disattivata. Aperta, la schermata tiene il focus (il personaggio sta fermo, <see cref="PlayerController"/>)
 /// ma non ferma il gioco: niente pausa dell'albero di scena. Il nodo non ha regole: chiama
@@ -55,8 +57,8 @@ public partial class InventoryScreen : Control, IWalkableScreen
     private ShownStats? _shownStats;
     private List<Companion> _nearby = [];
     private IReadOnlyList<GroundPile> _ground = [];
-    private List<int> _corpseIds = [];
-    private readonly Dictionary<int, Button> _corpseFirst = [];
+    private (int Id, Guid Key)? _opened;
+    private CorpseInReach? _shownCorpse;
     private IItemExchange? _exchange;
     private Func<ItemPile?>? _detailSource;
     private int? _selected;
@@ -135,12 +137,11 @@ public partial class InventoryScreen : Control, IWalkableScreen
 
     public IReadOnlyList<Button> GroundButtons => [.. GroundList.GetChildren().OfType<Button>()];
 
-    /// <summary>I corpi a portata (SNZ-43), sotto la pila a terra: per ognuno un titolo, una voce per pila e «Prendi tutto».</summary>
-    public VBoxContainer CorpseList => GetNode<VBoxContainer>("Nearby/Box/Corpses");
+    /// <summary>Il pannello del corpo aperto con <c>interact</c> (SNZ-240), al centro: la sua griglia e «Prendi tutto».</summary>
+    public ContainerPanel Loot => GetNode<ContainerPanel>("Loot");
 
-    public IReadOnlyList<string> CorpseTitles => [.. CorpseList.GetChildren().OfType<Label>().Select(label => label.Text)];
-
-    public IReadOnlyList<Button> CorpseButtons => [.. CorpseList.GetChildren().OfType<Button>()];
+    /// <summary>I titoli dei corpi a schermo: uno solo, quello aperto, o nessuno.</summary>
+    public IReadOnlyList<string> CorpseTitles => Loot.Visible ? [Loot.Title.Text] : [];
 
     public Label LevelLabel => GetNode<Label>("Panel/Box/Stats/Level");
 
@@ -228,6 +229,10 @@ public partial class InventoryScreen : Control, IWalkableScreen
             _exchange?.Arrange(slot, to);
         };
         Grid.HeldBecause = () => _carried?.HeldBecause;
+        Loot.Grid.Pointed += cell => ShowDetails(() => Loot.PileCovering(cell), Loot.Grid.Cells[cell]);
+        Loot.Grid.DroppedOutside = DroppedFromLoot;
+        Loot.TakeRequested += index => TakeFromCorpse(index);
+        Loot.TakeAllRequested += () => TakeFromCorpse(null);
         EquipButton.Pressed += () => OnSelected((slot, rules, carried) => Apply(rules.Equip(carried.Inventory, slot, carried.Equipment, carried.CharacterClass)));
         DropButton.Pressed += () => OnSelected((slot, _, _) => _exchange?.Drop(slot));
         Figure.SlotPressed += OnEquipmentSlot;
@@ -251,7 +256,7 @@ public partial class InventoryScreen : Control, IWalkableScreen
         // seguono l'equipaggiamento al passo di fisica dopo il cambio.
         RefreshCompanions();
         RefreshGround();
-        RefreshCorpses();
+        RefreshCorpse();
         if (ReadStats() != _shownStats)
         {
             RefreshStats();
@@ -327,6 +332,8 @@ public partial class InventoryScreen : Control, IWalkableScreen
 
         Grid.Release();
         Visible = open;
+        _opened = null;
+        RefreshCorpse();
         ShowMessage(null);
         if (Visible)
         {
@@ -339,8 +346,8 @@ public partial class InventoryScreen : Control, IWalkableScreen
     }
 
     /// <summary>
-    /// Apre la schermata sulla lista del corpo <paramref name="id"/> (SNZ-43: <c>interact</c> accanto al corpo): il focus va sulla sua
-    /// prima pila. Già aperta, sposta solo il focus.
+    /// Apre la schermata col pannello del corpo <paramref name="id"/> (SNZ-43: <c>interact</c> accanto al corpo), e solo di quello
+    /// (SNZ-240): il focus va sulla sua prima pila. Già aperta, mostra questo corpo al posto di un altro.
     /// </summary>
     public void OpenCorpse(int id)
     {
@@ -349,9 +356,17 @@ public partial class InventoryScreen : Control, IWalkableScreen
             Toggle();
         }
 
-        if (Visible && _corpseFirst.TryGetValue(id, out var first) && IsInstanceValid(first) && first.IsInsideTree())
+        if (!Visible || (_exchange?.CorpsesInReach() ?? []).FirstOrDefault(corpse => corpse.Id == id) is not { } corpse)
         {
-            first.GrabFocus();
+            return;
+        }
+
+        _opened = (corpse.Id, corpse.Key);
+        _shownCorpse = null;
+        RefreshCorpse();
+        if (Loot.Visible && Loot.Shown?.SlotOf(0) is { } first)
+        {
+            Loot.Grid.Cells[first].GrabFocus();
         }
     }
 
@@ -463,7 +478,8 @@ public partial class InventoryScreen : Control, IWalkableScreen
         ShowPieces?.Invoke(Figure.Body, _carried.Equipment);
 
         RebuildGround(_exchange?.GroundInReach() ?? []);
-        RebuildCorpses(_exchange?.CorpsesInReach() ?? []);
+        _shownCorpse = null;
+        RefreshCorpse();
         RebuildGiveTargets();
         RefreshStats();
         RefreshDetails();
@@ -542,6 +558,12 @@ public partial class InventoryScreen : Control, IWalkableScreen
             return false;
         }
 
+        // Sul corpo aperto non si posa niente: la pila torna dov'era, e non finisce a terra.
+        if (Loot.Visible && Loot.GetGlobalRect().HasPoint(global))
+        {
+            return false;
+        }
+
         if (Panel.GetGlobalRect().HasPoint(global))
         {
             return false;
@@ -582,7 +604,7 @@ public partial class InventoryScreen : Control, IWalkableScreen
         ShowNearby(GroundList, controls);
     }
 
-    // Il bottone di una pila qui vicino, a terra o su un corpo.
+    // Il bottone di una pila a terra qui vicino.
     private Button NearbyButton(ItemPile pile) => new()
     {
         Text = ItemText.Of(pile),
@@ -596,7 +618,7 @@ public partial class InventoryScreen : Control, IWalkableScreen
         CustomMinimumSize = new Vector2(286, Grid.GetThemeConstant("cell_size", "InventoryGrid")),
     };
 
-    // La sezione si vede solo quando c'è qualcosa a terra o su un corpo; si nasconde dopo, perché il focus di una voce tolta passi prima
+    // La sezione si vede solo quando c'è qualcosa a terra; si nasconde dopo, perché il focus di una voce tolta passi prima
     // al primo posto.
     private void ShowNearby(Container list, List<Control> controls)
     {
@@ -606,60 +628,81 @@ public partial class InventoryScreen : Control, IWalkableScreen
         }
 
         Replace(list, controls);
-        NearbySection.Visible = GroundList.GetChildCount() > 0 || CorpseList.GetChildCount() > 0;
+        NearbySection.Visible = GroundList.GetChildCount() > 0;
     }
 
-    /// <summary>I corpi a portata adesso: un corpo che cambia rinasce con un altro numero, e basta guardare i numeri.</summary>
-    private void RefreshCorpses()
+    /// <summary>
+    /// Il corpo aperto com'è adesso (SNZ-240): lo stesso numero o, se è rinato dopo una presa, lo stesso corpo. Se non c'è più (svuotato,
+    /// lontano) il pannello si chiude; se è cambiato, la griglia si rifà.
+    /// </summary>
+    private void RefreshCorpse()
     {
-        var corpses = _exchange?.CorpsesInReach() ?? [];
-        if (!corpses.Select(corpse => corpse.Id).SequenceEqual(_corpseIds))
+        if (!IsNodeReady())
         {
-            RebuildCorpses(corpses);
+            return;
         }
-    }
 
-    private void RebuildCorpses(IReadOnlyList<CorpseInReach> corpses)
-    {
-        _corpseIds = [.. corpses.Select(corpse => corpse.Id)];
-        _corpseFirst.Clear();
-        var controls = new List<Control>();
-        foreach (var corpse in corpses)
+        var current = _opened is { } opened
+            ? (_exchange?.CorpsesInReach() ?? []).FirstOrDefault(corpse => corpse.Id == opened.Id)
+                ?? (opened.Key == Guid.Empty ? null : (_exchange?.CorpsesInReach() ?? []).FirstOrDefault(corpse => corpse.Key == opened.Key))
+            : null;
+        if (current is null)
         {
-            var id = corpse.Id;
-            var first = controls.Count + 1;
-            controls.Add(new Label
+            _opened = null;
+            _shownCorpse = null;
+            if (Loot.Visible)
             {
-                Text = Fill(corpse.IsEnemy ? "inventory.enemy_corpse" : "inventory.corpse", ("name", corpse.Name)),
-                ThemeTypeVariation = "SubheaderLabel",
-                AutoTranslateMode = AutoTranslateModeEnum.Disabled,
-                AutowrapMode = TextServer.AutowrapMode.WordSmart,
-                CustomMinimumSize = new Vector2(286, 0),
-            });
-            for (var index = 0; index < corpse.Items.Count; index++)
-            {
-                var (slot, pile) = (index, corpse.Items[index]);
-                var button = NearbyButton(pile);
-                button.Pressed += () =>
+                var focused = GetViewport().GuiGetFocusOwner() is { } owner && Loot.IsAncestorOf(owner);
+                Loot.Close();
+                if (focused && Visible)
                 {
-                    Grid.Release();
-                    _exchange?.TakeFromCorpse(id, slot);
-                };
-                button.FocusEntered += () => ShowDetails(() => pile, button);
-                controls.Add(button);
+                    FirstSlot?.GrabFocus();
+                }
             }
 
-            var all = new Button { Text = Tr("inventory.corpse_take_all"), AutoTranslateMode = AutoTranslateModeEnum.Disabled };
-            all.Pressed += () =>
-            {
-                Grid.Release();
-                _exchange?.TakeFromCorpse(id, null);
-            };
-            controls.Add(all);
-            _corpseFirst[id] = (Button)controls[first];
+            return;
         }
 
-        ShowNearby(CorpseList, controls);
+        _opened = (current.Id, current.Key);
+        if (_shownCorpse is { } shown && shown.Id == current.Id && shown.Items.SequenceEqual(current.Items) || _carried is null || _rules is null || _content is null)
+        {
+            return;
+        }
+
+        // Il focus resta alla stessa cella della griglia nuova, se l'aveva una cella del corpo.
+        var focus = GetViewport().GuiGetFocusOwner() is Button button ? Loot.Grid.Cells.ToList().IndexOf(button) : -1;
+        _shownCorpse = current;
+        var items = _content.Items;
+        var grid = ContainerGrid.Lay(current.Items, id => items.Get(id).Size, _carried.Inventory.Width, Loot.MinRows);
+        Loot.Open(Fill(current.IsEnemy ? "inventory.enemy_corpse" : "inventory.corpse", ("name", current.Name)), grid, _rules);
+        if (focus >= 0 && Visible)
+        {
+            Loot.Grid.Cells[Math.Min(focus, Loot.Grid.Cells.Count - 1)].GrabFocus();
+        }
+    }
+
+    /// <summary>Chiede al corpo aperto la pila numero <paramref name="index"/> della sua lista, o tutto con <c>null</c>.</summary>
+    private void TakeFromCorpse(int? index)
+    {
+        Grid.Release();
+        Loot.Grid.Release();
+        if (_opened is { } opened)
+        {
+            ShowMessage(null);
+            _exchange?.TakeFromCorpse(opened.Id, index);
+        }
+    }
+
+    /// <summary>Una pila del corpo trascinata fuori dalla sua griglia: sullo zaino si prende; altrove torna dov'era.</summary>
+    private bool DroppedFromLoot(int held, Vector2 global)
+    {
+        if (!Panel.GetGlobalRect().HasPoint(global) || Loot.Shown?.SourceOf(held) is not { } index)
+        {
+            return false;
+        }
+
+        TakeFromCorpse(index);
+        return true;
     }
 
     /// <summary>I compagni vicini adesso: se non sono più quelli a schermo, le voci «Dai» cambiano.</summary>
@@ -807,8 +850,9 @@ public partial class InventoryScreen : Control, IWalkableScreen
         }
 
         Tip.ResetSize();
-        var panel = Panel.GetGlobalRect();
-        var top = (_tipAnchor ?? (Control)Grid).GetGlobalRect().Position.Y;
+        // Accanto al pannello di ciò che indica: lo zaino, o il corpo aperto.
+        var panel = (_tipAnchor is { } anchored && IsInstanceValid(anchored) && Loot.IsAncestorOf(anchored) ? (Control)Loot : Panel).GetGlobalRect();
+        var top = (_tipAnchor is { } at && IsInstanceValid(at) ? at : Grid).GetGlobalRect().Position.Y;
         var size = Tip.GetCombinedMinimumSize();
         var screen = GetViewportRect().Size;
         Tip.Position = new Vector2(panel.Position.X - size.X - 16f, Math.Clamp(top, 16f, Math.Max(16f, screen.Y - size.Y - 16f)));
