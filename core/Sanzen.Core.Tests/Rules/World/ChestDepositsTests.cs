@@ -38,7 +38,7 @@ public class ChestDepositsTests
 
         Assert.True(GroupChest.IsChest);
         Assert.True(GroupChest.Store!.Width * GroupChest.Store.Height > crate.Store!.Width * crate.Store.Height);
-        Assert.True(GroupChest.Scale > crate.Scale);
+        Assert.True(Volume(GroupChest) > Volume(crate));
         Assert.All(new[] { Ore, Herb, Potion }, item => Assert.True(deposits.Takes(Rule, item), item.Value));
         Assert.All(new[] { Sword, Armor, Amulet, Coin }, item => Assert.False(deposits.Takes(Rule, item), item.Value));
         Assert.True(Rule.KeptOf(ItemKind.Potion) > 0);
@@ -156,4 +156,8 @@ public class ChestDepositsTests
     private static ItemPile Pile(ItemId item, int quantity) => new(Guid.NewGuid(), item, quantity);
 
     private static List<string> Describe(IItemContainer container) => [.. container.Slots.OfType<ItemPile>().Select(pile => $"{pile.ItemId.Value}×{pile.Quantity}")];
+
+    // Il volume delle scatole del pezzo, grande «scale» volte: dalla SNZ-258 la grande cassa ha il modello suo, non la cassa ingrandita.
+    private static double Volume(GatheringDef entry) =>
+        Content.Pieces.Get(entry.Piece).Boxes!.Sum(box => (box[3] - box[0]) * (box[4] - box[1]) * (box[5] - box[2])) * Math.Pow(entry.Scale, 3);
 }

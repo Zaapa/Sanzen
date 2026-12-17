@@ -254,9 +254,9 @@ Mercanti e goblin (SNZ-150) hanno ognuno il suo, con le stesse pose e le misure 
 
 ### Pezzi d'ambiente (SNZ-6, stile approvato il 12/12/2026)
 
-Accanto a ogni `.bbmodel` il suo PNG. I generatori, in Python senza librerie, sono sei e si lanciano in
+Accanto a ogni `.bbmodel` il suo PNG. I generatori, in Python senza librerie, sono sette e si lanciano in
 quest'ordine: `prova/genera_ambienti.py` (terreno, natura, dungeon e la tavolozza), `prova/genera_edifici.py` (città, regione,
-distruttibili), `prova/genera_arredi.py` (gli interni e l'esterno delle botteghe), `prova/genera_mestieri.py` (gli arredi dei mestieri), `prova/genera_cucina.py` (i pezzi della cucina), `prova/genera_campioni.py` (gli edifici e la piazza campione in `gioco/livelli/`, e le scene della Fucina e del camino); poi `strumenti/verifica_modelli --correggi`. Una cella è 16 unità, 1 m.
+distruttibili), `prova/genera_arredi.py` (gli interni e l'esterno delle botteghe), `prova/genera_mestieri.py` (gli arredi dei mestieri), `prova/genera_cucina.py` (i pezzi della cucina), `prova/genera_grande_cassa.py` (la grande cassa del gruppo), `prova/genera_campioni.py` (gli edifici e la piazza campione in `gioco/livelli/`, e le scene della Fucina e del camino); poi `strumenti/verifica_modelli --correggi`. Una cella è 16 unità, 1 m.
 Che cosa ferma, l'ombra e la luce di ogni pezzo stanno in `gioco/dati/pezzi.json` (`docs/ARCHITETTURA.md` §7.5): un pezzo nuovo si scrive anche lì.
 
 | Pezzo | Triangoli | Uso |
@@ -269,6 +269,7 @@ Che cosa ferma, l'ombra e la luce di ogni pezzo stanno in `gioco/dati/pezzi.json
 | `amb_albero_arancio` · `amb_albero_rosso` · `amb_albero_ocra` | 408 | Campo base: tre alberi d'autunno alti circa 4,7 m, per chiudere il bordo. La chioma esce dalla cella, il tronco no. Corteccia e chioma hanno due texture, perché il vento muove solo la seconda: si istanzia `scenes/visual/amb_albero_*.tscn`. |
 | `amb_roccia` | 120 | Campo base: masso con erba in cima, alto 1,4 m e largo 1,8. |
 | `amb_cassa` · `amb_cassa_rotto` | 156 · 216 | Cassa distruttibile, intera e rotta. |
+| `amb_grande_cassa` | 480 | Campo base: la grande cassa del gruppo (SNZ-258, il pezzo `grande_cassa`), cassa da magazzino di 1,5 × 1 m, alta 1,125 m col coperchio: il telaio e le assi della cassa, le due fasce coi chiodi, gli angolari e le maniglie di ferro, il lucchetto d'ottone. Il davanti, col lucchetto, a −Z. La scrive `prova/genera_grande_cassa.py`. |
 | `amb_letto` | 144 | Campo base: il letto, due celle, la testata a −Z. |
 | `amb_torcia_palo` | 168 | Torcia all'aperto, alta 2,4 m. La fiamma è emissiva; la luce va in `socket_luce`. |
 | `amb_torcia` | 168 | Torcia da muro: il muro sta dalla parte di +Z della sua cella. La luce va in `socket_luce`. |

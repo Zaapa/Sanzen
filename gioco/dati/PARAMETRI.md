@@ -234,7 +234,7 @@ Segnaposto del developer, da fissare col Game designer. Le regole sono in `docs/
 | `crate` | `distruttibile` | `cassa`, non si rompe: si apre (SNZ-241), griglia 6 × 4 | da 2 a 4 voci della tabella del luogo (nel dungeon `room` del piano); fuori dal dungeon vuota | non torna (`days` non conta) |
 | `barrel` | `distruttibile` | `barile` → `barile_rotto`, vita 1 | `coin` 1-2 al 40%, `healing_potion` 1 al 15% | 2 giorni |
 | `vase` | `distruttibile` | `vaso` → `vaso_rotto`, vita 1 | `coin` 1-2 al 40% | 2 giorni |
-| `group_chest` | `grande_cassa` | `cassa` grande 1,6 volte (`scale`, finché non c'è il modello suo), si apre (SNZ-254), griglia 10 × 8 | niente da sé: chi arriva nel suo luogo vi lascia gli oggetti `resource`, `potion` e `product` (`deposit.kinds`), tranne le prime 5 pozioni di ogni oggetto (`deposit.keep`, la cintura) e ciò che in `oggetti.json` ha `deposit: false` (`coin`) | non torna (`days` non conta) |
+| `group_chest` | `grande_cassa` | `grande_cassa` (il modello suo dalla SNZ-258, senza `scale`), si apre (SNZ-254), griglia 10 × 8 | niente da sé: chi arriva nel suo luogo vi lascia gli oggetti `resource`, `potion` e `product` (`deposit.kinds`), tranne le prime 5 pozioni di ogni oggetto (`deposit.keep`, la cintura) e ciò che in `oggetti.json` ha `deposit: false` (`coin`) | non torna (`days` non conta) |
 
 ### Le facce (`face`, SNZ-147)
 
