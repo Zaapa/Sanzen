@@ -363,6 +363,7 @@ public static class ForgeThemeCheck
         failures.AddRange(await Look(host, shots, main, inventory, "inventario", "l'inventario"));
         failures.AddRange(await ControllerFocusIsEmber(host, null, inventory, "l'inventario"));
         failures.AddRange(await InventoryGrid(host, shots, main, inventory));
+        failures.AddRange(await OpenCorpse(host, shots, main, inventory));
         inventory.Toggle();
         await Frames(host, 2);
 
@@ -501,6 +502,48 @@ public static class ForgeThemeCheck
         await Frames(host, 2);
         failures.AddRange(await Look(host, shots, main, screen, "inventario-en", "l'inventario in inglese"));
         Sanzen.Boot.Localization.SetLanguage("it", persist: false);
+        await Frames(host, 2);
+        return failures;
+    }
+
+    // SNZ-240: due corpi vicini, se ne apre uno con E: al centro la sua griglia, trasparente, accanto allo zaino; l'altro non si vede.
+    private static async Task<List<string>> OpenCorpse(Node host, Shots shots, Main main, InventoryScreen screen)
+    {
+        if (main.Simulation?.Content is not { } content)
+        {
+            return ["forgia: la partita non ha i dati"];
+        }
+
+        Sanzen.Core.Rules.Inventory.ItemPile Pile(string id, int quantity) => new(Guid.NewGuid(), new Sanzen.Core.Data.Ids.ItemId(id), quantity);
+        var exchange = new FakeExchange();
+        var realExchange = screen.Exchange;
+        var goblin = TranslationServer.Translate(Sanzen.Core.Data.Localization.ContentTextKeys.NameKey("species", content.Species.All[0].Id.Value)).ToString();
+        exchange.Corpses.Add(new Sanzen.Gameplay.CorpseInReach(71, goblin, [Pile("coin", 37), Pile("iron_sword", 1), Pile("healing_potion", 2), Pile("leather_armor", 1), Pile("iron_ore", 6)], IsEnemy: true, Key: Guid.NewGuid()));
+        exchange.Corpses.Add(new Sanzen.Gameplay.CorpseInReach(72, "Ettore", [Pile("short_bow", 1)], Key: Guid.NewGuid()));
+        if (screen.Visible)
+        {
+            screen.Toggle();
+        }
+
+        screen.Exchange = exchange;
+        screen.OpenCorpse(71);
+        await Frames(host, 3);
+        var failures = new List<string>();
+        if (screen.CorpseTitles.Count != 1 || !screen.Loot.Visible)
+        {
+            failures.Add($"forgia: con due corpi vicini se ne vedono {screen.CorpseTitles.Count}");
+        }
+
+        failures.AddRange(await Look(host, shots, main, screen, "corpo-aperto", "il corpo aperto"));
+        Sanzen.Boot.Localization.SetLanguage("en", persist: false);
+        await Frames(host, 2);
+        failures.AddRange(await Look(host, shots, main, screen, "corpo-aperto-en", "il corpo aperto in inglese"));
+        Sanzen.Boot.Localization.SetLanguage("it", persist: false);
+        screen.Toggle();
+        screen.Toggle();
+        await Frames(host, 2);
+        failures.AddRange(await Look(host, shots, main, screen, "inventario-con-i", "l'inventario aperto con I, senza corpi"));
+        screen.Exchange = realExchange;
         await Frames(host, 2);
         return failures;
     }

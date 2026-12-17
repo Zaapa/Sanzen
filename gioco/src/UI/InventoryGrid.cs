@@ -16,6 +16,8 @@ namespace Sanzen.UI;
 /// <para>Tre strati: il fondo delle celle, i riquadri delle pile e sopra le celle vere, tasti trasparenti che tengono il focus; il mouse
 /// lo legge la griglia stessa dalla posizione, così trascinare funziona anche fuori dal tasto premuto. Le misure (la cella, il
 /// margine del riquadro) e i colori vengono dal tema, tipo <c>InventoryGrid</c>.</para>
+/// <para>Dalla SNZ-240 la griglia mostra anche un contenitore da cui si prende (<see cref="Arranges"/> falso): lì non si riordina niente,
+/// A, Invio e il doppio clic prendono la pila (<see cref="Activated"/>), e una pila trascinata fuori va a <see cref="DroppedOutside"/>.</para>
 /// </summary>
 public partial class InventoryGrid : Control
 {
@@ -49,6 +51,15 @@ public partial class InventoryGrid : Control
 
     /// <summary>Una pila è stata presa, o lasciata.</summary>
     public event Action? HeldChanged;
+
+    /// <summary>In un contenitore (<see cref="Arranges"/> falso) si chiede la pila di questo posto: con A, Invio o il doppio clic.</summary>
+    public event Action<int>? Activated;
+
+    /// <summary>
+    /// Vero (com'è di base) se le pile si riordinano nella griglia, come nello zaino; falso in un contenitore da cui si prende soltanto
+    /// (SNZ-240): una pila presa e posata sulla griglia torna dov'era, e niente si chiede all'ospite.
+    /// </summary>
+    public bool Arranges { get; set; } = true;
 
     /// <summary>Il cursore è su una cella (focus o mouse): i dettagli la seguono.</summary>
     public event Action<int>? Pointed;
@@ -105,12 +116,26 @@ public partial class InventoryGrid : Control
     {
         ArgumentNullException.ThrowIfNull(inventory);
         _rules = rules;
+        var same = _inventory is { } before && before.Width == inventory.Width && before.Height == inventory.Height;
         _inventory = inventory;
-        if (_cells.Count == inventory.Width * inventory.Height)
+        if (same && _cells.Count == inventory.Width * inventory.Height)
         {
             return;
         }
 
+        // Un'altra misura (il contenitore di SNZ-240 ha le righe che gli servono): le celle si rifanno.
+        Held = null;
+        Cursor = null;
+        foreach (var old in new Node[] { _slots, _buttons })
+        {
+            foreach (var child in old.GetChildren())
+            {
+                old.RemoveChild(child);
+                child.QueueFree();
+            }
+        }
+
+        _cells.Clear();
         var cell = CellPixels;
         CustomMinimumSize = new Vector2(inventory.Width * cell, inventory.Height * cell);
         for (var index = 0; index < inventory.Width * inventory.Height; index++)
@@ -128,7 +153,7 @@ public partial class InventoryGrid : Control
                 MouseFilter = MouseFilterEnum.Ignore,
                 AutoTranslateMode = AutoTranslateModeEnum.Disabled,
             };
-            button.Pressed += () => Choose(number);
+            button.Pressed += () => Press(number);
             button.FocusEntered += () => Point(number);
             button.FocusExited += ShowAim;
             _buttons.AddChild(button);
@@ -212,6 +237,13 @@ public partial class InventoryGrid : Control
             return;
         }
 
+        if (Held is not null && !Arranges)
+        {
+            // In un contenitore la pila posata sulla griglia torna dov'era.
+            Release();
+            return;
+        }
+
         if (Held is { } held)
         {
             var aim = GridAim.Of(_inventory, held, Grabbed, cell);
@@ -266,10 +298,39 @@ public partial class InventoryGrid : Control
         return true;
     }
 
+    /// <summary>A o Invio sulla cella <paramref name="cell"/>: nello zaino prende e posa (<see cref="Choose"/>), in un contenitore prende.</summary>
+    private void Press(int cell)
+    {
+        if (Arranges)
+        {
+            Choose(cell);
+        }
+        else
+        {
+            Activate(cell);
+        }
+    }
+
+    /// <summary>In un contenitore, chiede la pila che copre <paramref name="cell"/>, se ce n'è una.</summary>
+    private void Activate(int cell)
+    {
+        Release();
+        if (_inventory?.CoveredBy(cell) is { } anchor)
+        {
+            Activated?.Invoke(anchor);
+        }
+    }
+
     public override void _GuiInput(InputEvent @event)
     {
         switch (@event)
         {
+            case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true, DoubleClick: true } twice when !Arranges && CellAt(twice.Position) is { } cell:
+                AcceptEvent();
+                (_pressedCell, _pressTook) = (null, false);
+                _cells[cell].GrabFocus();
+                Activate(cell);
+                break;
             case InputEventMouseMotion motion:
                 if (_pressedCell is { } origin && Held is null && _inventory?.CoveredBy(origin) is not null && CellAt(motion.Position) != origin)
                 {
@@ -366,7 +427,7 @@ public partial class InventoryGrid : Control
             return;
         }
 
-        if (Held is not { } held || _inventory.Slots[held] is not { } pile)
+        if (!Arranges || Held is not { } held || _inventory.Slots[held] is not { } pile)
         {
             _aim.Visible = false;
             if (_cells.Exists(cell => cell.HasFocus()))
