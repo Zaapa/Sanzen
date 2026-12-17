@@ -605,7 +605,7 @@ public partial class TestPlay : Node3D
 
     private void ReportPlace()
     {
-        if (Play is not { } play || !IsInsideTree())
+        if (Play is not { HasCharacter: true } play || !IsInsideTree())
         {
             return;
         }

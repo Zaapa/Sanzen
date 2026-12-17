@@ -273,7 +273,16 @@ public partial class Main : Node3D
             Gathering);
         GD.Print($"[vestiti] {Wardrobe.Tints.Count} materiali tinti pronti in {Time.GetTicksMsec() - began} ms");
         Session.Relay = Simulation.Content.Parameters.Relay;
-        ShowMenu(Simulation);
+        if (ServerOptions.IsRequested(OS.GetCmdlineUserArgs()))
+        {
+            // Il server dedicato (SNZ-291): niente menu, la partita si apre da sé.
+            StartServer();
+        }
+        else
+        {
+            ShowMenu(Simulation);
+        }
+
         StyleSamples.CheckIfAsked(this);
     }
 
@@ -417,6 +426,11 @@ public partial class Main : Node3D
 
         _carried = local is null ? null : new CarriedItems(local, simulation.Content);
         _carriedBy = local?.CharacterId;
+        if (local is null && BindServerScene(campaign))
+        {
+            return;
+        }
+
         if (local is null || _carried is null || World.GetChildCount() == 0 || World.GetChild(0) is not TestPlay testPlay)
         {
             return;
