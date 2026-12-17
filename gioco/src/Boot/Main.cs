@@ -18,6 +18,7 @@ using Sanzen.Core.Save;
 using Sanzen.Core.Sim;
 using Sanzen.Gameplay;
 using Sanzen.Gameplay.Enemies;
+using Sanzen.Gameplay.Gathering;
 using Sanzen.Gameplay.Interactions;
 using Sanzen.Net;
 using Sanzen.UI;
@@ -133,6 +134,9 @@ public partial class Main : Node3D
 
     /// <summary>Le interazioni dei luoghi (SNZ-30), coi mercanti vestiti; <c>null</c> se i dati hanno errori.</summary>
     public Gameplay.Interactions.InteractionCatalog? Interactions { get; private set; }
+
+    /// <summary>I nodi di risorse e i distruttibili dei luoghi di questo PC, e i loro segni (SNZ-34).</summary>
+    public GatheringBoard Gathering { get; } = new();
 
     /// <summary>I fatti della simulazione per la UI (T-014: l'avviso «Livello N»).</summary>
     public GameEvents GameEvents { get; } = new();
@@ -252,6 +256,7 @@ public partial class Main : Node3D
         var simulation = Simulation = composed.Value;
         EntityKinds.RegisterStill(TestDummy.Kind, detail => TestDummy.Create(detail, simulation, GameEvents, TestPlayLocationId, gone => _match?.RemoveEntity(gone)));
         EntityKinds.RegisterMoving(Enemy.Kind, detail => Enemy.Create(detail, simulation, GameEvents, _match is not { IsClient: true }, gone => _match?.RemoveEntity(gone)));
+        EntityKinds.RegisterStill(GatheringMark.EntityKind, detail => GatheringMark.Create(detail, Gathering, simulation));
         GD.Print($"[Sanzen] dati di gioco caricati (contentHash {Levels.ContentHash})");
         GD.Print($"[Sanzen] parametri: player.maxHealth = {Simulation.Content.Parameters.Player.MaxHealth}");
         PrepareSession(Levels.ContentHash, graphics.Value);
@@ -261,7 +266,8 @@ public partial class Main : Node3D
         Interactions = GameComposition.Interactions(
             simulation.Content,
             structure => Crafting?.Open(structure),
-            plot => Building?.Open(plot));
+            plot => Building?.Open(plot),
+            Gathering);
         GD.Print($"[vestiti] {Wardrobe.Tints.Count} materiali tinti pronti in {Time.GetTicksMsec() - began} ms");
         Session.Relay = Simulation.Content.Parameters.Relay;
         ShowMenu(Simulation);
@@ -773,6 +779,7 @@ public partial class Main : Node3D
                 var spots = new MatchDeaths.Places(BedOf, PointOf, at => LocationOf(new(at.X, at.Y, at.Z)), place => Places.IsDungeon(place), (_, _) => false);
                 match.Deaths = new MatchDeaths(match, simulation, GameEvents, () => _own, new(() => Campaign, (campaign, save) => CommitHosted(campaign, save)), spots);
                 match.Leftovers = new MatchLeftovers(match, () => Campaign, campaign => CommitHosted(campaign, true), () => PointOf(Places.BaseCamp));
+                match.Gathering = new MatchGathering(match, Gathering, simulation, GameEvents, () => Campaign, CommitHosted) { Items = match.Items };
                 match.Falls = new MatchFalls(match, simulation, () => _own, spots, () => PointOf(Places.BaseCamp), () => SaveCampaign());
                 var pointer = testPlay.GetNodeOrNull<PointerControl>("PointerControl");
                 var view = new MatchKnockouts.View(testPlay.Player, testPlay.Camera, () => pointer is not { IsScreenOpen: true });

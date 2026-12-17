@@ -5,9 +5,9 @@ using Sanzen.Core.Tests.Support;
 namespace Sanzen.Core.Tests.Save;
 
 /// <summary>
-/// SNZ-216: dalla versione 10 la partita salva i depositi delle strutture di lavorazione, ognuno con le sue pile al loro posto nella griglia
+/// SNZ-216: dalla versione 11 la partita salva i depositi delle strutture di lavorazione, ognuno con le sue pile al loro posto nella griglia
 /// della misura scritta in <c>strutture.json</c>: quello di una struttura costruita col suo lotto del campo base (<c>baseCamp.plots[].store</c>),
-/// gli altri (la Fucina del luogo di prova) in <c>structureStores</c>. Una partita della versione 9 non ne ha. Una pila senza un
+/// gli altri (la Fucina del luogo di prova) in <c>structureStores</c>. Una partita della versione 10 non ne ha. Una pila senza un
 /// posto giusto va nel primo libero del suo deposito, e se non entra aspetta a terra al campo base, come quelle dell'inventario: niente si
 /// perde. Nei contenuti di prova il deposito della Fucina è 3 × 2, la spada 1×2, l'armatura 2×2 e l'erba 1×1; il laboratorio non ha deposito.
 /// </summary>
@@ -20,12 +20,13 @@ public sealed class StructureStoresSaveTests
     [Theory]
     [InlineData(8)]
     [InlineData(9)]
-    public void TheSamplesBeforeVersion10_HaveNoStores(int version)
+    [InlineData(10)]
+    public void TheSamplesBeforeVersion11_HaveNoStores(int version)
     {
         var read = CampaignCodec.Read(File.ReadAllText(Path.Combine(SamplesDirectory, $"campaign.v{version}.json")), SaveTestContent.Load());
 
         Assert.True(read.IsSuccess, string.Join("; ", read.Errors));
-        Assert.True(CampaignSchema.CurrentVersion >= 10);
+        Assert.True(CampaignSchema.CurrentVersion >= 11);
         Assert.Empty(read.Value.StructureStores!);
     }
 

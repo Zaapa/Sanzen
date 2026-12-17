@@ -8,7 +8,7 @@ namespace Sanzen.Core.Save;
 /// liberi non si scrivono.
 /// </summary>
 /// <param name="Store">
-/// Il deposito della struttura (SNZ-216, dalla versione 10), con le pile al loro posto; <c>null</c> se la struttura non ne ha uno o è
+/// Il deposito della struttura (SNZ-216, dalla versione 11), con le pile al loro posto; <c>null</c> se la struttura non ne ha uno o è
 /// vuoto. Solo sul disco: in memoria i depositi stanno in <see cref="Campaign.StructureStores"/>, e li sposta <see cref="CampaignCodec"/>.
 /// </param>
 public sealed record CampaignPlot(string PlotId, StructureId StructureId, IReadOnlyList<PlacedStack>? Store = null);

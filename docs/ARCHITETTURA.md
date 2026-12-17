@@ -238,7 +238,7 @@
 >
 > **Versione 1.56** (17/12/2026, card SNZ-216 e SNZ-28): la schermata di lavorazione unica col deposito delle strutture (§6.1 «Il deposito
 > delle strutture»): `strutture.json` porta `store`, il prodotto va nel deposito; `protocolVersion` 28 coi messaggi `StoreTake` (26) e
-> `StoreContents` (27); salvataggio alla versione 10, col deposito di una struttura costruita nel suo lotto (§8.2). Il Laboratorio è soli
+> `StoreContents` (27); salvataggio alla versione 11, col deposito di una struttura costruita nel suo lotto (§8.2). Il Laboratorio è soli
 > dati, e una pozione può avere `effects` (§6.1 «La pozione»).
 
 ## 0. Requisiti che guidano l'architettura
@@ -1929,7 +1929,21 @@ Le regole della sintassi:
   `lotto <x> <strato> <z> [0|90|180|270]` ha anche la rotazione dell'edificio che ci si costruisce (SNZ-26; senza, 0);
   `mercante <x> <strato> <z> <mercante>` dice anche chi è, con l'id di `mercanti.json` (SNZ-30), e `struttura <x> <strato> <z> <struttura>`
   quale struttura, con l'id di `strutture.json` (SNZ-27: l'incudine della Fucina, `StructureInteraction`, invito «Lavora: Fucina»). Per ora si
-  leggono e si controllano soltanto, salvo il mercante e la struttura: li fanno agire le loro card, con un `IInteraction` (§11.3).
+  leggono e si controllano soltanto, salvo il mercante, la struttura e quelli della raccolta (SNZ-34, qui sotto): li fanno agire le loro card,
+  con un `IInteraction` (§11.3).
+- **La raccolta** (SNZ-34): su `nodo_minerale`, `nodo_erba` e `distruttibile` sta la voce di `raccolta.json` del suo tipo
+  (`Gameplay/Gathering/GatheringInteraction`, una per marcatore), al centro della cella, senza giro. L'aspetto (`GatheringLook`) è il pezzo
+  intero o quello consumato; ferma chi cammina con le scatole del pezzo, ma non la camera né i colpi. Intero vuol dire che c'è il suo
+  **segno**, un'entità ferma dell'ospite (`GatheringMark`, tipo `gathering`) che lui fa nascere per ogni posto intero dei luoghi costruiti e
+  toglie quando si consuma: così ogni PC, anche chi entra dopo, vede lo stato dell'ospite, senza RPC né messaggi nuovi (il protocollo resta
+  quello di prima). Un nodo intero invita («Raccogli» e il nome della risorsa, `interaction.gather`); usarlo è chiedere il segno come un
+  oggetto a terra (`RequestPickup`): l'ospite (`Net/MatchGathering`) guarda la portata (`interaction.reach`, più la tolleranza di rete per un
+  client), lo dà al primo e mette la risorsa nello zaino (`MatchItems.DecideGift`); ciò che non entra resta a terra, come le altre pile. Un
+  distruttibile non invita: il suo segno porta la `Hurtbox` (`scenes/gameplay/interactions/gathering_hurtbox.tscn`) e un combattente della
+  parte degli oggetti con la vita della voce, la stessa identità su ogni PC (`GatheringSpots.CombatantIdOf`); quando la vita finisce Sanzen.Core
+  lo dice come un nemico ucciso, senza esperienza, e l'ospite toglie il segno e fa cadere il bottino (`enemies.lootSpread`). Dal primo passo del
+  giorno di gioco scritto in `spentSpots` (§8.2) il segno rinasce. Ci sono nel campo base e in `prova/campo_campione`; la regione (T-033) li avrà
+  con gli stessi marcatori, senza codice nuovo. In città non ci sono (`PlaceUse`).
 - **In città** (SNZ-30, `Levels/PlaceUse`) non si costruisce e non si distrugge niente, e il baule non si apre: vale per ogni
   edificio che ci sta, che resta com'è. I suoi pezzi `breakable` si vedono e fermano come gli altri, e i marcatori `lotto`,
   `distruttibile`, `nodo_*` e `baule` non offrono la loro interazione. Negli altri luoghi tutto come prima. Chi costruisce, rompe o
@@ -2491,6 +2505,7 @@ Come sono fatti (SNZ-96):
 | `abilita.json` | Abilità (dalla 1.1): id, bersaglio (per un proiettile il suo tipo e `launchHeight`: §7.6), tempo di ricarica, elenco di effetti (§11.3); per l'attacco di un nemico (dalla 1.42) `windupSeconds`, l'istante del colpo, e `lunge`, lo spostamento (§7.5 «I nemici») |
 | `proiettili.json` | Tipi di proiettile (SNZ-20, §7.6 «I proiettili»): aspetto, velocità per la carica, gravità, misura, che cosa fanno all'impatto, durata, rotazione. Non hanno un nome a schermo |
 | `tipologie_stanze.json` | Le tipologie delle stanze del dungeon (SNZ-168, §7.5): `id`, lato `sideMin`-`sideMax`, corridoi `corridorMin`-`corridorMax`, `ceiling`, passaggi `passageWidth` × `passageHeight`, in metri. Un `.livello` di stanza ne nomina una nella riga `tipo`. Sta qui e non in `parametri.json` perché ha una voce per tipologia, con l'`id` a cui la stanza si riferisce, come i pezzi; entra in `contentHash` |
+| `raccolta.json` | I nodi di risorse e gli oggetti distruttibili (SNZ-34, §7.5 «La raccolta»): `id`, `kind` (`ore_node`, `herb_node`, `breakable`: il marcatore su cui sta), `piece` e `spentPiece` (i pezzi di `pezzi.json` intero e consumato o rotto; senza `spentPiece` si vede l'intero schiacciato), `days` (dopo quanti giorni di gioco torna, da 1), `loot` (come quello degli stadi: per un nodo la risorsa nella sua quantità, con `chance` 1; per un distruttibile il piccolo bottino) e, solo per un distruttibile, `health` (la vita). Più voci dello stesso tipo: ogni marcatore ne prende una dalla sua chiave, sempre la stessa |
 | `biomi.json` | Biomi (dalla 1.1): file `.livello` della regione, gruppo di stanze del dungeon, specie e pesi, nodi di risorse, ambiente (aperto o chiuso, luce, nebbia: §7.6). Dal SNZ-39 il dungeon: `composer`, `floors` e `species` (`speciesId`, `weight`, `floors` `[da, a]`); dal SNZ-186 `themes` (`id`, `floors`, `roomGroup`, `surroundings`, `pieces`) al posto di `roomGroup`, §7.5 «La composizione di un piano» |
 
 **`blocksCamera` sui pezzi** (SNZ-103). Ferma la camera **e** i colpi in mischia (§7.3, §11.1): `false` lo si scrive solo
@@ -2526,12 +2541,11 @@ Campaign
                   location: { locationId, x, y, z },
                   dungeonLocks: [ { dungeonId, untilResetIndex } ] } ]       (T-044)
   baseCampGround: [ItemStack]                                                (SNZ-198)
+  spentSpots: [ { key, readyDay } ]                                          (SNZ-34)
   structureStores: [ { structureId, items: [ { x, y, item: ItemStack } ] } ] (SNZ-216, strutture non costruite)
   baseCamp:   { plots: [ { plotId, structureId|null, store?: [ { x, y, item } ] } ], sharedChest: [ItemStack] }  (T-025, T-026, SNZ-216)
   town:       { reputation: [ { merchantId, points } ] }                      (D-41)
   regions:    [ { regionId, dungeonDiscovered: bool,
-                  nodes:      [ { nodeId, depletedUntilMinute|null } ],
-                  breakables: [ { breakableId, brokenUntilMinute|null } ],
                   camps:      [ { spawnId, deadUntilMinute|null } ],
                   corpses:    [Corpse], groundItems: [GroundItem] } ]
   dungeons:   [ { dungeonId, regionId, seed: int, resetIndex: int,
@@ -2599,10 +2613,15 @@ campo base. La migrazione dalla 7 fa delle pile dei posti di prima, nel loro ord
 costa la partita e niente si perde. Le pile di `baseCampGround` le fa nascere a terra al campo base chi decide, appena la scena è pronta
 (`gioco/src/Net/MatchLeftovers`), e la partita si salva senza: da lì sono oggetti a terra come gli altri. Una pila oltre il `maxStack` del suo
 oggetto (un massimo ribassato) si legge com'è, e non cresce più.
-**La versione 10 (SNZ-216)** salva i depositi delle strutture di lavorazione, con le pile al loro posto nella griglia del deposito (`store`
+**La versione 10 (SNZ-34)** aggiunge `spentSpots`: i nodi di risorse consumati e i distruttibili rotti, con la chiave del marcatore
+(`<luogo>/<tipo>/<x>/<strato>/<z>`, `Levels/GatheringMarkers`) e il giorno di gioco (`readyDay`) in cui tornano interi; la migrazione dalla 9
+la mette vuota. Prende il posto di `nodes` e `breakables` che lo schema dava a `regions`, in minuti, e che ora non ci sono più: la card chiede
+giorni di gioco, e una lista sola vale per ogni luogo, campo base e regione. Lo stato delle regole è in `Rules/World` (`GatheringSpots`, `SpentSpot`), e il passaggio
+fra `SpentSpot` e `CampaignSpentSpot` sta in Godot (`Net/MatchGathering`), come per le pile.
+**La versione 11 (SNZ-216)** salva i depositi delle strutture di lavorazione, con le pile al loro posto nella griglia del deposito (`store`
 della struttura in `strutture.json`): quello di una struttura costruita col suo lotto, `baseCamp.plots[].store: [ { x, y, item: ItemStack } ]`
 (manca se è vuoto), quelli delle strutture non costruite (il luogo di prova) in `structureStores: [ { structureId, items: [ { x, y, item } ] } ]`.
-La migrazione dalla 9 mette `structureStores` vuota. La lettura controlla struttura e pile come quelle dell'inventario; una pila senza un
+La migrazione dalla 10 mette `structureStores` vuota. La lettura controlla struttura e pile come quelle dell'inventario; una pila senza un
 posto giusto va nel primo posto libero del suo deposito, e se non entra in `baseCampGround`, come quelle di una struttura che nei dati non ha
 più un deposito. Una struttura costruita dopo che il suo deposito si è riempito nel luogo di prova se lo porta sul lotto al primo salvataggio.
 **La versione 3 (T-015)** aggiunge `equipment: { weapon, armor }` (due `ItemStack|null`; la

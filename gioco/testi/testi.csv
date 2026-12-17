@@ -493,6 +493,7 @@ hud.frames,{fps} fotogrammi/s,{fps} frames/s
 merchant.blacksmith.name,il fabbro,the blacksmith
 merchant.herbalist.name,l'erborista,the herbalist
 interaction.talk,Parla con {name},Talk to {name}
+interaction.gather,Raccogli {name},Gather {name}
 interaction.work,Lavora: {name},Work: {name}
 interaction.build,Lotto libero: costruisci,Free plot: build
 interaction.pick_up,Raccogli {name},Pick up {name}

@@ -17,8 +17,12 @@ namespace Sanzen.Core.Save;
 /// Il campo base del gruppo, con le strutture costruite sui lotti (SNZ-26, dalla versione 9). <c>null</c> solo in una partita fatta qui e
 /// mai riletta, ed equivale a niente costruito.
 /// </param>
+/// <param name="SpentSpots">
+/// I nodi di risorse consumati e gli oggetti distruttibili rotti (SNZ-34, dalla versione 10), col giorno in cui tornano com'erano: li
+/// tiene chi decide. <c>null</c> equivale a nessuno.
+/// </param>
 /// <param name="StructureStores">
-/// I depositi delle strutture di lavorazione (SNZ-216, dalla versione 10), dove finisce ciò che vi si lavora: uno per struttura, con le
+/// I depositi delle strutture di lavorazione (SNZ-216, dalla versione 11), dove finisce ciò che vi si lavora: uno per struttura, con le
 /// pile al loro posto. <c>null</c> equivale a nessuno. In memoria stanno tutti qui; sul disco il deposito di una struttura costruita
 /// sta col suo lotto (<see cref="CampaignPlot.Store"/>), e qui restano solo quelli delle strutture non costruite, come la Fucina del
 /// luogo di prova: è <see cref="CampaignCodec"/> che li sposta.
@@ -37,4 +41,5 @@ public sealed record Campaign(
     IReadOnlyList<CampaignCorpse>? Corpses = null,
     IReadOnlyList<ItemStack>? BaseCampGround = null,
     CampaignBaseCamp? BaseCamp = null,
+    IReadOnlyList<CampaignSpentSpot>? SpentSpots = null,
     IReadOnlyList<StructureStore>? StructureStores = null);

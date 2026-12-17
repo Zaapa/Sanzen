@@ -57,6 +57,12 @@ public partial class InteractionSpot : Node3D
     public static InteractionSpot Held(string name, Func<string> invitation, Action<bool, double> holding) =>
         new() { Name = name, _invitation = invitation, Holding = holding };
 
+    /// <summary>
+    /// Se adesso il posto invita (SNZ-34): un nodo consumato no, un distruttibile mai (si colpisce). Senza, invita sempre. Un posto che non
+    /// invita non si sceglie, e un altro a portata prende il suo invito.
+    /// </summary>
+    public Func<bool>? Offered { get; set; }
+
     /// <summary>Per un posto da tenere premuto, chi riceve il tasto; <c>null</c> per uno che si usa con un tocco.</summary>
     public Action<bool, double>? Holding { get; private set; }
 

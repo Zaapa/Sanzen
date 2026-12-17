@@ -1,7 +1,7 @@
 {
   "schemaVersion": 10,
   "campaignId": "3d0f5b8e-7c4a-4e21-9b6d-5a1f2e3c4d70",
-  "name": "Campione della versione 9",
+  "name": "Campione della versione 10",
   "revision": 12,
   "savedAt": "2026-12-11T09:30:00+01:00",
   "gameVersion": "0.1.0",
@@ -111,20 +111,14 @@
     "plots": [
       {
         "plotId": "18_38",
-        "structureId": "test_forge",
-        "store": [
-          {
-            "x": 0,
-            "y": 0,
-            "item": {
-              "itemInstanceId": "5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8d",
-              "itemId": "iron_sword",
-              "quantity": 1
-            }
-          }
-        ]
+        "structureId": "test_forge"
       }
     ]
   },
-  "structureStores": []
+  "spentSpots": [
+    {
+      "key": "campo_base/OreNode/31/1/12",
+      "readyDay": 6
+    }
+  ]
 }

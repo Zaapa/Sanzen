@@ -17,9 +17,9 @@ public sealed class BaseCampSaveTests
     private static readonly StructureId Forge = new("test_forge");
 
     [Fact]
-    public void TheSchemaIsAtLeastVersion9_AndTheVersion8SampleHasNoStructures()
+    public void TheSchemaHasTheBaseCampSinceVersion9_AndTheVersion8SampleHasNoStructures()
     {
-        Assert.True(CampaignSchema.CurrentVersion >= 9);
+        Assert.True(CampaignSchema.CurrentVersion >= 9, $"versione {CampaignSchema.CurrentVersion}");
 
         var read = CampaignCodec.Read(File.ReadAllText(Path.Combine(SamplesDirectory, "campaign.v8.json")), SaveTestContent.Load());
 
