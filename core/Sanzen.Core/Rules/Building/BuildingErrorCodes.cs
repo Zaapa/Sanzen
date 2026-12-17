@@ -15,6 +15,12 @@ public static class BuildingErrorCodes
     /// <summary>La struttura è già costruita: nella MVP ognuna una volta sola.</summary>
     public const string AlreadyBuilt = "building_already_built";
 
+    /// <summary>La struttura non è costruita su nessun lotto (SNZ-230): non ci si lavora e non si prende dal suo deposito.</summary>
+    public const string StructureNotBuilt = "building_structure_not_built";
+
+    /// <summary>Chi chiede è oltre <c>interaction.workReach</c> dal lotto della struttura costruita (SNZ-230).</summary>
+    public const string StructureTooFar = "building_structure_too_far";
+
     /// <summary>Chi costruisce non ha tutto ciò che la struttura costa.</summary>
     public const string MissingCost = "building_missing_cost";
 }

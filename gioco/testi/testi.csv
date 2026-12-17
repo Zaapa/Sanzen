@@ -394,6 +394,8 @@ error.crafting_done,Pronto,Done
 error.crafting_unavailable,"Qui ora non si può lavorare","You cannot work here right now"
 error.crafting_store_full,Il deposito è pieno,The store is full
 error.crafting_store_changed,"Nel deposito non c'è più","It is no longer in the store"
+error.building_structure_not_built,"La struttura non è ancora costruita","The structure is not built yet"
+error.building_structure_too_far,"Sei troppo lontano dalla struttura","You are too far from the structure"
 error.crafting_taken,Nello zaino,In the bag
 error.building_unknown_structure,Questa struttura non esiste,This structure does not exist
 error.building_unknown_plot,Qui non c'è un lotto,There is no plot here
