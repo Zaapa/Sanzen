@@ -34,6 +34,10 @@ namespace Sanzen.Core.Save;
 /// Le casse dei luoghi (SNZ-241, dalla versione 15), con ciò che c'è dentro: quelle che qualcuno ha aperto. Nel dungeon ognuna ha la settimana
 /// in cui si è riempita, e a una settimana nuova (il reset) si riempie di nuovo; al campo base resta com'è. <c>null</c> equivale a nessuna.
 /// </param>
+/// <param name="Reputation">
+/// La reputazione del gruppo coi mercanti (SNZ-31): una voce per mercante a cui si è venduto. <c>null</c> equivale a nessuna. La versione
+/// dello schema che la porta si sceglie all'unione col ramo principale.
+/// </param>
 /// <param name="Corpses">I corpi rimasti dove qualcuno è morto (SNZ-42, dalla versione 7): <c>null</c> solo in una partita fatta qui e mai riletta, ed equivale a nessuno (<see cref="Save.Corpses.Of"/>).</param>
 public sealed record Campaign(
     int SchemaVersion,
@@ -51,4 +55,5 @@ public sealed record Campaign(
     IReadOnlyList<CampaignSpentSpot>? SpentSpots = null,
     IReadOnlyList<StructureStore>? StructureStores = null,
     IReadOnlyList<CampaignDungeonMap>? DungeonMaps = null,
-    IReadOnlyList<CampaignChest>? Chests = null);
+    IReadOnlyList<CampaignChest>? Chests = null,
+    IReadOnlyList<CampaignReputation>? Reputation = null);

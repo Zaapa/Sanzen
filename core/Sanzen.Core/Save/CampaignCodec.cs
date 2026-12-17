@@ -33,6 +33,7 @@ public static class CampaignCodec
             StructureStores = stores.Where(store => !built.Contains(store.StructureId)).ToList(),
             DungeonMaps = campaign.DungeonMaps ?? [],
             Chests = campaign.Chests ?? [],
+            Reputation = campaign.Reputation ?? [],
         });
     }
 
@@ -222,6 +223,7 @@ public static class CampaignCodec
         }
 
         CheckBaseCamp(content, read.Value.BaseCamp ?? CampaignBaseCamp.Empty, unknown);
+        CampaignReputation.Check(content, read.Value.Reputation, unknown);
         if (unknown.Count > 0)
         {
             return Result<Campaign>.Failure(unknown);

@@ -71,6 +71,9 @@ public sealed class SimulationBuilder(ContentDb content)
         }
 
         builder.AddSystem(new DeathSystem(state.Deaths, events.Publish));
+
+        // SNZ-31: ogni vendita a un mercante dà reputazione al gruppo con quel mercante, e una soglia passata il suo avviso.
+        builder.Subscribe<ItemsSold>(sold => state.Reputation.OnItemsSold(sold, content.Merchants, events.Publish));
         return builder;
     }
 

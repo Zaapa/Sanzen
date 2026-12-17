@@ -74,6 +74,12 @@ public sealed record ItemDef(ItemId Id, ItemKind Kind) : IContentDef<ItemId>
     /// </summary>
     public bool? Deposit { get; init; }
 
+    /// <summary>
+    /// Il prezzo (SNZ-31): quante monete costa al mercante che lo vende; chi lo compra ne paga la sua parte (<c>payPercent</c> in
+    /// <c>mercanti.json</c>). 0, o senza, non ha prezzo: nessun mercante lo vende né lo compra.
+    /// </summary>
+    public int Price { get; init; }
+
     /// <summary>Vero per armi e armature, gli oggetti che si indossano.</summary>
     public bool IsEquipment => Kind is ItemKind.Weapon or ItemKind.Armor;
 
@@ -123,6 +129,11 @@ public sealed record ItemDef(ItemId Id, ItemKind Kind) : IContentDef<ItemId>
             {
                 scope.Report(field, ContentErrorCodes.InvalidValue, "null non è un effetto");
             }
+        }
+
+        if (Price < 0)
+        {
+            scope.Report("price", ContentErrorCodes.OutOfRange, $"{Price} ∉ [0, ∞)");
         }
 
         if (Model is { Length: 0 })

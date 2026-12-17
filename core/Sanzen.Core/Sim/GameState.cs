@@ -2,6 +2,7 @@ using Sanzen.Core.Rules.Characters;
 using Sanzen.Core.Rules.Combat;
 using Sanzen.Core.Rules.Death;
 using Sanzen.Core.Rules.Time;
+using Sanzen.Core.Rules.Trade;
 
 namespace Sanzen.Core.Sim;
 
@@ -26,4 +27,7 @@ public sealed class GameState
 
     /// <summary>Chi è KO e chi lo sta rianimando (SNZ-203).</summary>
     public Knockouts Knockouts { get; } = new();
+
+    /// <summary>La reputazione del gruppo con ogni mercante (SNZ-31).</summary>
+    public MerchantReputation Reputation { get; } = new();
 }

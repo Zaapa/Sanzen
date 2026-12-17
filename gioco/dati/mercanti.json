@@ -1,6 +1,20 @@
 {
   "entries": [
-    { "id": "blacksmith" },
-    { "id": "herbalist" }
+    { "id": "blacksmith", "currency": "coin",
+      "stock": ["iron_sword", "short_bow", "leather_armor", "leather_boots", "plain_shield"],
+      "buys": { "kinds": ["weapon", "armor"], "items": ["iron_ore"] },
+      "payPercent": 50, "reputationPerItem": 1,
+      "ranks": [
+        { "reputation": 20, "payPercent": 10, "stock": ["iron_helmet", "iron_greaves", "iron_bracers"] },
+        { "reputation": 60, "payPercent": 10, "stock": ["forged_sword", "reinforced_bow", "iron_breastplate"] }
+      ] },
+    { "id": "herbalist", "currency": "coin",
+      "stock": ["healing_potion"],
+      "buys": { "kinds": ["potion"], "items": ["healing_herb"] },
+      "payPercent": 50, "reputationPerItem": 1,
+      "ranks": [
+        { "reputation": 20, "payPercent": 10, "stock": ["vigor_potion"] },
+        { "reputation": 60, "payPercent": 10, "stock": ["greater_healing_potion"] }
+      ] }
   ]
 }
