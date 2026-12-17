@@ -431,8 +431,8 @@ public partial class Main : Node3D
             content,
             () => progression.ProgressOf(characterId),
             testPlay.PlayerCombat.Combatant!.Stats);
-        screen.PotionCount = () => testPlay.PlayerCombat.PotionCount;
-        screen.NextPotion = () => testPlay.PlayerCombat.NextPotion;
+        screen.Quick = testPlay.PlayerCombat.Quick;
+        testPlay.Hud.RomboCovered = () => IsInstanceValid(screen) && screen.Visible;
         screen.DressAvatar = dressAvatar;
         screen.WalkInput = testPlay.Player.TakeMoveInput;
         if (_match?.Items is { } items)

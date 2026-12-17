@@ -89,9 +89,9 @@ public static class CombatCheck
 
         var hud = testPlay.Hud;
         var max = player.Health.Max;
-        if (!hud.Visible || hud.HealthLabel.Text != $"Vita {max}/{max}" || !hud.PotionButton.Disabled || hud.PotionButton.Text != "Pozione ×0")
+        if (!hud.Visible || hud.HealthLabel.Text != $"Vita {max}/{max}" || hud.QuickSlots.Any(slot => !slot.Disabled || slot.Icon is not null) || hud.QuickCounts.Any(count => count.Text.Length > 0))
         {
-            failures.Add($"combattimento: senza pozioni l'HUD mostra «{hud.HealthLabel.Text}» e «{hud.PotionButton.Text}» (disattivato {hud.PotionButton.Disabled}), non «Vita {max}/{max}», «Pozione ×0» disattivato");
+            failures.Add($"combattimento: senza pozioni l'HUD mostra «{hud.HealthLabel.Text}» e il rombo non è vuoto e spento, non «Vita {max}/{max}»");
         }
 
         // L'attacco: il personaggio davanti al nemico di prova, con la camera che guarda verso di lui (−Z).
@@ -262,9 +262,9 @@ public static class CombatCheck
 
         Localization.SetLanguage("en", persist: false);
         hud.Refresh();
-        if (!hud.HealthLabel.Text.StartsWith("Health ", StringComparison.Ordinal) || !hud.PotionButton.Text.StartsWith("Potion ", StringComparison.Ordinal))
+        if (!hud.HealthLabel.Text.StartsWith("Health ", StringComparison.Ordinal))
         {
-            failures.Add($"combattimento: in inglese l'HUD mostra «{hud.HealthLabel.Text}» e «{hud.PotionButton.Text}»");
+            failures.Add($"combattimento: in inglese l'HUD mostra «{hud.HealthLabel.Text}»");
         }
 
         // A vita zero il personaggio cade: lo dice il combattente, non l'animazione.
@@ -277,57 +277,56 @@ public static class CombatCheck
         }
     }
 
+    // SNZ-220: la pozione si beve dal rombo delle scorciatoie. Finché non lo si sistema il posto in alto è della pozione (tasto 1, croce
+    // in su); lasciata dall'inventario sul posto a sinistra si beve col 4 e il rombo resta nelle impostazioni di questo PC.
     private static async Task<List<string>> PotionsHealAndAreConsumed(Node host, Main main, TestPlay testPlay, Sanzen.Gameplay.CarriedItems carried, ItemDef potion, int hurt)
     {
         var failures = new List<string>();
         var content = main.Simulation!.Content;
         var player = testPlay.PlayerCombat.Combatant!;
         var hud = testPlay.Hud;
-        new ItemRules(content.Items, content.Parameters.Inventory, Guid.NewGuid).Add(carried.Inventory, potion.Id, 2);
+        var up = (int)QuickSlot.Up;
+        new ItemRules(content.Items, content.Parameters.Inventory, Guid.NewGuid).Add(carried.Inventory, potion.Id, 3);
         await Frames(host);
-        if (hud.PotionButton.Disabled || hud.PotionButton.Text != "Pozione ×2")
+        if (hud.QuickSlots[up].Disabled || hud.QuickSlots[up].Icon is null || hud.QuickCounts[up].Text != "3")
         {
-            failures.Add($"combattimento: con due pozioni il tasto dell'HUD è «{hud.PotionButton.Text}» (disattivato {hud.PotionButton.Disabled})");
+            failures.Add($"combattimento: con tre pozioni il posto in alto del rombo mostra «{hud.QuickCounts[up].Text}» (spento {hud.QuickSlots[up].Disabled}, icona {hud.QuickSlots[up].Icon is not null})");
         }
 
-        // Con l'inventario aperto non si beve: né coi tasti rapidi, né dal tasto dell'HUD, che la schermata non copre.
+        // Con l'inventario aperto non si beve: né col tasto 1, né con la croce in su.
         await ToggleInventory(host, main, open: true, failures);
-        Push(host, new InputEventKey { PhysicalKeycode = Key.R, Keycode = Key.R, Pressed = true });
+        Push(host, new InputEventKey { PhysicalKeycode = Key.Key1, Keycode = Key.Key1, Pressed = true });
         Push(host, new InputEventJoypadButton { ButtonIndex = JoyButton.DpadUp, Pressed = true });
-        if (player.Health.Current != hurt || testPlay.PlayerCombat.PotionCount != 2 || !hud.PotionButton.Disabled)
+        await Frames(host);
+        if (player.Health.Current != hurt || testPlay.PlayerCombat.PotionCount != 3 || !hud.QuickSlots[up].Disabled)
         {
-            failures.Add($"combattimento: a inventario aperto si beve (vita {hurt} → {player.Health.Current}, {testPlay.PlayerCombat.PotionCount} pozioni) o il tasto dell'HUD è attivo (disattivato {hud.PotionButton.Disabled})");
+            failures.Add($"combattimento: a inventario aperto si beve (vita {hurt} → {player.Health.Current}, {testPlay.PlayerCombat.PotionCount} pozioni) o il rombo è acceso (spento {hud.QuickSlots[up].Disabled})");
         }
 
         await ToggleInventory(host, main, open: false, failures);
-        if (hud.PotionButton.Disabled)
-        {
-            failures.Add("combattimento: chiuso l'inventario il tasto della pozione dell'HUD resta disattivato");
-        }
-
-        Push(host, new InputEventKey { PhysicalKeycode = Key.R, Keycode = Key.R, Pressed = true });
+        Push(host, new InputEventKey { PhysicalKeycode = Key.Key1, Keycode = Key.Key1, Pressed = true });
+        await Frames(host);
         var expected = Math.Min(player.Health.Max, hurt + potion.Heal);
-        if (player.Health.Current != expected || testPlay.PlayerCombat.PotionCount != 1)
+        if (player.Health.Current != expected || testPlay.PlayerCombat.PotionCount != 2 || hud.QuickCounts[up].Text != "2")
         {
-            failures.Add($"combattimento: col tasto rapido la vita va a {player.Health.Current} (attesa {expected}) e restano {testPlay.PlayerCombat.PotionCount} pozioni, non 1");
+            failures.Add($"combattimento: col tasto 1 la vita va a {player.Health.Current} (attesa {expected}) e restano {testPlay.PlayerCombat.PotionCount} pozioni (il rombo dice «{hud.QuickCounts[up].Text}»), non 2");
         }
 
         var saved = new CampaignStore(SaveLocation.OpenStorage(), content).Load(main.Campaign!.CampaignId);
         var savedPotions = saved.IsSuccess ? saved.Value.Characters[0].Inventory.Where(stack => stack.Item.ItemId == potion.Id).Sum(stack => stack.Item.Quantity) : -1;
-        if (savedPotions != 1)
+        if (savedPotions != 2)
         {
-            failures.Add($"combattimento: dopo la pozione il salvataggio ne ha {savedPotions}, non 1");
+            failures.Add($"combattimento: dopo la pozione il salvataggio ne ha {savedPotions}, non 2");
         }
 
-        // A vita piena la pozione non si beve: niente cambia e il tasto dell'HUD è disattivato.
-        await Frames(host);
+        // A vita piena la pozione non si beve: niente cambia e il posto è spento.
         if (player.Health.Current == player.Health.Max)
         {
             Push(host, new InputEventJoypadButton { ButtonIndex = JoyButton.DpadUp, Pressed = true });
             await Frames(host);
-            if (testPlay.PlayerCombat.PotionCount != 1 || !hud.PotionButton.Disabled || hud.PotionButton.Text != "Pozione ×1")
+            if (testPlay.PlayerCombat.PotionCount != 2 || !hud.QuickSlots[up].Disabled || hud.QuickCounts[up].Text != "2")
             {
-                failures.Add($"combattimento: a vita piena restano {testPlay.PlayerCombat.PotionCount} pozioni (attesa 1) e il tasto è «{hud.PotionButton.Text}» disattivato {hud.PotionButton.Disabled}");
+                failures.Add($"combattimento: a vita piena restano {testPlay.PlayerCombat.PotionCount} pozioni (attese 2) e il rombo dice «{hud.QuickCounts[up].Text}», spento {hud.QuickSlots[up].Disabled}");
             }
         }
         else
@@ -338,9 +337,53 @@ public static class CombatCheck
         testPlay.DummyHitsPlayer();
         Push(host, new InputEventJoypadButton { ButtonIndex = JoyButton.DpadUp, Pressed = true });
         await Frames(host);
-        if (testPlay.PlayerCombat.PotionCount != 0 || !hud.PotionButton.Disabled)
+        if (testPlay.PlayerCombat.PotionCount != 1)
         {
-            failures.Add($"combattimento: ferito, col controller la seconda pozione non si beve, o il tasto dell'HUD non si disattiva ({testPlay.PlayerCombat.PotionCount} rimaste)");
+            failures.Add($"combattimento: ferito, con la croce in su la seconda pozione non si beve ({testPlay.PlayerCombat.PotionCount} rimaste)");
+        }
+
+        failures.AddRange(await TheQuickBarIsArrangedFromTheInventory(host, main, testPlay, carried, potion));
+        return failures;
+    }
+
+    // La pozione presa nella griglia e lasciata sul posto a sinistra del rombo: il posto in alto si svuota, il tasto 4 la beve, e il
+    // rombo sistemato si rilegge dalle impostazioni.
+    private static async Task<List<string>> TheQuickBarIsArrangedFromTheInventory(Node host, Main main, TestPlay testPlay, Sanzen.Gameplay.CarriedItems carried, ItemDef potion)
+    {
+        var failures = new List<string>();
+        var hud = testPlay.Hud;
+        var left = (int)QuickSlot.Left;
+        await ToggleInventory(host, main, open: true, failures);
+        var screen = main.Inventory!;
+        var slot = carried.Inventory.Slots.ToList().FindIndex(pile => pile?.ItemId == potion.Id);
+        screen.Grid.Choose(slot);
+        screen.Figure.QuickSlots[left].EmitSignal(BaseButton.SignalName.Pressed);
+        await Frames(host);
+        var bar = testPlay.PlayerCombat.Quick!.Bar;
+        if (!bar.Arranged || bar[QuickSlot.Left] != potion.Id || bar[QuickSlot.Up] is not null || screen.Figure.QuickSlots[left].Icon is null)
+        {
+            failures.Add($"combattimento: lasciata la pozione sul posto a sinistra il rombo è {bar}");
+        }
+
+        if (!QuickBarSettings.Load(testPlay.Play!.CharacterId).Equals(bar))
+        {
+            failures.Add($"combattimento: il rombo sistemato non è nelle impostazioni ({QuickBarSettings.Load(testPlay.Play!.CharacterId)})");
+        }
+
+        await ToggleInventory(host, main, open: false, failures);
+        testPlay.DummyHitsPlayer();
+        Push(host, new InputEventKey { PhysicalKeycode = Key.Key1, Keycode = Key.Key1, Pressed = true });
+        await Frames(host);
+        if (testPlay.PlayerCombat.PotionCount != 1)
+        {
+            failures.Add("combattimento: col posto in alto vuoto il tasto 1 beve lo stesso");
+        }
+
+        Push(host, new InputEventKey { PhysicalKeycode = Key.Key4, Keycode = Key.Key4, Pressed = true });
+        await Frames(host);
+        if (testPlay.PlayerCombat.PotionCount != 0 || hud.QuickCounts[left].Text != "0" || !hud.QuickSlots[left].Disabled || hud.QuickSlots[left].Icon is null)
+        {
+            failures.Add($"combattimento: col tasto 4 restano {testPlay.PlayerCombat.PotionCount} pozioni (attese 0) e il posto a sinistra dice «{hud.QuickCounts[left].Text}», spento {hud.QuickSlots[left].Disabled}, con l'icona {hud.QuickSlots[left].Icon is not null}");
         }
 
         return failures;

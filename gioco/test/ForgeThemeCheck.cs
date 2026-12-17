@@ -351,14 +351,12 @@ public static class ForgeThemeCheck
         ];
         invite.Label.Text = TextTemplateFill("interaction.talk", "name", "Brunilde");
         invite.Label.Visible = true;
-        play.LevelNotice.ShowLevel(3);
         await Frames(host, 2);
         failures.AddRange(await Look(host, shots, main, main, "hud", "l'HUD"));
         crosshair.Visible = shown;
         painter.Marks = marks;
         play.RemoveChild(invite);
         invite.Free();
-        play.LevelNotice.Label.Visible = false;
 
         inventory.Toggle();
         await Frames(host, 3);
@@ -367,6 +365,21 @@ public static class ForgeThemeCheck
         failures.AddRange(await InventoryGrid(host, shots, main, inventory));
         inventory.Toggle();
         await Frames(host, 2);
+
+        // SNZ-220: il rombo dell'HUD con le pozioni messe dalla griglia, a vita non piena perché il posto sia acceso.
+        if (play.PlayerCombat.Combatant is { } fighter)
+        {
+            var full = fighter.Health.Current;
+            fighter.Health.Show(Math.Max(1, fighter.Health.Max * 2 / 3));
+            await Frames(host, 2);
+            failures.AddRange(await Look(host, shots, main, main, "hud-rombo", "il rombo delle scorciatoie"));
+            if (play.Hud.QuickSlots[0].Icon is null || play.Hud.QuickSlots[0].Disabled)
+            {
+                failures.Add("forgia: con le pozioni nell'inventario il posto in alto del rombo è vuoto o spento");
+            }
+
+            fighter.Health.Show(full);
+        }
 
         main.OpenGameMenu();
         await Frames(host, 2);

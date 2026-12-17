@@ -127,10 +127,13 @@ public sealed class MarksCheck : ICompanionSight
             Localization.SetLanguage(language, persist: false);
             await Look(yaw, -12f);
             var mark = Marks.Shown.Count == 1 ? Marks.Shown[0] : default;
+            // In basso, sopra la vita (SNZ-220: in basso al centro) il segno si appoggia alle barre.
+            var bars = Play.Hud.Bars.GetGlobalRect();
+            var floor = mark.Box.Right > bars.Position.X && mark.Box.Left < bars.End.X ? Math.Min(Screen.Y, bars.Position.Y + Marks.Margin) : Screen.Y;
             var gap = side switch
             {
                 ScreenSide.Right => Screen.X - mark.Box.Right,
-                ScreenSide.Bottom => Screen.Y - mark.Box.Bottom,
+                ScreenSide.Bottom => floor - mark.Box.Bottom,
                 _ => mark.Box.Left,
             };
             Expect(mark.Kind == MarkKind.CompanionAway && mark.Side == side && Math.Abs(gap - Marks.Margin) < 0.5f && mark.Text == "Aiko · 8 m",
@@ -299,7 +302,7 @@ public sealed class MarksCheck : ICompanionSight
     private async Task NothingIsCovered()
     {
         Companions(("Aiko", Place + new Vector3(-1f, 0f, -9f)), ("Un nome molto lungo", Place + new Vector3(0f, 0f, -10f)), ("Bruno", Place + new Vector3(0.5f, 0f, -10f)));
-        Play.LevelNotice.ShowLevel(12);
+        Play.LevelNotice.ShowText(Play.LevelNotice.Tr(StyleSamples.HostDecidesKey));
         Play.LevelNotice.GetNode<Timer>("HideTimer").Stop();
         Play.Performance!.Visible = true;
         var counter = _main.GetNode<FpsCounter>("FpsCounter");
@@ -309,7 +312,7 @@ public sealed class MarksCheck : ICompanionSight
         Marks.Show(MarkKind.Blow, Place + Vector3.Back, 1000);
         await Frames(2);
         var hud = _screen.GetTree().GetNodesInGroup(OffscreenMarks.HudGroup).OfType<Control>().Where(box => box.IsVisibleInTree()).ToList();
-        Expect(hud.Count == 4, $"i riquadri dell'HUD a schermo sono {hud.Count}: {string.Join(", ", hud.Select(box => box.Name))}");
+        Expect(hud.Count == 5, $"i riquadri dell'HUD a schermo sono {hud.Count}: {string.Join(", ", hud.Select(box => box.Name))}");
         Expect(Enumerable.Range(0, 200).All(column => hud.All(box => !box.GetGlobalRect().HasPoint(new Vector2(column * Screen.X / 200f, Screen.Y / 2f)))), "un riquadro dell'HUD attraversa il centro");
         var (drawn, painter) = (0, Marks.GetNode<MarkPainter>("Painter"));
         painter.Draw += () => drawn++;

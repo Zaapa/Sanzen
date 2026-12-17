@@ -55,7 +55,7 @@ public sealed class GraphicsSettingsTests
         var read = SettingsStore.Read(Sample(3)).Value;
 
         Assert.Equal(GraphicsSettings.Default, read.Graphics);
-        Assert.Equal((4, new CameraSettings(1.5, 0.75, true, CameraShoulder.Left)), (read.SchemaVersion, read.Camera));
+        Assert.Equal((SettingsSchema.CurrentVersion, new CameraSettings(1.5, 0.75, true, CameraShoulder.Left)), (read.SchemaVersion, read.Camera));
     }
 
     [Theory]

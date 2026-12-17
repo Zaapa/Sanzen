@@ -10,6 +10,7 @@ using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Data.Localization;
 using Sanzen.Core.Data.Registries;
 using Sanzen.Core.Rules.Characters;
+using Sanzen.Core.Rules.Combat;
 using Sanzen.Core.Rules.Inventory;
 using Sanzen.Core.Rules.Stats;
 using Sanzen.Gameplay;
@@ -156,11 +157,8 @@ public partial class InventoryScreen : Control, IWalkableScreen
     /// <summary>Ciò che il personaggio ha addosso, come lo vedono le regole.</summary>
     public CarriedItems? Carried => _carried;
 
-    /// <summary>Quante pozioni da bere ha addosso il personaggio; lo mette <c>Main</c> col combattente.</summary>
-    public Func<int>? PotionCount { get; set; }
-
-    /// <summary>La pozione che si beve per prima, o <c>null</c>; la mette <c>Main</c> col combattente.</summary>
-    public Func<ItemId?>? NextPotion { get; set; }
+    /// <summary>Il rombo delle scorciatoie del personaggio (SNZ-220); lo mette <c>Main</c> col combattente.</summary>
+    public QuickBarKeeper? Quick { get; set; }
 
     /// <summary>
     /// Il personaggio che cammina con l'inventario aperto (<see cref="IWalkableScreen"/>): riceve i tasti che qui sceglierebbero (Spazio
@@ -229,6 +227,7 @@ public partial class InventoryScreen : Control, IWalkableScreen
         DropButton.Pressed += () => OnSelected((slot, _, _) => _exchange?.Drop(slot));
         Figure.SlotPressed += OnEquipmentSlot;
         Figure.SlotPointed += (slot, button) => ShowDetails(() => _carried?.Equipment[slot], button);
+        Figure.QuickPressed += OnQuickSlot;
         GiveButton.Disabled = true;
         FillButton.Visible = Sanzen.World.TestPlay.HasDebugCommands;
         FillButton.Pressed += FillForTest;
@@ -446,8 +445,10 @@ public partial class InventoryScreen : Control, IWalkableScreen
 
         Grid.Refresh();
         Figure.ShowWorn(_carried.Equipment);
-        var potions = PotionCount?.Invoke() ?? 0;
-        Figure.ShowBelt(potions > 0 ? NextPotion?.Invoke() : null, potions);
+        if (Quick is { } quick)
+        {
+            Figure.ShowQuick(quick);
+        }
         if (!_dressed && DressAvatar is { } dress)
         {
             dress(Figure.Body);
@@ -485,9 +486,40 @@ public partial class InventoryScreen : Control, IWalkableScreen
         EquipButton.EmitSignal(BaseButton.SignalName.Pressed);
     }
 
-    /// <summary>Una pila trascinata col mouse fuori dalla griglia: su uno slot dell'avatar si indossa; altrove torna dov'era.</summary>
+    /// <summary>
+    /// Un posto del rombo premuto (SNZ-220): con una pila presa ci va il suo oggetto, se è un consumabile (se era in un altro posto, i due
+    /// si scambiano); senza, il posto si svuota. Il rombo è di questo PC: non cambia l'inventario e non passa per la rete.
+    /// </summary>
+    private void OnQuickSlot(QuickSlot slot)
+    {
+        if (Quick is not { } quick)
+        {
+            return;
+        }
+
+        string? refused = null;
+        if (Grid.Held is not { } held)
+        {
+            quick.Clear(slot);
+        }
+        else if (_carried?.Inventory.Slots[held] is { } pile && quick.Assign(slot, pile.ItemId) is { IsSuccess: false } assigned)
+        {
+            refused = assigned.Errors[0].Code;
+        }
+
+        Grid.Release();
+        Show(refused, changed: false);
+    }
+
+    /// <summary>Una pila trascinata col mouse fuori dalla griglia: su uno slot dell'avatar si indossa, su un posto del rombo ci va; altrove torna dov'era.</summary>
     private bool DroppedOutside(int held, Vector2 global)
     {
+        if (Figure.QuickAt(global) is { } quick)
+        {
+            OnQuickSlot(quick);
+            return true;
+        }
+
         if (Figure.SlotAt(global) is not { } slot)
         {
             return false;

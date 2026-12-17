@@ -1,3 +1,4 @@
+using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Save;
 using Sanzen.Core.Tests.Support;
 
@@ -137,5 +138,41 @@ public sealed class SettingsStoreTests
         Assert.Equal("00112233445566778899aabbccddeeff", reloaded.GroupKey);
         Assert.DoesNotContain("00112233", reloaded.ToString(), StringComparison.Ordinal);
         Assert.Contains("GroupKey = (impostata)", reloaded.ToString(), StringComparison.Ordinal);
+    }
+
+    // SNZ-220: il rombo delle scorciatoie sistemato da ogni personaggio di questo PC sta nelle impostazioni locali (versione 5):
+    // è di chi gioca qui, e non passa per la rete né per il salvataggio della partita.
+    [Fact]
+    public void TheQuickBarsOfEachCharacter_AreSavedAndReloaded()
+    {
+        using var saves = new TestSaveDirectory();
+        var store = new SettingsStore(saves.Storage);
+        var aiko = Guid.Parse("11111111-2222-3333-4444-555555555555");
+        var bars = new[] { new SavedQuickBar(aiko, [new ItemId("healing_potion"), null, null, new ItemId("bomb")]) };
+
+        Assert.True(store.Save(store.LoadOrCreate(() => Member).Value with { QuickBars = bars }).IsSuccess);
+
+        var reloaded = new SettingsStore(saves.Storage).LoadOrCreate(() => Guid.NewGuid()).Value;
+        var bar = Assert.Single(reloaded.QuickBars!);
+        Assert.Equal(aiko, bar.CharacterId);
+        Assert.Equal([new ItemId("healing_potion"), null, null, new ItemId("bomb")], bar.Items);
+        Assert.Contains("\"quickBars\"", saves.Read(SettingsStore.SettingsFile), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Version4Settings_AreMigratedWithoutQuickBars()
+    {
+        var text = $$"""
+            { "schemaVersion": 4, "memberId": "{{Member}}", "displayName": "Aiko", "language": "it", "groupKey": null,
+              "camera": { "mouseSensitivity": 1, "stickSensitivity": 1, "invertY": false, "shoulder": "right" },
+              "graphics": { "level": null, "custom": false, "screenMode": "windowed", "vSync": null, "maxFps": null, "renderScale": null,
+                "shadows": null, "antialiasing": null, "viewDistance": null, "showPerformance": false } }
+            """;
+
+        var read = SettingsStore.Read(text);
+
+        Assert.True(read.IsSuccess, string.Join("; ", read.Errors));
+        Assert.Equal(5, SettingsSchema.CurrentVersion);
+        Assert.Null(read.Value.QuickBars);
     }
 }

@@ -51,7 +51,54 @@ public sealed class Potions(Registry<ItemId, ItemDef> items, ItemRules rules, Ab
     {
         ArgumentNullException.ThrowIfNull(drinker);
         ArgumentNullException.ThrowIfNull(container);
-        var slot = FirstSlot(container);
+        return DrinkFrom(drinker, container, FirstSlot(container));
+    }
+
+    /// <summary>Se <paramref name="item"/> è una pozione da bere: un oggetto <c>potion</c> con <c>heal</c> maggiore di 0.</summary>
+    public bool IsDrinkable(ItemId item) => _items.TryGet(item, out var definition) && IsDrinkable(definition);
+
+    /// <summary>Quante <paramref name="item"/> da bere ci sono in <paramref name="container"/> (SNZ-220: il numero di una scorciatoia).</summary>
+    public int Count(IItemContainer container, ItemId item)
+    {
+        ArgumentNullException.ThrowIfNull(container);
+        if (!IsDrinkable(item))
+        {
+            return 0;
+        }
+
+        var count = 0;
+        for (var slot = 0; slot < container.Slots.Count; slot++)
+        {
+            count += container.Slots[slot] is { } pile && pile.ItemId == item ? pile.Quantity : 0;
+        }
+
+        return count;
+    }
+
+    /// <summary>Il primo posto di <paramref name="container"/> con una <paramref name="item"/> da bere; −1 se non ce n'è.</summary>
+    public int FirstSlot(IItemContainer container, ItemId item)
+    {
+        ArgumentNullException.ThrowIfNull(container);
+        return IsDrinkable(item) ? container.Slots.ToList().FindIndex(pile => pile?.ItemId == item) : -1;
+    }
+
+    /// <summary>Se <paramref name="drinker"/> può bere adesso proprio <paramref name="item"/>: le stesse regole di <see cref="CanDrink(Combatant, IItemContainer)"/>.</summary>
+    public bool CanDrink(Combatant drinker, IItemContainer container, ItemId item)
+    {
+        ArgumentNullException.ThrowIfNull(drinker);
+        return Count(container, item) > 0 && !drinker.Health.IsDead && !drinker.Health.IsDown && drinker.Health.Current < drinker.Health.Max;
+    }
+
+    /// <summary><paramref name="drinker"/> beve una <paramref name="item"/> da <paramref name="container"/> (SNZ-220: la scorciatoia del rombo), con le stesse regole.</summary>
+    public Result<ItemId> Drink(Combatant drinker, IItemContainer container, ItemId item)
+    {
+        ArgumentNullException.ThrowIfNull(drinker);
+        ArgumentNullException.ThrowIfNull(container);
+        return DrinkFrom(drinker, container, FirstSlot(container, item));
+    }
+
+    private Result<ItemId> DrinkFrom(Combatant drinker, IItemContainer container, int slot)
+    {
         if (slot < 0)
         {
             return Result<ItemId>.Failure([new Error(CombatErrorCodes.NoPotion, "nessuna pozione nell'inventario")]);
@@ -83,6 +130,8 @@ public sealed class Potions(Registry<ItemId, ItemDef> items, ItemRules rules, Ab
         return Result<ItemId>.Success(potion.Id);
     }
 
+    private static bool IsDrinkable(ItemDef item) => item.Kind == ItemKind.Potion && item.Heal > 0;
+
     private bool IsDrinkable(ItemPile? pile) =>
-        pile is not null && _items.TryGet(pile.ItemId, out var item) && item.Kind == ItemKind.Potion && item.Heal > 0;
+        pile is not null && _items.TryGet(pile.ItemId, out var item) && IsDrinkable(item);
 }

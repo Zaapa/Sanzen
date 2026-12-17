@@ -6,5 +6,5 @@ namespace Sanzen.Core.Save.Migrations;
 /// </summary>
 public static class SettingsMigrations
 {
-    public static MigrationChain Chain { get; } = new(SettingsSchema.CurrentVersion, [new SettingsV1ToV2(), new SettingsV2ToV3(), new SettingsV3ToV4()]);
+    public static MigrationChain Chain { get; } = new(SettingsSchema.CurrentVersion, [new SettingsV1ToV2(), new SettingsV2ToV3(), new SettingsV3ToV4(), new SettingsV4ToV5()]);
 }

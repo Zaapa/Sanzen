@@ -204,7 +204,7 @@ public sealed class MatchCombat(
         return begun;
     }
 
-    public Result<ItemId>? Drink(Combatant drinker)
+    public Result<ItemId>? Drink(Combatant drinker, ItemId potion)
     {
         ArgumentNullException.ThrowIfNull(drinker);
         if (carried() is not { } own)
@@ -214,6 +214,15 @@ public sealed class MatchCombat(
 
         if (match.IsClient)
         {
+            // SNZ-220: la richiesta di oggi non dice quale pozione, e l'ospite beve la prima dell'inventario; il rombo la manda solo
+            // se è quella del suo posto (oggi c'è una pozione sola nei dati). Un oggetto diverso vorrà il suo nome nella richiesta.
+            var first = _potions.FirstSlot(own.Inventory) is var slot and >= 0 ? own.Inventory.Slots[slot]?.ItemId : null;
+            if (first != potion)
+            {
+                GD.Print($"{Tag} sul client si beve solo la prima pozione dell'inventario, non {potion.Value}");
+                return null;
+            }
+
             if (!own.Settling && match.HostInWorld && _potions.CanDrink(drinker, own.Inventory))
             {
                 // Come per gli oggetti che passano di mano: fino alla risposta l'inventario lo cambia solo l'ospite.
@@ -224,7 +233,7 @@ public sealed class MatchCombat(
             return null;
         }
 
-        var drunk = _potions.Drink(drinker, own.Inventory);
+        var drunk = _potions.Drink(drinker, own.Inventory, potion);
         if (drunk.IsSuccess && save() is { IsSuccess: false } saved)
         {
             GD.PrintErr($"[Sanzen] pozione bevuta ma partita non salvata: {saved.Errors[0]}");
