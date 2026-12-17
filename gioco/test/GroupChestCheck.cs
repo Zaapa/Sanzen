@@ -32,6 +32,8 @@ public sealed class GroupChestCheck
     private static readonly ItemId Potion = new("healing_potion");
     private static readonly ItemId Sword = new("iron_sword");
     private static readonly ItemId Amulet = new("copper_amulet");
+    private static readonly PieceId BigChest = new("grande_cassa");
+    private static readonly PieceId Crate = new("cassa");
     private static readonly ItemId Helmet = new("iron_helmet");
 
     private readonly Node _host;
@@ -77,8 +79,11 @@ public sealed class GroupChestCheck
     {
         var campaign = await StartNewGame();
         var look = _main.Gathering.Looks.GetValueOrDefault(Key);
-        Expect(look is { Definition: { IsChest: true, Deposit: not null, Scale: > 1 } } && look.GetNodeOrNull<Node3D>("cassa") is { Scale.X: > 1f },
-            $"nel campo base c'è la grande cassa {Key}, più grande di una cassa: {look?.Definition?.Id.Value}, scala {look?.GetNodeOrNull<Node3D>("cassa")?.Scale}");
+        // Dalla SNZ-258 la grande cassa ha il pezzo suo, grande_cassa, non la cassa ingrandita: più grande vuol dire scatole più grandi.
+        var big = look?.Definition;
+        Expect(look is { Definition: { IsChest: true, Deposit: not null } } && big!.Piece == BigChest && look.GetNodeOrNull<Node3D>(BigChest.Value) is not null
+            && Volume(BigChest) * Math.Pow(big.Scale, 3) > Volume(Crate),
+            $"nel campo base c'è la grande cassa {Key}, più grande di una cassa: {big?.Id.Value}, pezzo {big?.Piece.Value}, scala {big?.Scale}");
 
         // La Fucina, prima: il suo costo non va nella cassa.
         var plot = Plots.Of(Places.Level!.Plan.Markers).Single(one => Plots.IdOf(one) == "18_38");
@@ -166,6 +171,10 @@ public sealed class GroupChestCheck
     }
 
     private int Count(ItemId item) => Mine.Slots.Sum(pile => pile?.ItemId == item ? pile.Quantity : 0);
+
+    // Il volume delle scatole che fermano chi cammina, in m³.
+    private double Volume(PieceId piece) =>
+        _main.Simulation!.Content.Pieces.Get(piece).Boxes!.Sum(box => (box[3] - box[0]) * (box[4] - box[1]) * (box[5] - box[2]));
 
     private static string Describe(IItemContainer container) => string.Join(", ", container.Slots.OfType<ItemPile>().Select(pile => $"{pile.ItemId.Value}×{pile.Quantity}"));
 
