@@ -8,7 +8,8 @@ namespace Sanzen.Core.Save;
 /// <summary>
 /// Ciò che la creazione del personaggio offre (T-013, RNF-06): razze, classi e job dei registri, nell'ordine
 /// dei file, con le chiavi dei testi ricavate da <see cref="ContentTextKeys"/>. Nessun elenco è scritto nel
-/// codice: una classe in più in <c>classi.json</c> (coi suoi testi) compare da sé.
+/// codice: una classe in più in <c>classi.json</c> (coi suoi testi) compare da sé. Le sottoclassi, cioè le
+/// classi con una classe madre (<see cref="ClassDef.Parent"/>, SNZ-346), non si scelgono alla creazione.
 /// </summary>
 public sealed record CharacterChoices(
     IReadOnlyList<CharacterChoice> Races,
@@ -23,15 +24,16 @@ public sealed record CharacterChoices(
         ArgumentNullException.ThrowIfNull(content);
         return new CharacterChoices(
             Of(content.Races, ContentTextKeys.RaceType, hasDescription: true),
-            Of(content.Classes, ContentTextKeys.ClassType, hasDescription: true),
+            Of(content.Classes, ContentTextKeys.ClassType, hasDescription: true, definition => definition.Parent is null),
             Of(content.Jobs, ContentTextKeys.JobType, hasDescription: true));
     }
 
-    private static IReadOnlyList<CharacterChoice> Of<TId, TDef>(Registry<TId, TDef> registry, string type, bool hasDescription)
+    private static IReadOnlyList<CharacterChoice> Of<TId, TDef>(
+        Registry<TId, TDef> registry, string type, bool hasDescription, Func<TDef, bool>? offered = null)
         where TId : struct, IContentId<TId>
         where TDef : IContentDef<TId> =>
         [
-            .. registry.All.Select(definition => new CharacterChoice(
+            .. registry.All.Where(offered ?? (_ => true)).Select(definition => new CharacterChoice(
                 definition.Id.Value,
                 ContentTextKeys.NameKey(type, definition.Id.Value),
                 hasDescription ? ContentTextKeys.DescriptionKey(type, definition.Id.Value) : null)),
