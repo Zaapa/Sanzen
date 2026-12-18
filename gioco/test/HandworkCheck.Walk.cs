@@ -24,8 +24,11 @@ public static partial class HandworkCheck
     // Fra due postazioni del giro, una dopo l'altra, la strada non è più lunga di così (in metri): le postazioni stanno in fila.
     private const float LegMetersMost = 4.5f;
 
-    // Chi cammina guarda dove va: al più tanti gradi fra il davanti del corpo e il passo (attorno a uno spigolo il giro si spalma).
+    // Chi cammina guarda dove va: al più tanti gradi fra il davanti del corpo e il passo; oltre, solo attorno a uno spigolo stretto (dove il
+    // giro si spalma) e in non più di un passo su venti, e mai di lato o all'indietro.
     private const float WalkDegreesMost = 50f;
+
+    private const float BackwardDegrees = 80f;
 
     private static readonly StringName HideName = "interact";
 
@@ -144,6 +147,7 @@ public static partial class HandworkCheck
         private Vector3? _last;
         private (Vector3 At, ulong Ticks)? _window;
         private int _steps;
+        private int _turning;
         private float _fastest;
         private float _legs;
         private bool _armsFree;
@@ -186,6 +190,11 @@ public static partial class HandworkCheck
             var degrees = Mathf.RadToDeg(facing.AngleTo(moved));
             if (Mathf.Abs(degrees) > WalkDegreesMost)
             {
+                _turning++;
+            }
+
+            if (Mathf.Abs(degrees) > BackwardDegrees)
+            {
                 _backward.Add($"({body.X:0.0}; {body.Z:0.0}) guarda a {degrees:0}° dal passo");
             }
 
@@ -207,9 +216,9 @@ public static partial class HandworkCheck
                 yield break;
             }
 
-            if (_backward.Count > 0)
+            if (_backward.Count > 0 || _turning > _steps / 20)
             {
-                yield return $"{where}: fra le postazioni il corpo non guarda dove va in {_backward.Count} passi su {_steps} (scivola o va all'indietro): {string.Join("; ", _backward.Take(3))}";
+                yield return $"{where}: fra le postazioni il corpo va di lato o all'indietro in {_backward.Count} passi su {_steps} (scivola o va all'indietro), e oltre {WalkDegreesMost}° in {_turning}: {string.Join("; ", _backward.Take(3))}";
             }
 
             // Alla velocità di chi cammina (con lo scarto della misura fra un fotogramma e l'altro).

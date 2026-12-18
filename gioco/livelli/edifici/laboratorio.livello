@@ -1,6 +1,6 @@
 sanzen-livello 1
 // Il Laboratorio (SNZ-109): la sala col calderone, in fondo i banchi, sul soppalco lo studio dove l'alchimista dorme.
-// SNZ-377: le postazioni in fila davanti al camino nell'ordine del lavoro: mortaio sul banco, calderone, alambicco.
+// SNZ-377: le postazioni in fila sotto il soppalco nell'ordine del lavoro: mortaio sul banco, calderone, alambicco.
 // Lo scrive prova/genera_campioni.py.
 nome laboratorio
 tipo edificio
@@ -489,13 +489,8 @@ camino 2.5 0 4.5 270
 camino_canna 2.49 4.95 4.5 270
 camino_canna 2.49 6.325 4.5 270
 camino_canna 2.49 7.7 4.5 270
-banco_alchimia 3.8 0 5.6 0
-mortaio 4.3 0.9375 5.5 40
-ampolle 3.6 0.9375 5.55 10
-calderone 7 0 5.6 15
-alambicco 8.9 0 5.6 0
 sgabello 4.6 0 7.2 30
-secchio 7.9 0 6.8 60
+secchio 6.4 0 6.7 60
 scaffale_pozioni 2.5 0 7.9 270
 pianta_vaso 2.6 0 3.5 20
 pianta_vaso 5.9 0 3.5 70
@@ -510,10 +505,10 @@ barile 12.6 0 11.5 60
 sacchi 13.4 0 10.4 80
 banco_alchimia 2.5 0 14.5 0
 ampolle 2.6 0.9375 14.5 10
-bilancia 3.5 0.9375 14.4 40
-speziale 6.9 0 14.5 0
-banco_lavoro 9.3 0 14.5 0
-candela 10.5 0.9375 14.6 0
+mortaio 3.3 0.9375 14.3 40
+calderone 5 0 14.3 15
+alambicco 6.2 0 14.45 0
+speziale 8.2 0 14.5 0
 scaffale_pozioni 11.8 0 14.5 0
 semenzaio 2.5 0 11.3 270
 mazzi_erbe 2.3 2.8 13.6 270
@@ -551,10 +546,10 @@ fioriera 11.5 0.5 1.5 0
 lampada_soffitto 8 3.6 4.5 175
 catena 8 5.5 4.5 0
 catena 8 6.625 4.5 0
-luce_verde 7 1.35 5.6 0
+luce_verde 5 1.35 14.3 0
 lampada_soffitto 7.2 2.375 13 155
 luce_camera 7.2 2.375 13 0 luce 1.5 6.5
 
 marcatori
 uscita nord 7 1 2
-struttura 6 1 7 laboratory
+struttura 5 1 12 laboratory

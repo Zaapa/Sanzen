@@ -419,24 +419,24 @@ def fucina():
     e.copia('forgia', (6, 0, 7, 0))
     e.copia('forgia_canna', (6, 5, 7, 0))
     e.copia('camino_grande', (7, 7, 7, 0))
-    # SNZ-377: le postazioni in fila nell'ordine del lavoro, con la strada libera davanti: il mantice a ovest della forgia, poi l'incudine,
-    # la vasca e la mola davanti alla forgia.
-    e.copia('mantice', (3.9, 0, 7, 0))
-    e.copia('crogiolo', (9.2, 0, 7.6, 10))
+    # SNZ-377: le postazioni a est della forgia, nell'ordine del lavoro e a pochi passi: il mantice, l'incudine (col segno della struttura),
+    # il banco sotto la finestra, la vasca e la mola lungo il muro; il passaggio di 2 m resta a ovest.
+    e.copia('mantice', (10.1, 0, 7, 180))
+    e.copia('crogiolo', (5.0, 0, 9.0, 10))
 
     # Davanti alla forgia si batte: un'incudine per parte, con la vasca, i ferri e le armi contro i muri.
-    e.copia('incudine', (4.5, 0, 4.4, 20), (11.4, 0, 5.6, -20))
+    e.copia('incudine', (4.5, 0, 4.4, 20), (10.2, 0, 4.4, -20))
     e.copia('lingotti', (4.0, 0, 5.7, 35), (9.4, 0, 9.6, 110))
     e.copia('rastrelliera', (1.5, 0, 1.8, 270), (1.5, 0, 6.9, 270))
-    e.copia('banco_lavoro', (1.5, 0, 4.1, 270))
+    e.copia('banco_lavoro', (11.5, 0, 1.5, 180))
     e.copia('botte_lance', (4.6, 0, 1.5, 0))
-    e.copia('manichino', (9.4, 0, 1.55, 190))
-    e.copia('legna', (10.6, 0, 1.5, 180), (11.6, 0, 1.5, 180))
+    e.copia('manichino', (2.6, 0, 1.55, 190))
+    e.copia('legna', (1.5, 0, 4.1, 270), (1.5, 0, 5.1, 270))
     e.copia('scaffale_lingotti', (12.5, 0, 3.5, 90))
-    e.copia('vasca', (6.2, 0, 4.4, 0))
+    e.copia('vasca', (12.45, 0, 5.8, 90))
     e.copia('carbone', (12.4, 0, 7.4, 80))
-    e.copia('mola', (9.0, 0, 4.4, 0))
-    e.copia('secchio', (11.6, 0, 6.6, 40), (5.0, 0, 8.6, 10))
+    e.copia('mola', (12.15, 0, 8.9, 0))
+    e.copia('secchio', (11.6, 0, 6.6, 40), (4.2, 0, 8.4, 10))
     e.copia('attrezzi', (6.2, 1.4, 12.5, 0))
     e.copia('scudo', (1.5, 2.5, 9.1, 270), (12.5, 2.6, 8.0, 90))
     e.copia('spada', (1.5, 1.0, 5.2, 100))
@@ -456,7 +456,7 @@ def fucina():
     e.copia('candela', (10.9, 0.75, 12.35, 0))
     e.copia('barile', (12.5, 0, 10.5, 20), (12.5, 0, 11.4, 70))
     e.marca('baule', 3, 0, 12)
-    e.marca('struttura', 4, 0, 4, ' forge')  # SNZ-27: l'incudine davanti alla forgia apre la Fucina
+    e.marca('struttura', 10, 0, 4, ' forge')  # SNZ-27: l'incudine davanti alla forgia apre la Fucina (SNZ-377: quella a est)
     # Sotto il portico ciò che aspetta: il minerale, il carbone, la legna.
     e.copia('carrello', (2.0, 0, -1.5, 12))
     e.copia('legna', (0.6, 0, -0.5, 0), (11.4, 0, -0.5, 0), (12.4, 0, -0.5, 0))
@@ -527,15 +527,8 @@ def laboratorio():
     # La sala alta: il calderone davanti al camino, le bocce al muro, i vasi sotto le finestre.
     e.copia('camino', (1.5, 0, 2.5, 270))
     e.copia('camino_canna', *((1.49, 4.95 + 1.375 * i, 2.5, 270) for i in range(3)))
-    # SNZ-377: le postazioni in fila davanti al camino nell'ordine del lavoro, rivolte al fondo: il mortaio sul banco, il calderone, l'alambicco.
-    e.copia('banco_alchimia', (2.8, 0, 3.6, 0))
-    e.copia('mortaio', (3.3, 0.9375, 3.5, 40))
-    e.copia('ampolle', (2.6, 0.9375, 3.55, 10))
-    e.copia('calderone', (6.0, 0, 3.6, 15))
-    e.copia('alambicco', (7.9, 0, 3.6, 0))
-    e.marca('struttura', 5, 0, 5, ' laboratory')  # SNZ-28: davanti al calderone si apre il Laboratorio
     e.copia('sgabello', (3.6, 0, 5.2, 30))
-    e.copia('secchio', (6.9, 0, 4.8, 60))
+    e.copia('secchio', (5.4, 0, 4.7, 60))
     e.copia('scaffale_pozioni', (1.5, 0, 5.9, 270))
     e.copia('pianta_vaso', (1.6, 0, 1.5, 20), (4.9, 0, 1.5, 70))
     e.copia('cesto', (3.3, 0, 1.4, 10))
@@ -551,10 +544,12 @@ def laboratorio():
     # Sotto il soppalco si lavora: i banchi lungo il fondo, la tavola fra le colonne.
     e.copia('banco_alchimia', (1.5, 0, 12.5, 0))
     e.copia('ampolle', (1.6, 0.9375, 12.5, 10))
-    e.copia('bilancia', (2.5, 0.9375, 12.4, 40))
-    e.copia('speziale', (5.9, 0, 12.5, 0))
-    e.copia('banco_lavoro', (8.3, 0, 12.5, 0))
-    e.copia('candela', (9.5, 0.9375, 12.6, 0))
+    # SNZ-377: le postazioni in fila lungo il fondo, nell'ordine del lavoro: il mortaio sul banco, il calderone, l'alambicco.
+    e.copia('mortaio', (2.3, 0.9375, 12.3, 40))
+    e.copia('calderone', (4.0, 0, 12.3, 15))
+    e.marca('struttura', 4, 0, 10, ' laboratory')  # SNZ-28: davanti al calderone si apre il Laboratorio
+    e.copia('alambicco', (5.2, 0, 12.45, 0))
+    e.copia('speziale', (7.2, 0, 12.5, 0))
     e.copia('scaffale_pozioni', (10.8, 0, 12.5, 0))
     e.copia('semenzaio', (1.5, 0, 9.3, 270))
     e.copia('mazzi_erbe', (1.3, 2.8, 11.6, 270), (1.4, 3.0, 8.6, 270))
@@ -585,7 +580,7 @@ def laboratorio():
     e.copia('fioriera', (2.5, 0.5, -0.5, 0), (10.5, 0.5, -0.5, 0))
     # Le luci: il camino fa ombra, il calderone fa luce verde; la lampada della sala non ne ha una sua.
     e.lampada(7, 3.6, 2.5, 2, '')
-    e.copia('luce_verde', (6.0, 1.35, 3.6, 0))
+    e.copia('luce_verde', (4.0, 1.35, 12.3, 0))
     e.lampada(6.2, SOPPALCO - 6 / 16 - 1.75, 11.0, 0, '1.5 6.5', 'luce_camera')
     e.scrivi()
 

@@ -15,9 +15,9 @@ mouse_filter = 2
 script = ExtResource("1_screen")
 StationPieces = PackedStringArray("mantice", "incudine", "vasca,secchio", "mola", "banco_lavoro", "mortaio", "calderone", "alambicco")
 PieceStands = Dictionary[String, Vector3]({
-"alambicco": Vector3(1.046, 0, -0.7),
+"alambicco": Vector3(1.046, 0, -0.9),
 "banco_lavoro": Vector3(0.5, 0, -0.75),
-"calderone": Vector3(0, 0, -0.75),
+"calderone": Vector3(0, 0, -0.95),
 "incudine": Vector3(0, 0, -0.75),
 "mantice": Vector3(-1.18, 0, 0),
 "mola": Vector3(-0.6, 0, -0.14),

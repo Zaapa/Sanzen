@@ -695,7 +695,7 @@ public static partial class HandworkCheck
                 var name = piece.Piece.Id.Value;
                 // Un pezzo tondo (SNZ-284) si lavora dal lato dell'edificio: il punto non gira col pezzo.
                 var round = handwork.FrontlessPieces.Split(',').Contains(name);
-                var target = (round ? new Transform3D(Basis.Identity.Scaled(Vector3.One * piece.Scale), placed.Origin) : placed)
+                var target = (round ? new Transform3D(HandworkStations.RoundBasis(piece), placed.Origin) : placed)
                     * (handwork.PieceTargets.TryGetValue(name, out var aim) ? aim : Vector3.Zero);
                 var stand = level.ToLocal(found.At);
                 // Un pezzo fatto da un modello (SNZ-284: il calderone) non ha la mesh: è suo ciò che ferma attorno alla sua origine.
