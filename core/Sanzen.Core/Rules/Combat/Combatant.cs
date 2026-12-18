@@ -1,4 +1,5 @@
 using System.Numerics;
+using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Rules.Stats;
 
@@ -29,6 +30,7 @@ public sealed class Combatant
         Health = new Health(stats);
         Abilities = new AbilitySlots(abilities);
         Effects = new ActiveEffects(stats);
+        Statuses = new CombatStatuses();
     }
 
     public Guid Id { get; }
@@ -43,6 +45,23 @@ public sealed class Combatant
 
     /// <summary>I modificatori a tempo.</summary>
     public ActiveEffects Effects { get; }
+
+    /// <summary>Gli stati (SNZ-298): provocato, in fiamme, congelato, temprato, rallentato, il gelo, protetto.</summary>
+    public CombatStatuses Statuses { get; }
+
+    /// <summary>Di un nemico, il rango del suo stadio (SNZ-298): un boss prende gli stati a modo suo. Gli altri sono <see cref="StageRank.Normal"/>.</summary>
+    public StageRank Rank
+    {
+        get => Statuses.Rank;
+        init => Statuses.Rank = value;
+    }
+
+    /// <summary>Di un nemico, quanto il suo stadio resiste agli stati (SNZ-298); gli altri non resistono.</summary>
+    public StatusResistDef StatusResist
+    {
+        get => Statuses.Resist;
+        init => Statuses.Resist = value ?? StatusResistDef.None;
+    }
 
     /// <summary>
     /// L'esperienza che dà a chi è vicino quando muore (solo i nemici): la mette chi crea il nemico, oggi il
@@ -178,7 +197,10 @@ public sealed class Combatant
         Position = position;
     }
 
-    /// <summary>Passano <paramref name="deltaSeconds"/> secondi: ricariche, effetti a tempo, protezione e schivata, scudo e stamina, barcollare e contrattacco, e i colpi che aspettavano.</summary>
+    /// <summary>
+    /// Passano <paramref name="deltaSeconds"/> secondi: ricariche, effetti a tempo, protezione e schivata, scudo e stamina, barcollare e contrattacco, i colpi
+    /// che aspettavano, e gli stati (SNZ-298), coi colpi della bruciatura.
+    /// </summary>
     public void Tick(double deltaSeconds)
     {
         Abilities.Tick(deltaSeconds);
@@ -208,5 +230,7 @@ public sealed class Combatant
             _blows.RemoveAt(0);
             Damage.Settle(blow.Attacker, this, blow.Amount, blow.Publish);
         }
+
+        Statuses.Tick(deltaSeconds, this);
     }
 }

@@ -828,6 +828,13 @@ public partial class MatchSync : Node
         Send(peer, MethodName.ShowHealth, update.ToBytes());
     }
 
+    /// <summary>Sull'ospite: gli stati di qualcuno (SNZ-298), al client <paramref name="peer"/>.</summary>
+    public void SendStatus(int peer, StatusUpdate update)
+    {
+        ArgumentNullException.ThrowIfNull(update);
+        Send(peer, MethodName.ShowStatus, update.ToBytes());
+    }
+
     /// <summary>Sull'ospite: il gesto di un altro giocatore, al client <paramref name="peer"/>.</summary>
     public void SendUsed(int peer, AbilityUsed used)
     {
@@ -1401,6 +1408,15 @@ public partial class MatchSync : Node
         if (IsClient)
         {
             Combat?.Receive(HealthUpdate.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ShowStatus(byte[] data)
+    {
+        if (IsClient)
+        {
+            Combat?.Receive(StatusUpdate.FromBytes(data));
         }
     }
 

@@ -129,5 +129,16 @@
     "seconds": 4.0,
     "fadeSeconds": 0.6,
     "staggerSeconds": 0.25
+  },
+  "status": {
+    "temperedSeconds": 6.0,
+    "temperedSlow": 0.4,
+    "temperedSlowSeconds": 3.0,
+    "chillSlowPerStack": 0.2,
+    "chillMaxStacks": 3,
+    "chillSeconds": 4.0,
+    "bossFreezeSeconds": 1.0,
+    "bossTemperedSeconds": 15.0,
+    "bossTauntShare": 0.5
   }
 }

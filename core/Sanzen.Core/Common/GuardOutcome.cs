@@ -11,4 +11,10 @@ public enum GuardOutcome
 
     /// <summary>La parata perfetta: nessun danno, chi ha colpito barcolla e il contrattacco fa più danno.</summary>
     Parried,
+
+    /// <summary>
+    /// Il colpo l'ha preso al suo posto un compagno che lo proteggeva (SNZ-298, lo stato «protetto»): nessun danno a chi era colpito, che mostra la
+    /// parola «Protetto». Lo dice <c>Damage.Covered</c>.
+    /// </summary>
+    Covered,
 }

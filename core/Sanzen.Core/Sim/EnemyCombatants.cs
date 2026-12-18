@@ -7,7 +7,7 @@ namespace Sanzen.Core.Sim;
 
 /// <summary>
 /// Un nemico come combattente (SNZ-21, E-2): le basi dal suo stadio di <c>specie.json</c>, le abilità dello stadio, la specie e lo stadio
-/// per gli eventi. Lo stesso su ogni PC, dalla stessa identità. Sta in Sim come <see cref="PlayerCombatants"/>: unisce i dati e il
+/// per gli eventi, il rango e la resistenza agli stati (SNZ-298). Lo stesso su ogni PC, dalla stessa identità. Sta in Sim come <see cref="PlayerCombatants"/>: unisce i dati e il
 /// combattimento. Le mutazioni (T-048) si aggiungeranno come fonte.
 /// </summary>
 public static class EnemyCombatants
@@ -29,6 +29,8 @@ public static class EnemyCombatants
             Species = species.Id,
             Stage = stage.Id,
             ExperienceReward = progression.ExperiencePerKill,
+            Rank = stage.Rank,
+            StatusResist = stage.StatusResist ?? StatusResistDef.None,
         };
     }
 }

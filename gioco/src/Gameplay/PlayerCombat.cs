@@ -266,7 +266,8 @@ public partial class PlayerCombat : Node
 
     private void OnDamaged(CombatantDamaged damaged)
     {
-        if (damaged.TargetId == Combatant?.Id)
+        // Il colpo preso al suo posto da chi lo protegge (SNZ-298) non l'ha toccato.
+        if (damaged.TargetId == Combatant?.Id && damaged.Guard != GuardOutcome.Covered)
         {
             _weapon?.Hurt();
         }

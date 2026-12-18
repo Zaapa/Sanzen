@@ -12,6 +12,9 @@ public static class CombatErrorCodes
     /// <summary>Chi vuole usare l'abilità barcolla: una sua botta è stata parata alla perfezione (SNZ-190).</summary>
     public const string Staggered = "combat_caster_staggered";
 
+    /// <summary>Chi vuole usare l'abilità è congelato (SNZ-298, <see cref="CombatStatuses.IsFrozen"/>): non si muove e non attacca.</summary>
+    public const string Frozen = "combat_caster_frozen";
+
     /// <summary>L'abilità si sta ancora ricaricando.</summary>
     public const string AbilityNotReady = "ability_not_ready";
 

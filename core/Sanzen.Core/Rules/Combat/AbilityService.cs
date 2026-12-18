@@ -27,7 +27,7 @@ public sealed class AbilityService(Registry<AbilityId, AbilityDef> abilities, Fu
 
     /// <summary>
     /// <paramref name="caster"/> usa <paramref name="abilityId"/> su <paramref name="targets"/>. Non si usa da
-    /// morti (<see cref="CombatErrorCodes.CasterDead"/>), barcollando (<see cref="CombatErrorCodes.Staggered"/>, SNZ-190) né durante la ricarica
+    /// morti (<see cref="CombatErrorCodes.CasterDead"/>), barcollando (<see cref="CombatErrorCodes.Staggered"/>, SNZ-190), congelati (<see cref="CombatErrorCodes.Frozen"/>, SNZ-298) né durante la ricarica
     /// (<see cref="CombatErrorCodes.AbilityNotReady"/>); un'abilità di un posto della classe nemmeno senza la stamina che costa o con la stamina finita
     /// (<see cref="CombatErrorCodes.NotEnoughStamina"/>, SNZ-297). Un'abilità che il registro non ha è un difetto. Usata, spende il suo <see cref="AbilityDef.StaminaCost"/>
     /// dalla stamina di chi la usa, se ne ha (SNZ-246); con la stamina finita non spende, e la sua ricarica dura <see cref="StaminaPool.Slowdown"/> volte tanto.
@@ -129,6 +129,7 @@ public sealed class AbilityService(Registry<AbilityId, AbilityDef> abilities, Fu
         caster.Health.IsDead ? CombatErrorCodes.CasterDead
         : caster.Health.IsDown ? CombatErrorCodes.CasterDown
         : caster.IsStaggered ? CombatErrorCodes.Staggered
+        : caster.Statuses.IsFrozen ? CombatErrorCodes.Frozen
         : caster.Abilities.RemainingCooldown(abilityId) > earlySeconds ? CombatErrorCodes.AbilityNotReady
         : !Affords(caster, abilityId, ability, earlySeconds) ? CombatErrorCodes.NotEnoughStamina
         : null;

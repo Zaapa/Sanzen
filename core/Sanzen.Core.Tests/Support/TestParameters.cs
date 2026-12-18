@@ -30,7 +30,8 @@ public static class TestParameters
           "noise": { "step": 4.0, "run": 10.0, "dash": 9.0, "landing": 8.0, "blow": 14.0, "impact": 9.0, "crouchShare": 0.25, "wallShare": 0.5 },
           "death": { "respawnSeconds": 5.0, "corpseDays": 2, "bedClearance": 0.4, "voidDepth": 25.0 },
           "knockout": { "seconds": 20.0, "rescueSeconds": 2.0, "rescueReach": 1.5, "rescueHealthShare": 0.25, "crawlShare": 0.3, "enemies": "ignore" },
-          "toasts": { "maxLines": 4, "seconds": 4.0, "fadeSeconds": 0.5, "staggerSeconds": 0.2 }
+          "toasts": { "maxLines": 4, "seconds": 4.0, "fadeSeconds": 0.5, "staggerSeconds": 0.2 },
+          "status": { "temperedSeconds": 6.0, "temperedSlow": 0.4, "temperedSlowSeconds": 3.0, "chillSlowPerStack": 0.2, "chillMaxStacks": 3, "chillSeconds": 4.0, "bossFreezeSeconds": 1.0, "bossTemperedSeconds": 15.0, "bossTauntShare": 0.5 }
         }
 
         """;

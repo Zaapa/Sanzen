@@ -312,15 +312,17 @@ public partial class Enemy : CharacterBody3D, IShownGestures, IShownMark
     private void Execute(AiIntent intent, AiPerception perception, double delta)
     {
         var seconds = (float)delta;
-        if (Combatant.IsStaggered)
+        if (Combatant.IsStaggered || Combatant.Statuses.IsFrozen)
         {
-            // Barcolla (SNZ-190): l'attacco è finito, e sta dov'è.
+            // Barcolla (SNZ-190), o è congelato (SNZ-298): l'attacco è finito, e sta dov'è.
             (_attackClock, _attack) = (-1, null);
             Velocity = Vector3.Zero with { Y = IsOnFloor() ? 0f : Velocity.Y - (Gravity * seconds) };
             MoveAndSlide();
             return;
         }
 
+        // Rallentato o col gelo (SNZ-298): il passo e il ritmo dell'attacco perdono la loro parte.
+        var pace = Combatant.Statuses.PaceShare;
         var velocity = Vector3.Zero;
         Vector3? face = intent.LookAt is { } look ? FromCore(look) : intent.Destination is { } to ? FromCore(to) : null;
         if (_dodgeLeft > 0 && Tactics is { } tactics)
@@ -331,7 +333,7 @@ public partial class Enemy : CharacterBody3D, IShownGestures, IShownMark
         }
         else if (_attackClock >= 0 && _attack is { } attack)
         {
-            velocity = Attacking(attack, perception, delta);
+            velocity = Attacking(attack, perception, delta * pace) * (float)pace;
             face = attack.Lunge is { } lunge && _attackClock >= lunge.TakeoffSeconds ? GlobalPosition + _lungeWay : _targetAt;
         }
         else if (intent.Attack is { } target && Combatant.Abilities.IsReady(Stage.Abilities[0]))
@@ -342,7 +344,7 @@ public partial class Enemy : CharacterBody3D, IShownGestures, IShownMark
         else if (intent.Destination is { } destination && intent.Pace != AiPace.Stand)
         {
             var way = (FromCore(destination) - GlobalPosition) with { Y = 0f };
-            var speed = (float)(Stage.BaseStats.MoveSpeed * (intent.Pace == AiPace.Run ? 1 : _parameters.WalkShare));
+            var speed = (float)(Stage.BaseStats.MoveSpeed * (intent.Pace == AiPace.Run ? 1 : _parameters.WalkShare) * pace);
             velocity = way.LengthSquared() > 1e-6f ? way.Normalized() * speed : Vector3.Zero;
         }
 
@@ -367,7 +369,7 @@ public partial class Enemy : CharacterBody3D, IShownGestures, IShownMark
             return 0;
         }
 
-        var isBusy = _attackClock >= 0 || _dodgeLeft > 0 || Combatant.IsStaggered;
+        var isBusy = _attackClock >= 0 || _dodgeLeft > 0 || Combatant.IsStaggered || Combatant.Statuses.IsFrozen;
         if (_reflex.TryDodge(Stage.Senses, ToCore(GlobalPosition), GlobalRotation.Y, attacker.Position, isBusy, Roll(), Roll()) is not { } way)
         {
             return 0;
