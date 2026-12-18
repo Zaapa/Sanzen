@@ -650,8 +650,8 @@ dialogue.herbalist.herbs.back,Parliamo d'altro.,Let's talk about something else.
 dialogue.herbalist.herbs.bye,Arrivederci.,Goodbye.
 dialogue.herbalist.night,"La bottega è chiusa, torna col sole. Di notte le erbe riposano, e anch'io.","The shop is closed, come back with the sun. At night the herbs rest, and so do I."
 dialogue.herbalist.night.bye,Buonanotte.,Good night.
-dialogue.shop_placeholder,Il negozio di {name} aprirà presto.,{name}'s shop will open soon.
-dialogue.close,Chiudi,Close
+dialogue.shop_placeholder,Negozio non ancora aperto ({name}),Shop not open yet ({name})
+dialogue.hint,"Scegli con le frecce o la croce e premi Invio o A, o fai clic · Esc o B: chiudi","Choose with the arrows or the D-pad and press Enter or A, or click · Esc or B: close"
 error.dialogue_none,Non ha niente da dire.,They have nothing to say.
 error.dialogue_unknown_node,Il dialogo si è perso.,The conversation got lost.
 error.dialogue_choice_unavailable,Adesso non si può dire.,That can't be said right now.

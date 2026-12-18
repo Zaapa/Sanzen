@@ -1,0 +1,51 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/UI/DialogueScreen.cs" id="1_dialogue"]
+
+[node name="DialogueScreen" type="PanelContainer"]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -720.0
+offset_top = -480.0
+offset_right = 720.0
+offset_bottom = -64.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_type_variation = &"InventoryPanel"
+script = ExtResource("1_dialogue")
+
+[node name="Box" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Speaker" type="Label" parent="Box"]
+layout_mode = 2
+auto_translate_mode = 2
+theme_type_variation = &"SubheaderLabel"
+
+[node name="Line" type="Label" parent="Box"]
+layout_mode = 2
+size_flags_vertical = 3
+auto_translate_mode = 2
+theme_type_variation = &"ValueLabel"
+autowrap_mode = 3
+
+[node name="Message" type="Label" parent="Box"]
+visible = false
+layout_mode = 2
+auto_translate_mode = 2
+theme_type_variation = &"WarningLabel"
+autowrap_mode = 3
+
+[node name="Choices" type="VBoxContainer" parent="Box"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Hint" type="Label" parent="Box"]
+layout_mode = 2
+text = "dialogue.hint"
+theme_type_variation = &"SmallLabel"
+autowrap_mode = 3
