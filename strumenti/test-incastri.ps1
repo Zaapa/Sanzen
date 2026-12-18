@@ -47,6 +47,8 @@ if ($Luoghi.Count -eq 0) {
     $Luoghi = @('piazza_campione', 'campo_campione', 'dungeon_campione', 'campo_base', 'cr_trono_dei_lumi', 'citta')
 }
 foreach ($luogo in $Luoghi) {
+    # SNZ-363: nella citta' anche le vie, una volta: i ponti, i muretti da saltare, il percorso fino al molo.
+    if ($luogo -eq 'citta') { $parti.Enqueue(@{ Nome = 'vie-citta'; Solo = 'vie di citta'; Seme = $Semi[0] }) }
     foreach ($seme in $Semi) {
         $parti.Enqueue(@{ Nome = "spigoli-$luogo-$seme"; Solo = "spigoli di $luogo"; Seme = $seme })
         $parti.Enqueue(@{ Nome = "giri-$luogo-$seme"; Solo = "giri a caso in $luogo"; Seme = $seme })

@@ -22,8 +22,8 @@ public static class FirstPersonCheck
 {
     // Nella città babilonese (SNZ-363): la piazza della fontana, al fondo, e la sala della gilda, sulla terrazza a +9, fra il bancone
     // e il muro a sud, con 5 m liberi avanti e indietro per la corsa e gli scatti (le botteghe, piccole, hanno il banco a 4 m dalla porta).
-    private static readonly Vector3 Square = new(40f, 1.05f, 117f);
-    private static readonly Vector3 Shop = new(35.5f, 10.05f, 48f);
+    private static readonly Vector3 Square = new(40f, 11.05f, 117f);
+    private static readonly Vector3 Shop = new(35.5f, 20.05f, 48f);
     private const string Dungeon = "dungeon_campione";
     private static readonly string[] Upper = ["head", "torso", "upper_arm_l", "upper_arm_r"];
 

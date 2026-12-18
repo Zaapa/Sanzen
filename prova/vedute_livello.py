@@ -25,10 +25,10 @@ LARGO, ALTO = 960, 540
 
 # Le vedute: nome, occhio (x, y, z), punto guardato, campo verticale in gradi.
 VEDUTE = {
-    'dal-fondo': ((48, 7, 137.5), (48, 9, 60), 66),
-    'dall-alto': ((100, 95, 175), (46, 2, 72), 48),
-    'dall-altare': ((60, 22, 19.5), (46, 0, 110), 66),
-    'al-molo': ((76.5, 1.7, 124.5), (42, 8, 92), 70),
+    'dal-fondo': ((44, 8, 143.5), (46, 16, 70), 72),
+    'dall-alto': ((100, 105, 190), (46, 8, 72), 48),
+    'dall-altare': ((60, 32, 19.5), (46, 10, 110), 66),
+    'al-molo': ((83.5, 1.7, 134.5), (52, 12, 100), 70),
 }
 
 COLORI = [

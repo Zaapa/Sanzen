@@ -73,14 +73,14 @@ public static class TownCheck
         var plan = trial.Level!.Plan;
         var corner = trial.Shown!.Position;
         var portals = plan.Pieces.Where(placed => placed.Piece.Id.Value == "portale").ToList();
-        if (portals.Count != 1 || Math.Abs(portals[0].X - 64f) > 0.01f || Math.Abs(portals[0].Y - 15f) > 0.01f || Math.Abs(portals[0].Z - 7.7f) > 0.01f)
+        if (portals.Count != 1 || Math.Abs(portals[0].X - 64f) > 0.01f || Math.Abs(portals[0].Y - 25f) > 0.01f || Math.Abs(portals[0].Z - 7.7f) > 0.01f)
         {
-            failures.Add($"città: il portale non è uno solo in 64 15 7.7 ({string.Join("; ", portals.Select(p => $"{p.X} {p.Y} {p.Z}"))})");
+            failures.Add($"città: il portale non è uno solo in 64 25 7.7 ({string.Join("; ", portals.Select(p => $"{p.X} {p.Y} {p.Z}"))})");
         }
 
-        if (!plan.Level.Markers.Any(marker => marker.Kind == LevelMarkerKind.Portal && marker.X == 64 && marker.Layer == 16 && marker.Z == 10))
+        if (!plan.Level.Markers.Any(marker => marker.Kind == LevelMarkerKind.Portal && marker.X == 64 && marker.Layer == 26 && marker.Z == 10))
         {
-            failures.Add("città: manca il marcatore portale 64 16 10");
+            failures.Add("città: manca il marcatore portale 64 26 10");
         }
 
         var space = play.GetWorld3D().DirectSpaceState;
@@ -88,7 +88,7 @@ public static class TownCheck
         using var clock = new PhysicsShapeQueryParameters3D
         {
             Shape = box,
-            Transform = new Transform3D(Basis.Identity, corner + new Vector3(54f, 1.55f, 110f)),
+            Transform = new Transform3D(Basis.Identity, corner + new Vector3(54f, 11.55f, 110f)),
             CollisionMask = uint.MaxValue,
         };
         var inClock = space.IntersectShape(clock, 8);
@@ -97,7 +97,7 @@ public static class TownCheck
             failures.Add($"città: nello spazio dell'orologio (x 52-56, z 108-112) c'è qualcosa che ferma ({inClock.Count} corpi)");
         }
 
-        if (plan.Pieces.Any(placed => placed.X > 52f && placed.X < 56f && placed.Z > 108f && placed.Z < 112f && placed.Piece.BlocksWalk))
+        if (plan.Pieces.Any(placed => placed.Y >= 9.95f && placed.X > 52f && placed.X < 56f && placed.Z > 108f && placed.Z < 112f && placed.Piece.BlocksWalk))
         {
             failures.Add("città: nello spazio dell'orologio c'è un pezzo che ferma");
         }
@@ -106,16 +106,16 @@ public static class TownCheck
         await PutPlayer(host, play, trial.Arrival!.Value);
         await PhysicsFrames(host, PhysicsFramesPerSecond);
         var at = play.Player.GlobalPosition - corner;
-        if (Math.Abs(at.Y) > 0.1f || new Vector2(at.X - 27.5f, at.Z - 116.5f).Length() > 0.2f)
+        if (Math.Abs(at.Y) > 0.1f || new Vector2(at.X - 79.5f, at.Z - 127.5f).Length() > 0.2f)
         {
-            failures.Add($"città: chi arriva non sta in piedi al punto d'inizio 27 1 116 ({at})");
+            failures.Add($"città: chi arriva non sta in piedi al punto d'inizio 79 1 127, in fondo valle ({at})");
         }
 
         // Dalla terrazza dell'altare, correndo verso nord, ci si ferma contro il portale.
-        await PutPlayer(host, play, corner + new Vector3(64.5f, 15f, 14.5f));
+        await PutPlayer(host, play, corner + new Vector3(64.5f, 25f, 14.5f));
         await Walk(host, play, new Vector2(0f, -1f), run: true, crouch: false, seconds: 3f);
         at = play.Player.GlobalPosition - corner;
-        if (at.Z > 9.5f || at.Z < 7.8f || Math.Abs(at.Y - 15f) > 0.1f)
+        if (at.Z > 9.5f || at.Z < 7.8f || Math.Abs(at.Y - 25f) > 0.1f)
         {
             failures.Add($"città: correndo a nord sulla terrazza dell'altare non si arriva davanti al portale (si è in {at})");
         }
@@ -131,7 +131,7 @@ public static class TownCheck
         var ways = new (string Name, Vector2 Way)[] { ("ovest", new(-1f, 0f)), ("nord-ovest", new(-1f, -1f)), ("sud-ovest", new(-1f, 1f)) };
         var gaits = new (string Name, bool Run, bool Crouch)[] { ("camminando", false, false), ("correndo", true, false), ("scivolando", true, true) };
         var tries = 0;
-        foreach (var z in new[] { 105.4f, 106f, 106.6f })
+        foreach (var z in new[] { 126.4f, 127f, 127.6f })
         {
             foreach (var (wayName, way) in ways)
             {
@@ -382,7 +382,7 @@ public static class TownCheck
         try
         {
             // Sulla strada del mercato, all'aperto: i due mercanti portati a 2 m, uno davanti e uno a destra di chi guarda.
-            var at = corner + new Vector3(40.5f, 3f, 95.5f);
+            var at = corner + new Vector3(40.5f, 13f, 95.5f);
             await PutPlayer(host, play, at);
             var forward = -play.Camera.GlobalBasis.Z;
             forward.Y = 0f;
