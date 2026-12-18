@@ -283,6 +283,12 @@
 > nessuna porta aperta sul server). **A-46 sostituisce A-03**: l'ospite autorevole è un giocatore **oppure il gioco in modalità server**,
 > senza finestra e senza personaggio, che apre la sua partita sul relay come **partita fissa**. Ritocchi in §2, §6.1, §6.2, §6.4, §6.5,
 > §6.6, §7.1, §8.2. La modalità server, il pacchetto e la forma del relay (SD-11) restano specificati nella proposta (§2-§6.4, §8).
+>
+> **Versione 1.65** (18/12/2026, card SNZ-339, AG-0): la persona approva `docs/proposte/AGGIORNAMENTI_GIOCO.md` revisione 3
+> (strada T). Nuova **§12 Aggiornamenti del gioco**: le release del repository privato con un token per amico, la firma
+> ECDSA P-256 in DER (K-1), il manifesto e l'ordine dei controlli, le chiamate a GitHub, la sostituzione su Windows, i rischi
+> accettati (verifica in due passi spenta). Decisione **A-47**; `JoinReply` porta `serverGameVersion` (§6.5, §12.2); modulo
+> `Core/Update` in §11.4. In REQUISITI: D-94, RF-126. La proposta resta come allegato.
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -801,7 +807,8 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
 - **Ingresso** (handshake, primo messaggio): il client manda `gameVersion`, `protocolVersion`,
   `contentHash` (§11.5), `memberId`, nome, `campaignId` e `revision` della sua copia (se ce l'ha).
   L'ospite risponde, nell'ordine: «Versione diversa» se `gameVersion` o `protocolVersion` non
-  coincidono; «Dati di gioco diversi» se non coincide `contentHash` (A-26); «Partita piena» con 4 giocatori (RF-02); se la copia del
+  coincidono (dalla 1.65 la risposta porta anche `serverGameVersion`, la versione dell'ospite, e la sua
+  forma non cambia più: §12.2, A-47); «Dati di gioco diversi» se non coincide `contentHash` (A-26); «Partita piena» con 4 giocatori (RF-02); se la copia del
   client è più recente, avviso a entrambi (T-012) e attesa della conferma dell'ospite; altrimenti
   accoglie (personaggio esistente o creazione, T-011).
 - **Sul server dedicato** (A-46, dalla 1.62): i 4 posti sono **4 client**, perché il server non è un
@@ -3313,6 +3320,14 @@ ferma»; «Una nuova»; «Sempre col relay». Sostituisce A-03.
 |---|---|---|
 | A-46 | **Ospite autorevole: un giocatore che ospita (listen server) oppure il gioco in modalità server**, senza finestra e senza personaggio, su una macchina Linux sempre accesa, che **apre la sua partita sul relay** come partita fissa (chiave del server, `CLAIM`, `RENEW`, codice che non cambia; SERVER_DEDICATO.md §6.4, card SD-11) e **non apre porte** in ingresso. Regole d'autorità uguali (§6.1); niente migrazione a caldo; sul server 4 client, tempo fermo senza giocatori, la copia del server vince, salvataggio a intervalli con copie di riserva, partita nuova (§2, §6.4-§6.6, §8.2) | La persona vuole una partita sempre accesa che non dipenda dal PC di un amico. Lo stesso gioco come ospite tiene un solo codice di regole e le stesse versioni; il relay sempre in mezzo lascia il server chiuso a internet e i codici come oggi; il mondo fermo tiene vere D-17 e D-23 senza codice nuovo |
 
+Dalla versione 1.65 (18/12/2026, card SNZ-339, AG-0), **approvata**: fonte, la decisione della persona del 18/12/2026
+sulla proposta `docs/proposte/AGGIORNAMENTI_GIOCO.md` revisione 3 (SNZ-336, commento 2666: «Sì, approvo»; consegna del
+token «Di persona o chat cifrata»; verifica in due passi «No»), coi pareri di sicurezza 2652, 2658 e 2664; in REQUISITI è D-94.
+
+| # | Decisione | Motivo |
+|---|---|---|
+| A-47 | **Aggiornamenti del gioco dalle release del repository GitHub privato, strada T** (§12): un token fine-grained di sola lettura della persona per ogni amico, cifrato con DPAPI sul suo PC; manifesto firmato dalla persona con **ECDSA P-256 / SHA-256, firma DER in base64** (K-1), chiave privata solo sul suo PC (regola 70); mai all'indietro; il rifiuto per versione porta **`serverGameVersion`**, senza alzare `protocolVersion`, e **la forma di `JoinReply` da qui non cambia più** (eccezione a §11.5); regole in `Core/Update`, solo `Common`. Verifica in due passi su GitHub spenta: rischio accettato dalla persona (§12.9) | Gli amici non scrivono nel repository, quindi la catena che la persona firma resta chiusa, a 0 € e senza superfici nuove sulla macchina di BroTeam; la firma rende innocuo ciò che GitHub o un token rubato possono fare; senza la versione del server il client non sa quale release chiedere, e `JoinReply` deve leggersi fra versioni diverse |
+
 ## 11. Estendibilità (dalla 1.1)
 
 Scopo: dopo la MVP il backlog aggiunge soprattutto **contenuti** (razze, classi, job, specie, stadi,
@@ -3429,6 +3444,7 @@ Sanzen.Core/
 ├─ Sim/          GameState (uno stato per area), ISimSystem, SimulationBuilder
 ├─ Save/         modello, serializzazione, Migrations/
 ├─ Net/Protocol/ messaggi, protocolVersion
+├─ Update/       versioni del gioco, manifesto, firma, percorsi e tetti degli aggiornamenti (§12)
 └─ Levels/ · Models/
 ```
 
@@ -3443,6 +3459,7 @@ Sanzen.Core/
 | `Net/Protocol` | `Common`, gli ID di `Data` |
 | `Levels` (A-39) | `Common`, `Data`: i pezzi di `pezzi.json` e la forma degli errori |
 | `Models` (dalla 1.4, già `Voxel`) | `Common` |
+| `Update` (dalla 1.65, A-47) | `Common` |
 
 Un test di livello 1 (nella card di fondazione, T-061 da creare) legge i sorgenti di `Sanzen.Core` e fallisce se un file viola la
 tabella (un `using Sanzen.Core.Rules.Economy` in `Rules/Combat`, per esempio): basta il testo, nessun
@@ -3571,6 +3588,229 @@ di `biomi.json`, un `.livello` di regione, un gruppo di stanze e il portale che 
 | **T-052 Sottoclassi** | `classi.json` con `subclasses` (modificatori, abilità, livello di scelta); `characters[].subclass` nel salvataggio, con migrazione | La scelta (regola e schermata); il calcolo delle statistiche non cambia |
 | **T-058 Stagioni** | Un sistema di calendario che pubblica `SeasonChanged`; `availableSeasons` facoltativo sui nodi di risorse in `biomi.json`; ambiente per stagione nella definizione del bioma | Il sistema e la lettura in Godot dell'ambiente |
 | **Un bioma nuovo** | §11.6; i luoghi hanno un posto assegnato (A-22) e i salvataggi hanno già `regions[]` e `dungeons[]` | Nessuno |
+
+## 12. Aggiornamenti del gioco (dalla 1.65, A-47)
+
+Fonte: la proposta `docs/proposte/AGGIORNAMENTI_GIOCO.md`, revisione 3 (SNZ-336, 927138dc), che resta
+come allegato col confronto delle strade, la tabella dei fallimenti (§2.3), le istruzioni della prima
+volta (§6) e le verifiche su GitHub (§3.7); le decisioni della persona del 18/12/2026 (commenti 2654,
+2660, 2666 su SNZ-336); i pareri di sicurezza 2652, 2658 e 2664. Le condizioni si citano con la loro
+sigla (K, M, W, P, G, Z): il testo intero è nei pareri e in §7 della proposta. Questa sezione **decide**;
+dove la proposta e questa sezione dicono cose diverse vale questa.
+
+### 12.1 La decisione in breve
+
+- Il gioco Windows nuovo arriva agli amici **dalle release del repository GitHub privato di oggi**
+  (account personale, nessuna organizzazione), **strada T**: la persona crea **un token fine-grained per
+  ogni amico** (solo il repository del gioco, «Contents: read-only» più il «Metadata: read-only» che
+  GitHub aggiunge, nessun permesso d'account, scadenza un anno, nome «Sanzen – ‹amico›»), glielo consegna
+  **di persona o in una chat cifrata da un capo all'altro**, mai per email né in un gruppo (G-9, 2666).
+  Gli amici **non sono collaboratori**: non scrivono nel repository.
+- **Nessun token comune** nel gioco, nel repository o nel pacchetto. **Nessun aggiornamento di nascosto**:
+  il gioco chiede sempre. **Nessun aggiornamento del server dal gioco** (lo fa la persona, SNZ-335).
+- L'integrità la dà **la firma della persona** sul manifesto (§12.3), non GitHub: chi entra in GitHub o
+  in un token può al più non dare l'aggiornamento o darne uno che il gioco rifiuta.
+- **Mai all'indietro**, **una** versione vecchia per PC in `precedente/`, **nessuna revoca** della chiave
+  (decisioni 2654). La prima versione che sa aggiornarsi passa a mano un'ultima volta (proposta §6).
+- Valgono **K-1…K-6, M-1…M-5, W-1…W-6, P-1, P-2, G-1…G-4, G-6…G-12, Z-1**. **G-5** (organizzazione) e
+  **S-1…S-7** (strada A) **cadono**; **G-13** (verifica in due passi) **non è adottata** (§12.9).
+- La regola di progetto **70** (P-2): nessun agente crea, legge, copia, sposta o usa la chiave privata, la
+  sua password o la sua copia cifrata; nessun agente lancia `strumenti/chiave-rilascio` né
+  `strumenti/firma-rilascio`, né legge o elenca la cartella della chiave. Nessun agente vede, scrive o
+  prova un token vero (regola 21): le prove usano un finto GitHub; il collaudo col token vero è della
+  persona.
+
+### 12.2 Il rifiuto per versione porta `serverGameVersion` (AG-3)
+
+- **`JoinReply`** (tipo 2, `Net/Protocol`) diventa `JoinReply(string? Rejection, string? ServerGameVersion)`,
+  in JSON `{"rejection": …, "serverGameVersion": …}`. `ServerGameVersion` vale `GameVersion.Current`
+  dell'ospite (giocatore o server, A-46) **solo** quando `Rejection` è `join.version_mismatch`; negli altri
+  casi, compreso l'ingresso accolto, è `null`. Lo scrivono l'ospite e il server da `JoinPolicy`, nello
+  stesso punto in cui oggi scelgono il codice.
+- **Eccezione a §11.5, a registro (A-47)**: questo cambio **non alza `protocolVersion`**. `JoinReply` si
+  legge prima del confronto delle versioni, quindi la sua forma deve valere fra versioni diverse; **da qui
+  in avanti la forma di `JoinReply` non cambia più** (nessun campo aggiunto, tolto o rinominato; un nuovo
+  motivo di rifiuto è solo un codice nuovo in `Rejection`). Un client 0.1.0, che non conosce il campo, non
+  legge la risposta (`JsonDefaults.Strict` rifiuta i campi sconosciuti) e ricade su «Versione diversa»
+  (`JoinReply.FromBytes`): lo stesso esito di oggi. Un client nuovo davanti a un ospite vecchio riceve il
+  campo mancante, cioè `null`.
+- **La forma di una versione** (M-2, G-7), una sola regola in `Core/Update/GameVersionNumber`: tre parti
+  separate da «.», ognuna un intero da 0 a 9999 senza zeri in testa (`0` sì, `07` no), niente altro (né
+  `v`, né spazi, né suffissi); lunghezza al più 14 caratteri. Il confronto è parte per parte, come numeri
+  (`0.10.0` viene dopo `0.9.0`). `GameVersion.Current` rispetta la stessa forma (un test lo prova).
+- **Che cosa fa il client** al rifiuto `join.version_mismatch`:
+  - `serverGameVersion` assente, non nella forma, o uguale alla propria → «Versione diversa», come oggi;
+  - **più vecchia** della propria → «Il server ha una versione più vecchia: avvisa chi lo gestisce»;
+  - **più nuova** → il percorso di §12.5. Nessuna chiamata a GitHub in nessun altro momento (mai
+    all'avvio).
+- **Limite, scritto**: il rifiuto del **relay** per versione (`RelayRefusalCode.VersionMismatch`, «Relay da
+  aggiornare») arriva prima dell'ospite e non porta nessuna versione del gioco. Una versione del gioco che
+  alza `RelayWire.ProtocolVersion` **non si può avere con «Aggiorna ora»** da chi ha la versione di prima:
+  la card che la alza lo scrive nei suoi criteri, e quella versione la persona la passa a mano (proposta
+  §6), a meno che una card a parte non faccia accettare al relay anche la versione precedente.
+
+### 12.3 La firma (K-1 per iscritto, K-2…K-6)
+
+- **Algoritmo** (K-1): **ECDSA sulla curva P-256 (secp256r1) con SHA-256**, con l'`ECDsa` del .NET, nessun
+  pacchetto nuovo. Si firmano **i byte esatti** di `aggiornamento.json` così come stanno nella release
+  (nessuna normalizzazione degli a capo, nessun BOM aggiunto o tolto).
+- **Formato della firma**: **DER** (`DSASignatureFormat.Rfc3279DerSequence`, cioè la `SEQUENCE { r, s }`
+  di RFC 3279), **non** l'IEEE P1363 a 64 byte che il .NET usa di default: si passa sempre il formato
+  esplicito, sia in `SignData` sia in `VerifyData`. Il file **`aggiornamento.firma`** contiene il DER in
+  **base64 standard** (alfabeto `A-Z a-z 0-9 + /`, col `=` di riempimento), **una riga sola**, seguita al
+  più da un `\n`; niente altro (al più 256 byte, M-1). Chi legge rifiuta qualsiasi altro carattere.
+- **Chiave pubblica**: `gioco/dati/chiave-rilascio.pub`, PEM `-----BEGIN PUBLIC KEY-----` (SubjectPublicKeyInfo,
+  `ExportSubjectPublicKeyInfoPem`), letta con `ImportFromPem` e rifiutata se la curva non è P-256. È
+  **l'unica** che il gioco usa (K-5): né il manifesto, né il server, né `user://`, né la riga di comando la
+  cambiano. Non entra in `contentHash`. La chiave di prova vive solo in `core/Sanzen.Core.Tests/` e
+  `strumenti/` la rifiuta nel pacchetto (K-6).
+- **Controllo a mano, anche sul server Linux**: `base64 -d aggiornamento.firma > firma.der && openssl dgst
+  -sha256 -verify chiave-rilascio.pub -signature firma.der aggiornamento.json` deve stampare `Verified OK`.
+  AG-1 ha un test che verifica una firma DER fatta con la chiave di prova e rifiuta la stessa firma in P1363.
+- **Chiave privata** (K-2, K-3, regola 70): la crea la persona con `strumenti/chiave-rilascio`, PKCS#8
+  cifrato (`ExportEncryptedPkcs8PrivateKeyPem` con `PbeEncryptionAlgorithm.Aes256Cbc`, `SHA256`, **almeno
+  600 000 iterazioni**), in una cartella dell'utente fuori da ogni repository e worktree; copia cifrata
+  su una chiavetta, password a memoria o nel gestore della persona. La password si chiede senza eco, mai
+  da argomento, variabile d'ambiente o file, mai nei registri. `.gitignore` porta `chiave-rilascio*` e
+  `!chiave-rilascio.pub` (AG-2).
+- **`strumenti/firma-rilascio`** (K-4) prima di chiedere la password mostra versione, commit, numero dei file
+  e peso totale, e rifiuta un albero sporco o un commit che non sta su `develop`.
+
+### 12.4 Il manifesto e l'ordine dei controlli (AG-1, M-1…M-5)
+
+- **`aggiornamento.json`**, JSON UTF-8 senza BOM, chiavi camelCase (forma letta con `JsonDefaults.Strict`):
+  `{ "formato": 1, "gameVersion": "0.2.0", "protocolVersion": 18, "contentHash": "…", "zip": { "nome":
+  "Sanzen-windows-0.2.0.zip", "byte": 123, "sha256": "…" }, "file": [ { "percorso": "Sanzen.exe", "byte":
+  123, "sha256": "…" }, … ] }`. Le impronte in esadecimale minuscolo di 64 caratteri. `formato` diverso da
+  1 → rifiuto.
+- **L'ordine è fisso** (M-1), una funzione sola in `Core/Update/ManifestVerifier`: (1) tetti — manifesto al
+  più 1 MB, firma come in §12.3; (2) **la firma sui byte grezzi**; (3) solo ora il JSON; (4) le versioni —
+  `gameVersion` nella forma di §12.2, **strettamente più alta** della propria e **uguale** a
+  `serverGameVersion` (M-2); (5) i percorsi (M-3); (6) i tetti (M-4); solo dopo si scarica lo zip.
+- **Percorsi** (M-3, `Core/Update/UpdatePaths`): relativi, separati da «/»; vietati «..», «\\», «:», una
+  lettera di unità, un nome riservato di Windows in qualsiasi parte (`CON`, `PRN`, `AUX`, `NUL`,
+  `COM1`…`COM9`, `LPT1`…`LPT9`, anche con un'estensione), una parte che finisce con un punto o uno spazio,
+  due percorsi uguali a meno delle maiuscole, la prima parte `aggiornamento` o `precedente`, e il file
+  `*.console.exe` (W-5).
+- **Tetti** (M-4), numeri in `parametri.json` nel gruppo `aggiornamenti` (regola 4): `maxManifestBytes`
+  1 048 576, `maxFiles` 4096, `maxFileBytes` 1 073 741 824, `maxTotalBytes` 2 147 483 648, e spazio libero
+  richiesto almeno 2 volte il totale (`freeSpaceFactor` 2). Lo scaricamento si ferma alla dimensione
+  dichiarata. Un file «già uguale» si tiene solo se la sua impronta ricalcolata coincide (M-5).
+- **Lo zip** (Z-1): si apre solo dopo che la sua impronta torna col manifesto; si estraggono solo le voci
+  con un nome identico a un percorso del manifesto (una voce in più → rifiuto di tutto); ogni voce si
+  ferma alla dimensione dichiarata; attributi e percorsi scritti nello zip si ignorano; ogni file estratto
+  si ricontrolla con la sua impronta.
+- **Dove**: le regole (versioni, manifesto, firma, percorsi, tetti, piano dell'estrazione) in
+  `core/Sanzen.Core/Update/`, che usa solo `Common` (riga nuova di §11.4), coi test; la chiave di prova
+  solo nei test. Lo scaricamento, il token e la sostituzione dei file in `gioco/src/Update/`.
+
+### 12.5 GitHub: le chiamate (AG-4, G-2…G-4, G-8, G-12)
+
+- **Dati fissi del gioco**, in `parametri.json` nel gruppo `aggiornamenti`, non segreti: `repository`
+  (`proprietario/nome`), `publisherAccountId` (l'identificativo **numerico** dell'account della persona,
+  G-8), `tokenExpiryWarningDays` 30. Finché valgono i segnaposto (`""` e `0`) il gioco non offre
+  aggiornamenti, e il pacchetto di AG-2 fallisce; i valori veri li scrive la persona seguendo le
+  istruzioni di AG-2.
+- **Solo `https://api.github.com`**, certificato controllato dal sistema, nessuna opzione per spegnerlo
+  (nemmeno di debug); User-Agent generico `Sanzen-aggiornamenti`; intestazioni `Accept:
+  application/vnd.github+json`, `X-GitHub-Api-Version: 2022-11-28`, `Authorization: Bearer ‹token›`.
+  Nessun indirizzo viene dal server, dal manifesto o dalla riga di comando (G-2). Risposte lette con tetti
+  (G-4): al più 1 MB di JSON.
+- **Le chiamate**, in quest'ordine:
+  1. `GET /repos/{repository}/releases/tags/v{serverGameVersion}` (la versione già controllata nella
+     forma, G-7). 404 → «Aggiornamento non ancora disponibile: riprova più tardi». La release vale solo se
+     `author.id` e l'`uploader.id` di `aggiornamento.json`, `aggiornamento.firma` e dello zip sono
+     `publisherAccountId` (G-8); i nomi delle voci della release non decidono niente oltre a trovare quei
+     tre file (G-4).
+  2. Manifesto e firma, poi lo zip: `GET /repos/{repository}/releases/assets/{id}` con `Accept:
+     application/octet-stream` e **`AllowAutoRedirect = false`** (G-3): la risposta 302 dà `Location`, che
+     si accetta solo in HTTPS e verso un elenco chiuso di domini dei file di GitHub (in `parametri.json`,
+     `assetHosts`; [da verificare] dalla persona quali sono oggi); la richiesta a `Location` parte **senza
+     `Authorization`**. Per riprendere con `Range` si richiede a `api.github.com` un indirizzo nuovo.
+- **Il token incollato** (G-12): prima di salvarlo, `GET /user/repos?visibility=private&per_page=2` deve
+  rispondere **un solo** repository, con `full_name` uguale a `repository` (senza badare alle maiuscole);
+  altrimenti il token non si salva e il gioco dice «Questo token apre troppo: chiedine uno nuovo» [da
+  verificare dalla persona, §3.7 della proposta: che per un token fine-grained l'elenco dia solo i
+  repository scelti]. Un permesso in più del token l'API non lo mostra: lo copre la lista «che cosa devi
+  vedere» di G-9 (§12.9).
+- **Risposte**: 401 → il token salvato **si cancella** (non si riprova) e «Il tuo accesso a GitHub non vale
+  più: chiedine uno nuovo»; 403 e 429 → ci si ferma, si rispetta `Retry-After`, nessun tentativo in
+  ciclo; la scadenza del token si legge dall'intestazione `github-authentication-token-expiration` [da
+  verificare] e, a 30 giorni dalla fine, il gioco dice di chiederne uno nuovo.
+- **Le prove** (AG-4) girano contro un finto GitHub locale (un server HTTP del test), con un rimando finto
+  verso un dominio fuori elenco che deve essere rifiutato e una richiesta a `Location` che deve arrivare
+  senza `Authorization`. Nessuna prova usa la rete.
+
+### 12.6 Il token sul PC dell'amico (G-1)
+
+- Accettato solo se comincia per `github_pat_`; `ghp_`, `gho_`, `ghu_`, `ghs_`, `ghr_` e ogni altra forma si
+  rifiutano spiegando perché. La casella si svuota dopo il salvataggio; un tasto nelle opzioni lo toglie.
+- Si salva in `user://aggiornamenti/token.bin`, cifrato con **DPAPI dell'utente corrente** chiamando
+  direttamente `CryptProtectData`/`CryptUnprotectData` di `crypt32.dll` (P/Invoke, nessun pacchetto
+  NuGet). Se DPAPI fallisce, o fuori da Windows, **non si salva** e si chiede ogni volta; mai in chiaro.
+  La cartella `aggiornamenti/` sta fuori dalle copie di riserva e dalla copia della partita (§6.5, §8.2).
+- Mai nei registri, nei messaggi d'errore né nelle intestazioni stampate. Limite scritto: un programma che
+  gira come l'amico lo legge.
+
+### 12.7 La sostituzione su Windows (AG-4, W-1…W-6)
+
+La sequenza è quella della proposta §2.2, coi fallimenti della tabella §2.3 (compresa la riga W-3 del
+cambio interrotto) e i testi in `testi.csv`. In più, qui si fissa:
+
+- lo zip e i file estratti in `aggiornamento/` e `aggiornamento/<versione>/`, dentro la cartella del
+  gioco; il **file di stato** è `aggiornamento/stato.json`; la versione vecchia in `precedente/`, una sola;
+- la versione nuova si avvia con l'opzione utente `--sanzen-installa ‹PID del gioco vecchio›` (dopo `--`
+  di Godot) e ricava la cartella di destinazione **da due livelli sopra il proprio eseguibile**, mai dalla
+  riga di comando (W-2); con quell'opzione ricontrolla firma e impronte prima di spostare qualsiasi cosa;
+- aspetta il gioco vecchio per PID col suo handle e un tempo massimo, mai per nome; gli spostamenti sono
+  rinomine sullo stesso disco; i reparse point si rifiutano; ciò che non è nel manifesto va in
+  `precedente/` (W-3, W-4);
+- avvio col percorso pieno, argomenti tra virgolette, mai via `cmd` o la shell, senza console;
+  `precedente/` non si avvia mai da solo (W-5); nessuna elevazione dei privilegi, nessuna richiesta di
+  escludere il gioco dall'antivirus (W-1); il collaudo dice che cosa fa Defender (W-6).
+
+### 12.8 La release, a ogni versione (AG-2, P-1, P-2)
+
+1. La persona aggiorna il server (SNZ-335).
+2. `strumenti/build` costruisce lo zip Windows con `aggiornamento.json` e `SHA256SUMS`; il controllo P-1
+   fallisce se trova `chiave-rilascio*` (tranne `.pub`), `*.pem`, `*.key`, `*.pfx`, i testi «BEGIN PRIVATE
+   KEY», «BEGIN ENCRYPTED PRIVATE KEY», «BEGIN EC PRIVATE KEY» (anche dentro `.pck` e DLL),
+   `settings.json`, un `memberId` o la chiave del gruppo, la chiave di prova (K-6) o i segnaposto di §12.5.
+3. La persona lancia `strumenti/firma-rilascio` (regola 70), poi crea la release `v‹versione›` e carica tre
+   file: lo zip, `aggiornamento.json`, `aggiornamento.firma` (dalla pagina, o col comando `gh release
+   create` che lo script stampa già scritto; `gh` lo usa solo lei, regola 55). L'ordine server-prima
+   non è un vincolo di sicurezza: una release in anticipo resta invisibile finché il server non ha quella
+   versione (M-2).
+4. **AG-5** (security engineer) controlla, prima del primo token, ciò che un token legge (tutti i rami,
+   i tag, la storia, le release vecchie; G-6, §3.4 della proposta), e lo ripete a campione dopo ogni
+   release. Un segreto trovato si cambia alla fonte.
+
+### 12.9 Rischi accettati dalla persona
+
+- **Verifica in due passi spenta sull'account GitHub della persona** (G-13 proposta dal security engineer
+  nel parere 2664, **non adottata**: «No», decisione della persona del 18/12/2026, commento 2666). Quell'account
+  è la radice di repository, release e token degli amici: chi ne prende la password può leggere e cambiare
+  il repository, creare o cancellare release e token, e togliere l'accesso agli amici. **Non può far
+  installare niente** senza anche la chiave di firma e la sua password (§12.3), che non stanno su GitHub.
+  Rischio accettato da lei; si riapre solo se lo chiede lei.
+- **Nessuna revoca della chiave**: chiave e password rubate insieme bloccano gli amici su una versione
+  falsa finché non si ripassa il gioco a mano (proposta §6, parere 2652).
+- **La firma dice da dove viene la build, non che cosa contiene**: la persona firma ciò che costruiscono
+  gli script; la catena di costruzione resta chiusa perché gli amici non scrivono (strada T).
+- **Un token letto da altri legge tutto il repository** (codice, storia, documenti sulla macchina di
+  BroTeam) a nome della persona, che lo scopre solo da «Last used»: la difesa è la revoca del singolo token.
+  Un token creato con l'accesso sbagliato lo ferma G-12 per gli altri repository, non per i permessi in più:
+  per quelli vale la lista di G-9.
+- **DPAPI** non protegge da un programma che gira come l'amico; **SmartScreen** non guarda i file scaricati
+  dal gioco: il controllo è tutto nella firma.
+
+### 12.10 Le card
+
+AG-1 (developer, core: §12.2 la forma delle versioni, §12.3, §12.4), AG-2 (devops: §12.3 strumenti della
+chiave, §12.8, istruzioni per la persona e per gli amici, con SNZ-335), AG-3 (developer di rete: §12.2),
+AG-4 (developer Godot: §12.5-§12.7), AG-5 (security engineer: §12.8 punto 4, poi la review di AG-2 e
+AG-4). Prima dei token: le verifiche della proposta §3.7 (punti 1, 2, 3, 6, 7, più 8, 9 e 10 del parere
+2664), gesti della persona.
 
 ## Appendice A — Alternative scartate (09/12/2026)
 
