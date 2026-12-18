@@ -29,6 +29,10 @@ VEDUTE = {
     'dall-alto': ((100, 105, 190), (46, 8, 72), 48),
     'dall-altare': ((60, 32, 19.5), (46, 10, 110), 66),
     'al-molo': ((83.5, 1.7, 134.5), (52, 12, 100), 70),
+    # Lo schizzo della sagoma sulla montagna (prova/sagoma_citta_montagna.py).
+    'sagoma-dal-fondo': ((48, 1.7, 131), (48, 40, 60), 84),
+    'sagoma-dal-molo': ((80, 1.7, 136), (44, 34, 70), 84),
+    'sagoma-dall-alto': ((105, 75, 190), (46, 30, 55), 66),
 }
 
 COLORI = [
@@ -39,7 +43,7 @@ COLORI = [
     ('bab_colonna', '#e9dcc0'), ('bab_ponte', '#d8c497'), ('bab_ruscello', '#55a3b8'), ('bab_cascata', '#9fd3df'),
     ('bab_braciere', '#cf9f45'), ('bab_anfora', '#c07b58'), ('bab_vas', '#c07b58'), ('bab_tenda', '#b04842'),
     ('bab_palma', '#715a40'), ('bab_felce', '#4c7b3a'), ('bab_cespuglio', '#c96690'), ('bab_rampicante', '#3f6c42'),
-    ('contenimento', '#b9a47c'), ('laghetto', '#3b7fa0'), ('cascata', '#9fd3df'), ('terreno_erba', '#5a8c3e'),
+    ('contenimento', '#a8957a'), ('grotta_buio', '#2e2620'), ('vetta', '#8d8378'), ('crinale', '#6f7552'), ('laghetto', '#3b7fa0'), ('cascata', '#9fd3df'), ('terreno_erba', '#5a8c3e'),
     ('terreno_terra', '#8a6d4a'), ('sentiero', '#b49a72'), ('scalinata', '#d4c096'), ('muro_ala', '#c9b386'),
     ('muro_pietra_chiara', '#d6cdbb'), ('muro_intonaco', '#e0d2b4'), ('muro_legno', '#8a6a4a'), ('tetto', '#5a5f6e'),
     ('timpano', '#8a6a4a'), ('solaio', '#8a6a4a'), ('portale', '#5fd0d0'), ('fontana', '#cfc4b0'), ('pontile', '#8a6a4a'),
@@ -129,6 +133,38 @@ def scatole(pezzo, x, y, z, gradi, scala):
     return fuori
 
 
+# Le montagne lontane (SNZ-136), che non hanno scatole: piramidi con le misure di prova/genera_conca.py. x locale, distanza
+# dietro la linea (verso +Z locale), alta, mezza larga; e da che frazione dell'altezza è neve.
+LONTANE = {
+    'vetta_alta': ([(0, 44, 58, 26), (-22, 40, 42, 20), (24, 38, 38, 18)], 0.62),
+    'vetta_larga': ([(-12, 42, 46, 24), (16, 44, 44, 22)], 0.65),
+    'crinale_a': ([(0, 14, 30, 18)], None), 'crinale_b': ([(0, 14, 28, 18)], None),
+}
+
+
+def lontana(pezzo, x, y, z, gradi, scala):
+    """Le facce delle montagne lontane: per ogni cima quattro triangoli (un quadrilatero con un punto ripetuto)."""
+    if pezzo not in LONTANE:
+        return []
+    cime, neve = LONTANE[pezzo]
+    fuori = []
+    for lx, dietro, alto, mezzo in cime:
+        cx, cz = gira(lx * scala, dietro * scala, gradi)
+        cx, cz, alto, mezzo = x + cx, z + cz, alto * scala, mezzo * scala
+        strati = [(0, 1, colore(pezzo))]
+        if neve:
+            strati = [(0, neve, colore(pezzo)), (neve, 1, (236, 240, 244))]
+        for da, a, c in strati:
+            for (ax, az), (bx, bz) in (((-1, -1), (1, -1)), ((1, -1), (1, 1)), ((1, 1), (-1, 1)), ((-1, 1), (-1, -1))):
+                m0, m1 = mezzo * (1 - da), mezzo * (1 - a)
+                pts = [(cx + ax * m0, y + alto * da, cz + az * m0), (cx + bx * m0, y + alto * da, cz + bz * m0),
+                       (cx + bx * m1, y + alto * a, cz + bz * m1), (cx + ax * m1, y + alto * a, cz + az * m1)]
+                if a == 1:
+                    pts[3] = pts[2]
+                fuori.append((pts, normale(pts), c))
+    return fuori
+
+
 def rampa(pezzo, x, y, z, gradi):
     """Il piano inclinato di una scala: quattro punti, in senso orario visto dall'alto."""
     p = PEZZI.get(pezzo)
@@ -183,6 +219,7 @@ def raccogli(percorso):
             facce.append((pts, (nx, ny, nz), c))
         del p
     for pezzo, x, y, z, gradi, scala in copie:
+        facce.extend(lontana(pezzo, x, y, z, gradi, scala))
         r = rampa(pezzo, x, y, z, gradi)
         if r:
             pts, c = r
