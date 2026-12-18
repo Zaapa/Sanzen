@@ -455,11 +455,11 @@ public sealed class WedgeCheck
     }
 
     // Un muretto basso (il bordo di una terrazza sopra un salto corto, o del ruscello) si salta di corsa: dal lato alto si finisce
-    // dall'altra parte. I muretti sono i bab_muro_basso rimpiccioliti; se ne prova uno ogni tanto, per stare nel tempo.
+    // dall'altra parte. I muretti sono i bab_muretto di SNZ-382, nel mezzo della cella del bordo; se ne prova uno ogni tanto, per stare nel tempo.
     private void TheLowWallsAreJumped(LevelPlace place)
     {
         var (tries, stuck, space) = (0, new List<string>(), _player.GetWorld3D().DirectSpaceState);
-        var walls = place.Plan.Pieces.Where(piece => piece.Piece.Id.Value == "bab_muro_basso" && piece.Scale < 1f).ToList();
+        var walls = place.Plan.Pieces.Where(piece => piece.Piece.Id.Value == "bab_muretto").ToList();
         var every = Math.Max(1, walls.Count / 320);
         foreach (var wall in walls.Where((_, index) => index % every == 0))
         {
@@ -504,7 +504,7 @@ public sealed class WedgeCheck
         Ways("muretti saltati", tries, stuck);
 
         // Di là c'è un arredo che ferma (le rastrelliere del dojo contro la terrazza): lì si salta sopra al muretto, non oltre.
-        bool Furnished(Vector3 landing, float top) => place.Plan.Pieces.Any(piece => piece.Piece.BlocksWalk && piece.Piece.Id.Value != "bab_muro_basso"
+        bool Furnished(Vector3 landing, float top) => place.Plan.Pieces.Any(piece => piece.Piece.BlocksWalk && piece.Piece.Id.Value is not ("bab_muretto" or "bab_muretto_angolo")
             && piece.Y < top && Mathf.Abs(piece.X - landing.X) < 1.5f && Mathf.Abs(piece.Z - landing.Z) < 1.5f);
 
         Vector3? FloorAt(Vector3 start)

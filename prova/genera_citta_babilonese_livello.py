@@ -16,9 +16,9 @@ salendo; ai lati due speroni scendono al fiume. Niente muri dritti: il bordo è 
   che ricade dai bordi delle piazze e dai tetti.
 - Niente pezzi vecchi: la roccia è bab_roccia, il pieno bab_pieno, il prato bab_prato.
 
-I pezzi nuovi che il voxel artist fa in SNZ-382 qui sono segnaposto col loro nome (in gioco/dati/pezzi.json con un modello che
-c'è già): bab_roccia, bab_pieno, bab_soletta, bab_prato, bab_siepe, bab_cipresso, bab_alberello, bab_fiori_misti,
-bab_rampicante_cascata. Quando arrivano cambia solo il modello, non questo file.
+I pezzi della montagna e dei giardini sono quelli di SNZ-382 (gioco/asset/ELENCO.md, «La montagna e i giardini pensili»):
+bab_roccia, bab_pieno, bab_soletta, bab_gradini_pieno, bab_muretto e bab_muretto_angolo, bab_prato, bab_aiuola, bab_siepe,
+bab_cipresso, bab_alberello e bab_alberello_fiorito, i cespugli fioriti, bab_ricadente, bab_ricadente_fiori, bab_cascata_verde.
 
 Il nome del luogo resta `citta` (il salvataggio, le uscite e le prove lo cercano così). Si rilancia uguale:
 
@@ -304,7 +304,8 @@ def celle():
         for x in range(x0, x1 + 1):
             for z in range(z0, z1 + 1):
                 if c.get((x, q, z)) == 'K' and not edificio_in(x, z, q) and (x, z) not in SU_SCALA:
-                    c[(x, q, z)] = 'e'
+                    interno = x0 < x < x1 and z0 < z < z1
+                    c[(x, q, z)] = 'A' if interno and caso(x, z, q, 5) % 4 == 0 else 'e'
     return c, cime
 
 
@@ -369,7 +370,7 @@ def vesti(c):
         fuori[(x, s, z)] = v
     # La soletta: la cella di pieno subito sotto il pavimento di una piazza, quando sotto c'è il vuoto.
     for (x, s, z), v in list(fuori.items()):
-        if v == 'O' and c.get((x, s + 1, z)) in ('K', 'e') and s > 0 and (x, s - 1, z) not in c:
+        if v == 'O' and c.get((x, s + 1, z)) in ('K', 'e', 'A') and s > 0 and (x, s - 1, z) not in c:
             fuori[(x, s, z)] = 'S'
     return fuori
 
@@ -392,15 +393,11 @@ def pavimenta(fuori):
                     fuori[(x, s, z)] = segno
                     break
             continue
-        segno = None
-        for (dx, dz), cordolo in CORDOLO.items():
-            if fuori.get((x + dx, s, z + dz)) == 'e':
-                segno = cordolo
-                break
+        segno = None             # niente cordolo verso il prato: un pezzo in meno da disegnare in ogni blocco
         if segno is None:
-            # Il lastricato consumato e gli scoli solo sul mercato: altrove un pezzo solo, per le chiamate di disegno.
+            # Il lastricato consumato solo sul mercato: altrove un pezzo solo, per le chiamate di disegno.
             k = caso(x, z, s) % 97 if s == 10 and dentro(x, z, MERCATO) else 50
-            segno = 'G' if k < 2 else 'U' if k < 30 else 'L'
+            segno = 'U' if k < 30 else 'L'
         fuori[(x, s, z)] = segno
     return fuori
 
@@ -417,6 +414,7 @@ def parapetti(cime, c):
     """Su ogni lato da cui si cadrebbe dal bordo di una piazza: il parapetto (bab_parapetto) sopra il vuoto, il muretto basso
     (che si salta) dove il salto è al più SALTO_LIBERO; dove due parapetti si incontrano ad angolo, il pezzo d'angolo chiude
     lo spigolo. Niente contro la roccia, sul ruscello (lì c'è il limite), verso le scale e davanti agli edifici."""
+    muri = {}                      # (x, z, q) -> i versi del vuoto corto: il muretto passa nel mezzo della cella
     lati = {}                      # (a, b, asse, q) -> se è basso: il lato x (da (a, b) a (a + 1, b)) o z (da (a, b) a (a, b + 1))
     for _, rett, q, _, _ in PIAZZE:
         for r in rett:
@@ -437,7 +435,10 @@ def parapetti(cime, c):
                             if g[2] + 1 == q and (x, z) == (vx + su[0], vz + su[1]) or g[2] == q and (x, z) == (vx - su[0], vz - su[1]):
                                 continue
                             sotto = max(sotto, g[2])
-                        basso = q - sotto <= SALTO_LIBERO
+                        if q - sotto <= SALTO_LIBERO:
+                            muri.setdefault((x, z, q), set()).add((dx, dz))
+                            continue
+                        basso = False
                         if dz:
                             lati[(x, z + max(dz, 0), 'x', q)] = basso
                         else:
@@ -445,17 +446,22 @@ def parapetti(cime, c):
     righe = ['// I parapetti sopra il vuoto, i muretti bassi sopra i salti corti; gli angoli dei parapetti.']
     for (a, b, asse, q), basso in sorted(lati.items()):
         if asse == 'x':
-            if basso:
-                righe += [f'bab_muro_basso {a + lungo:g} {q} {b - MURETTO / 2 if (a, b - 1) in cime and q in cime[(a, b - 1)] else b + MURETTO / 2:g} 0 scala {MURETTO:g}'
-                          for lungo in (0.25, 0.75)]
-            else:
-                righe.append(f'bab_parapetto {a + 0.5:g} {q} {b} 0')
+            righe.append(f'bab_parapetto {a + 0.5:g} {q} {b} 0')
         else:
-            if basso:
-                righe += [f'bab_muro_basso {a - MURETTO / 2 if (a - 1, b) in cime and q in cime[(a - 1, b)] else a + MURETTO / 2:g} {q} {b + lungo:g} 90 scala {MURETTO:g}'
-                          for lungo in (0.25, 0.75)]
-            else:
-                righe.append(f'bab_parapetto {a} {q} {b + 0.5:g} 90')
+            righe.append(f'bab_parapetto {a} {q} {b + 0.5:g} 90')
+    # I muretti (bab_muretto, alti 0,625 m) passano nel mezzo della cella del bordo: dritti, e nella cella d'angolo il pezzo
+    # d'angolo, coi bracci verso i dritti vicini; così non si sovrappongono.
+    angoli_muro = {frozenset({(0, 1), (1, 0)}): 0, frozenset({(0, -1), (1, 0)}): 90,
+                   frozenset({(0, -1), (-1, 0)}): 180, frozenset({(0, 1), (-1, 0)}): 270}
+    for (x, z, q), versi in sorted(muri.items()):
+        giro = angoli_muro.get(frozenset(versi))
+        if giro is not None:
+            righe.append(f'bab_muretto_angolo {x + 0.5:g} {q} {z + 0.5:g} {giro}')
+            continue
+        if any(dz for _, dz in versi):
+            righe.append(f'bab_muretto {x + 0.5:g} {q} {z + 0.5:g} 0')
+        if any(dx for dx, _ in versi):
+            righe.append(f'bab_muretto {x + 0.5:g} {q} {z + 0.5:g} 90')
     for px, pz, q in sorted({(a, b, q) for (a, b, _, q), basso in lati.items() if not basso}
                             | {(a + 1, b, q) for (a, b, s, q), basso in lati.items() if not basso and s == 'x'}
                             | {(a, b + 1, q) for (a, b, s, q), basso in lati.items() if not basso and s == 'z'}):
@@ -498,18 +504,18 @@ def acqua():
 
 
 def scale_righe():
-    righe = ['// Le scale: bab_gradini sul pieno di conci (bab_pieno, nelle celle), coi fianchi (bab_gradini_fianco) ai due lati.']
+    righe = ['// Le scale: bab_gradini_pieno sul pieno di conci (bab_pieno, nelle celle), coi fianchi (bab_gradini_fianco) ai due lati.']
     for gx, gz, base, giro, cel, verso in GRADINI:
         if verso == 'n':
-            righe.append(f'bab_gradini {gx + 0.5:g} {base} {gz + 0.5:g} {giro}')
+            righe.append(f'bab_gradini_pieno {gx + 0.5:g} {base} {gz + 0.5:g} {giro}')
             for fx in (gx, gx + 3):
                 righe.append(f'bab_gradini_fianco {fx} {base} {gz + 0.5:g} {giro}')
         elif verso == 'o':
-            righe.append(f'bab_gradini {gx + 0.5:g} {base} {gz + 2.5:g} {giro}')
+            righe.append(f'bab_gradini_pieno {gx + 0.5:g} {base} {gz + 2.5:g} {giro}')
             for fz in (gz, gz + 3):
                 righe.append(f'bab_gradini_fianco {gx + 0.5:g} {base} {fz} {giro}')
         else:
-            righe.append(f'bab_gradini {gx + 1.5:g} {base} {gz + 0.5:g} {giro}')
+            righe.append(f'bab_gradini_pieno {gx + 1.5:g} {base} {gz + 0.5:g} {giro}')
             for fz in (gz, gz + 3):
                 righe.append(f'bab_gradini_fianco {gx + 1.5:g} {base} {fz} {giro}')
     return righe
@@ -614,14 +620,14 @@ def fiume_righe():
                 r.append(f'bab_palma_alta {xc + 0.5:g} {cima + 1 if cima >= 0 else 0} {z + 0.5:g} {(xc + z) * 47 % 360}')
     r.append('// Il fondo valle: le palme e i cespugli fra i pilastri e lungo il ruscello.')
     for x, z in ((40, 108), (46, 116), (60, 110), (70, 126), (30, 120), (88, 118), (12, 116), (58, 128), (36, 128)):
-        r.append(f'bab_palma {x + 0.5:g} 0 {z + 0.5:g} {x * 37 % 360}')
+        r.append(f'bab_palma_alta {x + 0.5:g} 0 {z + 0.5:g} {x * 37 % 360}')
     return r
 
 
 # Pochi pezzi diversi, mescolati: ogni pezzo in più è una chiamata di disegno in più in ogni blocco di 16 m in cui compare.
-ALTE = ['bab_cipresso', 'bab_palma', 'bab_alberello', 'bab_cipresso']
-FIORI = ['bab_fiori_misti', 'bab_cespuglio_fiori', 'bab_felce_grande', 'bab_fiori_misti', 'bab_cespuglio_fiori',
-         'bab_felce_grande', 'bab_fiori_misti']
+ALTE = ['bab_cipresso', 'bab_alberello_fiorito', 'bab_cipresso', 'bab_alberello_fiorito']
+FIORI = ['bab_cespuglio_giallo', 'bab_cespuglio_lilla', 'bab_cespuglio_giallo', 'bab_cespuglio_lilla', 'bab_cespuglio_giallo',
+         'bab_cespuglio_lilla', 'bab_cespuglio_lilla']
 
 
 def vicino_passaggio(x, z, q):
@@ -639,6 +645,10 @@ def giardini(fuori):
     for i, (x0, z0, x1, z1, q) in enumerate(GIARDINI):
         for x in range(x0, x1 + 1):
             for z in range(z0, z1 + 1):
+                if fuori.get((x, q, z)) == 'A':
+                    # L'aiuola: la terra a zolle col suo cespuglio fiorito.
+                    r.append(f'{FIORI[k % 7]} {x + 0.5:g} {q} {z + 0.5:g} {k % 360}')
+                    continue
                 if fuori.get((x, q, z)) != 'e':
                     continue
                 k = caso(x, z, q, i)
@@ -671,8 +681,8 @@ def verde_che_ricade(cime, fuori):
                     continue
                 if (x, q - 1, z) in fuori or (x, q, z) in fuori:
                     continue
-                pezzo = ('bab_rampicante_cascata', 'bab_rampicante_fiori', 'bab_rampicante_cascata', 'bab_rampicante_cascata')[k % 4]
-                r.append(f'{pezzo} {x + 0.5:g} {q - 3} {z + 0.5:g} 180')
+                pezzo = ('bab_cascata_verde', 'bab_ricadente_fiori', 'bab_ricadente', 'bab_cascata_verde')[k % 4]
+                r.append(f'{pezzo} {x + 0.5:g} {q} {z1 + 0.5:g} 180')
                 k += 1
     r.append('// I giardini sui tetti di taverna e alchimista: il prato, le piante alte, i fiori; il verde che ricade dal fronte.')
     for nome, x0, z0, giro, q in EDIFICI:
@@ -682,14 +692,14 @@ def verde_che_ricade(cime, fuori):
         tetto = q + 6
         for x in range(x0 + 1, x0 + w - 1):
             for z in range(z0 + 1, z0 + d - 2):
-                r.append(f'bab_prato {x + 0.5:g} {tetto - 0.9375:g} {z + 0.5:g} 0')
+                r.append(f'bab_prato {x + 0.5:g} {tetto - 0.9375:g} {z + 0.5:g} 0')  # sopra il tetto, 1/16 di metro più su
                 kk = caso(x, z, 7)
                 if kk % 11 == 0:
                     r.append(f'{ALTE[kk % 4]} {x + 0.5:g} {tetto + 0.0625:g} {z + 0.5:g} {kk % 360}')
                 elif kk % 3 == 0:
                     r.append(f'{FIORI[kk % 7]} {x + 0.5:g} {tetto + 0.0625:g} {z + 0.5:g} {kk % 360}')
         for x in range(x0, x0 + w, 2):
-            r.append(f'bab_rampicante_cascata {x + 0.5:g} {tetto - 3} {z0 + d + 0.5:g} 180')
+            r.append(f'{("bab_ricadente_fiori", "bab_cascata_verde")[x // 2 % 2]} {x + 0.5:g} {tetto:g} {z0 + d - 0.5:g} 180')
     return r
 
 
@@ -705,8 +715,7 @@ def testo():
         '// La città babilonese sulla montagna (SNZ-363), dalla sagoma approvata il 18/12 (a3268d1f): mezza scavata nel monte e mezza',
         '// fuori, su piazze sospese nel vuoto attaccate alla parete (+10, +15, +19, +25), col ruscello che scende in mezzo fino al',
         '// fiume largo, che non si attraversa. Lo scrive prova/genera_citta_babilonese_livello.py: non si ritocca a mano.',
-        '// segnaposto (SNZ-382): bab_roccia, bab_pieno, bab_soletta, bab_prato, bab_siepe, bab_cipresso, bab_alberello, bab_fiori_misti,',
-        '// bab_rampicante_cascata (in pezzi.json con un modello che c\'è già); cascata_stretta per la sorgente.',
+        '// I pezzi della montagna e dei giardini sono di SNZ-382. segnaposto: cascata_stretta per la sorgente nella grotta dell\'altare.',
         'nome citta',
         'tipo citta',
         'ambiente aperto autunno',
@@ -731,6 +740,7 @@ def testo():
         '7 bab_mosaico_fascia 180',
         '8 bab_mosaico_fascia 270',
         'e bab_prato',
+        'A bab_aiuola',
         'p bab_passaggio',
         'w laghetto',
         'q laghetto_basso',
@@ -745,7 +755,7 @@ def testo():
         for z in range(PROFONDO):
             righe.append(''.join(fuori.get((x, s, z), '.') for x in range(LARGO)))
         righe.append('')
-    righe += ['semina', 'bab_felce 0.05 su bab_prato', 'bab_fiori_misti 0.04 su bab_prato', '']
+    righe += ['semina', 'bab_felce 0.05 su bab_prato', '']
     righe.append('edifici')
     righe.extend(edifici())
     righe.append('')
