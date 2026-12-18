@@ -1,6 +1,6 @@
 # Requisiti funzionali — Sanzen
 
-> **Versione 0.13** — progetto BroTeam **SNZ**. Fonti: `docs/fonti/chat-chatgpt.md` (sessione di game
+> **Versione 0.14** — progetto BroTeam **SNZ**. Fonti: `docs/fonti/chat-chatgpt.md` (sessione di game
 > design, GDD fino alla 0.7; i rimandi `[chat §n]` indicano il blocco `=== n ===`), le risposte
 > dell'utente alle 10 domande dell'analista (giro 1, `[Q n]`), la conferma dell'utente del 09/12/2026
 > delle proposte dell'analista (`[conf. 09/12]`: D-34 … D-42, già PA-01 … PA-06 e PA-10 … PA-12) e la
@@ -34,6 +34,9 @@
 > (RF-130 … RF-141); superati RF-10, RF-12, RF-50, RF-53, RF-60 … RF-63; MVP riscritta (§7); nuovi punti aperti
 > PA-30 … PA-42. Lo stesso giorno le risposte della persona chiudono PA-31, PA-37, PA-39 e PA-42 (D-95 … D-98; D-94 è di
 > SNZ-339). Che cosa cambia nel backlog e quali card nascono (ND-03 … ND-11 sono SNZ-345 … SNZ-352): `docs/NUOVA_DIREZIONE.md`.
+> Dalla 0.14 (18/12/2026, card SNZ-339; **viene dopo la 0.13 di SNZ-307**, «Un unico dungeon», D-86 … D-93, e va unita dopo di
+> lei: in caso di conflitto restano tutte e due le righe e la testata passa a 0.14): la persona approva gli **aggiornamenti dal gioco** (`docs/proposte/AGGIORNAMENTI_GIOCO.md`,
+> revisione 3, strada T): D-94, RF-126; ritocco a RF-08. Il come è in `docs/ARCHITETTURA.md` 1.65 (§12, A-47).
 > Le decisioni dell'utente sono in §3; i punti ancora aperti in §9.
 
 ## 1. Visione
@@ -186,6 +189,7 @@ risposta della persona (i punti aperti PA-30 … PA-42 in §9). Ciò che è già
 | DIR-05 | **Le classi**: all'inizio le classi base, ognuna col suo equipaggiamento base; ogni run dà punti alla classe usata; l'albero delle abilità contiene le **sottoclassi**, che sbloccate restano per sempre e si scelgono per partire | [07:08] |
 | DIR-06 | **Le razze**: da definire; piacciono il **paguro**, la **vetrata**, il **sole**, la **stella cadente**, ma ogni razza deve stare bene con tutte le classi («il paguro con un arco leggendario di decimo livello, tutto rosso fluo»); oppure razze standard, per semplificare | [09:51] |
 | DIR-07 | **Per la MVP poche cose** | [00:59] |
+| D-94 | Aggiornamenti del gioco (18/12/2026) | Chi ha una versione del gioco più vecchia di quella della partita in cui entra può **aggiornarlo dal gioco**, se lo vuole («Aggiorna ora»: il gioco chiede sempre). Il gioco nuovo sta nelle **release del repository GitHub privato** del progetto; ogni amico riceve **dalla persona un suo accesso di sola lettura** (un token, solo quel repository, scade dopo un anno), **di persona o in una chat cifrata**, mai per email né in un gruppo; gli amici non sono collaboratori. Ogni versione è **firmata dalla persona** sul suo PC, e il gioco installa solo ciò che è firmato; mai una versione più vecchia; resta **una** versione precedente; la chiave non si revoca; nessun agente tocca la chiave (regola 70). La prima versione che sa aggiornarsi si passa a mano. **Verifica in due passi sull'account GitHub spenta**: rischio accettato dalla persona. Costo 0 € | decisione della persona del 18/12/2026 sulla proposta `docs/proposte/AGGIORNAMENTI_GIOCO.md` (SNZ-336, commenti 2654, 2660, 2666): «github ma manteniamo il repository privato attuale», «Sì, tutto come proposto», «Sì, approvo», «Di persona o chat cifrata», verifica in due passi: «No» |
 
 ## 4. Glossario
 
@@ -226,7 +230,8 @@ risposta della persona (i punti aperti PA-30 … PA-42 in §9). Ciò che è già
 - RF-05 Qualunque membro può ospitare la partita (D-34): a ogni salvataggio la copia della partita va a tutti i membri presenti; chi ospita usa la propria copia; se un membro si unisce con una copia più recente di quella dell'ospite, il gioco lo dice a entrambi prima di procedere.
 - RF-06 La partita si salva da sola a ogni cambio di giorno e quando l'ospite esce; se l'ospite si disconnette, gli altri tornano al menu con un messaggio. Sul server dedicato (D-85) si salva anche a intervalli di pochi minuti, quando esce l'ultimo giocatore e allo spegnimento, con copie di riserva; se il server si ferma, i giocatori tornano al menu con «Il server si è fermato».
 - RF-07 La difficoltà dei nemici si adatta al numero di giocatori presenti, così che si possa giocare da soli **(valori da bilanciare)**.
-- RF-08 All'ingresso in una partita online, chi ha una versione del gioco diversa da quella dell'ospite è rifiutato con «Versione diversa»; chi ha la stessa versione ma **dati di gioco diversi** è rifiutato con «Dati di gioco diversi» (D-51). In entrambi i casi resta nel menu e la partita dell'ospite non cambia.
+- RF-08 All'ingresso in una partita online, chi ha una versione del gioco diversa da quella dell'ospite è rifiutato con «Versione diversa»; chi ha la stessa versione ma **dati di gioco diversi** è rifiutato con «Dati di gioco diversi» (D-51). In entrambi i casi resta nel menu e la partita dell'ospite non cambia. Dal 18/12/2026 (D-94) il rifiuto per versione dice anche la versione dell'ospite.
+- RF-126 Chi è rifiutato con «Versione diversa» da una partita che ha una versione **più nuova** della sua legge «C'è la versione X. Aggiorna ora?» se quella versione è disponibile, e con il suo accesso può aggiornare il gioco senza riceverlo a mano: il gioco scarica, controlla la firma della persona, si chiude e riparte nella versione nuova; se qualcosa non torna non installa niente, lo dice, e la versione di prima resta. Se la partita ha una versione **più vecchia** legge «Il server ha una versione più vecchia: avvisa chi lo gestisce» (D-94).
 
 ### 5.2 Personaggio
 
