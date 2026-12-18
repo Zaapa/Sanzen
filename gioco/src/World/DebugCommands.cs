@@ -9,6 +9,7 @@ using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Net.Protocol;
 using Sanzen.Core.Rules.Combat;
+using Sanzen.Core.Rules.Guild;
 using Sanzen.Net;
 
 namespace Sanzen.World;
@@ -53,6 +54,16 @@ public partial class DebugCommands : Node
     public const string DayKey = "debug.console.done.day";
     public const string HealKey = "debug.console.done.heal";
 
+    // SNZ-367: la bacheca della gilda, chiesta a chi decide coi messaggi veri della bacheca.
+    public const string QuestAskedKey = "debug.console.done.quest_asked";
+    public const string QuestBoardKey = "debug.console.done.quest_board";
+    public const string QuestLineKey = "debug.console.quest.line";
+    public const string QuestFreeKey = "debug.console.quest.free";
+    public const string QuestActiveKey = "debug.console.quest.active";
+    public const string QuestDoneKey = "debug.console.quest.done";
+    public const string QuestTakenKey = "debug.console.done.quest_taken";
+    public const string QuestPaidKey = "debug.console.done.quest_paid";
+
     private const string Tag = "[Sanzen] console:";
 
     // Dove nascono i nemici del comando: a quanti metri davanti a chi l'ha chiesto, e a quanti l'uno dall'altro.
@@ -70,6 +81,9 @@ public partial class DebugCommands : Node
         new(new("ora", "debug.console.about.clock", [new("debug.console.arg.clock", CommandArgumentKind.Clock)]), (commands, peer, line) => commands.Clock(line)),
         new(new("giorno", "debug.console.about.day", [new("debug.console.arg.day", CommandArgumentKind.Day)]), (commands, peer, line) => commands.Day(line)),
         new(new("vita piena", "debug.console.about.heal", []), (commands, peer, line) => commands.Heal(peer)),
+        new(new("bacheca", "debug.console.about.board", []), (commands, peer, line) => commands.Board(), Here: true),
+        new(new("prendi", "debug.console.about.take", [new("debug.console.arg.quest", CommandArgumentKind.Quest)]), (commands, peer, line) => commands.Take(line), Here: true),
+        new(new("consegna", "debug.console.about.turn_in", [new("debug.console.arg.quest", CommandArgumentKind.Quest)]), (commands, peer, line) => commands.TurnIn(line), Here: true),
         new(new("aiuto", "debug.console.about.help", []), (commands, peer, line) => commands.Help(), Here: true),
     ];
 
@@ -80,6 +94,9 @@ public partial class DebugCommands : Node
     private MatchSync? Match => Place.GetNodeOrNull<MatchSync>("Match");
 
     private bool IsClient => Match is { IsClient: true };
+
+    // «bacheca» chiesta: il diario che arriva si scrive nella console.
+    private bool _boardAsked;
 
     /// <summary>I comandi, per l'aiuto e per il completamento.</summary>
     public static IReadOnlyList<CommandSpec> Commands => Specs;
@@ -96,6 +113,11 @@ public partial class DebugCommands : Node
         {
             match.DebugCommandAsked = Decide;
             match.DebugCommandAnswered += OnAnswered;
+            if (match.Quests is { } quests)
+            {
+                quests.Answered += OnQuestAnswered;
+                quests.JournalChanged += OnJournal;
+            }
         }
     }
 
@@ -104,6 +126,11 @@ public partial class DebugCommands : Node
         if (Match is { } match)
         {
             match.DebugCommandAnswered -= OnAnswered;
+            if (match.Quests is { } quests)
+            {
+                quests.Answered -= OnQuestAnswered;
+                quests.JournalChanged -= OnJournal;
+            }
         }
     }
 
@@ -117,6 +144,7 @@ public partial class DebugCommands : Node
             CommandArgumentKind.Species => content is null ? [] : [.. content.Species.All.Select(species => species.Id.Value)],
             CommandArgumentKind.Item => content is null ? [] : [.. content.Items.All.Select(item => item.Id.Value)],
             CommandArgumentKind.Grade => [.. ItemGrades.All.Select(ItemGrades.Name)],
+            CommandArgumentKind.Quest => content is null ? [] : [.. content.Quests.All.Select(quest => quest.Id.Value)],
             _ => [],
         };
     }
@@ -300,6 +328,73 @@ public partial class DebugCommands : Node
 
         fighter.Health.Restore(fighter.Health.Max);
         return Done(HealKey, ("health", Number(fighter.Health.Current)));
+    }
+
+    // SNZ-367: la bacheca, il diario, la presa e la consegna, chiesti a chi decide coi messaggi della bacheca (MatchQuests): su un client li
+    // decide l'ospite, e la risposta arriva dopo nella console.
+    private DebugCommandOutcome Board()
+    {
+        if (Match?.Quests is not { } quests)
+        {
+            return Failed(CannotKey, ("value", "bacheca"));
+        }
+
+        _boardAsked = true;
+        quests.RequestLook();
+        return Done(QuestAskedKey, ("quest", "bacheca"));
+    }
+
+    private DebugCommandOutcome Take(ParsedCommand line)
+    {
+        if (Match?.Quests is not { } quests)
+        {
+            return Failed(CannotKey, ("value", line.Text(0)));
+        }
+
+        quests.RequestTake(new QuestId(line.Text(0)));
+        return Done(QuestAskedKey, ("quest", line.Text(0)));
+    }
+
+    private DebugCommandOutcome TurnIn(ParsedCommand line)
+    {
+        if (Match?.Quests is not { } quests)
+        {
+            return Failed(CannotKey, ("value", line.Text(0)));
+        }
+
+        quests.RequestTurnIn(new QuestId(line.Text(0)));
+        return Done(QuestAskedKey, ("quest", line.Text(0)));
+    }
+
+    private void OnQuestAnswered(QuestAnswer answer)
+    {
+        var outcome = answer.Code is { } code
+            ? Failed($"error.{code}", ("value", answer.Quest))
+            : answer.Act == QuestActs.TurnIn ? Done(QuestPaidKey, ("quest", answer.Quest), ("coins", Number(answer.Coins))) : Done(QuestTakenKey, ("quest", answer.Quest));
+        GD.Print($"{Tag} bacheca: «{answer.Act}» {answer.Quest} → {outcome.Key}");
+        Answered?.Invoke(outcome);
+    }
+
+    // Il diario chiesto con «bacheca»: un annuncio per riga, libero, preso col conto o consegnato.
+    private void OnJournal(QuestJournalUpdate journal)
+    {
+        if (!_boardAsked || Place.Play?.Simulation.Content is not { } content)
+        {
+            return;
+        }
+
+        _boardAsked = false;
+        var lines = journal.Board.Select(id =>
+        {
+            var active = journal.Active.FirstOrDefault(quest => quest.Quest == id);
+            var goal = content.Quests.TryGet(new QuestId(id), out var quest) ? QuestJournals.GoalOf(quest) : 0;
+            var state = active is not null ? TextTemplate(QuestActiveKey, ("count", Number(active.Count)), ("goal", Number(goal)))
+                : journal.Done.Contains(id) ? TranslationServer.Translate(QuestDoneKey).ToString()
+                : TranslationServer.Translate(QuestFreeKey).ToString();
+            var name = TranslationServer.Translate(Sanzen.Core.Data.Localization.ContentTextKeys.NameKey(Sanzen.Core.Data.Localization.ContentTextKeys.QuestType, id)).ToString();
+            return "\n" + TextTemplate(QuestLineKey, ("quest", id), ("name", name), ("state", state));
+        });
+        Answered?.Invoke(Done(QuestBoardKey, ("week", journal.Week.ToString(CultureInfo.InvariantCulture)), ("lines", string.Concat(lines))));
     }
 
     private DebugCommandOutcome Help()

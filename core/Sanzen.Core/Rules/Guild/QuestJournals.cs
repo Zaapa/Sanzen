@@ -158,8 +158,15 @@ public sealed class QuestJournals
         return Result<QuestPayout>.Success(new QuestPayout(definition, coins, reward.ClassPoints, reward.Items, taken));
     }
 
-    // Quanto chiede il conto: le uccisioni della caccia, gli oggetti della raccolta, 1 per il piano raggiunto e per il boss.
-    private static int GoalOf(QuestDef quest) => quest.Kind is QuestKind.Hunt or QuestKind.Deliver ? quest.Goal.Count : 1;
+    /// <summary>
+    /// Quanto chiede il conto: le uccisioni della caccia, gli oggetti della raccolta, 1 per il piano raggiunto e per il boss. Pubblico dalla SNZ-367,
+    /// per chi mostra il diario («Larve 3/8»).
+    /// </summary>
+    public static int GoalOf(QuestDef quest)
+    {
+        ArgumentNullException.ThrowIfNull(quest);
+        return quest.Kind is QuestKind.Hunt or QuestKind.Deliver ? quest.Goal.Count : 1;
+    }
 
     // Il conto nuovo di ogni quest presa da chi è in present, fino a quanto chiede.
     private void Advance(IReadOnlyList<Guid> present, ContentDb content, Func<QuestDef, int, int> next)

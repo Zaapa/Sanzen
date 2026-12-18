@@ -173,6 +173,7 @@ percorso (`sezione.campo`).
 | `guild.boardContracts` | I contratti della settimana (`contract`) sulla bacheca di ogni giocatore | annunci | intero ≥ 0 | 1 | SNZ-364 |
 | `guild.activePerPlayer` | Quante quest prese e non consegnate può avere un giocatore insieme | quest | intero ≥ 1 | 3 | SNZ-364 |
 | `guild.coinsPerDifficultyLevel` | Quanto cresce il premio in monete per ogni livello di difficoltà del dungeon oltre il primo (0.25 = +25%) | parte | numero ≥ 0 | 0.25 | SNZ-364 |
+| `guild.coinItem` | L'oggetto di `oggetti.json` in cui il bancone paga le monete del premio; la validazione all'avvio controlla che ci sia (se `quest.json` ha annunci) | ID | un oggetto dei dati | `coin` | SNZ-367 |
 | `guild.deliverPriceShare` | Una quest di raccolta paga almeno questa volta il prezzo di vendita degli oggetti che chiede; si controlla quando gli oggetti avranno un prezzo (ND-14) | volte | numero ≥ 1 | 1.5 | SNZ-364 |
 | `classPoints.perFloor` | I punti di classe per ogni piano nuovo raggiunto nella run, scendendo dalla scala al piano dopo | punti | intero ≥ 0 | 1 | SNZ-347 (regola approvata in SNZ-346, ALBERI_CLASSE §3) |
 | `classPoints.killsPerPoint` | Ogni quanti nemici abbattuti nella run (da chi gioca o dai compagni entro `progression.shareRadius`) si ha un punto, per difetto | nemici | intero ≥ 1 | 10 | SNZ-347 |

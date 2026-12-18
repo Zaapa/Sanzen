@@ -231,6 +231,12 @@ internal static class ParametersReader
                 report(Field(name), ContentErrorCodes.OutOfRange, $"{value.ToString(CultureInfo.InvariantCulture)} ∉ [{least.ToString(CultureInfo.InvariantCulture)}, ∞)");
             }
         }
+
+        // SNZ-367: che l'oggetto ci sia lo dice QuestBandCheck, coi dati; qui che sia scritto.
+        if (string.IsNullOrWhiteSpace(guild.CoinItem))
+        {
+            report(Field(nameof(GuildParameters.CoinItem)), ContentErrorCodes.InvalidValue, "vuoto: serve l'ID di un oggetto");
+        }
     }
 
     /// <summary>SNZ-340 (ARCHITETTURA §12.4, M-4): i tetti maggiori di 0, e un file non oltre il totale.</summary>

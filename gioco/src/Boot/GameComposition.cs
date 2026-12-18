@@ -54,6 +54,10 @@ public static class GameComposition
 
             // SNZ-347: dopo i punti dati alla classe della run (in CreateStandard), così chi salva e chi lo dice trova già i punti nuovi.
             builder.Subscribe<ClassRunEnded>(gameEvents.Raise);
+            // SNZ-367: dopo il conto delle quest (in CreateStandard), così chi manda il diario trova già i conti nuovi.
+            builder.Subscribe<EnemyKilledOnFloor>(gameEvents.Raise);
+            builder.Subscribe<FloorReached>(gameEvents.Raise);
+            builder.Subscribe<BossDefeated>(gameEvents.Raise);
         }
 
         return Result<Simulation>.Success(builder.Build());

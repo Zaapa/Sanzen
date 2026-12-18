@@ -764,11 +764,11 @@ public class GameParametersTests
     [Fact]
     public void Load_ReadsTheGuildBoard()
     {
-        Assert.Equal(new GuildParameters(4, 1, 1, 3, 0.25, 1.5), LoadParameters(TestParameters.Valid).Guild);
+        Assert.Equal(new GuildParameters(4, 1, 1, 3, 0.25, 1.5, "coin"), LoadParameters(TestParameters.Valid).Guild);
 
         var real = ContentLoader.Load(new DirectoryContentSource(RepositoryPaths.GameData));
         Assert.True(real.IsSuccess, string.Join("\n", real.Errors));
-        Assert.Equal(new GuildParameters(4, 1, 1, 3, 0.25, 1.5), real.Value.Parameters.Guild);
+        Assert.Equal(new GuildParameters(4, 1, 1, 3, 0.25, 1.5, "coin"), real.Value.Parameters.Guild);
     }
 
     [Theory]

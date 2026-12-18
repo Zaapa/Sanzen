@@ -178,7 +178,8 @@
     "boardContracts": 1,
     "activePerPlayer": 3,
     "coinsPerDifficultyLevel": 0.25,
-    "deliverPriceShare": 1.5
+    "deliverPriceShare": 1.5,
+    "coinItem": "coin"
   },
   "classPoints": {
     "perFloor": 1,
