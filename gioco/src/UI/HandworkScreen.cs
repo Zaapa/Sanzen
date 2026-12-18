@@ -9,6 +9,7 @@ using Sanzen.Core.Data.Definitions.Handwork;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Data.Localization;
 using Sanzen.Core.Data.Registries;
+using Sanzen.Core.Levels;
 using Sanzen.Core.Models;
 using Sanzen.Core.Rules.Characters;
 using Sanzen.Core.Rules.Crafting;
@@ -62,6 +63,8 @@ public partial class HandworkScreen : Control
     private HandworkStep _step;
     private IReadOnlyList<RecipeItem>? _taken;
     private Vector3? _structureAt;
+    private PlacedPiece?[] _stations = [];
+    private HandworkTools? _tools;
     private Vector3 _from;
     private Vector3 _to;
     private float _fromYaw;
@@ -96,13 +99,27 @@ public partial class HandworkScreen : Control
         Result,
     }
 
-    /// <summary>Quali pezzi d'arredo fanno ogni postazione, nell'ordine di <see cref="HandworkStation"/>: nomi separati da virgole, il più vicino alla struttura.</summary>
+    /// <summary>
+    /// Quali pezzi d'arredo fanno ogni postazione, nell'ordine di <see cref="HandworkStation"/>: nomi separati da virgole, in ordine di
+    /// preferenza; di un nome, la copia più vicina alla struttura.
+    /// </summary>
     [Export]
     public string[] StationPieces { get; set; } = [];
 
-    /// <summary>A che distanza dal pezzo, in metri, sta chi lavora a ogni postazione, nell'ordine di <see cref="HandworkStation"/>.</summary>
+    /// <summary>
+    /// Dove sta chi lavora a ogni pezzo d'una postazione, nella misura del pezzo (in metri, prima del suo giro): il lato da cui il pezzo si
+    /// lavora (SNZ-334).
+    /// </summary>
     [Export]
-    public float[] StationDistances { get; set; } = [];
+    public Godot.Collections.Dictionary<string, Vector3> PieceStands { get; set; } = [];
+
+    /// <summary>Dove guarda chi lavora a ogni pezzo d'una postazione, nella misura del pezzo: il punto che si lavora.</summary>
+    [Export]
+    public Godot.Collections.Dictionary<string, Vector3> PieceTargets { get; set; } = [];
+
+    /// <summary>I pezzi della forgia, il cui fuoco segue il mantice (separati da virgole, in ordine di preferenza).</summary>
+    [Export]
+    public string ForgePieces { get; set; } = string.Empty;
 
     /// <summary>Quanto lontano dalla struttura, in metri, si cerca il pezzo di una postazione: oltre, si lavora dove si è.</summary>
     [Export]
@@ -141,6 +158,22 @@ public partial class HandworkScreen : Control
 
     /// <summary>Vero mentre si chiede la conferma di «Smetti».</summary>
     public bool IsConfirming => ConfirmPanel.Visible;
+
+    /// <summary>Gli attrezzi della Fucina che si muovono, mentre si lavora; <c>null</c> fuori dal lavoro.</summary>
+    public HandworkTools? Tools => _tools;
+
+    /// <summary>
+    /// Dove si mette chi lavora alla postazione <paramref name="station"/> della struttura che sta in <paramref name="structure"/>, nel luogo
+    /// <paramref name="level"/>, e il pezzo a cui lavora; <c>null</c> se il luogo non ha il pezzo (e si lavora dove si è).
+    /// </summary>
+    public (Vector3 At, float Yaw, PlacedPiece Piece)? StationAt(LevelPlace level, Vector3 structure, HandworkStation station)
+    {
+        ArgumentNullException.ThrowIfNull(level);
+        var index = (int)station;
+        return index < StationPieces.Length && HandworkStations.Piece(level, structure, StationPieces[index], StationReach) is { } piece
+            ? Stand(level, piece)
+            : null;
+    }
 
     /// <summary>La struttura del lavoro.</summary>
     public StructureId Structure => _structure;
@@ -422,6 +455,11 @@ public partial class HandworkScreen : Control
         }
 
         Look(seconds);
+        if (_tools is not null && IsInstanceValid(_tools))
+        {
+            _tools.Work(_play.Pose, _step == HandworkStep.Playing, (float)_play.Heat, seconds);
+        }
+
         Refresh();
     }
 
@@ -486,6 +524,7 @@ public partial class HandworkScreen : Control
         _taken = null;
         var player = _player!;
         _structureAt = _level?.Invoke() is { } level ? HandworkStations.StructureAt(level, _structure, player.GlobalPosition) : null;
+        TakeStations();
         _body = HandworkBody.Attach(player.GetNode<Node3D>("Body"));
         _body.Prepare(recipe.Product.ItemId);
         (_lookYaw, _lookPitch) = (_camera!.LookYaw, _camera.LookPitch);
@@ -510,16 +549,55 @@ public partial class HandworkScreen : Control
         var player = _player!;
         var station = (int)play.Station;
         (_from, _fromYaw) = player.WorkPose ?? (player.GlobalPosition, player.Rotation.Y);
-        var found = _level?.Invoke() is { } level && _structureAt is { } structure && station < StationPieces.Length && station < StationDistances.Length
-            ? HandworkStations.Station(level, structure, StationPieces[station], StationDistances[station], StationReach)
-            : null;
-        (_to, _toYaw) = found ?? (_from, _fromYaw);
+        (_to, _toYaw) = _level?.Invoke() is { } level && station < _stations.Length && _stations[station] is { } piece && Stand(level, piece) is { } found
+            ? (found.At, found.Yaw)
+            : (_from, _fromYaw);
         _glide = 0f;
         _glideSeconds = Mathf.Max((float)_rules!.Parameters.Handwork.StepSeconds, _from.DistanceTo(_to) / Mathf.Max(0.1f, GlideMetersPerSecond));
         _step = HandworkStep.Moving;
         _isPouringShown = false;
         PlayPose(play.Pose);
         player.WorkPose = (_from, _fromYaw);
+    }
+
+    // I pezzi delle postazioni, una volta all'inizio: le loro parti che si muovono prendono il posto delle copie del luogo, e il fuoco della
+    // forgia segue il mantice.
+    private void TakeStations()
+    {
+        _tools?.Release();
+        _tools = null;
+        _stations = new PlacedPiece?[StationPieces.Length];
+        if (_level?.Invoke() is not { } level || _structureAt is not { } structure)
+        {
+            return;
+        }
+
+        _tools = HandworkTools.Attach(level);
+        for (var station = 0; station < StationPieces.Length; station++)
+        {
+            _stations[station] = HandworkStations.Piece(level, structure, StationPieces[station], StationReach);
+            if (_stations[station] is { } piece)
+            {
+                _tools.Take(level, piece);
+            }
+        }
+
+        if (HandworkStations.Piece(level, structure, ForgePieces, StationReach) is { } forge && level.SceneOf(forge) is { } fire)
+        {
+            _tools.TakeFire(fire);
+        }
+    }
+
+    private (Vector3 At, float Yaw, PlacedPiece Piece)? Stand(LevelPlace level, PlacedPiece piece)
+    {
+        var name = piece.Piece.Id.Value;
+        if (!PieceStands.TryGetValue(name, out var stand) || !PieceTargets.TryGetValue(name, out var target))
+        {
+            return null;
+        }
+
+        var (at, yaw) = HandworkStations.Station(level, piece, stand, target);
+        return (at, yaw, piece);
     }
 
     private void Glide(float seconds)
@@ -583,6 +661,15 @@ public partial class HandworkScreen : Control
         while (play.TryTakeGesture(out var gesture, out var hit))
         {
             _work!.ShowGesture(gesture, hit);
+            if (gesture == HandworkGesture.Bellows)
+            {
+                _tools?.Pump();
+            }
+            else if (gesture == HandworkGesture.Dip)
+            {
+                _tools?.Dip();
+            }
+
             HandworkLook.Gesture(_player!.Animator, _body, gesture, hit, play.Pose);
         }
 
@@ -731,6 +818,12 @@ public partial class HandworkScreen : Control
 
         _body?.Clear();
         _bodyPose = null;
+        if (_tools is not null && IsInstanceValid(_tools))
+        {
+            _tools.Release();
+        }
+
+        _tools = null;
         ResultPanel.Visible = false;
         ConfirmPanel.Visible = false;
         if (IsInsideTree() && GetViewport().GuiGetFocusOwner() is { } owner && (owner == this || IsAncestorOf(owner)))

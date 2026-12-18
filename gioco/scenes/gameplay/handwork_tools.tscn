@@ -1,0 +1,67 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://src/Gameplay/HandworkTools.cs" id="1_tools"]
+[ext_resource type="Script" path="res://src/Gameplay/HandworkPart.cs" id="2_part"]
+
+[sub_resource type="Resource" id="Part_incudine"]
+script = ExtResource("2_part")
+Piece = "incudine"
+Box = AABB(-0.2625, 0.93625, -0.26875, 0.63625, 0.14, 0.5875)
+Motion = 0
+Pivot = Vector3(0, 0, 0)
+Axis = Vector3(0, 1, 0)
+Amount = 0.0
+Seconds = 0.0
+Period = 0.0
+
+[sub_resource type="Resource" id="Part_mola"]
+script = ExtResource("2_part")
+Piece = "mola"
+Box = AABB(-0.096875, 0.246875, -0.440625, 0.19375, 0.88125, 0.88125)
+Motion = 1
+Pivot = Vector3(0, 0.6875, 0)
+Axis = Vector3(1, 0, 0)
+Amount = 240.0
+Seconds = 0.4
+Period = 0.0
+
+[sub_resource type="Resource" id="Part_mantice"]
+script = ExtResource("2_part")
+Piece = "mantice"
+Box = AABB(-0.75, 0.684375, -0.440625, 1.690625, 1.065625, 0.88125)
+Motion = 2
+Pivot = Vector3(0, 0.6875, 0)
+Axis = Vector3(0, 1, 0)
+Amount = 0.25
+Seconds = 0.4
+Period = 0.0
+
+[sub_resource type="Resource" id="Part_vasca"]
+script = ExtResource("2_part")
+Piece = "vasca"
+Box = AABB(-0.315625, 0.246875, -0.253125, 1.63125, 0.25625, 0.50625)
+Motion = 3
+Pivot = Vector3(0, 0, 0)
+Axis = Vector3(0, 1, 0)
+Amount = 0.02
+Seconds = 1.2
+Period = 0.5
+
+[sub_resource type="Resource" id="Part_secchio"]
+script = ExtResource("2_part")
+Piece = "secchio"
+Box = AABB(-0.19375, 0.465, -0.19375, 0.3875, 0.07, 0.3875)
+Motion = 3
+Pivot = Vector3(0, 0, 0)
+Axis = Vector3(0, 1, 0)
+Amount = 0.012
+Seconds = 1.2
+Period = 0.4
+
+[node name="HandworkTools" type="Node3D"]
+script = ExtResource("1_tools")
+Parts = Array[Resource]([SubResource("Part_incudine"), SubResource("Part_mola"), SubResource("Part_mantice"), SubResource("Part_vasca"), SubResource("Part_secchio")])
+FireNodes = PackedStringArray("Fire", "FireSmall", "FireLow")
+FireHeatGrow = 0.5
+FirePumpGrow = 0.25
+FireSeconds = 0.35

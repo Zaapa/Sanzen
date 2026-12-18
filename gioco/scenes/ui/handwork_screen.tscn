@@ -14,7 +14,23 @@ focus_mode = 2
 mouse_filter = 2
 script = ExtResource("1_screen")
 StationPieces = PackedStringArray("mantice", "incudine", "vasca,secchio", "mola", "banco_lavoro")
-StationDistances = PackedFloat32Array(0.55, 0.75, 0.7, 0.6, 0.7)
+PieceStands = Dictionary[String, Vector3]({
+"banco_lavoro": Vector3(0.5, 0, -0.75),
+"incudine": Vector3(0, 0, -0.75),
+"mantice": Vector3(-1.18, 0, 0),
+"mola": Vector3(-0.6, 0, -0.14),
+"secchio": Vector3(0, 0, -0.6),
+"vasca": Vector3(0.5, 0, -0.75)
+})
+PieceTargets = Dictionary[String, Vector3]({
+"banco_lavoro": Vector3(0.5, 0.94, 0),
+"incudine": Vector3(0, 0.94, 0),
+"mantice": Vector3(-0.69, 1.24, 0),
+"mola": Vector3(0, 1.13, -0.14),
+"secchio": Vector3(0, 0.5, 0),
+"vasca": Vector3(0.5, 0.5, 0)
+})
+ForgePieces = "forgia"
 StationReach = 14.0
 PosePitchDegrees = PackedFloat32Array(-66, -62, -66, -69, -60, -67, -60)
 PoseYawDegrees = PackedFloat32Array(-2, -10, 3, 11, 21, -12, 56)

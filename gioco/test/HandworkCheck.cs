@@ -7,12 +7,14 @@ using Sanzen.Boot;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Data.Localization;
 using Sanzen.Core.Levels;
+using Sanzen.Core.Models;
 using Sanzen.Core.Rules.Building;
 using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Data.Definitions.Handwork;
 using Sanzen.Core.Rules.Crafting;
 using Sanzen.Core.Rules.Inventory;
 using Sanzen.Core.Save;
+using Sanzen.Gameplay;
 using Sanzen.Net;
 using Sanzen.UI;
 using Sanzen.World;
@@ -28,6 +30,11 @@ namespace Sanzen.Tests;
 /// usato il controller, quello del controller); mentre si gioca non si alloca a ogni fotogramma. Alla fine l'esito dice il prodotto col
 /// grado, e il pezzo di quel grado è nel deposito; chiuso l'esito, il corpo e la camera tornano del giocatore. Poi «Smetti» prima della
 /// colata (Esc, «Smetti» nella conferma) lascia i minerali nello zaino.
+/// Dalla SNZ-334: la Fucina costruita su due lotti girati in versi opposti (18_38 a 270°, 58_38 a 90°), e a ogni postazione di tutte e due
+/// chi lavora sta davanti al pezzo, dal lato da cui si lavora: non dentro qualcosa che ferma, niente fra lui e il pezzo, a una distanza da
+/// braccia, rivolto al pezzo. Il giro si fa con la spada (fusione, martellatura, tempra, mola): durante la martellatura il martello
+/// appoggiato sull'incudine non si vede, la mola gira mentre si affila, il mantice si schiaccia e il fuoco cresce nella fusione, l'acqua
+/// ondeggia nella tempra; finito il lavoro il martello torna sull'incudine. Nell'incordatura dell'arco la corda va dal ricciolo alla mano.
 /// </summary>
 public static class HandworkCheck
 {
@@ -37,6 +44,10 @@ public static class HandworkCheck
     private static readonly ItemId Ore = new("iron_ore");
     private static readonly ItemId Helmet = new("iron_helmet");
     private static readonly RecipeId HelmetRecipe = new("iron_helmet");
+    private static readonly ItemId Sword = new("forged_sword");
+    private static readonly RecipeId SwordRecipe = new("forged_sword");
+    private static readonly ItemId Bow = new("reinforced_bow");
+    private const string Anvil = "incudine";
 
     // Fra due fotogrammi la camera non va oltre questo, in metri, più la corsa (8 m/s) per il tempo passato: oltre è uno scatto.
     private const float JumpMeters = 0.2f;
@@ -84,7 +95,7 @@ public static class HandworkCheck
             rules.Add(inventory, Ore, 6);
             // La Fucina sul lotto, con dentro le sue postazioni; il personaggio davanti alla forgia, dov'è la struttura.
             var camp = play.GetNode<MatchSync>("Match").BaseCamp!;
-            camp.Built.Replace([new BuiltStructure("18_38", Forge)]);
+            camp.Built.Replace([new BuiltStructure("18_38", Forge), new BuiltStructure("58_38", Forge)]);
             camp.TellAll();
             await Frames(host, 3);
             var level = play.Places!.Level!;
@@ -94,6 +105,7 @@ public static class HandworkCheck
                 return failures;
             }
 
+            failures.AddRange(Stations(level, handwork));
             play.Player.PutBack(structure + new Vector3(0f, 0.1f, 1f));
             await Frames(host, 3);
             screen.Open(Forge);
@@ -116,7 +128,7 @@ public static class HandworkCheck
             basis.QueueFree();
             screen.Open(Forge);
             await Frames(host, 2);
-            screen.Select(HelmetRecipe);
+            screen.Select(SwordRecipe);
             await Frames(host, 1);
             button.EmitSignal(BaseButton.SignalName.Pressed);
             await Until(host, () => handwork.IsWorking, 60);
@@ -127,14 +139,15 @@ public static class HandworkCheck
             }
 
             failures.AddRange(await PlayThrough(host, play, handwork, still, content.Parameters.Crafting.Handwork.Quench.StrawSeconds, content.Parameters.Crafting.Handwork.Hammer.RingSeconds));
+            var tools = handwork.Tools;
 
             // L'esito: il grado, e il pezzo di quel grado nel deposito; chiuso, si torna a giocare.
             await Until(host, () => handwork.IsResultShown, 240);
             var forge = screen.Work!.Stores!.Of(Forge)!;
-            var made = forge.Slots.FirstOrDefault(pile => pile?.ItemId == Helmet);
+            var made = forge.Slots.FirstOrDefault(pile => pile?.ItemId == Sword);
             var gradeName = made is null ? "?" : TranslationServer.Translate($"handwork.grade.{ItemGrades.Name(made.Grade)}").ToString();
             if (!handwork.IsResultShown || made is null || !handwork.ResultTitle.Text.Contains(gradeName, StringComparison.Ordinal)
-                || !handwork.ResultTitle.Text.StartsWith("Elmo di ferro", StringComparison.Ordinal) || handwork.ResultLines.Count < 3)
+                || !handwork.ResultTitle.Text.StartsWith("Spada forgiata", StringComparison.Ordinal) || handwork.ResultLines.Count < 3)
             {
                 failures.Add($"{Where}: l'esito dice «{handwork.ResultTitle.Text}» ({string.Join(" | ", handwork.ResultLines.Select(line => line.Text))}), nel deposito {made?.ItemId} {made?.Grade}");
             }
@@ -147,6 +160,17 @@ public static class HandworkCheck
             {
                 failures.Add($"{Where}: chiuso l'esito, al lavoro {handwork.IsWorking}, si vede {handwork.Visible}, corpo fermo {play.Player.WorkPose is not null}, camera al lavoro {play.Camera.IsAtWork}");
             }
+
+            // Finito il lavoro le copie del luogo tornano: il martello è di nuovo sull'incudine.
+            await Frames(host, 2);
+            var hidden = level.Blocks().Where(block => block.Piece.Id.Value == Anvil)
+                .Sum(block => Enumerable.Range(0, block.Multimesh.InstanceCount).Count(index => block.Multimesh.GetInstanceTransform(index).Basis.Determinant() == 0f));
+            if (handwork.Tools is not null || hidden > 0 || (tools is not null && GodotObject.IsInstanceValid(tools) && tools.Copies.Any()))
+            {
+                failures.Add($"{Where}: finito il lavoro {hidden} incudini restano nascoste, gli attrezzi del lavoro ci sono ancora {handwork.Tools is not null}");
+            }
+
+            failures.AddRange(await BowString(host, play));
 
             // «Smetti» prima della colata: i minerali restano.
             var ore = Count(inventory, Ore);
@@ -194,6 +218,8 @@ public static class HandworkCheck
         var holding = false;
         var lastBellows = -1.0;
         var usedPad = false;
+        var watch = new ToolWatch();
+        var level = play.Places!.Level!;
         long? allocated = null;
         var frames = 0;
         var clock = 0.0;
@@ -225,6 +251,7 @@ public static class HandworkCheck
             (lastAt, lastYaw, lastPitch, lastBody) = (camera.GlobalPosition, camera.LookYaw, camera.LookPitch, play.Player.GlobalPosition);
             if (handwork.IsPlaying)
             {
+                watch.See(handwork, work, level);
                 settled = settled || camera.IsFirstPerson;
                 phases.Add(work.PhaseIndex);
                 if (handwork.Gauge.IsVisibleInTree())
@@ -324,7 +351,214 @@ public static class HandworkCheck
             failures.Add($"{Where}: la tempra non è arrivata, e non si è misurato quanto si alloca");
         }
 
+        failures.AddRange(watch.Failures());
         return failures;
+    }
+
+    // Le postazioni di ogni Fucina del luogo: davanti al pezzo, dal lato da cui si lavora, qualunque sia il giro dell'edificio.
+    private static List<string> Stations(LevelPlace level, HandworkScreen handwork)
+    {
+        var failures = new List<string>();
+        var markers = level.Plan.Markers.Where(marker => marker.Kind == LevelMarkerKind.Structure && marker.Id == Forge.Value).ToList();
+        if (markers.Count < 2)
+        {
+            failures.Add($"{Where}: costruita su due lotti, nel luogo ci sono {markers.Count} Fucine");
+        }
+
+        foreach (var marker in markers)
+        {
+            var structure = level.ToGlobal(new Vector3(marker.X + 0.5f, marker.Layer - 1f, marker.Z + 0.5f));
+            foreach (var station in Enum.GetValues<HandworkStation>())
+            {
+                var where = $"{Where}, Fucina in ({marker.X}; {marker.Z}), postazione {station}";
+                if (handwork.StationAt(level, structure, station) is not { } found)
+                {
+                    failures.Add($"{where}: non c'è");
+                    continue;
+                }
+
+                var piece = found.Piece;
+                var placed = LevelPlace.TransformOf(piece);
+                var name = piece.Piece.Id.Value;
+                var target = placed * (handwork.PieceTargets.TryGetValue(name, out var aim) ? aim : Vector3.Zero);
+                var stand = level.ToLocal(found.At);
+                var own = PieceLook.Of(piece.Piece)?.Mesh is { } mesh ? (placed * mesh.GetAabb()).Grow(0.05f) : new Aabb(placed.Origin, Vector3.Zero);
+
+                // Non dentro qualcosa che ferma (un muro, un altro pezzo, il pezzo stesso), dalla caviglia alla testa.
+                foreach (var box in level.Plan.Boxes.Where(box => box.Walk))
+                {
+                    var (x, z) = (Mathf.Clamp(stand.X, box.X0, box.X1), Mathf.Clamp(stand.Z, box.Z0, box.Z1));
+                    if (box.Y1 > stand.Y + 0.2f && box.Y0 < stand.Y + 1.6f && new Vector2(stand.X - x, stand.Z - z).Length() < 0.05f)
+                    {
+                        failures.Add($"{where}: chi lavora sta in ({stand.X:0.00}; {stand.Z:0.00}), dentro una scatola che ferma ({box.X0:0.00}…{box.X1:0.00}; {box.Z0:0.00}…{box.Z1:0.00}), pezzo {name} in ({piece.X:0.00}; {piece.Z:0.00}) a {piece.Degrees}°");
+                        break;
+                    }
+                }
+
+                // Niente fra lui e il punto che lavora, se non il pezzo: né un muro né un altro arredo.
+                for (var step = 0; step <= 20; step++)
+                {
+                    var at = new Vector3(stand.X, target.Y, stand.Z).Lerp(target, step / 20f * 0.9f);
+                    if (level.Plan.Boxes.FirstOrDefault(box => box.Walk && box.Contains(at.X, at.Y, at.Z) && !own.Intersects(new Aabb(box.X0, box.Y0, box.Z0, box.X1 - box.X0, box.Y1 - box.Y0, box.Z1 - box.Z0))) is { Walk: true } between)
+                    {
+                        failures.Add($"{where}: fra chi lavora ({stand.X:0.00}; {stand.Z:0.00}) e il pezzo {name} c'è qualcosa che ferma ({between.X0:0.00}…{between.X1:0.00}; {between.Z0:0.00}…{between.Z1:0.00})");
+                        break;
+                    }
+                }
+
+                // A una distanza da braccia, rivolto al pezzo.
+                var flat = new Vector2(target.X - stand.X, target.Z - stand.Z);
+                var facing = new Vector2(-Mathf.Sin(found.Yaw), -Mathf.Cos(found.Yaw));
+                var turned = level.GlobalTransform.Basis.Inverse() * new Vector3(facing.X, 0f, facing.Y);
+                if (flat.Length() is < 0.3f or > 1.4f || Mathf.RadToDeg(new Vector2(turned.X, turned.Z).AngleTo(flat)) is > 10f or < -10f)
+                {
+                    failures.Add($"{where}: chi lavora sta a {flat.Length():0.00} m dal punto del pezzo {name}, girato di {Mathf.RadToDeg(new Vector2(turned.X, turned.Z).AngleTo(flat)):0}° dal pezzo");
+                }
+            }
+        }
+
+        return failures;
+    }
+
+    // Il martello appoggiato sull'incudine della postazione non si vede: la copia del luogo è nascosta e al suo posto c'è l'incudine senza.
+    private static string HammerHidden(HandworkTools tools, LevelPlace level)
+    {
+        var anvil = tools.Copies.Where(copy => copy.Placed.Piece.Id.Value == Anvil).Select(copy => (copy.Placed, copy.Still)).FirstOrDefault();
+        if (anvil.Still is null)
+        {
+            return "all'incudine della postazione non c'è la copia senza il martello appoggiato";
+        }
+
+        var origin = LevelPlace.TransformOf(anvil.Placed).Origin;
+        var shown = level.Blocks().Where(block => block.Piece.Id.Value == Anvil)
+            .Any(block => Enumerable.Range(0, block.Multimesh.InstanceCount).Select(block.Multimesh.GetInstanceTransform).Any(at => at.Origin.IsEqualApprox(origin) && at.Basis.Determinant() != 0f));
+        var top = Top(anvil.Still.Mesh);
+        return shown || top > 0.95f || !anvil.Still.IsVisibleInTree()
+            ? $"mentre si martella l'incudine del luogo si vede ancora {shown}, la copia arriva a {top:0.000} m (la tavola a 0,94), si vede {anvil.Still.IsVisibleInTree()}"
+            : string.Empty;
+    }
+
+    // La quota più alta dei triangoli di una mesh.
+    private static float Top(Mesh mesh)
+    {
+        var top = float.MinValue;
+        for (var surface = 0; surface < mesh.GetSurfaceCount(); surface++)
+        {
+            var arrays = mesh.SurfaceGetArrays(surface);
+            var vertices = arrays[(int)Mesh.ArrayType.Vertex].AsVector3Array();
+            foreach (var index in arrays[(int)Mesh.ArrayType.Index].AsInt32Array())
+            {
+                top = Mathf.Max(top, vertices[index].Y);
+            }
+        }
+
+        return top;
+    }
+
+    // La corda dell'arco nell'incordatura: si vede, va dal ricciolo alla mano destra e si tende con la mano.
+    private static async Task<List<string>> BowString(Node host, TestPlay play)
+    {
+        var failures = new List<string>();
+        var body = HandworkBody.Attach(play.Player.GetNode<Node3D>("Body"));
+        body.Prepare(Bow);
+        body.Show(HandworkPose.String, HandworkPiece.Straw, false);
+        play.Player.Animator.PlayForge(CharacterMotion.ForgeString);
+        var model = body.BowString.GetNodeOrNull<MeshInstance3D>("Mesh")?.GetAabb().Size.Z ?? 0f;
+        var lengths = new List<float>();
+        for (var frame = 0; frame < 40; frame++)
+        {
+            await Frames(host, 1);
+            if (body.BowString.IsVisibleInTree())
+            {
+                lengths.Add(body.BowString.GlobalTransform.Basis.Z.Length() * model);
+            }
+        }
+
+        body.Clear();
+        play.Player.Animator.StopForge();
+        if (lengths.Count == 0 || lengths.Max() is < 0.05f or > 1.5f || lengths.Max() - lengths.Min() < 0.005f)
+        {
+            failures.Add($"{Where}: nell'incordatura la corda si vede in {lengths.Count} fotogrammi su 40, lunga da {(lengths.Count > 0 ? lengths.Min() : 0f):0.000} a {(lengths.Count > 0 ? lengths.Max() : 0f):0.000} m");
+        }
+
+        return failures;
+    }
+
+    // Che cosa fanno gli attrezzi della Fucina mentre si gioca.
+    private sealed class ToolWatch
+    {
+        private Basis? _wheel;
+        private string? _hammer;
+        private float _spun;
+        private float _squash = 1f;
+        private float _fire = 1f;
+        private float _wave;
+
+        public void See(HandworkScreen handwork, HandworkPlay work, LevelPlace level)
+        {
+            if (handwork.Tools is not { } tools)
+            {
+                return;
+            }
+
+            if (work.Phase is HammerPhaseDef)
+            {
+                _hammer ??= HammerHidden(tools, level);
+            }
+
+            foreach (var (_, part, _, moving) in tools.Copies)
+            {
+                if (moving is null)
+                {
+                    continue;
+                }
+
+                switch (part.Motion)
+                {
+                    case HandworkPartMotion.Spin when work.Pose == HandworkPose.Grind:
+                        _spun += _wheel is { } before ? before.GetRotationQuaternion().AngleTo(moving.Basis.GetRotationQuaternion()) : 0f;
+                        _wheel = moving.Basis;
+                        break;
+                    case HandworkPartMotion.Pump when work.Pose == HandworkPose.Bellows:
+                        _squash = Mathf.Min(_squash, moving.Basis.Y.Length());
+                        break;
+                    case HandworkPartMotion.Ripple when work.Pose == HandworkPose.Quench:
+                        _wave = Mathf.Max(_wave, moving.Position.DistanceTo(part.Pivot));
+                        break;
+                }
+            }
+
+            if (work.Pose == HandworkPose.Bellows)
+            {
+                foreach (var (node, still) in tools.Fires)
+                {
+                    _fire = Mathf.Max(_fire, node.Transform.Basis.X.Length() / still.Basis.X.Length());
+                }
+            }
+        }
+
+        public IEnumerable<string> Failures()
+        {
+            if (_hammer is null or { Length: > 0 })
+            {
+                yield return $"{Where}: {_hammer ?? "la martellatura non è arrivata con gli attrezzi della Fucina"}";
+            }
+
+            if (_spun < 1f)
+            {
+                yield return $"{Where}: mentre si affila la mola gira di {Mathf.RadToDeg(_spun):0}°";
+            }
+
+            if (_squash > 0.95f || _fire < 1.05f)
+            {
+                yield return $"{Where}: nella fusione il mantice si schiaccia fino a {_squash:0.00} e il fuoco cresce fino a {_fire:0.00} volte";
+            }
+
+            if (_wave < 0.002f)
+            {
+                yield return $"{Where}: nella tempra l'acqua si muove di {_wave:0.000} m";
+            }
+        }
     }
 
     private static InputEventAction Act(bool pressed) => Action(ActName, pressed);

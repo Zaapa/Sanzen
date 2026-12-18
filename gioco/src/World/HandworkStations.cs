@@ -6,10 +6,11 @@ using Sanzen.Core.Levels;
 namespace Sanzen.World;
 
 /// <summary>
-/// Dove stanno le postazioni del lavoro a mano nel luogo (SNZ-276): i pezzi d'arredo della Fucina (il mantice, l'incudine, la vasca, la mola, il
-/// banco) più vicini al marcatore della struttura, come li ha messi il piano del luogo (<see cref="LevelPlan.Pieces"/>). Chi lavora si mette
-/// davanti al pezzo, a una distanza data, dalla parte della struttura, e lo guarda. Quali pezzi fanno ogni postazione lo dice chi lo chiede
-/// (dalla scena del lavoro a mano), non il codice.
+/// Dove stanno le postazioni del lavoro a mano nel luogo (SNZ-276, SNZ-334): i pezzi d'arredo della Fucina (il mantice, l'incudine, la vasca,
+/// la mola, il banco) vicini al marcatore della struttura, come li ha messi il piano del luogo (<see cref="LevelPlan.Pieces"/>). Chi lavora si
+/// mette dal lato da cui il pezzo si lavora, che è un punto nella misura del pezzo (il suo davanti, girato col pezzo e con l'edificio), e guarda
+/// un altro punto del pezzo. Quali pezzi fanno ogni postazione, e i due punti di ogni pezzo, li dice chi lo chiede (dalla scena del lavoro a
+/// mano), non il codice.
 /// </summary>
 public static class HandworkStations
 {
@@ -39,41 +40,57 @@ public static class HandworkStations
     }
 
     /// <summary>
-    /// Dove mettersi e dove guardare (lo yaw, come quello del corpo) per lavorare al pezzo più vicino a <paramref name="structure"/> fra quelli
-    /// nominati in <paramref name="pieces"/> (separati da virgole), a <paramref name="distance"/> metri dal pezzo e dalla parte di
-    /// <paramref name="structure"/>; <c>null</c> se il luogo non ne ha nessuno entro <paramref name="reach"/> metri dalla struttura.
+    /// Il pezzo di una postazione: fra i nomi di <paramref name="pieces"/> (separati da virgole, in ordine di preferenza) il primo che ha una
+    /// copia entro <paramref name="reach"/> metri da <paramref name="structure"/>, e di quel nome la copia più vicina; <c>null</c> se non ce n'è.
     /// </summary>
-    public static (Vector3 At, float Yaw)? Station(LevelPlace level, Vector3 structure, string pieces, float distance, float reach)
+    public static PlacedPiece? Piece(LevelPlace level, Vector3 structure, string pieces, float reach)
     {
         ArgumentNullException.ThrowIfNull(level);
         ArgumentNullException.ThrowIfNull(pieces);
-        var names = pieces.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        Vector3? best = null;
-        foreach (var piece in level.Plan.Pieces)
+        foreach (var name in pieces.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
-            if (Array.IndexOf(names, piece.Piece.Id.Value) < 0)
+            PlacedPiece? best = null;
+            var bestDistance = reach * reach;
+            foreach (var piece in level.Plan.Pieces)
             {
-                continue;
+                if (piece.Piece.Id.Value != name)
+                {
+                    continue;
+                }
+
+                var distance = Flat(level.ToGlobal(new Vector3(piece.X, piece.Y, piece.Z)) - structure).LengthSquared();
+                if (distance <= bestDistance)
+                {
+                    (best, bestDistance) = (piece, distance);
+                }
             }
 
-            var at = level.ToGlobal(new Vector3(piece.X, piece.Y, piece.Z));
-            if (Flat(at - structure).LengthSquared() <= reach * reach
-                && (best is not { } chosen || Flat(at - structure).LengthSquared() < Flat(chosen - structure).LengthSquared()))
+            if (best is not null)
             {
-                best = at;
+                return best;
             }
         }
 
-        if (best is not { } found)
+        return null;
+    }
+
+    /// <summary>
+    /// Dove mettersi e dove guardare (lo yaw, come quello del corpo) per lavorare al pezzo <paramref name="piece"/>: in piedi sul pavimento del
+    /// pezzo al punto <paramref name="stand"/> e rivolti al punto <paramref name="target"/>, tutti e due nella misura del pezzo (in metri, prima
+    /// del suo giro), quindi dallo stesso lato del pezzo qualunque sia il giro suo e quello dell'edificio.
+    /// </summary>
+    public static (Vector3 At, float Yaw) Station(LevelPlace level, PlacedPiece piece, Vector3 stand, Vector3 target)
+    {
+        ArgumentNullException.ThrowIfNull(level);
+        var placed = level.GlobalTransform * LevelPlace.TransformOf(piece);
+        var at = placed * new Vector3(stand.X, 0f, stand.Z);
+        var facing = Flat(placed * target - at);
+        if (facing.LengthSquared() < 0.0001f)
         {
-            return null;
+            facing = Flat(placed.Basis * Vector3.Forward);
         }
 
-        var away = Flat(structure - found);
-        away = away.LengthSquared() > 0.0001f ? away.Normalized() : Vector3.Back;
-        var stand = new Vector3(found.X, structure.Y, found.Z) + (away * distance);
-        var facing = found - stand;
-        return (stand, Mathf.Atan2(-facing.X, -facing.Z));
+        return (at, Mathf.Atan2(-facing.X, -facing.Z));
     }
 
     private static Vector3 Flat(Vector3 way) => new(way.X, 0f, way.Z);
