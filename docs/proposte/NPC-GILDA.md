@@ -52,8 +52,8 @@ grigia sulla nuca e un grande registro sotto il braccio sinistro.**
 |---|---|---|
 | Testa | 8 × 8 × 8 | da 31 a 39 |
 | Arcata | 8 × 1 × 1 | sopracciglio unico e pesante, sopra gli occhi; ha il suo pivot e si inclina con le espressioni |
-| Corno sinistro | 2 × 3 × 2, poi 1 × 2 × 1 | dalla fronte (x −2,5, y 39) in su, inclinato in avanti di 10°: cima a 42 |
-| Corno destro, mozzo | 2 × 2 × 2 | a x +2,5; la cima è piatta e più chiara, dove si è spezzato |
+| Corno sinistro | 2 × 2 × 2, poi 1 × 1 × 1 | dalla fronte (x −2,5, y 39) in su, inclinato in avanti di 10°: cima a 42 |
+| Corno destro, mozzo | 2 × 1 × 2 | a x +2,5, cima a 40; la cima è piatta e più scura, dove si è spezzato |
 | Criniera | 6 × 5 × 2 | dalla cima della nuca fino al collo, dietro (z da +4 a +6) |
 | Zanne | 1 × 1 × 1, due | sporgono dal labbro di sotto, ai lati della bocca |
 | Petto | 12 × 6 × 6 | spalle squadrate |

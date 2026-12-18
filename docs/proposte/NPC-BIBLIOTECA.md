@@ -58,7 +58,7 @@ sulla fronte, una pila di tomi sul braccio sinistro e un bastone a uncino più a
 | Petto · vita · bacino | 10 × 5 × 5 · 6 × 1 × 4 · 10 × 2 × 4 | come il base |
 | Veste lunga | guscio di 1, dal petto a metà stinco | aperta davanti di 2 sopra la cintura, una stola sulle spalle 12 × 2 × 6 |
 | Ali, chiuse | copritrici 2 × 4 × 5, remiganti 2 × 9 × 4 a scalini | all'indietro di 15° e in fuori di 5°, le punte a 16 da terra |
-| Braccia · mani | 3 × 6 × 3 · 4 × 3 × 4 | maniche larghe 5 × 4 × 5 sugli avambracci |
+| Braccia · mani | 3 × 6 × 3 · 4 × 3 × 4 | maniche larghe 5 × 4 × 5 sugli avambracci; le mani coperte di piume corte, come la testa |
 | Geta | 3 × 2 × 5 | due denti di legno sotto ogni piede |
 | Tomi | tre: 6 × 2 × 4, 5 × 2 × 4, 6 × 1 × 4 | in pila sull'avambraccio sinistro piegato, sfalsati di 1 |
 | Bastone a uncino | 1 × 34 × 1, con l'uncino 3 × 2 × 1 in cima | serve a tirare giù i libri dagli scaffali alti: la cima a 40 |
@@ -69,7 +69,7 @@ Il colore di riconoscimento è **l'oro dei pompon**; il resto è nero, chiaro e 
 
 | Parte | Colori | Nella tavolozza |
 |---|---|---|
-| Piume (testa, ali) | #3a3b45 · #2a2b33 · #25252e · #1b1c22 | `hair_black` |
+| Piume (testa, ali, mani) | #3a3b45 · #2a2b33 · #25252e · #1b1c22 | `hair_black` |
 | Punte delle remiganti | #1b1c22 | `hair_black`, il più scuro |
 | Becco, punta | #1b1c22 · #3a3b45 | `hair_black` |
 | Copricapo | #1b1c22 | `hair_black` |

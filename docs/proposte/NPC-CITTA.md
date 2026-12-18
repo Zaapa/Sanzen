@@ -1,7 +1,7 @@
 # Proposta — I sette NPC della città verticale
 
 > **Proposta del Character designer, 18/12/2026, card SNZ-309, da approvare.** Una scheda per ogni NPC dei sette
-> luoghi della città che la persona e Sciarmated hanno nominato nella registrazione del 17/12/2026 (DIR-02):
+> luoghi della città nominati nella registrazione del 17/12/2026 (DIR-02):
 > **gilda, fabbro, alchimista, biblioteca, pescatore, chef, mercante del giorno**. Scritta con la nuova direzione
 > (`docs/NUOVA_DIREZIONE.md`, SNZ-307, D-86 … D-93) e con la città verticale di SNZ-310, che disegna i luoghi: qui si
 > dice **dove sta** ognuno, non dove sta il suo edificio. La guida di stile dei personaggi è `docs/STILE-VOXEL.md`;
