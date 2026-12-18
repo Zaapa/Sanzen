@@ -414,7 +414,7 @@ public partial class CombatProbe : Node
         var levels = new[] { HostName, Aldo, Bruna }.ToDictionary(name => name, Progress);
         session.Leave();
         var disk = Load(campaignId);
-        Check(levels.All(pair => disk?.Characters.FirstOrDefault(character => character.Name == pair.Key) is { } saved && new CharacterProgress(saved.Level, saved.Experience) == pair.Value),
+        Check(levels.All(pair => disk?.Characters.FirstOrDefault(character => character.Name == pair.Key) is { } saved && (saved.Level, saved.Experience) == (pair.Value.Level, pair.Value.Experience)),
             $"alla chiusura su disco i livelli dell'ospite: {string.Join(", ", levels.Select(pair => $"{pair.Key} {pair.Value.Level} ({pair.Value.Experience})"))}");
         await Delay(0.5);
     }
@@ -846,9 +846,9 @@ public partial class CombatProbe : Node
         Step("aldo-vicino");
         await LastHits("aldo", id);
         var level = (await WaitStep("livelli")).Split(' ').Select(text => int.Parse(text, CultureInfo.InvariantCulture)).ToArray();
-        var known = new CharacterProgress(level[0], level[1]);
-        await WaitUntil(() => _main.Simulation!.State.Progression.ProgressOf(Play.Play!.CharacterId) == known, 3);
-        Check(_main.Simulation!.State.Progression.ProgressOf(Play.Play!.CharacterId) == known && level[0] == 2,
+        var known = (level[0], level[1]);
+        await WaitUntil(() => _main.Simulation!.State.Progression.ProgressOf(Play.Play!.CharacterId) is var mine && (mine.Level, mine.Experience) == known, 3);
+        Check(_main.Simulation!.State.Progression.ProgressOf(Play.Play!.CharacterId) is var shown && (shown.Level, shown.Experience) == known && level[0] == 2,
             $"il livello e l'esperienza sono quelli dell'ospite: {level[0]}, {level[1]}");
 
         // 7. Colpisce Bruna, che gli sta accanto.
