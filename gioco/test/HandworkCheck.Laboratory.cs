@@ -61,6 +61,7 @@ public static partial class HandworkCheck
             new NewCharacter(Guid.NewGuid(), new CampaignMember(memberId, "Prova"), "Prova", new RaceId("human"), new ClassId("warrior"), new JobId("alchemist"), new CharacterLocation("test_play", 0f, 0f, 0f))).Value;
         store.Save(campaign, DateTimeOffset.Now);
 
+        ShowEveryTutorial();
         var main = await Start(host, mainScene);
         Localization.SetLanguage("it", persist: false);
         main.ContinueCampaign(campaignId);
@@ -110,6 +111,9 @@ public static partial class HandworkCheck
                 failures.Add($"{LaboratoryWhere}: premuto «Prepara a mano» il lavoro non comincia (lavorazione aperta {screen.Visible}, «{screen.MessageLabel.Text}»)");
                 return failures;
             }
+
+            // SNZ-377: la spiegazione del Laboratorio (mortaio, calderone, alambicco), chiusa senza «Non mostrare più».
+            failures.AddRange(await Tutorial(host, play, handwork, LaboratoryWhere, Laboratory.Value, TutorialKinds(content, PotionRecipe), false));
 
             failures.AddRange(await Brew(host, play, handwork, invite, content));
 
@@ -171,6 +175,8 @@ public static partial class HandworkCheck
         ulong? stirStart = null;
         var lookedInBrew = 0f;
         var mouseRate = 0.0;
+        var walking = new WalkWatch(play, handwork, play.Player.Parameters!.MoveSpeed, LaboratoryWhere);
+        var steps = new StepsWatch(handwork, LaboratoryWhere);
         var frames = 0;
         while (handwork.IsWorking && !handwork.IsResultShown && frames++ < 60 * 150)
         {
@@ -179,6 +185,12 @@ public static partial class HandworkCheck
             if (handwork.Play is not { } work)
             {
                 break;
+            }
+
+            walking.See();
+            if (handwork.IsPlaying)
+            {
+                steps.See(work);
             }
 
             // Lo spostamento misurato può essere del fotogramma prima (a PC carico, uno lungo seguito da uno corto): vale il più lungo dei due.
@@ -341,6 +353,8 @@ public static partial class HandworkCheck
             failures.Add($"{LaboratoryWhere}: la camera scatta in {jumps.Count} fotogrammi ({string.Join("; ", jumps.Take(4))})");
         }
 
+        failures.AddRange(walking.Failures());
+        failures.AddRange(steps.Failures());
         if (crossed.Count > 0)
         {
             failures.Add($"{LaboratoryWhere}: fra due postazioni il corpo passa dentro ciò che ferma ({string.Join("; ", crossed.Distinct().Take(3))})");

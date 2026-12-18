@@ -45,6 +45,7 @@ public static class HandworkLook
     /// <summary>Il gesto <paramref name="gesture"/> com'è andato (<paramref name="hit"/>), nella posa <paramref name="pose"/>: la clip e gli effetti.</summary>
     public static void Gesture(CharacterAnimator animator, HandworkBody? body, HandworkGesture gesture, HandworkHit hit, HandworkPose pose)
     {
+        body?.PlayTool(gesture);
         switch (gesture)
         {
             case HandworkGesture.Bellows when pose == HandworkPose.Stir:

@@ -40,6 +40,12 @@ namespace Sanzen.UI;
 /// della mescolata, che si fa in cerchio (<c>craft_stir</c>: il mouse, la levetta destra, W D S A in giro; lì il mouse e la levetta non girano lo
 /// sguardo), col liquido del colore dello stadio che vedono anche gli altri (<see cref="IHandwork.ShowStage"/>); all'alambicco le gocce e la
 /// linea della boccetta. L'esito dice anche le boccette.</para>
+/// <para>SNZ-377 (la persona, 18/12): fra una postazione e l'altra il corpo cammina davvero (<see cref="StationWalk"/>: si gira verso la
+/// strada, la percorre al passo rivolto dove va, e arrivato si gira verso il pezzo), con le braccia libere e lo sguardo avanti; la posa
+/// della fase torna all'arrivo. Prima di cominciare, la schermata che spiega ogni fase del minigioco (<see cref="HandworkTutorial"/>: che
+/// cosa fare, coi tasti della tastiera e del controller, e che cosa conta per la qualità), che si chiude con Lavora; «Non mostrare più»
+/// (Interagisci) vale per la struttura, nelle impostazioni locali (<c>hiddenTutorials</c>). In alto al centro la barra degli step: le fasi,
+/// quelle fatte, quella in corso, e la qualità fin qui (<see cref="HandworkPlay.Quality"/>).</para>
 /// </summary>
 public partial class HandworkScreen : Control
 {
@@ -54,9 +60,12 @@ public partial class HandworkScreen : Control
     private static readonly StringName CancelAction = "ui_cancel";
     private static readonly StringName[] SignActions = ["craft_up", "craft_right", "craft_down", "craft_left"];
     private static readonly StringName StirAction = "craft_stir";
+    private static readonly StringName HideAction = "interact";
+    private static readonly StringName GaugeType = "HandworkGauge";
+    private static readonly StringName PanelStyle = "panel";
 
-    // La velocità più alta di SmoothStep, rispetto alla media.
-    private const float GlidePeak = 1.5f;
+    // Le righe di una fase nella spiegazione: il nome, che cosa fare, che cosa conta per la qualità.
+    private static readonly StringName[] TutorialLooks = ["SubheaderLabel", "ValueLabel", "SmallLabel"];
 
     private readonly string[] _signGlyphs = new string[4];
     private readonly string[] _hitTexts = new string[3];
@@ -77,15 +86,10 @@ public partial class HandworkScreen : Control
     private Vector3? _structureAt;
     private PlacedPiece?[] _stations = [];
     private HandworkTools? _tools;
-    private Vector3 _from;
-    private Vector3 _to;
-    private Vector3[] _path = [];
-    private float[] _pathAt = [];
+    private StationWalk? _walk;
+    private double _walked;
+    private bool _arrived;
     private LookAround _around = new();
-    private float _fromYaw;
-    private float _toYaw;
-    private float _glide;
-    private float _glideSeconds;
     private float _lookYaw;
     private float _lookPitch;
     private double _resultSeconds;
@@ -113,11 +117,18 @@ public partial class HandworkScreen : Control
     private int _shownStage = -1;
     private bool _shownBottled;
     private double _lastBeatLeft = 1;
+    private int _shownSteps = -1;
+    private int _shownStepAt = -1;
+    private int _shownScores = -1;
+    private StyleBoxFlat? _stepDone;
+    private StyleBoxFlat? _stepNow;
+    private StyleBoxFlat? _stepNext;
 
     private enum HandworkStep
     {
         Idle,
         Asking,
+        Tutorial,
         Moving,
         Playing,
         Pouring,
@@ -167,9 +178,16 @@ public partial class HandworkScreen : Control
     [Export]
     public float[] PoseYawDegrees { get; set; } = [];
 
-    /// <summary>A che velocità al più, in metri al secondo, il corpo scivola da una postazione all'altra (non oltre la corsa, che l'ospite controlla).</summary>
+    /// <summary>
+    /// Quanti gradi al secondo il corpo si gira, andando da una postazione all'altra (SNZ-377): verso la strada alla partenza e verso il pezzo
+    /// all'arrivo. Cammina alla velocità di chi cammina (<c>player.moveSpeed</c>), che l'ospite controlla.
+    /// </summary>
     [Export]
-    public float GlideMetersPerSecond { get; set; }
+    public float TurnDegreesPerSecond { get; set; }
+
+    /// <summary>Dove guarda la camera, in giù (gradi negativi), mentre si cammina fra le postazioni e si legge la spiegazione (SNZ-377).</summary>
+    [Export]
+    public float WalkPitchDegrees { get; set; }
 
     /// <summary>
     /// Guardarsi intorno mentre si lavora (SNZ-334, <see cref="LookAround"/>): quanti gradi a destra e a sinistra, in su e ancora in giù dallo
@@ -208,6 +226,12 @@ public partial class HandworkScreen : Control
 
     /// <summary>Vero mentre il corpo va alla postazione dopo.</summary>
     public bool IsMoving => _step == HandworkStep.Moving;
+
+    /// <summary>Vero mentre il corpo cammina fra due postazioni (non mentre si gira sul posto o aspetta, SNZ-377).</summary>
+    public bool IsWalking => _step == HandworkStep.Moving && _walk is { } walk && _walked > 0 && _walked < walk.ArrivedSeconds && walk.Length > 0f;
+
+    /// <summary>Vero mentre si vede la spiegazione del minigioco, prima di cominciare (SNZ-377).</summary>
+    public bool IsTutorialShown => _step == HandworkStep.Tutorial;
 
     /// <summary>Vero mentre si vede l'esito.</summary>
     public bool IsResultShown => _step == HandworkStep.Result;
@@ -254,7 +278,33 @@ public partial class HandworkScreen : Control
     /// <summary>La struttura del lavoro.</summary>
     public StructureId Structure => _structure;
 
-    public Label TitleLabel => GetNode<Label>("Top/Title");
+    public Label TitleLabel => GetNode<Label>("Top/Box/Head/Title");
+
+    /// <summary>La qualità del lavoro fin qui, nella barra degli step (SNZ-377).</summary>
+    public Label QualityLabel => GetNode<Label>("Top/Box/Head/Quality");
+
+    /// <summary>I segmenti della barra degli step, uno per fase (SNZ-377).</summary>
+    public HBoxContainer StepsBar => GetNode<HBoxContainer>("Top/Box/Steps");
+
+    /// <summary>Lo stato di ogni segmento della barra: 2 fatto, 1 in corso, 0 da fare.</summary>
+    public IReadOnlyList<int> StepStates => [.. StepsBar.GetChildren().OfType<Panel>().Select(step => step.GetThemeStylebox(PanelStyle) == _stepDone ? 2 : step.GetThemeStylebox(PanelStyle) == _stepNow ? 1 : 0)];
+
+    /// <summary>La spiegazione del minigioco (SNZ-377).</summary>
+    public PanelContainer TutorialPanel => GetNode<PanelContainer>("Tutorial");
+
+    public Label TutorialTitle => GetNode<Label>("Tutorial/Box/Title");
+
+    /// <summary>Le fasi spiegate: per ognuna il nome, che cosa fare e che cosa conta per la qualità.</summary>
+    public IReadOnlyList<(string Phase, string Do, string Quality)> TutorialRows => [.. TutorialPhases.GetChildren().OfType<VBoxContainer>()
+        .Select(row => (row.GetChild<Label>(0).Text, row.GetChild<Label>(1).Text, row.GetChild<Label>(2).Text))];
+
+    /// <summary>«Non mostrare più», per la struttura.</summary>
+    public CheckBox TutorialHide => GetNode<CheckBox>("Tutorial/Box/Foot/Hide");
+
+    /// <summary>«Lavora Comincia», col simbolo del tasto.</summary>
+    public Label TutorialStart => GetNode<Label>("Tutorial/Box/Foot/Start");
+
+    private GridContainer TutorialPhases => GetNode<GridContainer>("Tutorial/Box/Phases");
 
     public HandworkGauge Gauge => GetNode<HandworkGauge>("Side/Box/Gauge");
 
@@ -501,7 +551,7 @@ public partial class HandworkScreen : Control
     /// <summary>«Smetti»: chiede la conferma, come Esc o Start.</summary>
     public void AskStop()
     {
-        if (_step is HandworkStep.Moving or HandworkStep.Playing or HandworkStep.Pouring or HandworkStep.Finishing && !ConfirmPanel.Visible)
+        if (_step is HandworkStep.Tutorial or HandworkStep.Moving or HandworkStep.Playing or HandworkStep.Pouring or HandworkStep.Finishing && !ConfirmPanel.Visible)
         {
             ConfirmLabel.Text = TrOfWork(_taken is null ? "handwork.stop.before" : "handwork.stop.after");
             StopButton.Text = Tr("handwork.stop.yes");
@@ -572,6 +622,18 @@ public partial class HandworkScreen : Control
         {
             AskStop();
         }
+        else if (_step == HandworkStep.Tutorial)
+        {
+            // La spiegazione: Lavora (o Conferma) comincia, Interagisci spunta «Non mostrare più».
+            if (@event.IsActionPressed(ActAction) || @event.IsActionPressed(AcceptAction))
+            {
+                CloseTutorial();
+            }
+            else if (@event.IsActionPressed(HideAction))
+            {
+                TutorialHide.ButtonPressed = !TutorialHide.ButtonPressed;
+            }
+        }
         else if (@event.IsActionPressed(ActAction))
         {
             _play.Press();
@@ -614,7 +676,7 @@ public partial class HandworkScreen : Control
         var seconds = (float)delta;
         if (_step == HandworkStep.Moving)
         {
-            Glide(seconds);
+            Walk(seconds);
         }
         else if (_step == HandworkStep.Playing && !ConfirmPanel.Visible)
         {
@@ -694,7 +756,7 @@ public partial class HandworkScreen : Control
     // Chi decide ha chiuso il lavoro mentre si giocava (è uscito, la partita si è chiusa): si smette senza esito.
     private void OnWorkChanged(StructureId structure)
     {
-        if (structure == _structure && _step is HandworkStep.Moving or HandworkStep.Playing && _work?.WorkAt(structure) is not { IsOwn: true })
+        if (structure == _structure && _step is HandworkStep.Tutorial or HandworkStep.Moving or HandworkStep.Playing && _work?.WorkAt(structure) is not { IsOwn: true })
         {
             ShowMessage(Tr("handwork.ended"));
         }
@@ -726,40 +788,131 @@ public partial class HandworkScreen : Control
         Top.Visible = true;
         StopHint.Visible = true;
         Visible = true;
+        BuildSteps(recipe.Handwork!.Phases.Count);
+        // Il corpo resta dov'è finché non si parte (SNZ-377: mentre si legge la spiegazione non cammina).
+        player.WorkPose = (player.GlobalPosition, player.Rotation.Y);
         Entered?.Invoke();
         GrabFocus();
         SetProcess(true);
+        if (HandworkTutorialSettings.Hides(_structure.Value))
+        {
+            StartMoving();
+        }
+        else
+        {
+            ShowTutorial(recipe);
+        }
+    }
+
+    // ---------------------------------------------------------------- la spiegazione (SNZ-377)
+
+    private void ShowTutorial(RecipeDef recipe)
+    {
+        _step = HandworkStep.Tutorial;
+        (Side.Visible, NoticePanel.Visible) = (false, false);
+        foreach (var old in TutorialPhases.GetChildren())
+        {
+            TutorialPhases.RemoveChild(old);
+            old.QueueFree();
+        }
+
+        foreach (var phase in HandworkTutorial.PhasesOf(recipe, _content!.Recipes.All))
+        {
+            var row = new VBoxContainer { Name = HandworkTutorial.KindOf(phase), SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore };
+            row.AddThemeConstantOverride("separation", 2);
+            foreach (var look in TutorialLooks)
+            {
+                row.AddChild(new Label { ThemeTypeVariation = look, AutowrapMode = TextServer.AutowrapMode.WordSmart, AutoTranslateMode = AutoTranslateModeEnum.Disabled });
+            }
+
+            TutorialPhases.AddChild(row);
+        }
+
+        TutorialHide.ButtonPressed = false;
+        FillTutorial();
+        TutorialPanel.Visible = true;
+    }
+
+    // I testi della spiegazione, coi tasti della tastiera e del controller: rifatti anche se cambia la lingua.
+    private void FillTutorial()
+    {
+        var recipe = _content!.Recipes.Get(_recipe);
+        TutorialTitle.Text = Fill("handwork.tutorial.title", ("structure", Tr(ContentTextKeys.NameKey(StructureType, _structure.Value))));
+        var phases = HandworkTutorial.PhasesOf(recipe, _content.Recipes.All);
+        var keys = Both(ActAction);
+        var stir = Fill("handwork.tutorial.both", ("keyboard", Tr("handwork.stir.keyboard")), ("gamepad", Tr("handwork.stir.gamepad")));
+        var signs = Fill("handwork.tutorial.both",
+            ("keyboard", string.Join(" ", SignActions.Select(action => Glyph(action, ControlDevice.KeyboardMouse)))),
+            ("gamepad", string.Join(" ", SignActions.Select(action => Glyph(action, ControlDevice.Gamepad)))));
+        var rows = TutorialPhases.GetChildren().OfType<VBoxContainer>().ToList();
+        for (var index = 0; index < rows.Count && index < phases.Count; index++)
+        {
+            var kind = HandworkTutorial.KindOf(phases[index]);
+            rows[index].GetChild<Label>(0).Text = Tr(PhaseKey(phases[index]));
+            rows[index].GetChild<Label>(1).Text = Fill($"handwork.tutorial.do.{kind}", ("key", keys), ("stir", stir), ("signs", signs));
+            rows[index].GetChild<Label>(2).Text = Fill("handwork.tutorial.quality", ("text", Tr($"handwork.tutorial.quality.{kind}")));
+        }
+
+        TutorialStart.Text = Fill("handwork.tutorial.start", ("key", keys));
+        TutorialHide.Text = Fill("handwork.tutorial.hide", ("key", Both(HideAction)));
+    }
+
+    // Il simbolo di un comando sulla tastiera e sul controller.
+    private string Both(StringName action) =>
+        Fill("handwork.tutorial.both", ("keyboard", Glyph(action, ControlDevice.KeyboardMouse)), ("gamepad", Glyph(action, ControlDevice.Gamepad)));
+
+    private void CloseTutorial()
+    {
+        if (TutorialHide.ButtonPressed)
+        {
+            HandworkTutorialSettings.Hide(_structure.Value);
+        }
+
+        TutorialPanel.Visible = false;
+        Side.Visible = true;
+        _textsStale = true;
         StartMoving();
     }
 
-    // Verso la postazione della fase che viene: dura almeno stepSeconds, e di più se la strada è lunga.
+    // Verso la postazione della fase che viene, a piedi (SNZ-377): dura almeno stepSeconds, e di più se la strada è lunga.
     private void StartMoving()
     {
         var play = _play!;
         var player = _player!;
         var station = (int)play.Station;
-        (_from, _fromYaw) = player.WorkPose ?? (player.GlobalPosition, player.Rotation.Y);
-        (_to, _toYaw) = _level?.Invoke() is { } level && station < _stations.Length && _stations[station] is { } piece && Stand(level, piece) is { } found
+        var (from, fromYaw) = player.WorkPose ?? (player.GlobalPosition, player.Rotation.Y);
+        var (to, toYaw) = _level?.Invoke() is { } level && station < _stations.Length && _stations[station] is { } piece && Stand(level, piece) is { } found
             ? (found.At, found.Yaw)
-            : (_from, _fromYaw);
-        _path = _level?.Invoke() is { } place ? HandworkStations.Path(place, _from, _to, WalkSize) : [_from, _to];
-        _pathAt = new float[_path.Length];
-        for (var point = 1; point < _path.Length; point++)
+            : (from, fromYaw);
+        var path = _level?.Invoke() is { } place ? HandworkStations.Path(place, from, to, WalkSize) : [from, to];
+        var points = new System.Numerics.Vector3[path.Length];
+        for (var point = 0; point < path.Length; point++)
         {
-            _pathAt[point] = _pathAt[point - 1] + _path[point - 1].DistanceTo(_path[point]);
+            points[point] = new System.Numerics.Vector3(path[point].X, path[point].Y, path[point].Z);
         }
 
-        _glide = 0f;
-        // La scivolata va dolce (SmoothStep): a metà strada è 1,5 volte la media, e lì non passa GlideMetersPerSecond (SNZ-284: dal mortaio al
-        // calderone ci sono metri, non i due passi della Fucina).
-        _glideSeconds = Mathf.Max((float)_rules!.Parameters.Handwork.StepSeconds, _pathAt[^1] * GlidePeak / Mathf.Max(0.1f, GlideMetersPerSecond));
+        var speed = player.Parameters?.MoveSpeed ?? 1f;
+        _walk = new StationWalk(points, fromYaw, toYaw, Mathf.Max(0.1f, speed), Mathf.DegToRad(Mathf.Max(1f, TurnDegreesPerSecond)), _rules!.Parameters.Handwork.StepSeconds);
+        _walked = 0;
         _step = HandworkStep.Moving;
         _isPouringShown = false;
         // La vista torna sul pezzo, dolce: lo scarto passa nello sguardo, che poi va dove la posa lo vuole.
         (_lookYaw, _lookPitch) = (_lookYaw - _around.Yaw, _lookPitch + _around.Pitch);
         _around.Reset();
-        PlayPose(play.Pose);
-        player.WorkPose = (_from, _fromYaw);
+        // Chi cammina ha le braccia libere, con gli attrezzi della fase in mano; la posa torna all'arrivo.
+        _arrived = _walk.Length <= 0f || _walk.ArrivedSeconds <= 0;
+        if (_arrived)
+        {
+            PlayPose(play.Pose);
+        }
+        else
+        {
+            _clipPose = null;
+            player.Animator.StopForge();
+            ShowBody(play.Pose, play.Piece, false);
+        }
+
+        player.WorkPose = (from, fromYaw);
     }
 
     // I pezzi delle postazioni, una volta all'inizio: le loro parti che si muovono prendono il posto delle copie del luogo, e il fuoco della
@@ -815,31 +968,24 @@ public partial class HandworkScreen : Control
         return (at, yaw, piece);
     }
 
-    private void Glide(float seconds)
+    // Il passo verso la postazione: dove sta il corpo e com'è girato li dice StationWalk; arrivato, la posa della fase, poi si gioca.
+    private void Walk(float seconds)
     {
-        _glide += seconds;
-        var share = Mathf.SmoothStep(0f, 1f, Mathf.Min(1f, _glide / _glideSeconds));
-        _player!.WorkPose = (Along(share * _pathAt[^1]), Mathf.LerpAngle(_fromYaw, _toYaw, share));
-        if (_glide >= _glideSeconds)
+        var walk = _walk!;
+        _walked += seconds;
+        var (at, yaw) = walk.At(_walked);
+        _player!.WorkPose = (new Vector3(at.X, at.Y, at.Z), yaw);
+        if (!_arrived && _walked >= walk.ArrivedSeconds)
+        {
+            _arrived = true;
+            PlayPose(_play!.Pose);
+        }
+
+        if (_walked >= walk.Seconds)
         {
             _play!.Begin();
             _step = HandworkStep.Playing;
         }
-    }
-
-    // Il punto della strada a distance metri dall'inizio.
-    private Vector3 Along(float distance)
-    {
-        for (var point = 1; point < _path.Length; point++)
-        {
-            if (distance <= _pathAt[point] || point == _path.Length - 1)
-            {
-                var length = _pathAt[point] - _pathAt[point - 1];
-                return length <= 0f ? _path[point] : _path[point - 1].Lerp(_path[point], Mathf.Clamp((distance - _pathAt[point - 1]) / length, 0f, 1f));
-            }
-        }
-
-        return _to;
     }
 
     // Lo sguardo va dolce dove la posa lo vuole, dal corpo.
@@ -847,8 +993,10 @@ public partial class HandworkScreen : Control
     {
         var pose = (int)_play!.Pose;
         var body = _player!.WorkPose?.Yaw ?? _player.Rotation.Y;
-        var yaw = body - Mathf.DegToRad(pose < PoseYawDegrees.Length ? PoseYawDegrees[pose] : 0f);
-        var pitch = Mathf.DegToRad(pose < PosePitchDegrees.Length ? PosePitchDegrees[pose] : 0f);
+        // Mentre si cammina, e mentre si legge la spiegazione, si guarda avanti (SNZ-377).
+        var ahead = _step == HandworkStep.Tutorial || (_step == HandworkStep.Moving && !_arrived);
+        var yaw = body - (ahead ? 0f : Mathf.DegToRad(pose < PoseYawDegrees.Length ? PoseYawDegrees[pose] : 0f));
+        var pitch = Mathf.DegToRad(ahead ? WalkPitchDegrees : pose < PosePitchDegrees.Length ? PosePitchDegrees[pose] : 0f);
         var share = LookSeconds > 0f ? 1f - Mathf.Exp(-seconds / LookSeconds) : 1f;
         _lookYaw = Mathf.LerpAngle(_lookYaw, yaw, share);
         _lookPitch = Mathf.Lerp(_lookPitch, pitch, share);
@@ -1064,7 +1212,7 @@ public partial class HandworkScreen : Control
     {
         ConfirmPanel.Visible = false;
         GrabFocus();
-        if (_work is null || _step is not (HandworkStep.Moving or HandworkStep.Playing or HandworkStep.Pouring or HandworkStep.Finishing))
+        if (_work is null || _step is not (HandworkStep.Tutorial or HandworkStep.Moving or HandworkStep.Playing or HandworkStep.Pouring or HandworkStep.Finishing))
         {
             return;
         }
@@ -1192,8 +1340,10 @@ public partial class HandworkScreen : Control
         }
 
         _tools = null;
+        _walk = null;
         ResultPanel.Visible = false;
         ConfirmPanel.Visible = false;
+        TutorialPanel.Visible = false;
         if (IsInsideTree() && GetViewport().GuiGetFocusOwner() is { } owner && (owner == this || IsAncestorOf(owner)))
         {
             GetViewport().GuiReleaseFocus();
@@ -1251,6 +1401,12 @@ public partial class HandworkScreen : Control
             SignLabel.Text = sign >= 0 ? _signGlyphs[sign] : string.Empty;
         }
 
+        RefreshSteps(play);
+        if (_textsStale && _step == HandworkStep.Tutorial)
+        {
+            FillTutorial();
+        }
+
         _textsStale = false;
         var state = play.Moment == HandworkMoment.Rest && play.LastHit is { } last ? (int)last + 1 : 0;
         switch (play.Phase)
@@ -1277,6 +1433,59 @@ public partial class HandworkScreen : Control
             case DistillPhaseDef:
                 Gauge.Show(HandworkGaugeKind.Distill, (float)play.FillLevel, (float)play.Drops, play.IsBottled ? 1f : 0f, play.LastHit is { } cut ? (int)cut + 1 : 0);
                 break;
+        }
+    }
+
+    // ---------------------------------------------------------------- la barra degli step (SNZ-377)
+
+    // Un segmento per fase, coi colori del tema dell'indicatore: fatto, in corso, da fare.
+    private void BuildSteps(int count)
+    {
+        _stepDone ??= new StyleBoxFlat { BgColor = GetThemeColor("fill", GaugeType) };
+        _stepNow ??= new StyleBoxFlat { BgColor = GetThemeColor("light", GaugeType) };
+        _stepNext ??= new StyleBoxFlat { BgColor = GetThemeColor("track", GaugeType) };
+        var bar = StepsBar;
+        var height = 2 * GetThemeConstant("line", GaugeType);
+        while (bar.GetChildCount() > count)
+        {
+            var last = bar.GetChild(bar.GetChildCount() - 1);
+            bar.RemoveChild(last);
+            last.QueueFree();
+        }
+
+        while (bar.GetChildCount() < count)
+        {
+            bar.AddChild(new Panel { SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0f, height), MouseFilter = MouseFilterEnum.Ignore });
+        }
+
+        (_shownSteps, _shownStepAt, _shownScores) = (count, -1, -1);
+    }
+
+    // Solo quando cambia la fase o un punteggio: niente allocazioni a ogni fotogramma.
+    private void RefreshSteps(HandworkPlay play)
+    {
+        var at = play.State == HandworkPlayState.Done ? play.PhaseCount : play.PhaseIndex;
+        var scores = play.Scores.Count;
+        if (_shownSteps != play.PhaseCount || _shownStepAt != at || _shownScores != scores || _textsStale)
+        {
+            if (_shownSteps != play.PhaseCount)
+            {
+                BuildSteps(play.PhaseCount);
+            }
+
+            (_shownStepAt, _shownScores) = (at, scores);
+            var step = 0;
+            foreach (var child in StepsBar.GetChildren())
+            {
+                if (child is Panel panel)
+                {
+                    panel.AddThemeStyleboxOverride(PanelStyle, step < scores ? _stepDone! : step == at ? _stepNow! : _stepNext!);
+                }
+
+                step++;
+            }
+
+            QualityLabel.Text = play.Quality is { } quality ? Fill("handwork.quality", ("value", Number(quality))) : Tr("handwork.quality.none");
         }
     }
 

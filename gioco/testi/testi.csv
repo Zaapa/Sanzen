@@ -491,6 +491,31 @@ handwork.result.close,{key} Chiudi,{key} Close
 handwork.stopped.before,"Hai smesso: i materiali sono ancora tuoi","You stopped: the materials are still yours"
 handwork.stopped.after,"Hai smesso: {item} esce Comune ed è nel deposito","You stopped: {item} comes out Common and is in the store"
 handwork.ended,Il lavoro a mano si è chiuso,The handwork has ended
+handwork.quality,Qualità {value}%,Quality {value}%
+handwork.quality.none,Qualità —,Quality —
+handwork.tutorial.title,Come si lavora: {structure},How it works: {structure}
+handwork.tutorial.both,{keyboard} o {gamepad},{keyboard} or {gamepad}
+handwork.tutorial.start,{key} Comincia,{key} Start
+handwork.tutorial.hide,{key} Non mostrare più,{key} Do not show again
+handwork.tutorial.quality,Per la qualità: {text},For quality: {text}
+handwork.tutorial.do.smelt,"{key} a ritmo per tenere il termometro nella fascia; poi tieni {key} per colare e lascia alla tacca dello stampo.","{key} in rhythm to keep the gauge in the band; then hold {key} to pour and let go at the mark on the mould."
+handwork.tutorial.quality.smelt,"il tempo col termometro nella fascia, e la colata vicino alla tacca.","the time with the gauge in the band, and a pour close to the mark."
+handwork.tutorial.do.hammer,"{key} quando l'anello si stringe sul segno: un colpo per segno.","{key} when the ring closes on the mark: one blow per mark."
+handwork.tutorial.quality.hammer,"i colpi a tempo: sul segno è perfetto, vicino è buono.","blows on time: on the mark is perfect, close is good."
+handwork.tutorial.do.quench,"{key} quando il pezzo diventa giallo paglia, poi tieni {key} finché c'è vapore.","{key} when the piece turns straw yellow, then hold {key} while it steams."
+handwork.tutorial.quality.quench,"il momento dell'immersione e il tempo tenuto nell'acqua.","when you dip it and how long you hold it in the water."
+handwork.tutorial.do.grindstone,"Premi il segno che compare ({signs}) prima che la barra si vuoti.","Press the sign shown ({signs}) before the bar runs out."
+handwork.tutorial.quality.grindstone,"segni giusti e svelti: uno sbagliato o in ritardo è fuori.","right and quick signs: a wrong or late one is off."
+handwork.tutorial.do.rivets,"Premi il segno che compare ({signs}) prima che la barra si vuoti.","Press the sign shown ({signs}) before the bar runs out."
+handwork.tutorial.quality.rivets,"segni giusti e svelti: uno sbagliato o in ritardo è fuori.","right and quick signs: a wrong or late one is off."
+handwork.tutorial.do.string,"Premi il segno che compare ({signs}) prima che la barra si vuoti.","Press the sign shown ({signs}) before the bar runs out."
+handwork.tutorial.quality.string,"segni giusti e svelti: uno sbagliato o in ritardo è fuori.","right and quick signs: a wrong or late one is off."
+handwork.tutorial.do.grind,"{key} a ogni battito, quando l'anello tocca il segno: le erbe diventano polvere.","{key} on every beat, when the ring meets the mark: the herbs turn to powder."
+handwork.tutorial.quality.grind,"i battiti a tempo: sul segno è perfetto, vicino è buono.","beats on time: on the mark is perfect, close is good."
+handwork.tutorial.do.brew,"{key} a ritmo per il fuoco e {stir} per mescolare.","{key} in rhythm for the fire and {stir} to stir."
+handwork.tutorial.quality.brew,"il tempo col fuoco nella fascia di ogni stadio e la mescolata alla velocità giusta.","the time with the fire in each stage's band and stirring at the right speed."
+handwork.tutorial.do.distill,"{key} quando le gocce diventano limpide e di nuovo quando tornano torbide; poi tieni {key} e lascia alla linea della boccetta.","{key} when the drops run clear and again when they turn cloudy; then hold {key} and let go at the line on the flask."
+handwork.tutorial.quality.distill,"i due tagli a tempo e la boccetta piena fino alla linea.","both cuts on time and the flask filled up to the line."
 building.title,Costruisci sul lotto,Build on the plot
 building.job,Per chi fa il {job},For the {job}
 building.cost_item,{item} {have}/{need},{item} {have}/{need}

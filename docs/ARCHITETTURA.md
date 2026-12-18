@@ -3021,7 +3021,8 @@ Un file per partita: `user://campaigns/<campaignId>/campaign.json` (con `use_cus
 valore che non si riconosce, vuol dire «quello del livello», e un `level` che manca si sceglie dalla scheda video; dalla SNZ-220,
 versione 5, `quickBars`, facoltativo: per ogni personaggio che l'ha sistemato, `characterId` e i quattro `items` del rombo delle
 scorciatoie, su, destra, giù, sinistra, `null` per un posto vuoto; dalla SNZ-225, versione 6, `damageNumbers`: se si vedono i numeri del
-danno sopra nemici e alleati, `true` per chi viene dalla 5).
+danno sopra nemici e alleati, `true` per chi viene dalla 5; dalla SNZ-377, versione 7, `hiddenTutorials`, facoltativo: gli identificatori
+delle strutture il cui minigioco del lavoro a mano non mostra più la spiegazione prima di cominciare, `null` se nessuna).
 Schema (le liste sono array di oggetti):
 
 ```text

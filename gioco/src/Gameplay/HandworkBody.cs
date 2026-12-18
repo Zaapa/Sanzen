@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Godot;
 using Sanzen.Boot;
 using Sanzen.Core.Data.Ids;
@@ -31,6 +32,9 @@ public partial class HandworkBody : Node3D
     private static readonly StringName SteamClip = "steam";
     private static readonly StringName PuffClip = "puff";
     private static readonly StringName CorkClip = "cork";
+
+    // Le clip degli attrezzi, una per gesto, col nome del gesto in minuscolo (SNZ-377).
+    private static readonly StringName[] ToolClips = [.. Enum.GetNames<HandworkGesture>().Select(name => new StringName(name.ToLowerInvariant()))];
 
     private readonly Node3D?[] _pieces = new Node3D?[4];
     private Node3D _hammer = null!;
@@ -259,6 +263,25 @@ public partial class HandworkBody : Node3D
         {
             player.Stop();
             player.Play(PuffClip);
+        }
+    }
+
+    /// <summary>
+    /// Il punto in cui si attaccano le clip degli attrezzi in mano (SNZ-377, per i modelli di SNZ-378): a ogni gesto, ogni attrezzo in mano che
+    /// ha un <c>AnimationPlayer</c> figlio con una clip col nome del gesto in minuscolo (<c>beat</c> per il pestello, <c>strike</c> per il
+    /// martello, <c>bellows</c> per il soffietto, …: i nomi di <see cref="HandworkGesture"/>) la fa ripartire dall'inizio. Senza la clip non
+    /// cambia niente. Lo chiama <see cref="HandworkLook.Gesture"/>, per chi lavora e per chi guarda.
+    /// </summary>
+    public void PlayTool(HandworkGesture gesture)
+    {
+        var clip = ToolClips[(int)gesture];
+        foreach (var tool in (ReadOnlySpan<Node3D>)[_hammer, _tongs, _pestle, _ladle, _bellows, _bottles[0], _bottles[1], _bottles[2]])
+        {
+            if (tool is not null && tool.Visible && tool.GetNodeOrNull<AnimationPlayer>("AnimationPlayer") is { } player && player.HasAnimation(clip))
+            {
+                player.Stop();
+                player.Play(clip);
+            }
         }
     }
 

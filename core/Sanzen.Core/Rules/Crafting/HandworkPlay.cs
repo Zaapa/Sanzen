@@ -34,6 +34,7 @@ public sealed class HandworkPlay
     private readonly HandworkHit[] _gestureHits = new HandworkHit[GestureRoom];
     private int _gestureFirst;
     private int _gestureCount;
+    private readonly List<int> _scores = [];
     private List<HandworkHit> _hits = [];
     private IReadOnlyList<SequenceSign> _signs = [];
     private SmeltBellows? _bellows;
@@ -62,6 +63,12 @@ public sealed class HandworkPlay
 
     /// <summary>La ricetta.</summary>
     public RecipeDef Recipe { get; }
+
+    /// <summary>I punteggi delle fasi finite, nell'ordine della ricetta (SNZ-377): quelli che calcola anche chi decide.</summary>
+    public IReadOnlyList<int> Scores => _scores;
+
+    /// <summary>La qualità del lavoro fin qui, da 0 a 100 (<see cref="HandworkRules.QualityOf"/>); <c>null</c> prima della fine della prima fase.</summary>
+    public int? Quality => _rules.QualityOf(Recipe.Handwork!, _scores);
 
     /// <summary>Quante fasi ha il lavoro.</summary>
     public int PhaseCount => _phases.Count;
@@ -799,6 +806,7 @@ public sealed class HandworkPlay
     private void End(double seconds, double stirSeconds = 0)
     {
         Report = new HandworkPhaseReport([.. _hits], seconds, stirSeconds);
+        _scores.Add(Phase is { } phase ? _rules.ScoreOf(phase, Report) ?? 0 : 0);
         (State, Moment, _goodHits) = (HandworkPlayState.Over, HandworkMoment.None, 0);
         if (Phase is SequencePhaseDef)
         {

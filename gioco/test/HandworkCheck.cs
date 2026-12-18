@@ -82,6 +82,7 @@ public static partial class HandworkCheck
             new NewCharacter(Guid.NewGuid(), new CampaignMember(memberId, "Prova"), "Prova", new RaceId("human"), new ClassId("warrior"), new JobId("blacksmith"), new CharacterLocation("test_play", 0f, 0f, 0f))).Value;
         store.Save(campaign, DateTimeOffset.Now);
 
+        ShowEveryTutorial();
         var main = await Start(host, mainScene);
         Localization.SetLanguage("it", persist: false);
         main.ContinueCampaign(campaignId);
@@ -160,6 +161,9 @@ public static partial class HandworkCheck
                 return failures;
             }
 
+            // SNZ-377: la spiegazione della Fucina, con «Non mostrare più».
+            failures.AddRange(await Tutorial(host, play, handwork, Where, Forge.Value, TutorialKinds(content, SwordRecipe), true));
+
             failures.AddRange(await PlayThrough(host, play, handwork, invite, still, content.Parameters.Crafting.Handwork.Quench.StrawSeconds, content.Parameters.Crafting.Handwork.Hammer.RingSeconds));
             var tools = handwork.Tools;
 
@@ -211,7 +215,16 @@ public static partial class HandworkCheck
             await Frames(host, 1);
             var again = $"«{screen.HandworkButton.Text}» si vede {screen.HandworkButton.Visible}, spento {screen.HandworkButton.Disabled}";
             screen.HandworkButton.EmitSignal(BaseButton.SignalName.Pressed);
-            await Until(host, () => handwork.IsPlaying, 1200);
+            var tutorialAgain = false;
+            await Until(host, () => (tutorialAgain |= handwork.IsTutorialShown) || handwork.IsPlaying, 1200);
+            if (tutorialAgain)
+            {
+                failures.Add($"{Where}: con «Non mostrare più» spuntato la spiegazione della Fucina si vede ancora");
+                await Push(host, Act(true));
+                await Push(host, Act(false));
+                await Until(host, () => handwork.IsPlaying, 1200);
+            }
+
             await Push(host, Action(StopName, true));
             await Frames(host, 2);
             var asked = handwork.IsConfirming ? handwork.ConfirmLabel.Text : string.Empty;
@@ -254,6 +267,8 @@ public static partial class HandworkCheck
         var looked = (Done: false, Yaw: 0f, Pitch: 0f, Turned: 0f, Back: true);
         var lookPhase = -1;
         var level = play.Places!.Level!;
+        var walking = new WalkWatch(play, handwork, play.Player.Parameters!.MoveSpeed, Where);
+        var steps = new StepsWatch(handwork, Where);
         // SNZ-338: gli inviti visti mentre si lavora; le fasi e la colata con l'avviso; i comandi premuti nel passaggio che hanno contato;
         // il clic del mantice tenuto oltre la sua fine, e quanto la vista è lontana dal crogiolo alla fine dell'avviso della colata.
         var invites = new List<string>();
@@ -272,6 +287,12 @@ public static partial class HandworkCheck
             if (handwork.Play is not { } work)
             {
                 break;
+            }
+
+            walking.See();
+            if (handwork.IsPlaying)
+            {
+                steps.See(work);
             }
 
             // Dopo il primo arrivo (entrare in prima persona sfuma il corpo): la camera agli occhi, senza scatti fra un fotogramma e l'altro.
@@ -488,6 +509,8 @@ public static partial class HandworkCheck
         }
 
         failures.AddRange(watch.Failures());
+        failures.AddRange(walking.Failures());
+        failures.AddRange(steps.Failures());
         if (crossed.Count > 0)
         {
             failures.Add($"{Where}: fra due postazioni il corpo passa dentro ciò che ferma in {crossed.Count} fotogrammi ({string.Join("; ", crossed.Distinct().Take(3))})");
@@ -719,6 +742,8 @@ public static partial class HandworkCheck
             var structure = level.ToGlobal(new Vector3(marker.X + 0.5f, marker.Layer - 1f, marker.Z + 0.5f));
             foreach (var round in rounds)
             {
+                // SNZ-377: in fila nell'ordine del lavoro, a pochi passi.
+                failures.AddRange(Legs(level, handwork, structure, round, $"{Where}, {kind} in ({marker.X}; {marker.Z})"));
                 var first = round == rounds[0];
                 var at = first ? structure + new Vector3(0f, 0f, 1f) : handwork.StationAt(level, structure, round[0])!.Value.At;
                 for (var leg = first ? 0 : 1; leg < round.Length; leg++)

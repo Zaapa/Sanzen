@@ -1,5 +1,6 @@
 sanzen-livello 1
 // La Fucina (SNZ-109): la forgia nel mezzo, gli attrezzi attorno, in fondo la branda e la tavola.
+// SNZ-377: le postazioni in fila nell'ordine del lavoro: mantice a ovest della forgia, incudine, vasca, mola.
 // Lo scrive prova/genera_campioni.py.
 nome fucina
 tipo edificio
@@ -276,10 +277,10 @@ porta_anta 8.8125 0 3.5 90
 forgia 7 0 10 0
 forgia_canna 7 5 10 0
 camino_grande 8 7 10 0
-mantice 8 0 12.7 90
+mantice 4.9 0 10 0
 crogiolo 10.2 0 10.6 10
 incudine 5.5 0 7.4 20
-incudine 10.5 0 7.4 340
+incudine 12.4 0 8.6 340
 lingotti 5 0 8.7 35
 lingotti 10.4 0 12.6 110
 rastrelliera 2.5 0 4.8 270
@@ -290,9 +291,9 @@ manichino 10.4 0 4.55 190
 legna 11.6 0 4.5 180
 legna 12.6 0 4.5 180
 scaffale_lingotti 13.5 0 6.5 90
-vasca 13.45 0 8.8 90
+vasca 7.2 0 7.4 0
 carbone 13.4 0 10.4 80
-mola 13.15 0 11.9 0
+mola 10 0 7.4 0
 secchio 12.6 0 9.6 40
 secchio 6 0 11.6 10
 attrezzi 7.2 1.4 15.5 0

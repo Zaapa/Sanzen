@@ -332,6 +332,36 @@ public sealed class HandworkRules(CraftingParameters crafting)
         return Round(sum / weights);
     }
 
+    /// <summary>
+    /// La qualità del lavoro fin qui (SNZ-377, la barra degli step): la media pesata dei punteggi delle fasi già finite, le prime
+    /// <c>scores.Count</c> della ricetta, come <see cref="TotalScore"/>; <c>null</c> prima della fine della prima fase.
+    /// </summary>
+    public int? QualityOf(HandworkDef handwork, IReadOnlyList<int> scores)
+    {
+        ArgumentNullException.ThrowIfNull(handwork);
+        ArgumentNullException.ThrowIfNull(scores);
+        if (scores.Count > handwork.Phases.Count)
+        {
+            throw new ArgumentException($"{scores.Count} punteggi per {handwork.Phases.Count} fasi.", nameof(scores));
+        }
+
+        if (scores.Count == 0)
+        {
+            return null;
+        }
+
+        var weights = 0;
+        var sum = 0.0;
+        for (var index = 0; index < scores.Count; index++)
+        {
+            var weight = WeightOf(handwork.Phases[index]);
+            weights += weight;
+            sum += weight * Math.Clamp(scores[index], 0, MostScore);
+        }
+
+        return weights > 0 ? Round(sum / weights) : null;
+    }
+
     /// <summary>Il grado di un lavoro dal suo punteggio: il più alto che il punteggio raggiunge; sotto ogni altro, il Comune (il pavimento, D-2).</summary>
     public ItemGrade GradeOf(int score)
     {
