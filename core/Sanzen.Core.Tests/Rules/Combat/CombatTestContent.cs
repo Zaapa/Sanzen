@@ -38,6 +38,12 @@ internal static class CombatTestContent
     /// l'ultimo spinge via di 1 m in 0,2 s; metà passo finché dura.
     /// </summary>
     public static readonly AbilityId Whirl = new("test_whirl");
+
+    /// <summary>
+    /// Il balzo del protettore di prova (SNZ-300): verso un compagno entro 12 m (al più 3 m più in alto), si atterra a 1,2 m da lui, da soli 6 m in
+    /// avanti; 30 di stamina, 16 s; il volo dura 0,5 s e all'atterraggio provoca entro 8 m per 5 s e protegge per 4 s entro 4 m.
+    /// </summary>
+    public static readonly AbilityId Leap = new("test_leap");
     public static readonly ItemId Potion = new("test_potion");
     public static readonly ItemId Elixir = new("test_elixir");
 
@@ -65,7 +71,10 @@ internal static class CombatTestContent
             "effects": [ { "type": "modifier", "stat": "damage", "kind": "add", "value": 1, "durationSeconds": 1 } ] },
           { "id": "test_whirl", "targeting": { "shape": "circle", "radius": 3, "height": 1.5 }, "cooldownSeconds": 10, "staminaCost": 40,
             "durationSeconds": 1, "pulses": [0.23, 0.6], "paceShare": 0.5, "gesture": "test_spin",
-            "effects": [ { "type": "damage", "scale": 0.9 }, { "type": "knockback", "metres": 1, "seconds": 0.2, "lastPulse": true } ] }
+            "effects": [ { "type": "damage", "scale": 0.9 }, { "type": "knockback", "metres": 1, "seconds": 0.2, "lastPulse": true } ] },
+          { "id": "test_leap", "targeting": { "shape": "ally", "range": 12, "maxRise": 3, "landGap": 1.2, "soloMetres": 6, "arcHeight": 1 },
+            "cooldownSeconds": 16, "staminaCost": 30, "durationSeconds": 0.5, "pulses": [0.5], "gesture": "test_leap",
+            "effects": [ { "type": "taunt", "radius": 8, "seconds": 5 }, { "type": "guard_ally", "seconds": 4, "keepMetres": 4 } ] }
         ] }
         """;
 

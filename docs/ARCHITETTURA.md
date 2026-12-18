@@ -2719,6 +2719,24 @@ non lo fermano. Se non trova niente, il punto è in fondo al raggio. Da lì la d
   col suo tempo, senza colpi, e la ferma se l'ospite la rifiuta. Gli altri la vedono da `AbilityUsed`, col gesto dei dati (`gesture`, o il colpo
   di sempre per chi non ha la clip); i danni arrivano con `HealthUpdate`, e la spinta (`CombatantKnockedBack`, che muove il nemico sull'ospite) con
   la posizione del nemico: nessun messaggio nuovo.
+- **Verso un compagno** (`ally`, SNZ-300, il balzo del protettore, docs/ABILITA_CLASSE.md §2 e D2): un'abilità a colpi col colpo
+  all'atterraggio (`durationSeconds` = l'ultimo di `pulses`). All'uso `GuardianLeap.Plan` (Core) dice dove porta: il compagno vivo più vicino al
+  mirino entro `range`, senza muri in mezzo e al più `maxRise` più in alto, e l'arrivo a `landGap` da lui dalla parte del nemico più vicino; senza
+  compagni `soloMetres` in avanti. Chi c'è attorno lo misura `LeapScout` (le pedine, il personaggio di qui, i nemici, un raggio contro i muri), senza
+  allocare: lo usa anche lo scudo vuoto sul compagno che si sceglierebbe (`ShelterMarks`). Il corpo vola ad arco (`arcHeight`,
+  `GuardianLeap.Velocity`, `PlayerController.Leap`); in volo non si attacca, non si scatta e non si usa l'altra abilità (`AbilityPulses.IsLeaping`).
+  All'atterraggio chi decide cerca attorno al punto (`TargetFinder.Around`, fin dove arrivano gli effetti: `EffectDef.Reach`) e applica `taunt`
+  (lo stato «provocato»: il cervello `chaser` insegue e attacca solo chi l'ha provocato, senza ritirarsi né girare alle spalle) e `guard_ally`
+  (chi balza protegge sé, con lo scudo alzato da solo, `Combatant.IsWarding`, e il compagno più vicino all'arrivo entro `keepMetres`: i colpi
+  diretti a lui li prende chi protegge, ridotti come dallo scudo, da ogni lato e senza stamina, in `Damage.Settle`). La protezione finisce se chi
+  protegge attacca, usa un'abilità, scatta o va KO, o se il compagno si allontana oltre `keepMetres`; la provocazione se chi l'ha messa va KO.
+  **In rete**, protocollo invariato (38) e nessun messaggio nuovo: il client vola da sé e in volo non manda la posizione; l'ospite, accettata la
+  richiesta, decide lui l'arrivo (coi compagni, i nemici e i muri che vede: un muro sulla strada ferma il balzo `landGap` metri prima,
+  `GuardianLeap.StopAtWall`) e lo aspetta per la durata del volo e `LeapGraceMsec` (`MatchSync.ExpectLeap`): vale solo una posizione sul volo
+  verso quell'arrivo (`GuardianLeap.OnTheWay`, col margine della rete), e arrivato lì la finestra si chiude; il resto lo giudica il controllo di
+  sempre, che riporta indietro un client che dice di essere arrivato altrove. All'atterraggio l'ospite mette la pedina dove l'ha deciso lui
+  (`MatchSync.Land`) finché non arriva lo stato del client. Gli stati viaggiano con `StatusUpdate`; il filo fra chi protegge e il compagno e lo
+  scudo sopra di lui li disegna `ShelterMarks` su ogni PC.
 - **A distanza** (`projectile`) la direzione ha anche l'**altezza**: va dal punto da cui parte il proiettile
   (sull'asse del corpo, a `launchHeight` metri dai piedi) al punto di mira. Dalla SNZ-20, per scelta della persona, il
   proiettile **cade per il suo peso**; si ferma al primo muro, pavimento o nemico, o dopo il suo tempo di volo; attraversa
@@ -3342,8 +3360,8 @@ un array di definizioni; ogni definizione ha `id` come primo campo. Chiavi `came
 | Punto | Dove | Nella MVP | Come si aggiunge un tipo nuovo |
 |---|---|---|---|
 | **Registri dei contenuti** | `Core/Data` | tutti i file di §8.1 | Una definizione nel file JSON: nessun codice |
-| **Effetti delle abilità** | `Core/Rules/Combat/Effects` | `damage`, `heal`, `modifier` (a tempo), `knockback` (SNZ-299: `metres` in `seconds`, lontano dal centro del colpo; `lastPulse`), `dash` (li conferma il Game designer con T-019/T-020) | Un record `XxxEffectDef : EffectDef` con discriminatore `type` (polimorfismo di `System.Text.Json`), un `IEffectHandler` e la registrazione; un test di livello 1 |
-| **Bersagli delle abilità** | `gioco/src/Gameplay/Targeting` | `self`, `melee_arc`, `circle`, `projectile` | Una forma in più è codice Godot e un valore dell'enum: la fisica trova i bersagli, Core applica gli effetti (`AbilityService.Use(caster, abilityId, targets)`). Dalla 1.5 ogni forma riceve la **direzione della mira** (imbardata e inclinazione), non lo sguardo del corpo (§7.6) |
+| **Effetti delle abilità** | `Core/Rules/Combat/Effects` | `damage`, `heal`, `modifier` (a tempo), `knockback` (SNZ-299: `metres` in `seconds`, lontano dal centro del colpo; `lastPulse`), `taunt` e `guard_ally` (SNZ-300: `radius`, `seconds`, `keepMetres` attorno all'atterraggio del balzo), `dash` (li conferma il Game designer con T-019/T-020) | Un record `XxxEffectDef : EffectDef` con discriminatore `type` (polimorfismo di `System.Text.Json`), un `IEffectHandler` e la registrazione; un test di livello 1 |
+| **Bersagli delle abilità** | `gioco/src/Gameplay/Targeting` | `self`, `melee_arc`, `circle`, `projectile`, `ally` (SNZ-300) | Una forma in più è codice Godot e un valore dell'enum: la fisica trova i bersagli, Core applica gli effetti (`AbilityService.Use(caster, abilityId, targets)`). Dalla 1.5 ogni forma riceve la **direzione della mira** (imbardata e inclinazione), non lo sguardo del corpo (§7.6) |
 | **Cervelli dell'IA** | `Core/Rules/Ai` (decisione) e `gioco/src/Gameplay/Enemies` (percezione ed esecuzione) | `chaser` (pattuglia, inseguimento, rinuncia, ritorno: T-021) | Un `IEnemyBrain.Decide(perception, self) → AiIntent` e la registrazione; lo stadio lo sceglie con `brain`; un test di livello 1 sulla decisione |
 | **Eventi di dominio** | `Core/Events` | `PlayerKilled`, `EnemyKilled`, `ItemCrafted`, `ItemsSold`, `DayStarted`, `DungeonEntered`, `DungeonReset` (si aggiungono con le card che li producono) | Un record `IDomainEvent`; chi reagisce si sottoscrive in `SimulationBuilder` |
 | **Sistemi della simulazione** | `Core/Sim` | tempo, ricariche ed effetti a tempo, IA, timer del dungeon | Un `ISimSystem.Tick(SimTick)` nell'elenco ordinato di `SimulationBuilder`; ciò che è giornaliero si sottoscrive a `DayStarted` |

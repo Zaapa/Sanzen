@@ -14,6 +14,10 @@ namespace Sanzen.Core.Rules.Ai;
 /// lontano dagli altri nemici, e lo attacca; mentre si ricarica gli gira attorno, verso il fianco e la schiena, e lì si ferma; ferito, o in
 /// svantaggio (più giocatori che nemici attorno a sé), si tiene lontano e attacca solo chi gli arriva a tiro. Due nemici vicini girano da parti
 /// opposte. Le schivate non sono qui: sono un riflesso (<see cref="DodgeReflex"/>).</para>
+/// <para>Provocato (SNZ-300, <see cref="EnemySelf.TauntedBy"/>, docs/ABILITA_CLASSE.md §2.4): insegue e attacca solo chi l'ha provocato, chiunque
+/// altro lo colpisca, e sa dov'è anche senza vederlo; non si ritira, non si tiene a distanza e non gira verso la schiena: mentre il suo attacco si
+/// ricarica gli sta davanti, a <c>ringMetres</c>. Chi era calmo lo insegue subito, senza avvisare i vicini. Finita la provocazione gli resta il rancore
+/// di sempre (<c>senses.grudgeSeconds</c>).</para>
 /// I tempi e le misure comuni sono in <c>enemies</c> di <c>parametri.json</c>, i sensi nello stadio. Niente stato qui: ciò che ricorda
 /// torna in <see cref="AiIntent.Memory"/>.
 /// </summary>
@@ -35,6 +39,11 @@ public sealed class ChaserBrain(EnemyParameters enemies, NoiseParameters noise) 
         ArgumentNullException.ThrowIfNull(perception);
         ArgumentNullException.ThrowIfNull(self);
         var memory = self.Memory;
+        if (self.TauntedBy is { } taunter && Find(perception, taunter) is { } provoker)
+        {
+            return Taunted(perception, self, memory, provoker);
+        }
+
         if (memory.Mode == AiMode.Chase)
         {
             // Chi insegue, se lo colpisce ancora, non lo molla per altri senses.grudgeSeconds; se no il tempo passa.
@@ -166,6 +175,32 @@ public sealed class ChaserBrain(EnemyParameters enemies, NoiseParameters noise) 
         var next = !isCrowded && fromFace >= tactics.FlankDegrees ? bearing : bearing + (orbit * (float)(tactics.CircleStepDegrees * Math.PI / 180));
         var around = Spaced(perception, self, target.Position + (Forward(next) * (float)tactics.RingMetres), tactics.SpacingMetres);
         return Toward(memory with { Orbit = orbit }, self, around, target.Position, tactics.RingMetres, raisesAlarm);
+    }
+
+    // Provocato (SNZ-300): solo lui, ovunque sia; il rancore resta pieno, così finita la provocazione lo insegue ancora per un po'.
+    private AiIntent Taunted(AiPerception perception, EnemySelf self, AiMemory memory, SensedPlayer target)
+    {
+        var orbit = memory.Mode == AiMode.Chase && memory.Target == target.Id ? memory.Orbit : 0;
+        memory = new AiMemory(AiMode.Chase, target.Position, target.Id, GrudgeSeconds: self.Senses.GrudgeSeconds, Orbit: orbit);
+        var distance = Flat(target.Position - self.Position);
+        if (self.IsAttackReady && distance <= self.AttackRange)
+        {
+            return new AiIntent(memory, AiPace.Stand, null, target.Position, target.Id, false);
+        }
+
+        if (self.Tactics is not { } tactics)
+        {
+            return new AiIntent(memory, AiPace.Run, target.Position, null, null, false);
+        }
+
+        if (self.IsAttackReady)
+        {
+            return new AiIntent(memory, AiPace.Run, Spaced(perception, self, target.Position, tactics.SpacingMetres), null, null, false);
+        }
+
+        // Mentre l'attacco si ricarica, davanti a lui, dove lo guarda.
+        var before = Spaced(perception, self, target.Position + (Forward(target.Yaw) * (float)tactics.RingMetres), tactics.SpacingMetres);
+        return Toward(memory, self, before, target.Position, tactics.RingMetres, raisesAlarm: false);
     }
 
     // Ferito (SNZ-239): ogni tanto, e a caso, sceglie di ritirarsi, ma per poco; raggiunto da chi lo insegue, o finito il tempo, torna ad attaccare, e

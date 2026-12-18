@@ -28,8 +28,11 @@ public partial class CombatProbe
     private const int AbilityCost = 90;
     private const double FirstAbilityCooldown = 30;
 
-    /// <summary>I dati del gioco con le due abilità di prova nei due posti di ogni classe.</summary>
-    private static IContentSource ContentWithTestAbilities()
+    /// <summary>
+    /// I dati del gioco con le due abilità di prova nei due posti di ogni classe; nella partita dei nemici (<paramref name="leaps"/>) il primo posto è il
+    /// balzo del protettore vero (SNZ-300, <c>CombatProbe.Leap.cs</c>). Gli stessi per ogni processo della stessa partita.
+    /// </summary>
+    private static IContentSource ContentWithTestAbilities(bool leaps)
     {
         var abilities = JsonNode.Parse(Godot.FileAccess.GetFileAsString($"{DataDirectory}/abilita.json"))!.AsObject();
         abilities["entries"]!.AsArray().Single(entry => entry!["id"]!.GetValue<string>() == SecondAbility.Value)!["staminaCost"] = AbilityCost;
@@ -41,7 +44,7 @@ public partial class CombatProbe
         var classes = JsonNode.Parse(Godot.FileAccess.GetFileAsString($"{DataDirectory}/classi.json"))!.AsObject();
         foreach (var entry in classes["entries"]!.AsArray())
         {
-            entry!["abilities"] = new JsonArray(FirstAbility.Value, SecondAbility.Value);
+            entry!["abilities"] = new JsonArray(leaps ? GuardianLeapId.Value : FirstAbility.Value, SecondAbility.Value);
         }
 
         return MemoryContentSource.FromDirectory(DataDirectory, new Dictionary<string, string> { ["abilita.json"] = abilities.ToJsonString(), ["classi.json"] = classes.ToJsonString() });

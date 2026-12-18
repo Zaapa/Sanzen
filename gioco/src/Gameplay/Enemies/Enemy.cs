@@ -297,6 +297,7 @@ public partial class Enemy : CharacterBody3D, IShownGestures, IShownMark
             Chance = Roll(),
             HealthShare = Combatant.Health.Max > 0 ? (double)Combatant.Health.Current / Combatant.Health.Max : 0,
             IsAttackReady = Combatant.Abilities.IsReady(Stage.Abilities[0]),
+            TauntedBy = Combatant.Statuses.TauntedBy, // provocato dal balzo del protettore (SNZ-300)
         };
         var intent = Brain.Decide(perception, self);
         (Memory, Intent, Awareness) = (intent.Memory, intent, Awareness.Of(intent.Memory, _parameters));

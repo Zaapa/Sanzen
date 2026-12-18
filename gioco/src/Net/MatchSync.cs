@@ -4,9 +4,11 @@ using System.Linq;
 using Godot;
 using Sanzen.Boot;
 using Sanzen.Core.Common;
+using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Net.Protocol;
 using Sanzen.Core.Rules.Characters;
+using Sanzen.Core.Rules.Combat;
 using Sanzen.Gameplay;
 
 namespace Sanzen.Net;
@@ -54,6 +56,10 @@ public partial class MatchSync : Node
     private readonly Dictionary<int, MoveAuthority> _moves = [];
     private readonly Dictionary<int, Vector3> _lastPositions = [];
     private readonly Dictionary<int, Vector3> _summons = [];
+    private readonly Dictionary<int, PendingLeap> _leaps = [];
+
+    // Quanto, oltre al volo, l'ospite aspetta l'arrivo di un balzo di un client (SNZ-300): l'andata del messaggio e il ritardo dei pacchetti.
+    private const long LeapGraceMsec = 1500;
     private readonly EntityLedger _ledger = new();
     private readonly RefusalLog _refusals = new();
     private Node3D _playerRoot = null!;
@@ -372,9 +378,9 @@ public partial class MatchSync : Node
     private void SendOwnState()
     {
         var now = (long)_ownClockMsec;
-        if (!_placed || _localPlayer is null || now <= _lastOwnState)
+        if (!_placed || _localPlayer is null || now <= _lastOwnState || _localPlayer.IsLeaping)
         {
-            return;
+            return; // in volo nel balzo (SNZ-300) si manda solo l'arrivo
         }
 
         _lastOwnState = now;
@@ -906,6 +912,41 @@ public partial class MatchSync : Node
     /// <summary>Sull'ospite: il client <paramref name="peer"/> ha colpito, e finché il colpo dura non può correre (SNZ-111).</summary>
     public void Strike(int peer) => _moves.GetValueOrDefault(peer)?.Strike();
 
+    /// <summary>
+    /// Sull'ospite: il client <paramref name="peer"/> ha cominciato il balzo <paramref name="leap"/> (SNZ-300), che lo porta più lontano di quanto si
+    /// corre, fino a <paramref name="landing"/>, l'arrivo che ha deciso l'ospite (coi compagni, i nemici e i muri che vede lui). Finché dura il volo, e
+    /// per un po' dopo, la sua posizione si accetta solo se sta sul volo verso quell'arrivo (<see cref="GuardianLeap.OnTheWay"/>, col margine della
+    /// rete <paramref name="slack"/>); arrivato lì, la finestra si chiude. Il resto lo giudica il controllo di sempre, che lo riporta indietro. Nessun
+    /// messaggio nuovo.
+    /// </summary>
+    public void ExpectLeap(int peer, AbilityDef leap, Vector3 landing, double slack)
+    {
+        ArgumentNullException.ThrowIfNull(leap);
+        if (IsHost && _moves.TryGetValue(peer, out var authority))
+        {
+            var start = authority.LastGood;
+            _leaps[peer] = new PendingLeap(new System.Numerics.Vector3(start.X, start.Y, start.Z), new System.Numerics.Vector3(landing.X, landing.Y, landing.Z),
+                ReplicatedBody.Now + (long)(leap.DurationSeconds * 1000) + LeapGraceMsec, leap.Targeting.ArcHeight, slack);
+        }
+    }
+
+    /// <summary>
+    /// Sull'ospite: il balzo del client <paramref name="peer"/> è atterrato in <paramref name="at"/>, come l'ha deciso l'ospite (SNZ-300). Finché
+    /// aspetta il suo arrivo, l'ospite lo mette lì: gli altri lo vedono arrivare, e le regole (la protezione, la distanza dal compagno) contano da lì.
+    /// Lo stato che arriva dopo dal client, se è un arrivo possibile, vale come sempre.
+    /// </summary>
+    public void Land(int peer, Vector3 at)
+    {
+        if (IsHost && _leaps.ContainsKey(peer) && _moves.TryGetValue(peer, out var authority) && _avatars.TryGetValue(peer, out var avatar))
+        {
+            authority.Arrive(authority.LastGood with { X = at.X, Y = at.Y, Z = at.Z }, ReplicatedBody.Now);
+            Put(peer, avatar, authority.LastGood);
+        }
+    }
+
+    // Un balzo di un client che l'ospite aspetta (SNZ-300): da dove, fin quando (sull'orologio dell'ospite), coi numeri del balzo e il margine.
+    private readonly record struct PendingLeap(System.Numerics.Vector3 From, System.Numerics.Vector3 Landing, long Until, double ArcHeight, double Slack);
+
     /// <summary>Sull'ospite: il no a una richiesta del client <paramref name="peer"/>.</summary>
     public void SendRefusal(int peer, AbilityRefusal refusal)
     {
@@ -1021,6 +1062,7 @@ public partial class MatchSync : Node
 
         _moves.Remove((int)id);
         _summons.Remove((int)id);
+        _leaps.Remove((int)id);
         Faces?.Forget((int)id);
         Items?.ForgetArrival((int)id);
         Items?.ForgetHandwork((int)id);
@@ -1191,6 +1233,26 @@ public partial class MatchSync : Node
             Put(peer, avatar, authority.LastGood);
             GD.Print($"{Tag} il peer {peer} è arrivato col gruppo in {_gathering}");
             return;
+        }
+
+        if (_leaps.TryGetValue(peer, out var leap))
+        {
+            if (ReplicatedBody.Now > leap.Until)
+            {
+                _leaps.Remove(peer);
+            }
+            else if (reported.IsFinite && !IsDead(peer) && new System.Numerics.Vector3(x, y, z) is var at && GuardianLeap.OnTheWay(leap.From, leap.Landing, at, leap.ArcHeight, leap.Slack))
+            {
+                // In volo verso l'arrivo deciso qui, o appena atterrato lì (SNZ-300): l'ospite lo prende dov'è; arrivato, il movimento si controlla come sempre.
+                authority.Arrive(reported with { IsGuarding = Combat?.Guard(peer, isGuarding, yaw) ?? false }, ReplicatedBody.Now);
+                Put(peer, avatar, authority.LastGood);
+                if (GuardianLeap.Arrived(leap.Landing, at, leap.Slack))
+                {
+                    _leaps.Remove(peer);
+                }
+
+                return;
+            }
         }
 
         if (Places is { } places && !IsDead(peer) && IsTravel(places, last, reported))

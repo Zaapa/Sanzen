@@ -310,6 +310,12 @@ public sealed class MatchCombat(
         member.Caster.Draw = draw;
         if (member.Caster.Cast(abilityId, aim, match.PositionOf(peer), tolerance, EarlySeconds) is { IsSuccess: true })
         {
+            if (member.Caster.LeapOf(abilityId) is { } leap && member.Caster.Landing is { } landing)
+            {
+                // Il balzo lo porta lontano (SNZ-300): l'ospite aspetta il suo arrivo, dove l'ha deciso lui.
+                match.ExpectLeap(peer, leap, landing, tolerance + MoveAuthority.DistanceSlack);
+            }
+
             match.Strike(peer);
             PawnOf(member.Combatant.Id)?.ShowAbility(abilityId, member.Caster.GestureOf(abilityId));
             Announce(member.Combatant.Id, abilityId, aim, draw, peer);
@@ -466,6 +472,7 @@ public sealed class MatchCombat(
         var caster = avatar.GetNode<AbilityCaster>("AbilityCaster");
         caster.Bind(simulation, combatant);
         caster.Origin = () => match.PositionOf(peer); // i colpi del turbine (SNZ-299) dall'ultima posizione buona, come l'uso
+        caster.Landed = at => match.Land(peer, at); // all'atterraggio del balzo (SNZ-300) è dove l'ha deciso l'ospite, finché non arriva il suo stato
         GD.Print($"{Tag} il personaggio {character.CharacterId:D} del peer {peer} combatte: livello {level}, vita {combatant.Health.Current}");
         _untilDelay = 0;
         return _members[peer] = new Member(peer, combatant, caster, character.Equipment, worn);

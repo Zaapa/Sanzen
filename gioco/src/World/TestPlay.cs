@@ -164,6 +164,9 @@ public partial class TestPlay : Node3D
     /// <summary>Le icone sopra i nemici che stanno per notarci (SNZ-222); prima che la scena abbia il personaggio non ci sono.</summary>
     public AwarenessMarks? Awareness => GetNodeOrNull<AwarenessMarks>(AwarenessMarks.NodeName);
 
+    /// <summary>I segni del balzo del protettore (SNZ-300): il filo, lo scudo sul compagno protetto e quello che si sceglierebbe.</summary>
+    public ShelterMarks? Shelters => GetNodeOrNull<ShelterMarks>(ShelterMarks.NodeName);
+
     /// <summary>L'aggancio del personaggio di questo PC al nemico (SNZ-267); prima che la scena abbia il personaggio non c'è.</summary>
     public LockOnKeeper? Lock => GetNodeOrNull<LockOnKeeper>(LockOnKeeper.NodeName);
 
@@ -567,6 +570,13 @@ public partial class TestPlay : Node3D
             marks.Name = AwarenessMarks.NodeName;
             (marks.Camera, marks.Viewer, marks.Pack, marks.Parameters) = (Camera, Player, pack, play.Simulation.Content.Parameters.Enemies.Awareness);
             AddChild(marks);
+        }
+
+        if (GetNodeOrNull<LeapScout>(LeapScout.NodeName) is null)
+        {
+            // Chi c'è attorno al balzo del protettore (SNZ-300), e i suoi segni: il filo, lo scudo sul compagno, quello che si sceglierebbe.
+            AddChild(new LeapScout { Name = LeapScout.NodeName, Player = Player, Pack = pack });
+            AddChild(new ShelterMarks { Name = ShelterMarks.NodeName, Camera = Camera, Player = Player });
         }
 
         if (Lock is null)

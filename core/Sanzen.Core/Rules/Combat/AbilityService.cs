@@ -64,6 +64,7 @@ public sealed class AbilityService(Registry<AbilityId, AbilityDef> abilities, Fu
             };
 
         var (cooldown, _) = Pay(caster, ability, earlySeconds);
+        caster.StopWarding(); // chi protegge e attacca, o usa un'abilità, smette (SNZ-300)
         caster.Abilities.StartCooldown(abilityId, cooldown + caster.Abilities.RemainingCooldown(abilityId));
         caster.Abilities.MarkUsed(abilityId);
         Spin(caster, ability, decides: true);
@@ -82,7 +83,9 @@ public sealed class AbilityService(Registry<AbilityId, AbilityDef> abilities, Fu
     /// Il colpo <paramref name="pulse"/> (da 0) di <paramref name="pulses"/> di un'abilità a colpi già usata (SNZ-299, <see cref="Use"/>), preso da
     /// <see cref="AbilityPulses.TryTake"/>: gli effetti che valgono a quel colpo (<see cref="EffectDef.AppliesOn"/>), su chi c'è adesso nella sua forma,
     /// senza chi la usa e senza i morti. <paramref name="from"/> è il centro della forma, da cui parte la spinta. La ricarica e la stamina le ha già
-    /// fatte l'uso. Da morti non colpisce: l'esito dice nessun bersaglio.
+    /// fatte l'uso. Da morti non colpisce: l'esito dice nessun bersaglio. Nel balzo (SNZ-300, la forma <c>ally</c>) il colpo è l'atterraggio, e
+    /// <paramref name="from"/> il punto in cui si atterra: gli effetti valgono anche per chi la usa (lo scudo alzato da solo), e ognuno sa chi altro c'è
+    /// (<see cref="EffectContext.Among"/>).
     /// </summary>
     public Result<AbilityUse> Pulse(Combatant caster, AbilityId abilityId, int pulse, int pulses, IReadOnlyList<Combatant> targets, Vector3? from = null)
     {
@@ -95,6 +98,11 @@ public sealed class AbilityService(Registry<AbilityId, AbilityDef> abilities, Fu
         }
 
         var affected = Living(caster, targets);
+        if (ability.Targeting.IsLeap)
+        {
+            affected.Insert(0, caster);
+        }
+
         foreach (var effect in ability.Effects)
         {
             if (!effect.AppliesOn(pulse, pulses))
@@ -105,7 +113,7 @@ public sealed class AbilityService(Registry<AbilityId, AbilityDef> abilities, Fu
             var handler = HandlerOf(effect);
             foreach (var target in affected)
             {
-                handler.Apply(effect, new EffectContext(caster, target, _publish) { From = from });
+                handler.Apply(effect, new EffectContext(caster, target, _publish) { From = from, Among = affected });
             }
         }
 
@@ -151,6 +159,7 @@ public sealed class AbilityService(Registry<AbilityId, AbilityDef> abilities, Fu
         }
 
         var (cooldown, spent) = Pay(caster, ability, 0);
+        caster.StopWarding();
         caster.Abilities.StartCooldown(abilityId, cooldown);
         Spin(caster, ability, decides: false);
         return Result<AbilityUse>.Success(new AbilityUse(abilityId, []) { Stamina = spent });
@@ -171,7 +180,7 @@ public sealed class AbilityService(Registry<AbilityId, AbilityDef> abilities, Fu
         : caster.Health.IsDown ? CombatErrorCodes.CasterDown
         : caster.IsStaggered ? CombatErrorCodes.Staggered
         : caster.Statuses.IsFrozen ? CombatErrorCodes.Frozen
-        : caster.Pulses.SecondsLeft > earlySeconds && !ability.IsPulsed && !caster.Abilities.IsSlotted(abilityId) ? CombatErrorCodes.Spinning
+        : caster.Pulses.SecondsLeft > earlySeconds && ((!ability.IsPulsed && !caster.Abilities.IsSlotted(abilityId)) || caster.Pulses.IsLeaping) ? CombatErrorCodes.Spinning
         : caster.Abilities.RemainingCooldown(abilityId) > earlySeconds ? CombatErrorCodes.AbilityNotReady
         : !Affords(caster, abilityId, ability, earlySeconds) ? CombatErrorCodes.NotEnoughStamina
         : null;
