@@ -1,0 +1,92 @@
+<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><title>SNZ-359 · La bacheca della gilda: le quest</title>
+<style>body{font-family:system-ui,sans-serif;background:#15171c;color:#e8e6e1;margin:24px}h1{font-size:20px}h2{font-size:17px;margin-top:32px;border-top:1px solid #333845;padding-top:18px}h3{font-size:14px;color:#e8c48a;margin:0 0 6px}
+p,li{max-width:90ch;color:#bdb9b0;line-height:1.5}code{color:#9fb4d8}
+.g{display:grid;grid-template-columns:minmax(320px,560px) minmax(280px,1fr);gap:20px;align-items:start}
+figure{margin:0;background:#1d2027;border-radius:8px;padding:10px}figcaption{font-size:13px;line-height:1.4;margin-top:6px;color:#bdb9b0}
+svg{width:100%;height:auto;display:block}svg text{font-family:system-ui,sans-serif}
+table{border-collapse:collapse;font-size:13px;color:#bdb9b0;margin:6px 0}td,th{border:1px solid #333845;padding:4px 8px;text-align:left;vertical-align:top}th{color:#e8e6e1}
+.q td:first-child{font-weight:600;color:#e8c48a}.nota{font-size:13px;color:#8f8a80}
+.cat{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.t{background:#1d2027;border:1px solid #333845;border-radius:8px;padding:10px 12px;font-size:13px;color:#bdb9b0;line-height:1.45}
+.t.v1{border:2px solid #e8a24a;background:#272219}
+.t b{color:#e8e6e1}.t .es{color:#d9d3c7;font-style:italic}
+.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:9px;margin-left:6px;vertical-align:middle}
+.tag.v1{background:#e8a24a;color:#15171c}.tag.sd{background:#4a7ad0;color:#fff}.tag.do{background:#5a6070;color:#e8e6e1}.tag.lo{background:#3a3d46;color:#bdb9b0}
+.st{color:#e8c48a;letter-spacing:1px}</style></head><body>
+<h1>SNZ-359 · La bacheca della gilda: le quest</h1>
+<p>Come funziona la bacheca degli annunci della gilda e <b>tutti i tipi di quest</b> che possiamo prevedere per il dungeon. È una proposta: i numeri sono un punto di partenza. I tipi con il <b style="color:#e8a24a">bordo arancione</b> sono quelli che propongo per la <b>prima versione</b>: pochi, e quasi già fattibili con ciò che il gioco ha. Il documento completo è <code>docs/BACHECA_QUEST.md</code>. In fondo ci sono <b>6 domande</b> per te, ciascuna con la mia proposta.</p>
+
+<h2>La bacheca</h2>
+<div class="g"><figure><svg viewBox="0 0 540 300" role="img" aria-label="La bacheca con sei annunci: quattro normali, una taglia e un contratto, e accanto il bancone delle segretarie">
+<rect x="10" y="10" width="360" height="250" rx="6" fill="#6b4a2e"/><rect x="22" y="22" width="336" height="226" rx="4" fill="#8a6440"/>
+<g font-size="11">
+<rect x="34" y="36" width="96" height="92" fill="#efe4c8" transform="rotate(-2 82 82)"/><text x="42" y="56" fill="#3a2a1a">Larve di Pozzo</text><text x="42" y="72" fill="#3a2a1a">uccidine 8</text><text x="42" y="112" fill="#a0601a">★ · 25 monete</text>
+<rect x="142" y="36" width="96" height="92" fill="#efe4c8" transform="rotate(1.5 190 82)"/><text x="150" y="56" fill="#3a2a1a">Ferro per la</text><text x="150" y="72" fill="#3a2a1a">gilda: portane 8</text><text x="150" y="112" fill="#a0601a">★ · 25 monete</text>
+<rect x="250" y="36" width="96" height="92" fill="#efe4c8" transform="rotate(-1 298 82)"/><text x="258" y="56" fill="#3a2a1a">La cera:</text><text x="258" y="72" fill="#3a2a1a">scendi al piano 6</text><text x="258" y="112" fill="#a0601a">★★ · 50 monete</text>
+<rect x="34" y="142" width="96" height="92" fill="#efe4c8" transform="rotate(1 82 188)"/><text x="42" y="162" fill="#3a2a1a">Goblin:</text><text x="42" y="178" fill="#3a2a1a">uccidine 10</text><text x="42" y="218" fill="#a0601a">★★ · 50 monete</text>
+<rect x="142" y="142" width="96" height="92" fill="#e6c9a8" transform="rotate(-2 190 188)"/><text x="150" y="162" fill="#7a1f12" font-weight="bold">TAGLIA</text><text x="150" y="178" fill="#3a2a1a">Goblin: 15</text><text x="150" y="218" fill="#a0601a">★★★ · 100 + 1 punto</text>
+<rect x="250" y="142" width="96" height="92" fill="#d8c08a" transform="rotate(2 298 188)"/><text x="258" y="162" fill="#5a2a6a" font-weight="bold">CONTRATTO</text><text x="258" y="178" fill="#3a2a1a">Spegni il</text><text x="258" y="194" fill="#3a2a1a">Re dei Lumi</text><text x="258" y="218" fill="#a0601a">★★★★ · 250 + 1 punto</text>
+</g>
+<rect x="400" y="170" width="130" height="90" rx="4" fill="#5a3e26"/><rect x="396" y="160" width="138" height="14" rx="3" fill="#7a5634"/>
+<circle cx="465" cy="130" r="16" fill="#e2b89a"/><rect x="447" y="146" width="36" height="20" rx="6" fill="#4a6a8a"/>
+<text x="400" y="284" fill="#bdb9b0" font-size="12">Il bancone: si consegna e si ritira</text>
+<text x="10" y="284" fill="#bdb9b0" font-size="12">La bacheca: si legge e si prende (E)</text>
+</svg><figcaption>Sei annunci a settimana: 4 normali, 1 taglia e 1 contratto. Le segretarie al bancone pagano i premi (e, più avanti, danno le quest a catena): è la risposta al «non definito a cosa porta dialogarci».</figcaption></figure>
+<div><h3>Le regole, in breve</h3><ul>
+<li><b>Dove</b>: nella gilda (terrazza +9), accanto al bancone delle segretarie.</li>
+<li><b>Quanti</b>: 6 annunci; <b>3 quest attive</b> per giocatore; ognuna si finisce una volta a settimana.</li>
+<li><b>Una bacheca per tutti</b>: stessi annunci per tutta la partita, scelti dal seme della settimana (domanda D1); ognuno prende e consegna per sé.</li>
+<li><b>In gruppo</b>: un'uccisione, un piano raggiunto o il capo vinto contano per ogni compagno che ha la stessa quest ed è nello stesso piano (D3).</li>
+<li><b>Si rinnova</b> al reset settimanale (circa 2 ore e 20 minuti a partita aperta); le quest non consegnate scadono, senza penalità (D4).</li>
+<li><b>Se muori</b> il conto resta; gli oggetti della quest restano sul corpo come il resto; una quest «senza morire» fallisce.</li>
+<li><b>Se esci senza finire</b> non perdi niente: continui alla run dopo.</li>
+<li><b>Il premio</b> si ritira in città, al bancone: la morte non lo tocca. Cresce del 25% per ogni livello di difficoltà del dungeon oltre il primo.</li>
+<li><b>Decide l'ospite</b>, come sempre.</li></ul></div></div>
+
+<h2>I premi</h2>
+<table><tr><th>Stelle</th><th>Per chi</th><th>Monete</th><th>Altro</th></tr>
+<tr><td class="st">★</td><td>Piani 1-3, una run</td><td>25</td><td>—</td></tr>
+<tr><td class="st">★★</td><td>Piani 3-6</td><td>50</td><td>a volte 2 pozioni di cura</td></tr>
+<tr><td class="st">★★★</td><td>Piani 6-9, o in gruppo</td><td>100</td><td>un pezzo che il dungeon non dà (schinieri, bracciali, stivali, amuleto di rame, scudo) o 2 pozioni di cura forti; le taglie anche 1 punto di classe</td></tr>
+<tr><td class="st">★★★★</td><td>Il Re dei Lumi, il dungeon completato</td><td>250</td><td>1 punto di classe e 2 pozioni di cura forti</td></tr></table>
+<p class="nota">Per confronto: oggi un piano dei primi due rende circa 25-35 monete, un piano della cera 60-100. Una quest di raccolta paga almeno una volta e mezza ciò che daresti vendendo gli stessi oggetti. I prezzi di vendita non ci sono ancora: i premi si ritoccano quando arrivano.</p>
+
+<h2>Tutti i tipi di quest</h2>
+<p><span class="tag v1">prima versione</span> <span class="tag sd">subito dopo</span> <span class="tag do">dopo</span> <span class="tag lo">lontano</span></p>
+<div class="cat">
+<div class="t v1"><h3>1 · Caccia <span class="tag v1">prima versione</span></h3>Uccidi N nemici di una specie.<br><span class="es">«Larve nelle fondamenta: uccidi 8 Larve di Pozzo» (piani 1-4) · «Goblin: 10» (piani 5-10)</span><br><b>C'è già</b>: le specie e i loro piani. <b>Manca</b>: che il gioco sappia la specie del nemico ucciso.<br><span class="st">★-★★</span> · 25-50 monete</div>
+<div class="t v1"><h3>5 · Raccolta <span class="tag v1">prima versione</span></h3>Porta al bancone N materiali.<br><span class="es">«La gilda ripara le armi: 8 Minerale di ferro» (4 vene) · «Scorte per l'infermeria: 9 Erba medicinale»</span><br><b>C'è già</b>: ferro, erbe, i nodi da raccogliere. <b>Manca</b>: la consegna al bancone.<br><span class="st">★-★★</span> · 25-50 monete</div>
+<div class="t v1"><h3>8 · Profondità <span class="tag v1">prima versione</span></h3>Scendi fino al piano N.<br><span class="es">«Scendi al piano 3» · «La cera: raggiungi il piano 6» · «Piano 9»</span><br>Conta scendendo dalla scala, non col solo rientro.<br><b>Manca</b>: il segnale «piano raggiunto».<br><span class="st">★-★★★</span> · 25-100 monete</div>
+<div class="t v1"><h3>4 · Capo: il Re dei Lumi <span class="tag v1">prima versione</span></h3>Vinci il boss del piano 10.<br><span class="es">«Contratto della settimana: spegni il Re dei Lumi»</span><br>Vale per tutto il gruppo presente, una volta a settimana, in più del forziere del completamento.<br><b>Manca</b>: il segnale «boss vinto».<br><span class="st">★★★★</span> · 250 monete + 1 punto</div>
+<div class="t"><h3>2 · Veterani <span class="tag sd">subito dopo</span></h3>Uccidi goblin evoluti.<br><span class="es">«Gli anziani del clan: uccidi 2 Goblin veterani»</span><br>Compare solo se nel dungeon ce n'è almeno uno; meno Veterani vivi, meno Veterani dopo il reset.<br><span class="st">★★★</span> · 100 + pezzo raro + 1 punto</div>
+<div class="t"><h3>9 · Stanze speciali <span class="tag sd">subito dopo</span></h3>Trova le zone segrete o i vicoli del premio.<br><span class="es">«Le fenditure: trova 2 zone segrete»</span><br>La mappa sa già quando una zona è vista.<br><span class="st">★★</span> · 50 monete</div>
+<div class="t"><h3>15 · Pulizia <span class="tag sd">subito dopo</span></h3>Non lasciare nemici vivi in un piano.<br><span class="es">«Il piano 2 deve essere sicuro per i nuovi»</span><br>Nella settimana i nemici uccisi restano uccisi: si può finire in più run.<br><span class="st">★★</span> · 50 monete</div>
+<div class="t"><h3>6 · Consegna a un mercante <span class="tag sd">subito dopo</span></h3>Una commissione per il fabbro o l'erborista.<br><span class="es">«L'erborista cerca 6 Erba medicinale»</span><br>Si consegna nel suo negozio; dà anche <b>reputazione</b> con lui.<br><span class="st">★</span> · 25 monete + reputazione</div>
+<div class="t"><h3>7 · Quest dei job <span class="tag sd">subito dopo</span></h3>Fabbrica e consegna un prodotto del tuo job. La vede solo chi ha quel job.<br><span class="es">Fabbro: «2 Elmo di ferro per la guardia» · Alchimista: «3 Pozione del vigore» · poi Pescatore: «5 pesci per la taverna» e Chef: «un piatto per la segretaria»</span><br>Vale solo ciò che hai fatto tu. Serve l'hub con la postazione.<br><span class="st">★★</span> · 50 monete</div>
+<div class="t"><h3>3 · Taglia sul portatore <span class="tag do">dopo</span></h3>Uccidi il nemico che porta gli oggetti di un avventuriero morto.<br><span class="es">«Taglia: il goblin con la corazza di ferro, piano 7»</span><br>Gli oggetti cadono come oggi.<br><span class="st">★★★</span> · 100 + 1 punto</div>
+<div class="t"><h3>10 · Cartografia <span class="tag do">dopo</span></h3>Esplora tutto un piano.<br><span class="es">«La gilda compra mappe: esplora tutto il piano 4»</span><br><span class="st">★★</span> · 50 monete</div>
+<div class="t"><h3>11 · Recupero <span class="tag do">dopo</span></h3>Trova un oggetto perduto e riportalo in città.<br><span class="es">«Il medaglione di un avventuriero è rimasto al piano 4»</span><br>Un oggetto della quest, che non si vende, compare solo per chi l'ha presa.<br><span class="st">★★</span> · 50 monete</div>
+<div class="t"><h3>13 · A tempo <span class="tag do">dopo</span></h3>Un obiettivo entro N minuti.<br><span class="es">«Corsa delle lanterne: dal piano 1 al piano 3 in 8 minuti»</span><br><span class="st">★★★</span> · 100 monete</div>
+<div class="t"><h3>14 · Senza morire, senza cure <span class="tag do">dopo</span></h3>Un obiettivo con una condizione sulla run.<br><span class="es">«Piano 5 ed estrazione senza bere pozioni» · «Piano 8 senza essere atterrati»</span><br>Se la condizione si rompe la quest fallisce.<br><span class="st">★★★</span> · 100 + pezzo raro</div>
+<div class="t"><h3>16 · Di gruppo <span class="tag do">dopo</span></h3>Si fa solo in almeno due.<br><span class="es">«Spedizione: in tre al piano 8» · «Rialzate 3 compagni atterrati»</span><br><span class="st">★★-★★★</span> · 100 monete a ognuno</div>
+<div class="t"><h3>17 · A catena, con una storia <span class="tag do">dopo</span></h3>3-5 quest in fila, date dalle segretarie.<br><span class="es">«I lumi spenti»: uccidi 6 Ragni di Lume e porta le loro lanterne → raggiungi la cera al piano 6 → trova la zona segreta del piano 8 → spegni il Re dei Lumi</span><br>Racconta da dove viene il capo che spegne le luci. Non scade al reset.<br><span class="st">★★ → ★★★★</span> · alla fine 2 punti e un pezzo unico</div>
+<div class="t"><h3>18 · Settimanali del reset <span class="tag do">dopo</span></h3>Un obiettivo sul dungeon intero, prima del reset.<br><span class="es">«Completa il dungeon prima del reset» · «Abbassa la difficoltà»</span><br><span class="st">★★★★</span> · 250, cresce col livello</div>
+<div class="t"><h3>19 · Ordalia <span class="tag do">dopo</span></h3>Quando i mostri escono dal dungeon (difficoltà 6), un annuncio speciale.<br><span class="es">«Ordalia: abbatti il capo dell'invasione»</span><br><span class="st">★★★★</span> · alto, a tutti</div>
+<div class="t"><h3>20 · Classe <span class="tag do">dopo</span></h3>Prova una classe o un'abilità.<br><span class="es">«Con l'Arciere, uccidi 10 nemici con la Freccia di fuoco»</span><br>Il punto va proprio a quella classe.<br><span class="st">★★</span> · 50 + 1 punto</div>
+<div class="t"><h3>21 · Bottino <span class="tag do">dopo</span></h3>Esci portando un certo bottino.<br><span class="es">«Riporta 3 oggetti dai vicoli del premio in una run»</span><br><span class="st">★★</span> · 50 monete</div>
+<div class="t"><h3>22 · Primi passi <span class="tag do">dopo</span></h3>La gilda insegna, una volta sola.<br><span class="es">«Iscriviti» → «Scendi al piano 1 e torna» → «Vendi il bottino al fabbro» → «Metti un oggetto nel deposito»</span><br><span class="st">★</span> · 10-25 monete, una pozione</div>
+<div class="t"><h3>12 · Scorta e salvataggio <span class="tag lo">lontano</span></h3>Trova un avventuriero ferito e portalo vivo all'estrazione.<br><span class="es">«Un esploratore è bloccato al piano 5»</span><br>Serve un alleato guidato dal gioco: un sistema intero.<br><span class="st">★★★</span> · 100 monete</div>
+</div>
+
+<h2>La prima versione</h2>
+<p><b>Caccia, Raccolta, Profondità e il Re dei Lumi.</b> Sedici annunci scritti nei dati (4 per tipo più 2 taglie e 2 contratti); ogni settimana ne escono 6. Niente annunci del giorno e niente rango della gilda, per ora. Dopo l'approvazione si aprono 8 card: i dati, i segnali che le quest ascoltano, le regole, la rete, la schermata con il diario, il modello della bacheca e della segretaria, la bacheca nella gilda, i sedici annunci.</p>
+
+<h2>Le domande per te</h2>
+<table class="q"><tr><th>#</th><th>Domanda</th><th>La mia proposta</th></tr>
+<tr><td>D1</td><td>La bacheca è <b>una sola per tutti</b> i giocatori della partita, o <b>ognuno ha la sua</b>?</td><td>Una sola, uguale per tutti: si parla degli stessi annunci e si fanno insieme</td></tr>
+<tr><td>D2</td><td>Le quest danno <b>punti di classe</b>, oltre alle monete?</td><td>Solo le taglie e il capo, 1 punto: la crescita resta soprattutto nelle run</td></tr>
+<tr><td>D3</td><td>In gruppo, un'uccisione o un piano raggiunto contano <b>per tutti</b> quelli che hanno la stessa quest e sono nello stesso piano?</td><td>Sì per caccia, profondità e capo; le consegne di oggetti restano personali</td></tr>
+<tr><td>D4</td><td>Gli annunci si rinnovano <b>solo al reset settimanale</b>, e quelli non consegnati scadono?</td><td>Sì; più avanti si aggiungono 2 annunci del giorno, brevi</td></tr>
+<tr><td>D5</td><td>Le <b>segretarie del bancone</b> pagano le ricompense e danno le quest a catena?</td><td>Sì: alla bacheca si prende, al bancone si chiude e si ascolta la storia</td></tr>
+<tr><td>D6</td><td>Un <b>rango della gilda</b> che sblocca annunci più difficili e premi migliori: subito o dopo?</td><td>Dopo: per ora la difficoltà segue i piani e le stelle</td></tr></table>
+</body></html>
