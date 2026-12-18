@@ -195,6 +195,9 @@ public sealed class UiPicture
             case MarkPainter painter:
                 PaintMarks(painter, rect.Position, tint);
                 break;
+            case StatusPainter painter:
+                PaintStatuses(painter, rect.Position, tint);
+                break;
         }
     }
 
@@ -415,6 +418,46 @@ public sealed class UiPicture
                 var bar = new Rect2(box.GetCenter().X - (painter.BarSize.X / 2f), box.End.Y - painter.BarSize.Y + 2f, painter.BarSize.X, painter.BarSize.Y - 2f);
                 FillRect(bar, painter.Dark * tint);
                 FillRect(new Rect2(bar.Position + new Vector2(2f, 2f), new Vector2((bar.Size.X - 4f) * mark.Health, bar.Size.Y - 4f)), painter.Danger * tint);
+            }
+        }
+    }
+
+    // Le icone degli stati (SNZ-302) come le disegna StatusPainter: il disco, la pista, l'arco che resta, l'icona (o il suo ripiego) e le cariche.
+    private void PaintStatuses(StatusPainter painter, Vector2 origin, Color tint)
+    {
+        if (painter.Marks is null)
+        {
+            return;
+        }
+
+        Span<Vector2> shield = stackalloc Vector2[5];
+        foreach (var mark in painter.Marks)
+        {
+            var center = origin + mark.At;
+            var (radius, width, picture) = painter.Geometry(center);
+            var color = painter.ColorOf(mark.Badge.Kind) * tint;
+            FillCircle(center, radius, painter.Dark * tint);
+            FillArc(center, radius - width, radius, 0f, Mathf.Tau, painter.Track * tint);
+            FillArc(center, radius - width, radius, -Mathf.Pi / 2f, Mathf.Tau * (float)Math.Clamp(mark.Badge.Fill, 0, 1), color);
+            if (mark.Badge.Kind == Sanzen.Core.Rules.Combat.StatusBadgeKind.Sheltered)
+            {
+                StatusPainter.Shield(center, picture.Size.Y, shield);
+                FillTriangle(shield[0], shield[1], shield[2], color);
+                FillTriangle(shield[0], shield[2], shield[4], color);
+                FillTriangle(shield[4], shield[2], shield[3], color);
+            }
+            else if (HudIcons.Of(mark.Badge.Kind) is { } icon)
+            {
+                PaintImage(icon, picture, painter.TintOf(mark.Badge.Kind) * tint);
+            }
+            else
+            {
+                FillCircle(center, picture.Size.X * 0.32f, color);
+            }
+
+            for (var stack = 0; stack < mark.Badge.Stacks; stack++)
+            {
+                FillCircle(center + new Vector2((stack - ((mark.Badge.Stacks - 1) / 2f)) * width * 2f, radius + width), width * 0.7f, painter.Light * tint);
             }
         }
     }
@@ -730,6 +773,20 @@ public sealed class UiPicture
 
     private void FillCircle(Vector2 center, float radius, Color color) => ForPixels(new Rect2(center - (Vector2.One * radius), Vector2.One * radius * 2f).Grow(1f), (x, y) =>
         Blend(x, y, color, Math.Clamp(radius - (new Vector2(x + 0.5f, y + 0.5f) - center).Length() + 0.5f, 0f, 1f)));
+
+    // Un arco spesso: fra i raggi inner e outer, da start per sweep radianti in senso orario sullo schermo.
+    private void FillArc(Vector2 center, float inner, float outer, float start, float sweep, Color color) =>
+        ForPixels(new Rect2(center - (Vector2.One * outer), Vector2.One * outer * 2f).Grow(1f), (x, y) =>
+        {
+            var offset = new Vector2(x + 0.5f, y + 0.5f) - center;
+            var length = offset.Length();
+            if (sweep <= 0f || Mathf.PosMod(Mathf.Atan2(offset.Y, offset.X) - start, Mathf.Tau) > sweep)
+            {
+                return;
+            }
+
+            Blend(x, y, color, Math.Clamp(Math.Min(outer - length + 0.5f, length - inner + 0.5f), 0f, 1f));
+        });
 
     private void FillTriangle(Vector2 a, Vector2 b, Vector2 c, Color color)
     {

@@ -128,6 +128,9 @@ public partial class Enemy : CharacterBody3D, IShownGestures, IShownMark
     /// </summary>
     public Awareness Awareness { get; set; }
 
+    /// <summary>Le icone dei suoi stati, con l'arco che si svuota (SNZ-302): le legge <see cref="UI.AwarenessMarks"/>, una per nemico e riusata.</summary>
+    public StatusDial StatusDial { get; } = new();
+
     /// <summary>L'icona in un byte (<see cref="IShownMark"/>, <see cref="Core.Rules.Ai.Awareness.Pack"/>): così la porta la rete.</summary>
     public byte Mark
     {

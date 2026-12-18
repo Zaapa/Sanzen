@@ -274,6 +274,9 @@
 >
 > **Versione 1.63** (18/12/2026, card SNZ-301, rete): le frecce di fuoco e di ghiaccio dell'arciere (§7.6 «I proiettili», «Le frecce da incoccare»):
 > `nocks` in `abilita.json` e `Core/Rules/Combat/ArrowNock`, gli effetti `burn` e `freeze`, `standIn` in `proiettili.json`. Protocollo invariato (38).
+>
+> **Versione 1.64** (18/12/2026, card SNZ-302, interfaccia): l'HUD delle abilità e degli stati (accanto a «L'icona dell'attenzione», «Le icone degli stati»):
+> `Core/Rules/Combat/AbilityDial`, `StatusDial` e `Drain` dicono come si vedono; `UI/CombatHud.Abilities` e `UI/StatusPainter` le mostrano. Protocollo invariato.
 
 > **Versione 1.62** (18/12/2026, card SNZ-290, SD-0 del server dedicato): la persona approva `docs/proposte/SERVER_DEDICATO.md` con le
 > risposte del 18/12 (server Linux con IPv4 fisso; mondo fermo senza giocatori; sul server una partita nuova; si entra sempre col relay,
@@ -2258,6 +2261,15 @@ combattente di `Sim/EnemyCombatants` (vita, danno, riduzione e abilità dello st
   (`ReplicationMode.OnChange`, al più a 20 Hz con `DeltaInterval`), coi peer del filtro di visibilità dello stato. Sul client arriva subito, senza
   l'interpolazione della posizione, in `Enemy.Mark`, che la scrive in `Enemy.Awareness`: `AwarenessMarks` la legge come sull'ospite. Calmo, il nemico non
   manda niente; mentre l'icona cresce o si svuota cambia al più 20 volte al secondo, un byte di valore per volta (più l'intestazione del sincronizzatore).
+- **Le icone degli stati** (SNZ-302, docs/ABILITA_CLASSE.md §7): accanto all'icona dell'attenzione, entro la stessa `awareness.showDistance`, una per stato
+  (provocato, in fiamme, congelato, il gelo del boss coi puntini delle cariche, temprato col fiocco spento), in fila e centrate sopra la testa; da provocato lo scudo
+  rosso sta al posto dell'icona dell'attenzione. Quali e quanto è pieno l'arco li dice `Core/Rules/Combat/StatusDial` dagli stati del combattente (`CombatStatuses`, che
+  sul client arrivano con `StatusUpdate`): l'arco si svuota dal tempo visto alla partenza (`Drain`), perché chi guarda sa solo quanto resta. Le disegna
+  `UI/StatusPainter` (tipo di tema `StatusPainter`) con le icone di `asset/icone/abilita/stato_*.png`, o un tondo del colore dello stato finché mancano. Lo stesso
+  pittore mostra nell'HUD, sotto la vita di chi gioca, «protetto» quando un compagno lo protegge (non lo scudo che uno alza da sé). L'HUD ha a sinistra della vita le due
+  abilità dei posti (`UI/CombatHud.Abilities`, tipi `HudAbilities` e `HudAbility…`): l'immagine di `asset/icone/abilita/<id>.png` (o un quadrato del colore
+  dell'effetto), il tasto sotto, dal dispositivo usato per ultimo (col controller `hud.ability.chord`, «LB+X»), l'ombra della ricarica dal basso coi secondi, grigia
+  se non partirebbe, il bordo arancio o azzurro sulla freccia incoccata (`Core/Rules/Combat/AbilityDial`); col dorsale tenuto le icone si ingrandiscono.
 - **L'attacco**: il cervello lo chiede entro `enemies.attackReach` della portata dell'attacco, la prima abilità dello stadio (con la strada del balzo: `EnemyAttack.Reach`);
   se l'abilità è pronta il nemico si ferma e prepara il colpo, girato verso il bersaglio, fino all'istante dell'abilità (`windupSeconds` in `abilita.json`, l'istante
   del colpo dell'animazione `attack` in `asset/ELENCO.md`; senza, `enemies.windupSeconds`), poi colpisce con la sua abilità come i giocatori (`AbilityCaster`,

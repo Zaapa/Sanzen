@@ -98,6 +98,9 @@ public partial class AbilityCaster : Node3D
     /// <summary>Il gesto di un'abilità, dai dati (SNZ-299, <c>gesture</c>); <c>null</c> se non ne ha uno o il corpo non è in partita.</summary>
     public string? GestureOf(AbilityId abilityId) => _simulation is not null && _simulation.Content.Abilities.TryGet(abilityId, out var ability) ? ability.Gesture : null;
 
+    /// <summary>La definizione di <paramref name="abilityId"/>, dal registro (SNZ-302, l'HUD delle abilità); <c>null</c> se non c'è o il corpo non è in partita.</summary>
+    public AbilityDef? AbilityOf(AbilityId abilityId) => _simulation is not null && _simulation.Content.Abilities.TryGet(abilityId, out var ability) ? ability : null;
+
     /// <summary>Se <paramref name="abilityId"/> è una freccia da incoccare (SNZ-301, <c>nocks</c>); falso se non lo è o il corpo non è in partita.</summary>
     public bool NocksOf(AbilityId abilityId) => _simulation is not null && _simulation.Content.Abilities.TryGet(abilityId, out var ability) && ability.Nocks;
 

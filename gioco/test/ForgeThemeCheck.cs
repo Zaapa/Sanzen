@@ -87,6 +87,7 @@ public static class ForgeThemeCheck
             failures.AddRange(await ErrorsScreen(host, shots));
             failures.AddRange(await ToastsScreen(host, shots));
             failures.AddRange(await Screens(host, mainScene, shots));
+            failures.AddRange(await AbilityHudCheck.Run(host, mainScene, (root, name) => shots.Take(root, name)));
         }
         finally
         {

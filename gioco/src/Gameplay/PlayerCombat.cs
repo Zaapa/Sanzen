@@ -53,7 +53,8 @@ public partial class PlayerCombat : Node
 
     private static readonly StringName DrawAction = "draw_weapon";
     private static readonly StringName ShieldAction = "shield";
-    private static readonly StringName ShoulderAction = "camera_swap_shoulder";
+    /// <summary>Il dorsale del cambio di spalla: tenuto col controller, X e Y sono le abilità (SNZ-297); il suo simbolo è nell'HUD (SNZ-302).</summary>
+    public static readonly StringName ShoulderAction = "camera_swap_shoulder";
 
     /// <summary>Le azioni dei posti abilità della classe (SNZ-297), nell'ordine dei posti.</summary>
     public static readonly StringName[] AbilityActions = ["ability_1", "ability_2"];

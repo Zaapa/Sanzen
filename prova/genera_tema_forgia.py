@@ -447,6 +447,25 @@ def forgia():
                                       'preview': colore('#f6e8d2', 0.9)},
            costanti={'mark_size': 22, 'line_width': 3})
 
+    # Le abilità e gli stati (SNZ-302, docs/ABILITA_CLASSE.md §7). HudAbilities: le due icone a sinistra della vita (bars_gap px), quadrate di size px
+    # (big_size col dorsale tenuto), separation fra loro, l'immagine a icon_margin dal bordo, il tasto sotto a key_gap; HudAbilityShade è l'ombra della
+    # ricarica, una barra che cala dall'alto; blocked il grigio di un'abilità che non partirebbe, fire, frost e plain i colori del ripiego senza icona. HudAbility è il riquadro di ferro;
+    # acceso (Lit, Fire, Frost) quando la freccia è incoccata. StatusPainter: le icone degli stati sopra i nemici e sotto la vita di chi gioca, un disco
+    # scuro con l'arco del colore dello stato che si svuota; gap fra un'icona e l'altra.
+    t.tipo('HudAbilities', colori={'blocked': colore('#7a706a'), 'fire': colore('#ff8a2a'), 'frost': colore('#7cc8f0'),
+                                    'plain': colore(BRACE)},
+           costanti={'size': 52, 'big_size': 68, 'separation': 8, 'bars_gap': 18, 'icon_margin': 4, 'key_gap': 2})
+    t.tipo('HudAbility', base='Panel', stili={'panel': t.risorsa(scatola('#17110e', 0.85, bordo=2, colore_bordo=FERRO_BORDO, raggio=4, margini=(0, 0)),
+                                                                 'hud_ability')})
+    for nome, tinta in (('Lit', BRACE), ('Fire', '#ff8a2a'), ('Frost', '#7cc8f0')):
+        t.tipo(f'HudAbility{nome}', base='HudAbility', stili={'panel': t.risorsa(scatola('#17110e', 0.85, bordo=3, colore_bordo=tinta, raggio=4,
+                                                                                         margini=(0, 0)), f'hud_ability_{nome.lower()}')})
+    t.tipo('HudAbilityShade', base='ProgressBar', stili={'background': t.risorsa(vuota(), 'hud_ability_shade_track'),
+                                                                   'fill': t.risorsa(scatola('#0f0a08', 0.72, margini=(0, 0)), 'hud_ability_shade')})
+    t.tipo('StatusPainter', colori={'dark': colore('#160d09', 0.82), 'track': colore('#3a2118'), 'taunt': colore('#e2503a'), 'burn': colore('#ff8a2a'),
+                                     'freeze': colore('#7cc8f0'), 'tempered': colore('#a99d8f'), 'shelter': colore('#f2c14b'), 'light': colore('#f6e8d2')},
+           costanti={'mark_size': 30, 'ring_width': 4, 'gap': 4})
+
     # L'invito d'interazione (SNZ-217): piccolo, a destra del mirino (offset_x, offset_y dal centro dello schermo), una riga per ogni cosa a
     # portata e al più rows righe; la scelta col ferro acceso a sinistra e il simbolo del tasto, le altre più spente e senza tasto.
     t.tipo('InviteList', base='VBoxContainer', costanti={'separation': 4, 'rows': 4, 'offset_x': 44, 'offset_y': -19, 'key_gap': 10})
