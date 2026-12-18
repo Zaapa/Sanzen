@@ -2,7 +2,7 @@ sanzen-livello 1
 // La città babilonese sulla parete della montagna (SNZ-363), dalla pianta approvata (SNZ-355, snz-355-citta-babilonese rev2).
 // Sei terrazze a quote di 3 m, dal fondo (0) all'altare (+15); scalinate larghe 10 m ai due lati del ruscello, che scende in mezzo
 // alla città fino al fiume largo, che non si attraversa. Lo scrive prova/genera_citta_babilonese_livello.py: non si ritocca a mano.
-// segnaposto: gli arredi di gilda e biblioteca, la scalinata larga babilonese, la cascata alta, il banco del pescatore, i volumi delle case.
+// segnaposto: la scalinata larga babilonese, la cascata alta, i volumi delle case.
 nome citta
 tipo citta
 ambiente aperto autunno
@@ -4100,11 +4100,16 @@ limite 78.5 0 126.5 0
 limite 75.5 0 126.5 0
 limite 76.5 0 126.5 0
 limite 77.5 0 126.5 0
-// Il molo del pescatore: il pontile, e sopra il banco (segnaposto: bancone e cesti finché non c'è il suo pezzo).
+// Il molo del pescatore: il pontile; sulla riva il suo banco di legno sotto la tenda, le reti, le casse del pescato.
 pontile 76.5 0 122 0
-bancone 72.5 0 119.5 90  // segnaposto: il banco del pescatore
-cesto 72.4 0 118.2 20
-secchio 72.6 0 121 0
+bab_bancone_legno 72.5 0 117.5 90
+bab_tenda 72.5 0 117.5 90
+bab_casse_pesce 72.5 0.875 116.5 80
+bab_casse_pesce 71.4 0 116 0
+bab_cassa 71.4 0 120.6 15
+bab_botte 70.5 0 116.2 0
+bab_rete_mucchio 74.6 0 121.2 0
+bab_rete_mucchio 77.4 0 121 200
 // Oltre il fiume le montagne lontane: i crinali e le vette del campo base, solo da vedere, sul bordo a sud.
 crinale_a 0 0 137 0
 crinale_b 19 0 137 0
@@ -4154,6 +4159,10 @@ stendardo_gilda 34 9 54.4 0
 manichino_allenamento 6.5 9 42.5 180
 manichino_allenamento 9.5 9 42.5 180
 manichino_allenamento 12.5 9 42.5 180
+// Le rastrelliere delle armi contro il muro a nord del cortile; il tappeto per i duelli.
+bab_rastrelliera 6.5 9 40.5 180
+bab_rastrelliera 11.5 9 40.5 180
+bab_tappeto 7 9 48 0
 // La biblioteca: il portale blu davanti alla porta (edifici/citta_biblioteca).
 bab_portale 23.5 12 36.5 0
 // L'altare: il portale del dungeon contro la parete a est della cascata, i bracieri grandi in cerchio, le colonne.
@@ -4170,6 +4179,17 @@ bab_colonna 55.5 15 15.5 0
 bab_colonna 72.5 15 7.5 0
 bab_colonna 72.5 15 11.5 0
 bab_colonna 72.5 15 15.5 0
+// L'altare mistico ai lati del portale: le steli con la stella, i cristalli d'ametista, l'altare coi cuscini, i candelabri.
+bab_stele 60.5 15 6.6 180
+bab_candelabro 59.5 15 8.5 0
+bab_stele 67.5 15 6.6 180
+bab_candelabro 68.5 15 8.5 0
+bab_cristalli 59.5 15 12.5 0
+bab_cristalli 68.5 15 12.5 0
+bab_cristalli 61 15 16 0
+bab_cristalli 67 15 16 0
+bab_altare 58.5 15 14.5 90
+bab_cuscini 57 15 13.5 0
 // I bracieri lungo la salita, ai capi delle scalinate.
 bab_braciere 33.5 12 28.5 0
 bab_braciere 44.5 12 28.5 0

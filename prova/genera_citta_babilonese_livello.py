@@ -294,11 +294,16 @@ def fiume_righe():
         righe.append(f'limite {MOLO_BASSO[2] + 1.5:g} 0 {z + 0.5:g} 0')
     for x in range(MOLO_BASSO[0], MOLO_BASSO[2] + 1):
         righe.append(f'limite {x + 0.5:g} 0 {MOLO_BASSO[3] + 1.5:g} 0')
-    righe.append('// Il molo del pescatore: il pontile, e sopra il banco (segnaposto: bancone e cesti finché non c\'è il suo pezzo).')
+    righe.append('// Il molo del pescatore: il pontile; sulla riva il suo banco di legno sotto la tenda, le reti, le casse del pescato.')
     righe.append(f'pontile 76.5 0 {FIUME[0]} 0')
-    righe.append('bancone 72.5 0 119.5 90  // segnaposto: il banco del pescatore')
-    righe.append('cesto 72.4 0 118.2 20')
-    righe.append('secchio 72.6 0 121 0')
+    righe.append('bab_bancone_legno 72.5 0 117.5 90')
+    righe.append('bab_tenda 72.5 0 117.5 90')
+    righe.append('bab_casse_pesce 72.5 0.875 116.5 80')
+    righe.append('bab_casse_pesce 71.4 0 116 0')
+    righe.append('bab_cassa 71.4 0 120.6 15')
+    righe.append('bab_botte 70.5 0 116.2 0')
+    righe.append('bab_rete_mucchio 74.6 0 121.2 0')
+    righe.append('bab_rete_mucchio 77.4 0 121 200')
     righe.append('// Oltre il fiume le montagne lontane: i crinali e le vette del campo base, solo da vedere, sul bordo a sud.')
     for i, x in enumerate(range(0, LARGO + 1, 19)):
         righe.append(f'crinale_{"ab"[i % 2]} {x} 0 {PROFONDO - 1} 0')
@@ -337,6 +342,10 @@ def strutture():
     righe.append('// Il dojo della gilda: i manichini e lo spazio per i duelli.')
     for x, z in ((6.5, 42.5), (9.5, 42.5), (12.5, 42.5)):
         righe.append(f'manichino_allenamento {x:g} 9 {z:g} 180')
+    righe.append('// Le rastrelliere delle armi contro il muro a nord del cortile; il tappeto per i duelli.')
+    for x in (6.5, 11.5):
+        righe.append(f'bab_rastrelliera {x:g} 9 40.5 180')
+    righe.append('bab_tappeto 7 9 48 0')
     righe.append('// La biblioteca: il portale blu davanti alla porta (edifici/citta_biblioteca).')
     righe.append('bab_portale 23.5 12 36.5 0')
     righe.append('// L\'altare: il portale del dungeon contro la parete a est della cascata, i bracieri grandi in cerchio, le colonne.')
@@ -346,6 +355,14 @@ def strutture():
     for x in (55.5, 72.5):
         for z in (7.5, 11.5, 15.5):
             righe.append(f'bab_colonna {x:g} 15 {z:g} 0')
+    righe.append('// L\'altare mistico ai lati del portale: le steli con la stella, i cristalli d\'ametista, l\'altare coi cuscini, i candelabri.')
+    for x in (60.5, 67.5):
+        righe.append(f'bab_stele {x:g} 15 6.6 180')
+        righe.append(f'bab_candelabro {x - 1 if x < 64 else x + 1:g} 15 8.5 0')
+    for x, z in ((59.5, 12.5), (68.5, 12.5), (61, 16), (67, 16)):
+        righe.append(f'bab_cristalli {x:g} 15 {z:g} 0')
+    righe.append('bab_altare 58.5 15 14.5 90')
+    righe.append('bab_cuscini 57 15 13.5 0')
     righe.append('// I bracieri lungo la salita, ai capi delle scalinate.')
     for x, y, z in ((33.5, 12, 28.5), (44.5, 12, 28.5), (51.5, 9, 46.5), (62.5, 9, 46.5), (33.5, 6, 66.5), (44.5, 6, 66.5),
                     (51.5, 3, 84.5), (62.5, 3, 84.5), (33.5, 0, 104.5), (44.5, 0, 104.5), (4.5, 0, 103.2)):
@@ -389,7 +406,7 @@ def testo():
         '// La città babilonese sulla parete della montagna (SNZ-363), dalla pianta approvata (SNZ-355, snz-355-citta-babilonese rev2).',
         '// Sei terrazze a quote di 3 m, dal fondo (0) all\'altare (+15); scalinate larghe 10 m ai due lati del ruscello, che scende in mezzo',
         '// alla città fino al fiume largo, che non si attraversa. Lo scrive prova/genera_citta_babilonese_livello.py: non si ritocca a mano.',
-        '// segnaposto: gli arredi di gilda e biblioteca, la scalinata larga babilonese, la cascata alta, il banco del pescatore, i volumi delle case.',
+        '// segnaposto: la scalinata larga babilonese, la cascata alta, i volumi delle case.',
         'nome citta',
         'tipo citta',
         'ambiente aperto autunno',

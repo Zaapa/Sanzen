@@ -1,519 +1,148 @@
 sanzen-livello 1
-// La bottega dell'alchimista della città grande (SNZ-158): 14 × 14 m, l'interno di 12 × 12 col soffitto a 4,125 m, la porta di 4 m senza gradino, il banco di 6 m a 7 m dalla porta.
-// Si cambia la bottega di un lotto cambiando il nome nella sua riga di edifici.
-// Lo scrive prova/genera_botteghe.py, coi pezzi e nello stile degli edifici di SNZ-109 (prova/genera_campioni.py).
+// La bottega dell'alchimista della città babilonese (SNZ-363).
+// Piccola e da negozio, senza stanze: 14 × 14 m, l'interno di 12 × 12, soffitto a 5 m, la porta di 4 m.
+// Gli arredi babilonesi di SNZ-373; per il mestiere, i pezzi delle botteghe di SNZ-158.
+// Lo scrive prova/genera_citta_babilonese_interni.py: non si ritocca a mano.
 nome citta_alchimista
 tipo edificio
-dimensioni 14 10 16
+dimensioni 14 7 16
 
 legenda
-f finestra
-i muro_intonaco
-l muro_legno
-c muro_pietra_chiara
-v sentiero
-s solaio_legno
-t tetto_ardesia
-T tetto_ardesia 180
+K bab_terrazza
+W bab_muro
+F bab_muro_basso
 
 strato 0
-vvvvvvvvvvvvvv
-cccccssssccccc
-cssssssssssssc
-cssssssssssssc
-cssssssssssssc
-cssssssssssssc
-cssssssssssssc
-cssssssssssssc
-cssssssssssssc
-cssssssssssssc
-cssssssssssssc
-cssssssssssssc
-cssssssssssssc
-cssssssssssssc
-cccccccccccccc
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
 ..............
 
 strato 1
 ..............
-ccccc....ccccc
-c............c
-c............c
-c............c
-c............c
-c............c
-c............c
-c............c
-c............c
-c............c
-c............c
-c............c
-c............c
-cccccccccccccc
-..............
-
-strato 2
-..............
-ccf.c....cf.cc
-c............c
-c............c
-c............c
-c............c
-c............c
-c............c
-c............c
-c............c
-c............c
-c............c
-c............c
-c............c
-cccccccccccccc
-..............
-
-strato 3
-..............
-ci..l....l..ic
-i............i
-i............i
-i............i
-i............i
-l............l
-i............i
-i............i
-l............l
-i............i
-i............i
-i............i
-i............i
-ciiiliiiiliiic
+WWWWW....WWWWW
+W............W
+W............W
+W............W
+W............W
+W............W
+W............W
+W............W
+W............W
+W............W
+W............W
+W............W
+W............W
+WWWWWWWWWWWWWW
 ..............
 
 strato 4
 ..............
-liiil....liiil
-i............i
-i............i
-i............i
-i............i
-l............l
-i............i
-i............i
-l............l
-i............i
-i............i
-i............i
-i............i
-liiiliiiiliiil
+FFFFF....FFFFF
+F............F
+F............F
+F............F
+F............F
+F............F
+F............F
+F............F
+F............F
+F............F
+F............F
+F............F
+F............F
+FFFFFFFFFFFFFF
 ..............
 
 strato 5
 ..............
-llllllllllllll
-l............l
-l............l
-l............l
-l............l
-l............l
-l............l
-l............l
-l............l
-l............l
-l............l
-l............l
-l............l
-llllllllllllll
+FFFFFFFFFFFFFF
+F............F
+F............F
+F............F
+F............F
+F............F
+F............F
+F............F
+F............F
+F............F
+F............F
+F............F
+F............F
+FFFFFFFFFFFFFF
 ..............
 
 strato 6
-tttttttttttttt
 ..............
-l............l
-l............l
-l............l
-l............l
-l............l
-l............l
-l............l
-l............l
-l............l
-l............l
-l............l
-l............l
-..............
-TTTTTTTTTTTTTT
-
-strato 7
-..............
-..............
-tttttttttttttt
-..............
-l............l
-l............l
-l............l
-l............l
-l............l
-l............l
-l............l
-l............l
-..............
-TTTTTTTTTTTTTT
-..............
-..............
-
-strato 8
-..............
-..............
-..............
-..............
-tttttttttttttt
-..............
-l............l
-l............l
-l............l
-l............l
-..............
-TTTTTTTTTTTTTT
-..............
-..............
-..............
-..............
-
-strato 9
-..............
-..............
-..............
-..............
-..............
-..............
-tttttttttttttt
-..............
-..............
-TTTTTTTTTTTTTT
-..............
-..............
-..............
-..............
-..............
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
 ..............
 
 copie
-finestra_vetro 2.5 1 1.5 0
-finestra_vetro 10.5 1 1.5 0
-timpano_legno 0.5 5 0.5 0
-timpano_legno 0.5 5 15.5 180
-timpano_legno 0.5 6 2.5 0
-timpano_legno 0.5 6 13.5 180
-timpano_legno 0.5 7 4.5 0
-timpano_legno 0.5 7 11.5 180
-timpano_legno 0.5 8 6.5 0
-timpano_legno 0.5 8 9.5 180
-tetto_ardesia_colmo 0.5 9 8 0
-timpano_legno 1.5 5 0.5 0
-timpano_legno 1.5 5 15.5 180
-tetto_ardesia_colmo 1.5 9 8 0
-timpano_legno 2.5 5 0.5 0
-timpano_legno 2.5 5 15.5 180
-tetto_ardesia_colmo 2.5 9 8 0
-timpano_legno 3.5 5 0.5 0
-timpano_legno 3.5 5 15.5 180
-tetto_ardesia_colmo 3.5 9 8 0
-timpano_legno 4.5 5 0.5 0
-timpano_legno 4.5 5 15.5 180
-tetto_ardesia_colmo 4.5 9 8 0
-timpano_legno 5.5 5 0.5 0
-timpano_legno 5.5 5 15.5 180
-tetto_ardesia_colmo 5.5 9 8 0
-timpano_legno 6.5 5 0.5 0
-timpano_legno 6.5 5 15.5 180
-tetto_ardesia_colmo 6.5 9 8 0
-timpano_legno 7.5 5 0.5 0
-timpano_legno 7.5 5 15.5 180
-tetto_ardesia_colmo 7.5 9 8 0
-timpano_legno 8.5 5 0.5 0
-timpano_legno 8.5 5 15.5 180
-tetto_ardesia_colmo 8.5 9 8 0
-timpano_legno 9.5 5 0.5 0
-timpano_legno 9.5 5 15.5 180
-tetto_ardesia_colmo 9.5 9 8 0
-timpano_legno 10.5 5 0.5 0
-timpano_legno 10.5 5 15.5 180
-tetto_ardesia_colmo 10.5 9 8 0
-timpano_legno 11.5 5 0.5 0
-timpano_legno 11.5 5 15.5 180
-tetto_ardesia_colmo 11.5 9 8 0
-timpano_legno 12.5 5 0.5 0
-timpano_legno 12.5 5 15.5 180
-tetto_ardesia_colmo 12.5 9 8 0
-timpano_legno 13.5 5 0.5 0
-timpano_legno 13.5 5 15.5 180
-timpano_legno 13.5 6 2.5 0
-timpano_legno 13.5 6 13.5 180
-timpano_legno 13.5 7 4.5 0
-timpano_legno 13.5 7 11.5 180
-timpano_legno 13.5 8 6.5 0
-timpano_legno 13.5 8 9.5 180
-tetto_ardesia_colmo 13.5 9 8 0
-soppalco 1.5 3.5 2.5 90
-soppalco 2.5 3.5 2.5 90
-soppalco 3.5 3.5 2.5 90
-soppalco 4.5 3.5 2.5 90
-soppalco 5.5 3.5 2.5 90
-soppalco 6.5 3.5 2.5 90
-soppalco 7.5 3.5 2.5 90
-soppalco 8.5 3.5 2.5 90
-soppalco 9.5 3.5 2.5 90
-soppalco 10.5 3.5 2.5 90
-soppalco 11.5 3.5 2.5 90
-soppalco 12.5 3.5 2.5 90
-soppalco 1.5 3.5 3.5 90
-soppalco 2.5 3.5 3.5 90
-soppalco 3.5 3.5 3.5 90
-soppalco 4.5 3.5 3.5 90
-soppalco 5.5 3.5 3.5 90
-soppalco 6.5 3.5 3.5 90
-soppalco 7.5 3.5 3.5 90
-soppalco 8.5 3.5 3.5 90
-soppalco 9.5 3.5 3.5 90
-soppalco 10.5 3.5 3.5 90
-soppalco 11.5 3.5 3.5 90
-soppalco 12.5 3.5 3.5 90
-soppalco 1.5 3.5 4.5 90
-soppalco 2.5 3.5 4.5 90
-soppalco 3.5 3.5 4.5 90
-soppalco 4.5 3.5 4.5 90
-soppalco 5.5 3.5 4.5 90
-soppalco 6.5 3.5 4.5 90
-soppalco 7.5 3.5 4.5 90
-soppalco 8.5 3.5 4.5 90
-soppalco 9.5 3.5 4.5 90
-soppalco 10.5 3.5 4.5 90
-soppalco 11.5 3.5 4.5 90
-soppalco 12.5 3.5 4.5 90
-soppalco 1.5 3.5 5.5 90
-soppalco 2.5 3.5 5.5 90
-soppalco 3.5 3.5 5.5 90
-soppalco 4.5 3.5 5.5 90
-soppalco 5.5 3.5 5.5 90
-soppalco 6.5 3.5 5.5 90
-soppalco 7.5 3.5 5.5 90
-soppalco 8.5 3.5 5.5 90
-soppalco 9.5 3.5 5.5 90
-soppalco 10.5 3.5 5.5 90
-soppalco 11.5 3.5 5.5 90
-soppalco 12.5 3.5 5.5 90
-soppalco 1.5 3.5 6.5 90
-soppalco 2.5 3.5 6.5 90
-soppalco 3.5 3.5 6.5 90
-soppalco 4.5 3.5 6.5 90
-soppalco 5.5 3.5 6.5 90
-soppalco 6.5 3.5 6.5 90
-soppalco 7.5 3.5 6.5 90
-soppalco 8.5 3.5 6.5 90
-soppalco 9.5 3.5 6.5 90
-soppalco 10.5 3.5 6.5 90
-soppalco 11.5 3.5 6.5 90
-soppalco 12.5 3.5 6.5 90
-soppalco 1.5 3.5 7.5 90
-soppalco 2.5 3.5 7.5 90
-soppalco 3.5 3.5 7.5 90
-soppalco 4.5 3.5 7.5 90
-soppalco 5.5 3.5 7.5 90
-soppalco 6.5 3.5 7.5 90
-soppalco 7.5 3.5 7.5 90
-soppalco 8.5 3.5 7.5 90
-soppalco 9.5 3.5 7.5 90
-soppalco 10.5 3.5 7.5 90
-soppalco 11.5 3.5 7.5 90
-soppalco 12.5 3.5 7.5 90
-soppalco 1.5 3.5 8.5 90
-soppalco 2.5 3.5 8.5 90
-soppalco 3.5 3.5 8.5 90
-soppalco 4.5 3.5 8.5 90
-soppalco 5.5 3.5 8.5 90
-soppalco 6.5 3.5 8.5 90
-soppalco 7.5 3.5 8.5 90
-soppalco 8.5 3.5 8.5 90
-soppalco 9.5 3.5 8.5 90
-soppalco 10.5 3.5 8.5 90
-soppalco 11.5 3.5 8.5 90
-soppalco 12.5 3.5 8.5 90
-soppalco 1.5 3.5 9.5 90
-soppalco 2.5 3.5 9.5 90
-soppalco 3.5 3.5 9.5 90
-soppalco 4.5 3.5 9.5 90
-soppalco 5.5 3.5 9.5 90
-soppalco 6.5 3.5 9.5 90
-soppalco 7.5 3.5 9.5 90
-soppalco 8.5 3.5 9.5 90
-soppalco 9.5 3.5 9.5 90
-soppalco 10.5 3.5 9.5 90
-soppalco 11.5 3.5 9.5 90
-soppalco 12.5 3.5 9.5 90
-soppalco 1.5 3.5 10.5 90
-soppalco 2.5 3.5 10.5 90
-soppalco 3.5 3.5 10.5 90
-soppalco 4.5 3.5 10.5 90
-soppalco 5.5 3.5 10.5 90
-soppalco 6.5 3.5 10.5 90
-soppalco 7.5 3.5 10.5 90
-soppalco 8.5 3.5 10.5 90
-soppalco 9.5 3.5 10.5 90
-soppalco 10.5 3.5 10.5 90
-soppalco 11.5 3.5 10.5 90
-soppalco 12.5 3.5 10.5 90
-soppalco 1.5 3.5 11.5 90
-soppalco 2.5 3.5 11.5 90
-soppalco 3.5 3.5 11.5 90
-soppalco 4.5 3.5 11.5 90
-soppalco 5.5 3.5 11.5 90
-soppalco 6.5 3.5 11.5 90
-soppalco 7.5 3.5 11.5 90
-soppalco 8.5 3.5 11.5 90
-soppalco 9.5 3.5 11.5 90
-soppalco 10.5 3.5 11.5 90
-soppalco 11.5 3.5 11.5 90
-soppalco 12.5 3.5 11.5 90
-soppalco 1.5 3.5 12.5 90
-soppalco 2.5 3.5 12.5 90
-soppalco 3.5 3.5 12.5 90
-soppalco 4.5 3.5 12.5 90
-soppalco 5.5 3.5 12.5 90
-soppalco 6.5 3.5 12.5 90
-soppalco 7.5 3.5 12.5 90
-soppalco 8.5 3.5 12.5 90
-soppalco 9.5 3.5 12.5 90
-soppalco 10.5 3.5 12.5 90
-soppalco 11.5 3.5 12.5 90
-soppalco 12.5 3.5 12.5 90
-soppalco 1.5 3.5 13.5 90
-soppalco 2.5 3.5 13.5 90
-soppalco 3.5 3.5 13.5 90
-soppalco 4.5 3.5 13.5 90
-soppalco 5.5 3.5 13.5 90
-soppalco 6.5 3.5 13.5 90
-soppalco 7.5 3.5 13.5 90
-soppalco 8.5 3.5 13.5 90
-soppalco 9.5 3.5 13.5 90
-soppalco 10.5 3.5 13.5 90
-soppalco 11.5 3.5 13.5 90
-soppalco 12.5 3.5 13.5 90
-trave 1.5 3.125 3.5 0
-trave 2.5 3.125 3.5 0
-trave 3.5 3.125 3.5 0
-trave 4.5 3.125 3.5 0
-trave 5.5 3.125 3.5 0
-trave 6.5 3.125 3.5 0
-trave 7.5 3.125 3.5 0
-trave 8.5 3.125 3.5 0
-trave 9.5 3.125 3.5 0
-trave 10.5 3.125 3.5 0
-trave 11.5 3.125 3.5 0
-trave 12.5 3.125 3.5 0
-trave 1.5 3.125 6.5 0
-trave 2.5 3.125 6.5 0
-trave 3.5 3.125 6.5 0
-trave 4.5 3.125 6.5 0
-trave 5.5 3.125 6.5 0
-trave 6.5 3.125 6.5 0
-trave 7.5 3.125 6.5 0
-trave 8.5 3.125 6.5 0
-trave 9.5 3.125 6.5 0
-trave 10.5 3.125 6.5 0
-trave 11.5 3.125 6.5 0
-trave 12.5 3.125 6.5 0
-trave 1.5 3.125 9.5 0
-trave 2.5 3.125 9.5 0
-trave 3.5 3.125 9.5 0
-trave 4.5 3.125 9.5 0
-trave 5.5 3.125 9.5 0
-trave 6.5 3.125 9.5 0
-trave 7.5 3.125 9.5 0
-trave 8.5 3.125 9.5 0
-trave 9.5 3.125 9.5 0
-trave 10.5 3.125 9.5 0
-trave 11.5 3.125 9.5 0
-trave 12.5 3.125 9.5 0
-trave 1.5 3.125 12.5 0
-trave 2.5 3.125 12.5 0
-trave 3.5 3.125 12.5 0
-trave 4.5 3.125 12.5 0
-trave 5.5 3.125 12.5 0
-trave 6.5 3.125 12.5 0
-trave 7.5 3.125 12.5 0
-trave 8.5 3.125 12.5 0
-trave 9.5 3.125 12.5 0
-trave 10.5 3.125 12.5 0
-trave 11.5 3.125 12.5 0
-trave 12.5 3.125 12.5 0
-porta_anta 5 0 0.875 180
-porta_anta 9 0 0.875 0
-tendina_porta 5.5 0 1.5 0
-tendina_porta 6.5 0 1.5 0
-tendina_porta 7.5 0 1.5 0
-tendina_porta 8.5 0 1.5 0
-bancone 4.5 0 9.4 0
-bancone 5.5 0 9.4 0
-bancone 6.5 0 9.4 0
-bancone 7.5 0 9.4 0
-bancone 8.5 0 9.4 0
-bancone 9.5 0 9.4 0
+// Il banco del mercante: tre banchi di pietra (2 m l'uno), il mercante dietro.
+bab_banco_negozio 4.5 0 9.4 0
+bab_banco_negozio 6.5 0 9.4 0
+bab_banco_negozio 8.5 0 9.4 0
+// Le vetrine ai lati della porta, la luce, il tappeto davanti al banco.
+bab_vetrina 1.5 0 3 0
+bab_vetrina 10.5 0 3 0
+bab_candelabro 2 0 11.5 0
+bab_candelabro 12 0 11.5 0
+bab_tappeto 5.5 0 5.5 0
+// La facciata: l'insegna del mestiere sopra la porta e quella appesa; le anfore sul portico.
 insegna_porta_alchimista 7 4 1 0
-insegna_bottega_alchimista 9.5 2.75 0.5 0
-vetrina_alchimista 2.5 1 1.5 0
-vetrina_alchimista 10.5 1 1.5 0
-tramezzo 1.5 0 12 0
-tramezzo 2.5 0 12 0
-tramezzo 3.5 0 12 0
-tramezzo 4.5 0 12 0
-tramezzo 9.5 0 12 0
-tramezzo 10.5 0 12 0
-tramezzo 11.5 0 12 0
-tramezzo 12.5 0 12 0
-tenda_retro 5.5 0 12 0
-tramezzo 1.5 0 5 0
-banco_lavoro 1.45 0 2.7 270
-attrezzi 1.45 1.5 4.375 0
-scaffale_alto_libri 1.5 0 13.5 0
-scaffale_alto_vasi 3.5 0 13.5 0
-scaffale_alto_libri 5.5 0 13.5 0
-scaffale_alto_libri 7.5 0 13.5 0
-scaffale_alto_vasi 9.5 0 13.5 0
-scaffale_alto_libri 11.5 0 13.5 0
+insegna_bottega_alchimista 10.5 2.75 0.5 0
+bab_anfora 3.5 0 0.5 0
+bab_anfora 10.5 0 0.5 0
+// Gli scaffali dei libri e dei vasi, il banco d'alchimia e l'alambicco contro il muro di fondo; il calderone.
+bab_scaffale_libri 1.5 0 13.5 0
+bab_scaffale_vasi 3.5 0 13.5 0
 banco_alchimia 5.9 0 13 0
-ampolle 5.9 0.9375 13.1 10
-libri 6.9 0.9375 13.05 200
 alambicco 9.95 0 13.05 0
-carta_stelle 2 1.3 11.375 0
-mappa 11 1.5 11.375 0
-calderone 2.6 0 3 15
-luce_verde 2.6 1.35 3 0
-sedia 2.5 0 4.25 200
-cartello 2 1.6 5.625 180
-scaffale_pozioni 1.5 0 5.8 270
-baule 1.4 0 8.25 275
-leggio 1.35 0 9.45 270
-palchetto 12.5 3 5.5 90
-scala_pioli 12.5 0 6.5 90
-astrolabio 12.6 0 4.3 90
-libreria 12.5 0 8.5 90
-baule 12.6 0 9.85 85
-carta_stelle 12.5 1.2 10.6 90
-baule 10.75 0 2.4 180
-libri 11.7 0 2.5 300
-vetrata_viola 2.5 1 1.5 0
-vetrata_viola 10.5 1 1.5 0
-ampolle 5 0.9375 9.4 190
-libri 6.3 0.9375 9.45 10
-candela 8 0.9375 9.6 0
-candela 9.75 0.9375 9.5 0
-bilancia 9 0.9375 9.35 160
-fogli 7.25 0.9375 9.4 15
-tappeto_viola 6 0 6.5 0
-assi_rappezzo 9.5 0 4.5 0
-mazzi_erbe 1.5 2.75 12.5 0
-mazzi_erbe 11.5 2.75 12.5 0
-lanterna_appesa 7 2.95 9.5 0
-lanterna_appesa 7 2.95 6.5 0
+calderone 2.4 0 6 15
+scaffale_pozioni 12.5 0 5.5 90
+astrolabio 12.6 0 8.2 90
+bab_leggio 1.6 0 8.6 270
+bab_baule 12.5 0 11.5 90
+// I merli sul fronte, in cima al tetto piano.
+bab_merli 0.5 6 1.3 0
+bab_merli 1.5 6 1.3 0
+bab_merli 2.5 6 1.3 0
+bab_merli 3.5 6 1.3 0
+bab_merli 4.5 6 1.3 0
+bab_merli 5.5 6 1.3 0
+bab_merli 6.5 6 1.3 0
+bab_merli 7.5 6 1.3 0
+bab_merli 8.5 6 1.3 0
+bab_merli 9.5 6 1.3 0
+bab_merli 10.5 6 1.3 0
+bab_merli 11.5 6 1.3 0
+bab_merli 12.5 6 1.3 0
+bab_merli 13.5 6 1.3 0
 
 marcatori
 uscita nord 5 1 1 larga 4

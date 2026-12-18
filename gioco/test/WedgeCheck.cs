@@ -22,10 +22,11 @@ namespace Sanzen.Tests;
 public sealed class WedgeCheck
 {
     /// <summary>Quanto si prova: una corsa ogni <paramref name="Every"/> nei posti, e per ogni seme gli spigoli e i giri di ogni luogo;
-    /// e solo ciò che nel nome ha <paramref name="Only"/>.</summary>
-    public sealed record Size(int Every, int Corners, int Walks, IReadOnlyList<int> Seeds, string Only = "");
+    /// e solo ciò che nel nome ha <paramref name="Only"/>; la città (SNZ-363) solo con <paramref name="Town"/>, perché è grande.</summary>
+    public sealed record Size(int Every, int Corners, int Walks, IReadOnlyList<int> Seeds, string Only = "", bool Town = true);
 
-    public static readonly Size Short = new(Every: 240, Corners: 30, Walks: 3, [118]);
+    // La prova breve dello smoke lascia la città a strumenti/test-incastri: aprirla e provarla supera il tetto dello smoke.
+    public static readonly Size Short = new(Every: 240, Corners: 30, Walks: 3, [118], Town: false);
 
     private const double Frame = 1.0 / 60;
     private const int DashRest = 70;
@@ -145,7 +146,7 @@ public sealed class WedgeCheck
 
             // SNZ-40: la sala del trono del Re dei Lumi (SNZ-353), aperta da sola come un luogo da provare: 48 × 52 m di arena, il trono e le rientranze.
             // SNZ-363: allo stesso modo la città babilonese, 96 × 138 m a sei quote, coi ponti, le scalinate e le botteghe.
-            foreach (var trialPlace in new[] { ThroneRoom, Town })
+            foreach (var trialPlace in size.Town ? new[] { ThroneRoom, Town } : [ThroneRoom])
             {
                 if (Includes($"spigoli di {trialPlace}") || Includes($"giri a caso in {trialPlace}"))
                 {
