@@ -38,4 +38,7 @@ public static class ContentErrorCodes
 
     /// <summary>Un valore fuori dall'intervallo ammesso (per esempio una probabilità fuori da [0, 1]).</summary>
     public const string OutOfRange = "out_of_range";
+
+    /// <summary>Un giro di riferimenti che non finisce, come i prerequisiti di un albero di classe che si richiedono a vicenda (SNZ-345).</summary>
+    public const string Cycle = "cycle";
 }

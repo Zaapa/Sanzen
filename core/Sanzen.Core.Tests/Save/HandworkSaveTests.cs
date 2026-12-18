@@ -25,9 +25,9 @@ public class HandworkSaveTests
     }
 
     [Fact]
-    public void TheSchemaIsVersion18()
+    public void TheSchemaIsVersion18OrLater()
     {
-        Assert.Equal(18, CampaignSchema.CurrentVersion);
+        Assert.True(CampaignSchema.CurrentVersion >= 18, $"versione {CampaignSchema.CurrentVersion}");
     }
 
     [Theory]

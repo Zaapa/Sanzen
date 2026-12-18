@@ -61,6 +61,9 @@ public sealed class MatchCombat(
     private readonly Potions _potions = new(simulation.Content.Items, rules, simulation.Abilities);
     private readonly Dictionary<int, Member> _members = [];
 
+    // SNZ-345: dove si trova la classe madre, per i potenziamenti del suo albero nella sottoclasse; uno solo, così il passo non alloca.
+    private readonly Func<ClassId, ClassDef?> _classOf = id => simulation.Content.Classes.TryGet(id, out var found) ? found : null;
+
     // Chi c'è in questo passo: si riusa, perché si guarda a ogni passo.
     private readonly Dictionary<int, CampaignCharacter> _present = [];
 
@@ -464,8 +467,9 @@ public sealed class MatchCombat(
         }
 
         var worn = new CarriedItems(character, simulation.Content);
-        var level = simulation.State.Progression.ProgressOf(character.CharacterId).Level;
-        var combatant = PlayerCombatants.Create(character.CharacterId, worn.CharacterClass, level, rules.BonusOf(worn.Equipment), simulation.Content.Parameters);
+        var entered = simulation.State.Progression.ProgressOf(character.CharacterId);
+        var level = entered.Level;
+        var combatant = PlayerCombatants.Create(character.CharacterId, worn.CharacterClass, level, rules.BonusOf(worn.Equipment), simulation.Content.Parameters, entered.Book, _classOf);
         combatant.Protect(protection(character));
         simulation.State.Combat.Add(combatant);
         avatar.GetNode<Hurtbox>("Hurtbox").Combatant = combatant;
@@ -478,7 +482,7 @@ public sealed class MatchCombat(
         return _members[peer] = new Member(peer, combatant, caster, character.Equipment, worn);
     }
 
-    // Dove si trova, e il livello e l'equipaggiamento di adesso nelle fonti delle statistiche.
+    // Dove si trova, e il livello, l'equipaggiamento e i potenziamenti dell'albero della sua classe (SNZ-345) di adesso nelle fonti delle statistiche.
     private void Follow(Member member, CampaignCharacter character)
     {
         if (match.PositionOf(member.Peer) is { } at)
@@ -496,11 +500,11 @@ public sealed class MatchCombat(
         }
 
         var progress = simulation.State.Progression.ProgressOf(character.CharacterId);
-        PlayerCombatants.Refresh(member.Combatant, progress.Level, rules.BonusOf(member.Worn.Equipment), simulation.Content.Parameters.Progression);
+        PlayerCombatants.Refresh(member.Combatant, progress.Level, rules.BonusOf(member.Worn.Equipment), simulation.Content.Parameters.Progression, member.Worn.CharacterClass, progress.Book, _classOf);
         if (member.Told != progress)
         {
             member.Told = progress;
-            match.SendProgress(member.Peer, new ProgressUpdate(character.CharacterId, progress.Level, progress.Experience, progress.JobExperience));
+            match.SendProgress(member.Peer, new ProgressUpdate(character.CharacterId, progress.Level, progress.Experience, progress.JobExperience, ClassBooks.ToNet(progress.Book)));
         }
     }
 
@@ -778,18 +782,19 @@ public sealed class MatchCombat(
     private static StatusSnapshot SnapshotOf(StatusUpdate update) =>
         new(update.Taunt, update.Burn, update.Frozen, update.Tempered, update.Slowed, update.Chill, update.Chilled, update.Sheltered, update.ShelteredBy);
 
-    /// <summary>Il livello e l'esperienza del personaggio di questo PC, detti dall'ospite.</summary>
+    /// <summary>Il livello, l'esperienza e le classi (SNZ-345) del personaggio di questo PC, detti dall'ospite.</summary>
     public void Receive(ProgressUpdate? update)
     {
         var progression = simulation.State.Progression;
-        if (update is null || update.Level < 1 || update.Experience < 0 || update.JobExperience < 0 || !progression.Characters.Contains(update.CharacterId))
+        var classes = ClassBooks.FromNet(update?.Classes);
+        if (update is null || update.Level < 1 || update.Experience < 0 || update.JobExperience < 0 || classes is null || !progression.Characters.Contains(update.CharacterId))
         {
             GD.PushError($"{Tag} livello illeggibile o di un altro personaggio: scartato");
             return;
         }
 
         var before = progression.ProgressOf(update.CharacterId).Level;
-        progression.Track(update.CharacterId, new CharacterProgress(update.Level, update.Experience, update.JobExperience));
+        progression.Track(update.CharacterId, new CharacterProgress(update.Level, update.Experience, update.JobExperience, classes));
         if (update.Level > before)
         {
             events.Raise(new CharacterLeveledUp(update.CharacterId, before, update.Level));

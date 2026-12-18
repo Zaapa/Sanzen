@@ -1,5 +1,6 @@
 using System.Globalization;
 using Sanzen.Core.Common;
+using Sanzen.Core.Data.Definitions.Trees;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Data.Validation;
 
@@ -53,6 +54,35 @@ public sealed record ClassDef(ClassId Id) : IContentDef<ClassId>
     /// </summary>
     public StaminaDef? Stamina { get; init; }
 
+    /// <summary>
+    /// L'albero della classe (SNZ-345, RF-139): i nodi che si sbloccano coi punti di questa classe, nell'ordine del file; vuoto se non ne
+    /// ha. La forma è in ARCHITETTURA §8.1; il contenuto lo scrive il game designer.
+    /// </summary>
+    public IReadOnlyList<ClassNodeDef> Tree { get; init; } = [];
+
+    /// <summary>
+    /// La classe madre, per una sottoclasse (SNZ-345, D5 di SNZ-346): i potenziamenti sbloccati nell'albero della madre (e della madre di
+    /// lei) valgono anche nelle run fatte con questa. <c>null</c> per una classe base.
+    /// </summary>
+    public ClassId? Parent { get; init; }
+
+    /// <summary>Quante classi madri si risalgono al più (SNZ-345): la validazione esclude i giri, questo tetto è solo una cintura.</summary>
+    public const int MaxLineage = 16;
+
+    /// <summary>Il nodo <paramref name="node"/> dell'albero; <c>null</c> se l'albero non l'ha.</summary>
+    public ClassNodeDef? NodeOf(ClassNodeId node)
+    {
+        for (var index = 0; index < Tree.Count; index++)
+        {
+            if (Tree[index].Id == node)
+            {
+                return Tree[index];
+            }
+        }
+
+        return null;
+    }
+
     public static bool IsValidTag(string? tag) => ContentIdFormat.IsValid(tag);
 
     public void Validate(ValidationScope scope)
@@ -77,6 +107,8 @@ public sealed record ClassDef(ClassId Id) : IContentDef<ClassId>
             Modifiers[index].Validate(scope, $"modifiers[{index}]");
         }
 
+        ValidateParent(scope);
+        ClassTreeCheck.Validate(scope, Id, Tree);
         Stamina?.Validate(scope, "stamina");
         if (Guard is { } guard)
         {
@@ -84,6 +116,33 @@ public sealed record ClassDef(ClassId Id) : IContentDef<ClassId>
             if (Stamina is null)
             {
                 scope.Report("stamina", ContentErrorCodes.MissingField, "lo scudo spende la stamina della classe");
+            }
+        }
+    }
+
+    // SNZ-345: la classe madre esiste, non è questa, e risalendo le madri non si torna qui.
+    private void ValidateParent(ValidationScope scope)
+    {
+        if (Parent is not { } parent)
+        {
+            return;
+        }
+
+        if (parent == Id)
+        {
+            scope.Report("parent", ContentErrorCodes.Cycle, $"{Id.Value} → {Id.Value}");
+            return;
+        }
+
+        scope.RequireReference(parent, "parent");
+        var lineage = new List<ClassId> { Id, parent };
+        for (var current = scope.ClassOf(parent); current?.Parent is { } next && lineage.Count <= MaxLineage; current = scope.ClassOf(next))
+        {
+            lineage.Add(next);
+            if (next == Id)
+            {
+                scope.Report("parent", ContentErrorCodes.Cycle, string.Join(" → ", lineage.Select(each => each.Value)));
+                return;
             }
         }
     }
