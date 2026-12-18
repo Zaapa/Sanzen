@@ -6,6 +6,7 @@ using Godot;
 using Sanzen.Boot;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Data.Localization;
+using Sanzen.Core.Data.Registries;
 using Sanzen.Core.Levels;
 using Sanzen.Core.Models;
 using Sanzen.Core.Rules.Building;
@@ -35,6 +36,9 @@ namespace Sanzen.Tests;
 /// braccia, rivolto al pezzo. Il giro si fa con la spada (fusione, martellatura, tempra, mola): durante la martellatura il martello
 /// appoggiato sull'incudine non si vede, la mola gira mentre si affila, il mantice si schiaccia e il fuoco cresce nella fusione, l'acqua
 /// ondeggia nella tempra; finito il lavoro il martello torna sull'incudine. Nell'incordatura dell'arco la corda va dal ricciolo alla mano.
+/// E (SNZ-334, dopo la prova della persona): fra due postazioni il corpo gira attorno a ciò che ferma (la forgia, l'incudine, i muri), mai
+/// attraverso, su tutte e due le Fucine; col mouse ci si guarda intorno entro i limiti, e alla fase dopo la vista torna sul pezzo; chi guarda
+/// un altro che lavora vede gli stessi attrezzi muoversi, e a lavoro chiuso tutto torna.
 /// </summary>
 public static class HandworkCheck
 {
@@ -171,6 +175,7 @@ public static class HandworkCheck
             }
 
             failures.AddRange(await BowString(host, play));
+            failures.AddRange(await Watched(host, level, handwork, content));
 
             // «Smetti» prima della colata: i minerali restano.
             var ore = Count(inventory, Ore);
@@ -219,6 +224,9 @@ public static class HandworkCheck
         var lastBellows = -1.0;
         var usedPad = false;
         var watch = new ToolWatch();
+        var crossed = new List<string>();
+        var looked = (Done: false, Yaw: 0f, Pitch: 0f, Turned: 0f, Back: true);
+        var lookPhase = -1;
         var level = play.Places!.Level!;
         long? allocated = null;
         var frames = 0;
@@ -249,8 +257,34 @@ public static class HandworkCheck
             }
 
             (lastAt, lastYaw, lastPitch, lastBody) = (camera.GlobalPosition, camera.LookYaw, camera.LookPitch, play.Player.GlobalPosition);
+
+            // Fra due postazioni: mai dentro ciò che ferma.
+            if (handwork.IsMoving && Inside(level, play.Player.GlobalPosition) is { } box)
+            {
+                crossed.Add($"{work.Phase?.TypeName}: ({play.Player.GlobalPosition.X:0.00}; {play.Player.GlobalPosition.Z:0.00}) dentro {box}");
+            }
+
+            // Alla fase dopo quella in cui ci si è guardati intorno, la vista è tornata sul pezzo.
+            if (looked.Done && lookPhase >= 0 && work.PhaseIndex > lookPhase && handwork.IsPlaying)
+            {
+                looked.Back = handwork.Around.Yaw == 0f && handwork.Around.Pitch == 0f;
+                lookPhase = -2;
+            }
+
             if (handwork.IsPlaying)
             {
+                // Una volta, nella martellatura: il mouse che si muove molto, a destra e in su, gira lo sguardo fino ai limiti.
+                if (!looked.Done && work.Phase is HammerPhaseDef && settled)
+                {
+                    var before = camera.LookYaw;
+                    await Push(host, new InputEventMouseMotion { Relative = new Vector2(4000f, -4000f), ScreenRelative = new Vector2(4000f, -4000f) });
+                    await Frames(host, 1);
+                    looked = (true, Mathf.RadToDeg(handwork.Around.Yaw), Mathf.RadToDeg(handwork.Around.Pitch), Mathf.RadToDeg(Mathf.AngleDifference(camera.LookYaw, before)), false);
+                    lookPhase = work.PhaseIndex;
+                    (lastAt, lastYaw, lastPitch, lastBody) = (camera.GlobalPosition, camera.LookYaw, camera.LookPitch, play.Player.GlobalPosition);
+                    continue;
+                }
+
                 watch.See(handwork, work, level);
                 settled = settled || camera.IsFirstPerson;
                 phases.Add(work.PhaseIndex);
@@ -352,7 +386,108 @@ public static class HandworkCheck
         }
 
         failures.AddRange(watch.Failures());
+        if (crossed.Count > 0)
+        {
+            failures.Add($"{Where}: fra due postazioni il corpo passa dentro ciò che ferma in {crossed.Count} fotogrammi ({string.Join("; ", crossed.Distinct().Take(3))})");
+        }
+
+        var limits = handwork.LookAroundDegrees;
+        if (!looked.Done || Mathf.Abs(looked.Yaw - limits[0]) > 0.5f || Mathf.Abs(looked.Pitch - limits[1]) > 0.5f || looked.Turned < limits[0] - 25f || !looked.Back)
+        {
+            failures.Add($"{Where}: guardandosi intorno col mouse lo scarto è {looked.Yaw:0}° e {looked.Pitch:0}° (limiti {(limits.Length > 1 ? $"{limits[0]}° e {limits[1]}°" : "nessuno")}), la camera gira di {looked.Turned:0}°, alla fase dopo torna sul pezzo {looked.Back}");
+        }
+
         return failures;
+    }
+
+    // La scatola che ferma in cui sta il corpo (all'altezza della vita), o null.
+    private static string? Inside(LevelPlace level, Vector3 at)
+    {
+        var local = level.ToLocal(at);
+        foreach (var box in level.Plan.Boxes)
+        {
+            if (box.Walk && box.Contains(local.X, local.Y + 0.5f, local.Z))
+            {
+                return $"({box.X0:0.00}…{box.X1:0.00}; {box.Z0:0.00}…{box.Z1:0.00})";
+            }
+        }
+
+        return null;
+    }
+
+    // Chi guarda un altro che lavora (il peer 77, con un lavoro a mano finto della spada): gli attrezzi della Fucina si muovono, e a lavoro chiuso tornano.
+    private static async Task<List<string>> Watched(Node host, LevelPlace level, HandworkScreen handwork, ContentDb content)
+    {
+        var failures = new List<string>();
+        var work = new FakeWork();
+        var watch = new HandworkWatch(work, content, _ => null, handwork.TakeTools);
+        try
+        {
+            work.Turn = new HandworkTurn(77, SwordRecipe, false);
+            work.Change(Forge);
+            work.Gesture(77, HandworkGesture.Bellows);
+            await Frames(host, 3);
+            var tools = level.GetNodeOrNull<HandworkTools>($"{HandworkTools.NodeName}_77");
+            var hidden = tools is not null && HammerHidden(tools, level).Length == 0;
+            var fire = tools?.Fires.Max(one => one.Node.Transform.Basis.X.Length() / one.Still.Basis.X.Length()) ?? 1f;
+            var wheel = tools?.Copies.FirstOrDefault(copy => copy.Part.Motion == HandworkPartMotion.Spin).Moving;
+            var start = wheel?.Basis.GetRotationQuaternion() ?? Quaternion.Identity;
+            work.Gesture(77, HandworkGesture.Sign);
+            await Seconds(host, 0.5);
+            var spun = wheel is null ? 0f : Mathf.RadToDeg(start.AngleTo(wheel.Basis.GetRotationQuaternion()));
+            work.Turn = null;
+            work.Change(Forge);
+            await Frames(host, 3);
+            var left = level.GetNodeOrNull<HandworkTools>($"{HandworkTools.NodeName}_77");
+            var still = level.Blocks().Where(block => block.Piece.Id.Value == Anvil)
+                .Sum(block => Enumerable.Range(0, block.Multimesh.InstanceCount).Count(index => block.Multimesh.GetInstanceTransform(index).Basis.Determinant() == 0f));
+            if (tools is null || !hidden || fire < 1.02f || spun < 20f || (left is not null && !left.IsQueuedForDeletion()) || still > 0)
+            {
+                failures.Add($"{Where}: chi guarda: attrezzi {tools is not null}, martello nascosto {hidden}, fuoco {fire:0.00} volte, mola {spun:0}°, a lavoro chiuso attrezzi ancora {left is not null}, incudini nascoste {still}");
+            }
+        }
+        finally
+        {
+            watch.Stop();
+        }
+
+        return failures;
+    }
+
+    // Il lavoro a mano di un altro, come lo vede questo PC.
+    private sealed class FakeWork : IHandwork
+    {
+        public HandworkTurn? Turn { get; set; }
+
+        public event Action<HandworkReply>? HandworkAnswered;
+
+        public event Action<int, HandworkGesture, HandworkHit>? GestureSeen;
+
+        public event Action<StructureId>? WorkChanged;
+
+        public void Change(StructureId structure) => WorkChanged?.Invoke(structure);
+
+        public void Gesture(int peer, HandworkGesture gesture) => GestureSeen?.Invoke(peer, gesture, HandworkHit.Perfect);
+
+        public void StartHandwork(RecipeId recipe) => HandworkAnswered?.Invoke(null!);
+
+        public void Pour(HandworkPhaseReport first)
+        {
+        }
+
+        public void FinishHandwork(IReadOnlyList<HandworkPhaseReport> rest)
+        {
+        }
+
+        public void AbortHandwork()
+        {
+        }
+
+        public void ShowGesture(HandworkGesture gesture, HandworkHit hit)
+        {
+        }
+
+        public HandworkTurn? WorkAt(StructureId structure) => structure == Forge ? Turn : null;
     }
 
     // Le postazioni di ogni Fucina del luogo: davanti al pezzo, dal lato da cui si lavora, qualunque sia il giro dell'edificio.
@@ -413,6 +548,36 @@ public static class HandworkCheck
                 if (flat.Length() is < 0.3f or > 1.4f || Mathf.RadToDeg(new Vector2(turned.X, turned.Z).AngleTo(flat)) is > 10f or < -10f)
                 {
                     failures.Add($"{where}: chi lavora sta a {flat.Length():0.00} m dal punto del pezzo {name}, girato di {Mathf.RadToDeg(new Vector2(turned.X, turned.Z).AngleTo(flat)):0}° dal pezzo");
+                }
+            }
+        }
+
+        // Le strade fra le postazioni, nell'ordine dei giri (dal segno della struttura al mantice, poi incudine, vasca, mola; e incudine, banco).
+        foreach (var marker in markers)
+        {
+            var structure = level.ToGlobal(new Vector3(marker.X + 0.5f, marker.Layer - 1f, marker.Z + 0.5f));
+            HandworkStation[][] rounds = [[HandworkStation.Forge, HandworkStation.Anvil, HandworkStation.Tub, HandworkStation.Grindstone], [HandworkStation.Anvil, HandworkStation.Bench]];
+            foreach (var round in rounds)
+            {
+                var at = round[0] == HandworkStation.Forge ? structure + new Vector3(0f, 0f, 1f) : handwork.StationAt(level, structure, round[0])!.Value.At;
+                for (var leg = round[0] == HandworkStation.Forge ? 0 : 1; leg < round.Length; leg++)
+                {
+                    var to = handwork.StationAt(level, structure, round[leg])!.Value.At;
+                    var path = handwork.PathBetween(level, at, to);
+                    for (var point = 1; point < path.Length; point++)
+                    {
+                        for (var step = 0; step <= 40; step++)
+                        {
+                            if (Inside(level, path[point - 1].Lerp(path[point], step / 40f)) is { } box)
+                            {
+                                failures.Add($"{Where}, Fucina in ({marker.X}; {marker.Z}): la strada verso {round[leg]} passa dentro ciò che ferma {box}");
+                                step = 41;
+                                point = path.Length;
+                            }
+                        }
+                    }
+
+                    at = to;
                 }
             }
         }

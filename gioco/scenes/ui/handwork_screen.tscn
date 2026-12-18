@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://src/UI/HandworkScreen.cs" id="1_screen"]
 [ext_resource type="Script" path="res://src/UI/HandworkGauge.cs" id="2_gauge"]
 
-[node name="HandworkScreen" type="Control"]
+[node name="HandworkScreen" type="Control" groups=["pointer_captured"]]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -31,11 +31,13 @@ PieceTargets = Dictionary[String, Vector3]({
 "vasca": Vector3(0.5, 0.5, 0)
 })
 ForgePieces = "forgia"
+PathSize = Vector4(0.25, 0.3, 1.6, 4)
 StationReach = 14.0
 PosePitchDegrees = PackedFloat32Array(-66, -62, -66, -69, -60, -67, -60)
 PoseYawDegrees = PackedFloat32Array(-2, -10, 3, 11, 21, -12, 56)
 GlideMetersPerSecond = 6.0
 LookSeconds = 0.25
+LookAroundDegrees = PackedFloat32Array(70, 45, 20, 0.12, 120)
 
 [node name="Top" type="PanelContainer" parent="."]
 layout_mode = 1

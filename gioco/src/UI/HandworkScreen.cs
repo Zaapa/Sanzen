@@ -67,6 +67,9 @@ public partial class HandworkScreen : Control
     private HandworkTools? _tools;
     private Vector3 _from;
     private Vector3 _to;
+    private Vector3[] _path = [];
+    private float[] _pathAt = [];
+    private LookAround _around = new();
     private float _fromYaw;
     private float _toYaw;
     private float _glide;
@@ -121,6 +124,13 @@ public partial class HandworkScreen : Control
     [Export]
     public string ForgePieces { get; set; } = string.Empty;
 
+    /// <summary>
+    /// La strada fra due postazioni, attorno a ciò che ferma (SNZ-334): il lato delle celle, il raggio e l'altezza del corpo, e quanto attorno
+    /// ai due punti si cerca, in metri (<see cref="WalkPathSize"/>). Celle di lato 0: la retta.
+    /// </summary>
+    [Export]
+    public Vector4 PathSize { get; set; }
+
     /// <summary>Quanto lontano dalla struttura, in metri, si cerca il pezzo di una postazione: oltre, si lavora dove si è.</summary>
     [Export]
     public float StationReach { get; set; }
@@ -136,6 +146,13 @@ public partial class HandworkScreen : Control
     /// <summary>A che velocità al più, in metri al secondo, il corpo scivola da una postazione all'altra (non oltre la corsa, che l'ospite controlla).</summary>
     [Export]
     public float GlideMetersPerSecond { get; set; }
+
+    /// <summary>
+    /// Guardarsi intorno mentre si lavora (SNZ-334, <see cref="LookAround"/>): quanti gradi a destra e a sinistra, in su e ancora in giù dallo
+    /// sguardo della posa, e i gradi per pixel del mouse e al secondo della levetta.
+    /// </summary>
+    [Export]
+    public float[] LookAroundDegrees { get; set; } = [];
 
     /// <summary>In quanti secondi, più o meno, lo sguardo arriva dove la posa lo vuole.</summary>
     [Export]
@@ -174,6 +191,26 @@ public partial class HandworkScreen : Control
             ? Stand(level, piece)
             : null;
     }
+
+    /// <summary>La strada a piedi fra due punti del luogo <paramref name="level"/>, come la fa chi lavora fra due postazioni.</summary>
+    public Vector3[] PathBetween(LevelPlace level, Vector3 from, Vector3 to) => HandworkStations.Path(level, from, to, WalkSize);
+
+    /// <summary>Gli attrezzi della postazione che si muovono per chi lavora alla struttura <paramref name="structure"/> vicino a <paramref name="near"/>,
+    /// in un nodo col nome <paramref name="name"/>; <c>null</c> se il luogo non ha la struttura. Per chi guarda un altro che lavora (SNZ-334).</summary>
+    public HandworkTools? TakeTools(StructureId structure, Vector3 near, string name)
+    {
+        if (_level?.Invoke() is not { } level || HandworkStations.StructureAt(level, structure, near) is not { } at)
+        {
+            return null;
+        }
+
+        var tools = HandworkTools.Attach(level, name);
+        TakeStationsInto(tools, level, at, null);
+        return tools;
+    }
+
+    /// <summary>Lo sguardo intorno di chi lavora, sopra quello della posa.</summary>
+    public LookAround Around => _around;
 
     /// <summary>La struttura del lavoro.</summary>
     public StructureId Structure => _structure;
@@ -273,6 +310,8 @@ public partial class HandworkScreen : Control
         FocusMode = FocusModeEnum.All;
         StopButton.Pressed += ConfirmStop;
         KeepButton.Pressed += KeepWorking;
+        float Degrees(int index) => index < LookAroundDegrees.Length ? LookAroundDegrees[index] : 0f;
+        _around = new LookAround { YawDegrees = Degrees(0), UpDegrees = Degrees(1), DownDegrees = Degrees(2), MouseDegreesPerPixel = Degrees(3), StickDegreesPerSecond = Degrees(4) };
         SetProcess(false);
     }
 
@@ -365,8 +404,19 @@ public partial class HandworkScreen : Control
 
     public override void _Input(InputEvent @event)
     {
-        if (!Visible || _play is null || @event is InputEventMouseMotion || @event.IsEcho())
+        if (!Visible || _play is null || @event.IsEcho())
         {
+            return;
+        }
+
+        // Il mouse che si muove gira lo sguardo (nessun comando del minigioco lo usa); con la conferma aperta è del puntatore.
+        if (@event is InputEventMouseMotion)
+        {
+            if (!ConfirmPanel.Visible && _step != HandworkStep.Result && _around.Input(@event))
+            {
+                GetViewport().SetInputAsHandled();
+            }
+
             return;
         }
 
@@ -552,10 +602,20 @@ public partial class HandworkScreen : Control
         (_to, _toYaw) = _level?.Invoke() is { } level && station < _stations.Length && _stations[station] is { } piece && Stand(level, piece) is { } found
             ? (found.At, found.Yaw)
             : (_from, _fromYaw);
+        _path = _level?.Invoke() is { } place ? HandworkStations.Path(place, _from, _to, WalkSize) : [_from, _to];
+        _pathAt = new float[_path.Length];
+        for (var point = 1; point < _path.Length; point++)
+        {
+            _pathAt[point] = _pathAt[point - 1] + _path[point - 1].DistanceTo(_path[point]);
+        }
+
         _glide = 0f;
-        _glideSeconds = Mathf.Max((float)_rules!.Parameters.Handwork.StepSeconds, _from.DistanceTo(_to) / Mathf.Max(0.1f, GlideMetersPerSecond));
+        _glideSeconds = Mathf.Max((float)_rules!.Parameters.Handwork.StepSeconds, _pathAt[^1] / Mathf.Max(0.1f, GlideMetersPerSecond));
         _step = HandworkStep.Moving;
         _isPouringShown = false;
+        // La vista torna sul pezzo, dolce: lo scarto passa nello sguardo, che poi va dove la posa lo vuole.
+        (_lookYaw, _lookPitch) = (_lookYaw - _around.Yaw, _lookPitch + _around.Pitch);
+        _around.Reset();
         PlayPose(play.Pose);
         player.WorkPose = (_from, _fromYaw);
     }
@@ -573,20 +633,32 @@ public partial class HandworkScreen : Control
         }
 
         _tools = HandworkTools.Attach(level);
+        TakeStationsInto(_tools, level, structure, _stations);
+    }
+
+    private void TakeStationsInto(HandworkTools tools, LevelPlace level, Vector3 structure, PlacedPiece?[]? stations)
+    {
         for (var station = 0; station < StationPieces.Length; station++)
         {
-            _stations[station] = HandworkStations.Piece(level, structure, StationPieces[station], StationReach);
-            if (_stations[station] is { } piece)
+            var found = HandworkStations.Piece(level, structure, StationPieces[station], StationReach);
+            if (stations is not null)
             {
-                _tools.Take(level, piece);
+                stations[station] = found;
+            }
+
+            if (found is { } piece)
+            {
+                tools.Take(level, piece);
             }
         }
 
         if (HandworkStations.Piece(level, structure, ForgePieces, StationReach) is { } forge && level.SceneOf(forge) is { } fire)
         {
-            _tools.TakeFire(fire);
+            tools.TakeFire(fire);
         }
     }
+
+    private WalkPathSize WalkSize => new(PathSize.X, PathSize.Y, PathSize.Z, PathSize.W);
 
     private (Vector3 At, float Yaw, PlacedPiece Piece)? Stand(LevelPlace level, PlacedPiece piece)
     {
@@ -604,12 +676,27 @@ public partial class HandworkScreen : Control
     {
         _glide += seconds;
         var share = Mathf.SmoothStep(0f, 1f, Mathf.Min(1f, _glide / _glideSeconds));
-        _player!.WorkPose = (_from.Lerp(_to, share), Mathf.LerpAngle(_fromYaw, _toYaw, share));
+        _player!.WorkPose = (Along(share * _pathAt[^1]), Mathf.LerpAngle(_fromYaw, _toYaw, share));
         if (_glide >= _glideSeconds)
         {
             _play!.Begin();
             _step = HandworkStep.Playing;
         }
+    }
+
+    // Il punto della strada a distance metri dall'inizio.
+    private Vector3 Along(float distance)
+    {
+        for (var point = 1; point < _path.Length; point++)
+        {
+            if (distance <= _pathAt[point] || point == _path.Length - 1)
+            {
+                var length = _pathAt[point] - _pathAt[point - 1];
+                return length <= 0f ? _path[point] : _path[point - 1].Lerp(_path[point], Mathf.Clamp((distance - _pathAt[point - 1]) / length, 0f, 1f));
+            }
+        }
+
+        return _to;
     }
 
     // Lo sguardo va dolce dove la posa lo vuole, dal corpo.
@@ -622,7 +709,13 @@ public partial class HandworkScreen : Control
         var share = LookSeconds > 0f ? 1f - Mathf.Exp(-seconds / LookSeconds) : 1f;
         _lookYaw = Mathf.LerpAngle(_lookYaw, yaw, share);
         _lookPitch = Mathf.Lerp(_lookPitch, pitch, share);
-        _camera!.SetWorkLook(_lookYaw, _lookPitch);
+        if (!ConfirmPanel.Visible && _step != HandworkStep.Result)
+        {
+            _around.Stick(seconds);
+        }
+
+        // Lo scarto di chi si guarda intorno va subito, senza la dolcezza della posa: a destra è meno yaw.
+        _camera!.SetWorkLook(_lookYaw - _around.Yaw, _lookPitch + _around.Pitch);
     }
 
     private void PhaseOver()

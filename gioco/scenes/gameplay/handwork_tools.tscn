@@ -65,3 +65,5 @@ FireNodes = PackedStringArray("Fire", "FireSmall", "FireLow")
 FireHeatGrow = 0.5
 FirePumpGrow = 0.25
 FireSeconds = 0.35
+WatchSeconds = 1.5
+WatchHeat = 0.65

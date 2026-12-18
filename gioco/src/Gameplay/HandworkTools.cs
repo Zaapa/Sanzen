@@ -29,6 +29,8 @@ public partial class HandworkTools : Node3D
     private float _heat;
     private float _pumpLeft;
     private float _spinSpeed;
+    private HandworkPose? _watched;
+    private float _sinceGesture;
 
     /// <summary>Le parti che si muovono o si nascondono (<see cref="HandworkPart"/>), al più una per pezzo.</summary>
     [Export]
@@ -50,6 +52,14 @@ public partial class HandworkTools : Node3D
     [Export]
     public float FireSeconds { get; set; }
 
+    /// <summary>Da fuori (chi guarda un altro che lavora): per quanti secondi dopo un gesto la postazione si muove ancora (la mola gira).</summary>
+    [Export]
+    public float WatchSeconds { get; set; }
+
+    /// <summary>Da fuori il calore non si sa: quello che si mostra nella fusione, da 0 a 1.</summary>
+    [Export]
+    public float WatchHeat { get; set; }
+
     /// <summary>Per le prove: le copie messe al posto di quelle del luogo, col pezzo, la parte e il nodo che si muove (<c>null</c> se la parte si nasconde).</summary>
     public IEnumerable<(PlacedPiece Placed, HandworkPart Part, MeshInstance3D Still, Node3D? Moving)> Copies
     {
@@ -65,17 +75,17 @@ public partial class HandworkTools : Node3D
     /// <summary>Per le prove: i nodi del fuoco presi dalla forgia.</summary>
     public IReadOnlyList<(Node3D Node, Transform3D Still)> Fires => _fires;
 
-    /// <summary>Gli attrezzi nel luogo <paramref name="level"/>: quelli che ci sono già, o nuovi.</summary>
-    public static HandworkTools Attach(LevelPlace level)
+    /// <summary>Gli attrezzi nel luogo <paramref name="level"/> col nome <paramref name="name"/> (uno per chi lavora): quelli che ci sono già, o nuovi.</summary>
+    public static HandworkTools Attach(LevelPlace level, string name = NodeName)
     {
         ArgumentNullException.ThrowIfNull(level);
-        if (level.GetNodeOrNull<HandworkTools>(NodeName) is { } already)
+        if (level.GetNodeOrNull<HandworkTools>(name) is { } already)
         {
             return already;
         }
 
         var tools = GameScenes.Instantiate<HandworkTools>(Scene);
-        tools.Name = NodeName;
+        tools.Name = name;
         level.AddChild(tools);
         return tools;
     }
@@ -134,6 +144,39 @@ public partial class HandworkTools : Node3D
                 _fires.Add((fire, fire.Transform));
             }
         }
+    }
+
+    public override void _Ready() => SetProcess(false);
+
+    /// <summary>
+    /// Da fuori: un gesto di chi lavora, visto da questo PC (SNZ-275), nella posa <paramref name="pose"/>. Da lì gli attrezzi si muovono da
+    /// soli, a ogni fotogramma, come per chi lavora: il mantice e il fuoco, l'acqua, la mola per <see cref="WatchSeconds"/>.
+    /// </summary>
+    public void Watch(HandworkPose pose, HandworkGesture gesture)
+    {
+        (_watched, _sinceGesture) = (pose, 0f);
+        if (gesture == HandworkGesture.Bellows)
+        {
+            Pump();
+        }
+        else if (gesture == HandworkGesture.Dip)
+        {
+            Dip();
+        }
+
+        SetProcess(true);
+    }
+
+    public override void _Process(double delta)
+    {
+        if (_watched is not { } pose)
+        {
+            SetProcess(false);
+            return;
+        }
+
+        _sinceGesture += (float)delta;
+        Work(pose, _sinceGesture < WatchSeconds, pose is HandworkPose.Bellows or HandworkPose.Pour ? WatchHeat : 0f, (float)delta);
     }
 
     /// <summary>Una pressione del mantice: il mantice si schiaccia e il fuoco si alza.</summary>
@@ -230,7 +273,8 @@ public partial class HandworkTools : Node3D
         }
 
         _fires.Clear();
-        (_heat, _pumpLeft, _spinSpeed) = (0f, 0f, 0f);
+        (_heat, _pumpLeft, _spinSpeed, _watched) = (0f, 0f, 0f, null);
+        SetProcess(false);
     }
 
     public override void _ExitTree()

@@ -93,5 +93,29 @@ public static class HandworkStations
         return (at, Mathf.Atan2(-facing.X, -facing.Z));
     }
 
+    /// <summary>
+    /// La strada a piedi da <paramref name="from"/> a <paramref name="to"/> (nel mondo) nel luogo <paramref name="level"/>, attorno a ciò che
+    /// ferma (<see cref="WalkPath"/>, SNZ-334): i punti in cui gira, coi due estremi. Con le celle di lato 0 (o meno), la retta.
+    /// </summary>
+    public static Vector3[] Path(LevelPlace level, Vector3 from, Vector3 to, WalkPathSize size)
+    {
+        ArgumentNullException.ThrowIfNull(level);
+        if (size.Cell <= 0f)
+        {
+            return [from, to];
+        }
+
+        var (start, end) = (level.ToLocal(from), level.ToLocal(to));
+        var points = WalkPath.Find(level.Plan.Boxes, start.Y, new System.Numerics.Vector2(start.X, start.Z), new System.Numerics.Vector2(end.X, end.Z), size);
+        var path = new Vector3[points.Count];
+        for (var index = 0; index < points.Count; index++)
+        {
+            path[index] = level.ToGlobal(new Vector3(points[index].X, index == points.Count - 1 ? end.Y : start.Y, points[index].Y));
+        }
+
+        (path[0], path[^1]) = (from, to);
+        return path;
+    }
+
     private static Vector3 Flat(Vector3 way) => new(way.X, 0f, way.Z);
 }
