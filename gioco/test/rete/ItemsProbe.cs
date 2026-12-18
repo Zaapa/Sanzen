@@ -170,6 +170,11 @@ public partial class ItemsProbe : Node
         Check(Count(Ore) == 2 && Count(Helmet) == 0 && InStore(Helmet) == 1 && Ground.Count == 0 && OnDisk(saved, HostName, Ore) == 2 && StoredOnDisk(saved, Helmet) == 1
               && crafted == "Pronto: Elmo di ferro è nel deposito",
             $"alla Fucina: addosso {Count(Ore)} minerali e {Count(Helmet)} elmi, nel deposito {InStore(Helmet)}, a terra {Ground.Count}; su disco {OnDisk(saved, HostName, Ore)} minerali e {StoredOnDisk(saved, Helmet)} elmi nel deposito («{crafted}»)");
+
+        // SNZ-273: il lavoro riuscito ha dato 10 di esperienza del job a chi l'ha fatto, e sta nella partita su disco; il lavoro che non parte no.
+        var hostJob = Play!.Play!.Simulation.State.Progression.ProgressOf(Play.Play.CharacterId).JobExperience;
+        var hostJobOnDisk = saved?.Characters.FirstOrDefault(character => character.Name == HostName)?.JobExperience;
+        Check(hostJob == 10 && hostJobOnDisk == 10, $"esperienza del job dell'ospite dopo una Fucina: {hostJob}, su disco {hostJobOnDisk} (si aspetta 10)");
         var taken = await TakeFromForge(Helmet);
         saved = Load(campaignId);
         Check(Count(Helmet) == 1 && InStore(Helmet) == 0 && OnDisk(saved, HostName, Helmet) == 1 && StoredOnDisk(saved, Helmet) == 0 && taken == "Nello zaino",
@@ -333,6 +338,10 @@ public partial class ItemsProbe : Node
         await WaitUntil(() => InStore(Helmet) == 1, 5);
         Check(Count(Ore) == 4 && Count(Helmet) == 0 && InStore(Helmet) == 1 && !Play!.Play!.Carried!.Settling && crafted == "Pronto: Elmo di ferro è nel deposito",
             $"alla Fucina da client: addosso {Count(Ore)} minerali e {Count(Helmet)} elmi, nel deposito {InStore(Helmet)} («{crafted}»)");
+
+        // SNZ-273: l'ospite decide e dice l'esperienza del job a chi ha lavorato: 10 per una Fucina.
+        var aldoJob = await WaitUntil(() => Play!.Play!.Simulation.State.Progression.ProgressOf(Play.Play.CharacterId).JobExperience == 10, 5);
+        Check(aldoJob, $"esperienza del job di Aldo, da client, dopo una Fucina: {Play!.Play!.Simulation.State.Progression.ProgressOf(Play.Play.CharacterId).JobExperience} (si aspetta 10)");
         Step("aldo-in-deposito");
         Carry((Ore, 7));
 
@@ -499,6 +508,10 @@ public partial class ItemsProbe : Node
         Check(Count(Herb) == 0 && Count(Ore) == 0 && InStore(StrongPotion, Laboratory) == 1 && InStore(Vigor, Laboratory) == 1
             && strong == "Pronto: Pozione di cura forte è nel deposito" && vigor == "Pronto: Pozione del vigore è nel deposito",
             $"al Laboratorio: addosso {Count(Herb)} erbe e {Count(Ore)} minerali, nel deposito {InStore(StrongPotion, Laboratory)} e {InStore(Vigor, Laboratory)} pozioni («{strong}», «{vigor}»)");
+
+        // SNZ-273: anche il Laboratorio dà l'esperienza, e a un client la dice l'ospite: due lavori, 20; il lavoro che l'ospite ha rifiutato non conta.
+        var bunaJob = await WaitUntil(() => Play!.Play!.Simulation.State.Progression.ProgressOf(Play.Play.CharacterId).JobExperience == 20, 5);
+        Check(bunaJob, $"esperienza del job di Bruna dopo due lavori al Laboratorio: {Play!.Play!.Simulation.State.Progression.ProgressOf(Play.Play.CharacterId).JobExperience} (si aspetta 20)");
         for (var slot = 0; slot < before.Count; slot++)
         {
             Mine.Set(slot, before[slot]);

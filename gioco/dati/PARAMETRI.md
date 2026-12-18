@@ -51,6 +51,39 @@ percorso (`sezione.campo`).
 | `inventory.pickUpDistance` | Entro quale distanza si raccoglie un oggetto da terra | metri del mondo | numero > 0 | 2.5 | T-010, T-015 (oggetti a terra) |
 | `inventory.grades.weaponDamage` | Quanto danno aggiunge a un'arma il suo grado: Comune, Buono, Fine, Capolavoro | danno | 4 interi ≥ 0, mai sotto il grado prima | [0, 1, 2, 4] | SNZ-272 (MINIGIOCO_FABBRO §4.1) |
 | `inventory.grades.armorDamageReduction` | Quanta riduzione del danno subito aggiunge a un'armatura il suo grado: Comune, Buono, Fine, Capolavoro | riduzione | 4 interi ≥ 0, mai sotto il grado prima | [0, 1, 2, 3] | SNZ-272 (MINIGIOCO_FABBRO §4.1) |
+| `crafting.gradeExperience` | Quanta esperienza del job dà il lavoro a mano di un oggetto: Comune, Buono, Fine, Capolavoro | esperienza | 4 interi ≥ 0, mai sotto il grado prima | [10, 15, 20, 30] | SNZ-273 (MINIGIOCO_FABBRO §4.3; li usa il lavoro a mano, SNZ-274) |
+| `crafting.quickCraftExperience` | Quanta esperienza del job dà una ricetta lavorata col clic («Forgia», «Prepara»), alla Fucina come al Laboratorio, e un lavoro a mano smesso dopo la colata (esce Comune) | esperienza | intero > 0 | 10 | SNZ-273 (MINIGIOCO_FABBRO §4.3) |
+| `crafting.gradeMinScores` | Il punteggio del lavoro a mano da cui comincia ogni grado: Comune, Buono, Fine, Capolavoro | punteggio (0-100) | 4 interi: il primo 0 (il Comune è il pavimento), poi sempre più alti, fino a 100 | [0, 50, 75, 92] | SNZ-274 (MINIGIOCO_FABBRO §4.1) |
+| `crafting.smeltSavings` | I gradini del risparmio di minerale della fusione: da `minScore` in su si risparmia `share` di ogni ingrediente, arrotondato per eccesso e mai sotto 1 | punteggio, parte | gradini con `minScore` da 1 a 100 e `share` in (0, 0.30], gli uni e le altre sempre più alti | [75 → 0.15, 95 → 0.30] | SNZ-274 (MINIGIOCO_FABBRO §4.2) |
+| `crafting.handwork.stepSeconds` | Il passaggio della camera da una postazione all'altra | secondi | numero > 0 | 1.0 | SNZ-274 (MINIGIOCO_FABBRO §3, §5.3) |
+| `crafting.handwork.resultSeconds` | Il riquadro dell'esito alla fine del lavoro | secondi | numero > 0 | 2.0 | SNZ-274 (MINIGIOCO_FABBRO §3, §5.3) |
+| `crafting.handwork.goodScore` | Quanto vale un gesto «buono» (il perfetto 100, il fuori 0) | punteggio | intero da 1 a 99 | 60 | SNZ-274 (MINIGIOCO_FABBRO §3, §5.3) |
+| `crafting.handwork.smelt.bellowsSeconds` | Quanto dura il mantice della fusione | secondi | numero > 0 | 8.0 | SNZ-274 (MINIGIOCO_FABBRO §3, §5.3) |
+| `crafting.handwork.smelt.heatPerPress` | Quanto sale il termometro a ogni pressione del mantice | parte della scala | numero in (0, 1] | 0.12 | SNZ-274 (MINIGIOCO_FABBRO §3, §5.3) |
+| `crafting.handwork.smelt.heatLossPerSecond` | Quanto scende da solo il termometro | parte della scala al secondo | numero > 0 | 0.18 | SNZ-274 (MINIGIOCO_FABBRO §3, §5.3) |
+| `crafting.handwork.smelt.band` | La fascia giusta del termometro | parte della scala | [da, a] dentro [0, 1], da < a | [0.55, 0.75] | SNZ-274 (MINIGIOCO_FABBRO §3, §5.3) |
+| `crafting.handwork.smelt.pourSeconds` | Quanto si può tenere la colata, al più | secondi | numero > 0 | 3.0 | SNZ-274 (MINIGIOCO_FABBRO §3, §5.3) |
+| `crafting.handwork.smelt.pourPerSecond` | Quanto si riempie lo stampo (1 è la tacca) | parte al secondo | numero > 0 | 0.40 | SNZ-274 (MINIGIOCO_FABBRO §3, §5.3) |
+| `crafting.handwork.smelt.pourGood` | Dove lasciare la colata per una colata buona | parte dello stampo | [da, a], 0 ≤ da < a | [0.85, 1.0] | SNZ-274 (MINIGIOCO_FABBRO §3, §5.3) |
+| `crafting.handwork.smelt.pourPerfect` | Dove lasciare la colata per una colata perfetta | parte dello stampo | [da, a] dentro `pourGood` | [0.92, 1.0] | SNZ-274 (MINIGIOCO_FABBRO §3, §5.3) |
+| `crafting.handwork.smelt.bandShare` | Quanto pesa nel punteggio della fusione il tempo nella fascia (il resto è la colata) | parte | numero in [0, 1] | 0.7 | SNZ-274 (MINIGIOCO_FABBRO §3, §5.3) |
+| `crafting.handwork.smelt.weight` | Il peso della fusione nel punteggio del lavoro | peso | intero > 0 | 1 | SNZ-274 (MINIGIOCO_FABBRO §3, §5.3) |
+| `crafting.handwork.hammer.ringSeconds` | Quanto ci mette l'anello a stringersi sul segno | secondi | numero > 0 | 1.0 | SNZ-274 (MINIGIOCO_FABBRO §3, §5.3) |
+| `crafting.handwork.hammer.pauseSeconds` | La pausa fra due segni della martellatura | secondi | numero > 0 | 0.5 | SNZ-274 (MINIGIOCO_FABBRO §3, §5.3) |
+| `crafting.handwork.hammer.perfect` | Lo scarto di un colpo perfetto, prima o dopo | secondi | numero > 0 | 0.08 | SNZ-274 (MINIGIOCO_FABBRO §3, §5.3) |
+| `crafting.handwork.hammer.good` | Lo scarto di un colpo buono | secondi | numero in (`perfect`, `ringSeconds`] | 0.18 | SNZ-274 (MINIGIOCO_FABBRO §3, §5.3) |
+| `crafting.handwork.hammer.weight` | Il peso della martellatura nel punteggio del lavoro | peso | intero > 0 | 2 | SNZ-274 (MINIGIOCO_FABBRO §3, §5.3) |
+| `crafting.handwork.quench.coolSeconds` | Quanto ci mette il pezzo a raffreddarsi dal rosso al grigio | secondi | numero > 0 | 4.0 | SNZ-274 (MINIGIOCO_FABBRO §3, §5.3) |
+| `crafting.handwork.quench.strawSeconds` | Il centro della finestra paglia, dall'inizio del raffreddamento | secondi | numero in (0, `coolSeconds`) | 2.5 | SNZ-274 (MINIGIOCO_FABBRO §3, §5.3) |
+| `crafting.handwork.quench.perfectSeconds` | La finestra perfetta dell'immersione, intera, attorno al centro | secondi | numero > 0 | 0.4 | SNZ-274 (MINIGIOCO_FABBRO §3, §5.3) |
+| `crafting.handwork.quench.goodSeconds` | La finestra buona, in più da ogni lato della perfetta | secondi | numero > 0 | 0.5 | SNZ-274 (MINIGIOCO_FABBRO §3, §5.3) |
+| `crafting.handwork.quench.holdSeconds` | Quanto tenere giù il pezzo finché il vapore si ferma (prima, la parte del tenere si dimezza) | secondi | numero > 0 | 1.5 | SNZ-274 (MINIGIOCO_FABBRO §3, §5.3) |
+| `crafting.handwork.quench.timingShare` | Quanto pesa nel punteggio della tempra il momento (il resto è il tenere) | parte | numero in [0, 1] | 0.7 | SNZ-274 (MINIGIOCO_FABBRO §3, §5.3) |
+| `crafting.handwork.quench.weight` | Il peso della tempra nel punteggio del lavoro | peso | intero > 0 | 1 | SNZ-274 (MINIGIOCO_FABBRO §3, §5.3) |
+| `crafting.handwork.sequence.promptSeconds` | Quanto dura la barra di un segno della sequenza | secondi | numero > 0 | 1.0 | SNZ-274 (MINIGIOCO_FABBRO §3, §5.3) |
+| `crafting.handwork.sequence.pauseSeconds` | La pausa fra due segni della sequenza | secondi | numero > 0 | 0.3 | SNZ-274 (MINIGIOCO_FABBRO §3, §5.3) |
+| `crafting.handwork.sequence.perfectShare` | La parte della barra, dall'inizio, in cui il segno è perfetto (dopo è buono) | parte | numero in (0, 1) | 0.5 | SNZ-274 (MINIGIOCO_FABBRO §3, §5.3) |
+| `crafting.handwork.sequence.weight` | Il peso della sequenza nel punteggio del lavoro | peso | intero > 0 | 1 | SNZ-274 (MINIGIOCO_FABBRO §3, §5.3) |
 | `interaction.reach` | Entro quale distanza dal corpo del personaggio compare l'invito di un'interazione (parlare con un mercante; poi il baule, il letto, il portale): basta oltre un bancone | metri del mondo | numero > 0 | 3.0 | SNZ-30 (T-030, la città) |
 | `interaction.workReach` | Entro quale distanza dal bordo del lotto si usa una struttura costruita (lavorarci, prendere dal suo deposito): lo controlla l'ospite, non la schermata | metri del mondo | numero > 0 | 4.0 | SNZ-230 |
 | `relay.address` | IPv4 del relay delle partite fra case (A-27); vuoto finché il relay non c'è, e allora «Ospita» non lo prova | indirizzo | IPv4 (non 0.0.0.0) o vuoto | vuoto (l'indirizzo lo dà la persona prima di R-6) | R-3 (Ospita via relay) |

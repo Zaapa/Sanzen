@@ -470,7 +470,7 @@ public sealed class MatchCombat(
         if (member.Told != progress)
         {
             member.Told = progress;
-            match.SendProgress(member.Peer, new ProgressUpdate(character.CharacterId, progress.Level, progress.Experience));
+            match.SendProgress(member.Peer, new ProgressUpdate(character.CharacterId, progress.Level, progress.Experience, progress.JobExperience));
         }
     }
 
@@ -671,14 +671,14 @@ public sealed class MatchCombat(
     public void Receive(ProgressUpdate? update)
     {
         var progression = simulation.State.Progression;
-        if (update is null || update.Level < 1 || update.Experience < 0 || !progression.Characters.Contains(update.CharacterId))
+        if (update is null || update.Level < 1 || update.Experience < 0 || update.JobExperience < 0 || !progression.Characters.Contains(update.CharacterId))
         {
             GD.PushError($"{Tag} livello illeggibile o di un altro personaggio: scartato");
             return;
         }
 
         var before = progression.ProgressOf(update.CharacterId).Level;
-        progression.Track(update.CharacterId, new CharacterProgress(update.Level, update.Experience));
+        progression.Track(update.CharacterId, new CharacterProgress(update.Level, update.Experience, update.JobExperience));
         if (update.Level > before)
         {
             events.Raise(new CharacterLeveledUp(update.CharacterId, before, update.Level));

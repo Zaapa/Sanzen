@@ -177,6 +177,7 @@ public static class InventoryScreenCheck
         {
             (screen.LevelLabel, Number(progress.Level)),
             (screen.ExperienceLabel, Number(progress.Experience)),
+            (screen.JobExperienceLabel, Number(progress.JobExperience)),
         };
         if (progress.Level < 2 || expected.Any(pair => !pair.Item1.Text.Contains(pair.Item2, StringComparison.Ordinal)))
         {

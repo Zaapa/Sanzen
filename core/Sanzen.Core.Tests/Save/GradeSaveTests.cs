@@ -40,7 +40,7 @@ public class GradeSaveTests
 
         var stacks = EveryStack(campaign).ToList();
 
-        Assert.Equal(16, campaign.SchemaVersion);
+        Assert.Equal(CampaignSchema.CurrentVersion, campaign.SchemaVersion);
         Assert.Equal(9, stacks.Count);
         Assert.All(stacks, stack => Assert.Equal(ItemGrade.Common, stack.Grade));
     }

@@ -53,9 +53,10 @@ public static class NetProtocol
     /// mano, negli stati del proprio personaggio e in quelli delle pedine), 34; quella delle casse che si aprono (SNZ-241: <see cref="ChestRequest"/>,
     /// 29, e <see cref="ChestContents"/>, 30, e le RPC che li portano), 35; le due insieme, 36;
     /// quella della grande cassa del gruppo (SNZ-254: <see cref="DepositNotice"/>, 31, e la RPC che lo porta), 37;
-    /// quella del grado degli oggetti (SNZ-272: <see cref="NetItem.Grade"/>, in ogni pila che viaggia), 38.
+    /// quella del grado degli oggetti (SNZ-272: <see cref="NetItem.Grade"/>, in ogni pila che viaggia), 38;
+    /// quella dell'esperienza del job (SNZ-273: <see cref="NetCharacter.JobExperience"/> e <see cref="ProgressUpdate.JobExperience"/>), 39.
     /// </summary>
-    public const int Version = 38;
+    public const int Version = 39;
 
     /// <summary>La porta UDP di default su cui l'ospite ascolta e che apre sul router.</summary>
     public const int DefaultPort = 27450;

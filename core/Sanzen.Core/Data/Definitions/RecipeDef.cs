@@ -1,3 +1,4 @@
+using Sanzen.Core.Data.Definitions.Handwork;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Data.Validation;
 
@@ -16,7 +17,11 @@ namespace Sanzen.Core.Data.Definitions;
 /// </param>
 /// <param name="Ingredients">I materiali che consuma: almeno uno, ognuno una volta sola.</param>
 /// <param name="Product">L'oggetto che dà, e quanti.</param>
-public sealed record RecipeDef(RecipeId Id, StructureId StructureId, JobId Job, string Category, IReadOnlyList<RecipeItem> Ingredients, RecipeItem Product)
+/// <param name="Handwork">
+/// Il lavoro a mano (SNZ-274, MINIGIOCO_FABBRO §5.2): le sue fasi. Facoltativo: senza, la ricetta si lavora solo col clic.
+/// </param>
+public sealed record RecipeDef(RecipeId Id, StructureId StructureId, JobId Job, string Category, IReadOnlyList<RecipeItem> Ingredients, RecipeItem Product,
+    HandworkDef? Handwork = null)
     : IContentDef<RecipeId>
 {
     public void Validate(ValidationScope scope)
@@ -44,5 +49,6 @@ public sealed record RecipeDef(RecipeId Id, StructureId StructureId, JobId Job, 
         }
 
         Product.Validate(scope, "product");
+        Handwork?.Validate(scope, "handwork");
     }
 }

@@ -22,7 +22,11 @@ public sealed class CarriedItems
         Equipment = new CharacterEquipment(character.Equipment.Worn.Select(worn => (worn.Slot, ToPile(worn.Stack))));
         CharacterClass = content.Classes.Get(character.CharacterClass);
         Job = character.Job;
+        CharacterId = character.CharacterId;
     }
+
+    /// <summary>Il personaggio salvato a cui appartengono queste cose: a lui va l'esperienza del job di ciò che lavora (SNZ-273).</summary>
+    public System.Guid CharacterId { get; }
 
     public CharacterInventory Inventory { get; }
 
