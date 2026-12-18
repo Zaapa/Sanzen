@@ -10,6 +10,7 @@ namespace Sanzen.Core.Rules.Combat;
 public sealed class AbilitySlots
 {
     private readonly List<AbilityId> _abilities = [];
+    private readonly List<AbilityId> _slotted = [];
     private readonly Dictionary<AbilityId, double> _cooldowns = [];
     private readonly Dictionary<AbilityId, double> _sinceUse = [];
 
@@ -23,6 +24,28 @@ public sealed class AbilitySlots
 
     /// <summary>Le abilità, nell'ordine in cui sono entrate.</summary>
     public IReadOnlyList<AbilityId> Abilities => _abilities;
+
+    /// <summary>
+    /// Le abilità dei posti della classe (SNZ-297, <c>abilities</c> di <c>classi.json</c>), in ordine di posto: le usano i comandi <c>ability_1</c> e
+    /// <c>ability_2</c>, e senza stamina sufficiente non partono (<see cref="AbilityService"/>). Vuoto per chi non ne ha.
+    /// </summary>
+    public IReadOnlyList<AbilityId> Slotted => _slotted;
+
+    /// <summary>L'abilità del posto <paramref name="index"/> (da 0), o <c>null</c> se il posto non c'è o è vuoto.</summary>
+    public AbilityId? InSlot(int index) => index >= 0 && index < _slotted.Count ? _slotted[index] : null;
+
+    /// <summary>Vero se <paramref name="ability"/> sta in un posto della classe.</summary>
+    public bool IsSlotted(AbilityId ability) => _slotted.Contains(ability);
+
+    /// <summary>Mette <paramref name="ability"/> nel primo posto libero, e la impara; se c'è già non cambia niente.</summary>
+    public void Slot(AbilityId ability)
+    {
+        Learn(ability);
+        if (!_slotted.Contains(ability))
+        {
+            _slotted.Add(ability);
+        }
+    }
 
     public void Learn(AbilityId ability)
     {

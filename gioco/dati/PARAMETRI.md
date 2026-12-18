@@ -285,6 +285,7 @@ Le abilità stanno in `abilita.json`: `targeting` (`shape` `self`, o `melee_arc`
 | `abilita.json` | `basic_strike`, `arrow_shot` | `staminaCost` 20 il colpo, 25 la freccia (SNZ-246): la stamina che costa usarla a chi ne ha; 0 se manca, al più 10000 |
 | `classi.json` | `warrior`, `archer` | `stamina`: `max` 100, `perSecond` 20 (SNZ-246). A zero è finita finché non torna piena: gli attacchi partono più piano (`combat.spentSlowdown`) e non spendono, lo scudo si alza in `guard.raiseSeconds` (0,15) per `combat.spentSlowdown`; torna di `perSecond` al secondo, non a scudo alzato. Lo scudo del guerriero (`guard.staminaPerBlock` 25) spende la stessa |
 | `classi.json` | `warrior`, `archer` | `basicAttack`: `basic_strike` (l'arciere avrà il suo proiettile con T-020) |
+| `classi.json` | `warrior`, `archer` | `abilities` (SNZ-297): le abilità dei due posti della classe, in ordine di comando (`ability_1`: R, o LB tenuto + X; `ability_2`: F, o LB tenuto + Y), al più 2 e diverse, dal livello 1. Vuote finché non arrivano le abilità vere (docs/ABILITA_CLASSE.md §9, card C, D, E). Ognuna ha in `abilita.json` il suo `staminaCost` e il suo `cooldownSeconds`; senza la stamina che costa, o con la stamina finita, non parte (la persona, 18/12, D4), e lo dice un avviso |
 | `classi.json` | `warrior`, `archer` | `visual`: la scena coi pezzi addosso; `showsWeapon` `true` per il guerriero, `false` per l'arciere finché colpisce da vicino (SNZ-5) |
 | `oggetti.json` | `healing_potion` | `heal` 30: la cura della pozione, applicata con l'effetto `heal` |
 

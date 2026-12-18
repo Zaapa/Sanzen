@@ -15,6 +15,12 @@ public static class CombatErrorCodes
     /// <summary>L'abilità si sta ancora ricaricando.</summary>
     public const string AbilityNotReady = "ability_not_ready";
 
+    /// <summary>
+    /// Un'abilità di un posto della classe senza la stamina che costa, o con la stamina finita (SNZ-297, la persona il 18/12: senza stamina le abilità
+    /// non partono). A schermo ha il suo segno; l'attacco base invece parte lo stesso, più piano (SNZ-246).
+    /// </summary>
+    public const string NotEnoughStamina = "combat_not_enough_stamina";
+
     /// <summary>Chi la chiede non ha quell'abilità (non è della sua classe, o del suo livello).</summary>
     public const string AbilityUnknown = "ability_unknown";
 

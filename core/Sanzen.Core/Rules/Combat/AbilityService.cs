@@ -28,7 +28,8 @@ public sealed class AbilityService(Registry<AbilityId, AbilityDef> abilities, Fu
     /// <summary>
     /// <paramref name="caster"/> usa <paramref name="abilityId"/> su <paramref name="targets"/>. Non si usa da
     /// morti (<see cref="CombatErrorCodes.CasterDead"/>), barcollando (<see cref="CombatErrorCodes.Staggered"/>, SNZ-190) né durante la ricarica
-    /// (<see cref="CombatErrorCodes.AbilityNotReady"/>); un'abilità che il registro non ha è un difetto. Usata, spende il suo <see cref="AbilityDef.StaminaCost"/>
+    /// (<see cref="CombatErrorCodes.AbilityNotReady"/>); un'abilità di un posto della classe nemmeno senza la stamina che costa o con la stamina finita
+    /// (<see cref="CombatErrorCodes.NotEnoughStamina"/>, SNZ-297). Un'abilità che il registro non ha è un difetto. Usata, spende il suo <see cref="AbilityDef.StaminaCost"/>
     /// dalla stamina di chi la usa, se ne ha (SNZ-246); con la stamina finita non spende, e la sua ricarica dura <see cref="StaminaPool.Slowdown"/> volte tanto.
     /// L'esito dice su chi si sono applicati gli effetti (anche nessuno: un colpo a vuoto ricarica lo stesso).
     /// </summary>
@@ -129,7 +130,12 @@ public sealed class AbilityService(Registry<AbilityId, AbilityDef> abilities, Fu
         : caster.Health.IsDown ? CombatErrorCodes.CasterDown
         : caster.IsStaggered ? CombatErrorCodes.Staggered
         : caster.Abilities.RemainingCooldown(abilityId) > earlySeconds ? CombatErrorCodes.AbilityNotReady
+        : !Affords(caster, abilityId, ability, earlySeconds) ? CombatErrorCodes.NotEnoughStamina
         : null;
+
+    // Le abilità dei posti della classe non partono senza la stamina che costano, né con la stamina finita (SNZ-297, D4); l'attacco base sì (SNZ-246).
+    private static bool Affords(Combatant caster, AbilityId abilityId, AbilityDef ability, double earlySeconds) =>
+        ability.StaminaCost <= 0 || caster.Stamina is not { } pool || !caster.Abilities.IsSlotted(abilityId) || pool.Affords(ability.StaminaCost, earlySeconds);
 
     // La stamina di un attacco che costa (SNZ-246, StaminaPool.Attack): la ricarica, più lunga se è finita, e la spesa, nessuna se è finita.
     private static (double Cooldown, StaminaSpent Spent) Pay(Combatant caster, AbilityDef ability, double earlySeconds)

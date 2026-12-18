@@ -3316,7 +3316,8 @@ regge: chi sviluppa si ferma e lo scrive nella nota della card per l'Architetto.
 
 **Una classe nuova** (SNZ-5)
 1. `gioco/dati/classi.json`: `tags`, `basicAttack`, modificatori, `visual` e, se l'attacco è fatto per l'arma che tiene, `showsWeapon`; se para con
-   lo scudo, `guard` (SNZ-190, §7.4 «Lo scudo»).
+   lo scudo, `guard` (SNZ-190, §7.4 «Lo scudo»). Le abilità dei due posti in `abilities` (SNZ-297), con le loro voci in `abilita.json`: i comandi
+   `ability_1` e `ability_2` le chiedono a chi decide come l'attacco base (`AbilityService`, la richiesta all'ospite di sempre).
 2. I pezzi (`mod_*`) e la scena `gioco/scenes/visual/<visual>.tscn`, copiata da `warrior.tscn`: `Modules`, l'arma nel suo `BoneAttachment3D` in mano, un
    `Marker3D` col suo nome dove sta riposta e `DrawGesture` (§7.4, «Le armi riposte»). Se un pezzo sporge dove cadono i capelli, la sua forma in
    `HairSupports`, e in `HairSupports/Stowed` quella di un'arma riposta (§7.4, «I capelli e i pezzi della classe»).

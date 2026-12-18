@@ -493,8 +493,28 @@ public partial class TestPlay : Node3D
         PlayerCombat.Bind(combatant, carried.CharacterClass, potions, carried.Inventory, play.Combat, quick, () => carried.Settling);
         PlayerCombat.CarryWeapon(content.Parameters.Combat, play.Events);
         PlayerCombat.CrawlShare = content.Parameters.Knockout.CrawlShare;
+        Toasts.Parameters ??= content.Parameters.Toasts;
+        PlayerCombat.AbilityRefused = ShowAbilityRefusal;
         Hud.Bind(combatant, PlayerCombat);
     }
+
+    /// <summary>Quanti segni di un'abilità rifiutata per la stamina sono comparsi (SNZ-297): per le prove.</summary>
+    public int StaminaRefusals { get; private set; }
+
+    /// <summary>
+    /// Un'abilità dei posti non è partita, qui o perché l'ospite non l'ha accettata (SNZ-297): senza stamina sufficiente un avviso piccolo lo dice
+    /// (la persona, 18/12, D4). Gli altri perché (la ricarica) non hanno segno: lo avranno le icone delle abilità.
+    /// </summary>
+    public void ShowAbilityRefusal(string code)
+    {
+        if (code == CombatErrorCodes.NotEnoughStamina && Toasts.Parameters is not null)
+        {
+            StaminaRefusals++;
+            Toasts.Show([new ToastLine(null, Tr(AbilityRefusalKeyPrefix + code))]);
+        }
+    }
+
+    private const string AbilityRefusalKeyPrefix = "error.";
 
     // Da dove parte il numero del danno di qualcuno (SNZ-225): sopra gli occhi di un nemico, che ha la sua altezza; sopra la testa (e il nome) di un
     // personaggio, di questo PC o di un compagno, e di ciò che si può solo colpire; null per chi qui non si vede.

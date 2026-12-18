@@ -7,6 +7,7 @@ using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Data.Parameters;
 using Sanzen.Core.Events;
+using Sanzen.Core.Rules.Characters;
 using Sanzen.Core.Rules.Combat;
 using Sanzen.Core.Rules.Inventory;
 using Sanzen.Core.Save;
@@ -32,6 +33,10 @@ namespace Sanzen.Gameplay;
 /// <para>Tenendo premuto l'attacco di mischia i colpi proseguono da soli, al ritmo di <c>combat.heldAttackSeconds</c> (SNZ-221, <see cref="HeldAttack"/>):
 /// ognuno è chiesto a chi decide come un clic, quindi su un client è la stessa richiesta all'ospite di sempre. Rilasciando, alzando lo scudo, scattando,
 /// o quando il comando passa all'interfaccia, la sequenza finisce; il colpo in corso resta.</para>
+/// <para>Le abilità dei due posti della classe (SNZ-297, <c>abilities</c> in <c>classi.json</c>) le usano <c>ability_1</c> e <c>ability_2</c>: R e F, e sul
+/// controller X e Y solo tenendo il dorsale del cambio di spalla (<see cref="AbilityChord"/>), che toccato da solo cambia spalla al rilascio. Si chiedono a
+/// chi decide come l'attacco base, verso la mira; quella rifiutata per la stamina ha il suo segno (<see cref="AbilityRefused"/>). Che cosa fanno lo dicono
+/// i dati e i gestori degli effetti: qui nessuna abilità per nome.</para>
 /// </summary>
 public partial class PlayerCombat : Node
 {
@@ -42,6 +47,10 @@ public partial class PlayerCombat : Node
 
     private static readonly StringName DrawAction = "draw_weapon";
     private static readonly StringName ShieldAction = "shield";
+    private static readonly StringName ShoulderAction = "camera_swap_shoulder";
+
+    /// <summary>Le azioni dei posti abilità della classe (SNZ-297), nell'ordine dei posti.</summary>
+    public static readonly StringName[] AbilityActions = ["ability_1", "ability_2"];
 
     private BowAim? _bow;
     private ShotCharge? _charge;
@@ -59,6 +68,18 @@ public partial class PlayerCombat : Node
     private WeaponDraw? _weapon;
     private HeldAttack? _held;
     private GameEvents? _events;
+
+    /// <summary>Il dorsale del cambio di spalla e i pulsanti delle abilità sul controller (SNZ-297).</summary>
+    public AbilityChord Chord { get; } = new();
+
+    /// <summary>
+    /// Chi mostra il segno di un'abilità dei posti che non è partita, col codice del perché (SNZ-297: senza stamina sufficiente,
+    /// <see cref="CombatErrorCodes.NotEnoughStamina"/>). Lo mette chi lega il personaggio.
+    /// </summary>
+    public Action<string>? AbilityRefused { get; set; }
+
+    /// <summary>Quante abilità dei posti sono partite da qui (<see cref="UseAbility"/> riuscito).</summary>
+    public int AbilityUses { get; private set; }
 
     /// <summary>Il combattente del personaggio; <c>null</c> finché non entra in partita.</summary>
     public Combatant? Combatant { get; private set; }
@@ -177,6 +198,7 @@ public partial class PlayerCombat : Node
 
     public override void _PhysicsProcess(double delta)
     {
+        KeepChord();
         // Questo nodo gira anche col gioco fermo, per i comandi: il tempo no.
         if (_weapon is null || GetTree().Paused)
         {
@@ -260,6 +282,12 @@ public partial class PlayerCombat : Node
 
     public override void _UnhandledInput(InputEvent @event)
     {
+        if (Chorded(@event))
+        {
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+
         if (Combatant is null)
         {
             return;
@@ -303,6 +331,94 @@ public partial class PlayerCombat : Node
             _weapon?.Toggle();
             GetViewport().SetInputAsHandled();
         }
+    }
+
+    // I comandi delle abilità (SNZ-297): vero se l'evento era loro. Il dorsale del cambio di spalla, sul controller, lo tiene AbilityChord: la
+    // camera cambia spalla al suo rilascio, se nel frattempo non è partita un'abilità. Un tasto della tastiera usa la sua abilità e basta; X e Y
+    // solo col dorsale tenuto, se no restano a interagire e alle armi.
+    private bool Chorded(InputEvent @event)
+    {
+        if (@event is InputEventJoypadButton && @event.IsAction(ShoulderAction))
+        {
+            if (@event.IsPressed() && !UiHasFocus)
+            {
+                Chord.Press();
+            }
+            else if (!@event.IsPressed() && Chord.Release() && GetViewport().GetCamera3D() is World.ThirdPersonCamera camera)
+            {
+                camera.SwapShoulder();
+            }
+
+            return true;
+        }
+
+        for (var slot = 0; slot < AbilityActions.Length; slot++)
+        {
+            if (!@event.IsAction(AbilityActions[slot]))
+            {
+                continue;
+            }
+
+            if (!@event.IsPressed() || @event.IsEcho())
+            {
+                Chord.ReleaseFace(slot);
+                return false;
+            }
+
+            if (@event is InputEventJoypadButton && !Chord.PressFace(slot))
+            {
+                return false;
+            }
+
+            UseAbility(slot);
+            return true;
+        }
+
+        return false;
+    }
+
+    // Un rilascio che non arriva (l'ha preso l'interfaccia) non lascia il dorsale tenuto né un pulsante alle abilità.
+    private void KeepChord()
+    {
+        if (Chord.IsHeld && !Input.IsActionPressed(ShoulderAction))
+        {
+            Chord.Cancel();
+        }
+
+        for (var slot = 0; slot < AbilityActions.Length; slot++)
+        {
+            if (!Input.IsActionPressed(AbilityActions[slot]))
+            {
+                Chord.ReleaseFace(slot);
+            }
+        }
+    }
+
+    /// <summary>
+    /// L'abilità del posto <paramref name="slot"/> della classe verso la mira, chiesta a chi decide (SNZ-297); <c>null</c> se il posto è vuoto o adesso
+    /// non si può: da KO, da morti, col gioco fermo, con una schermata aperta o con la mappa in mano, scattando. Partita, ferma l'attacco tenuto; non
+    /// partita per la stamina, lo dice <see cref="AbilityRefused"/>.
+    /// </summary>
+    public Result<AbilityUse>? UseAbility(int slot)
+    {
+        if (Combatant?.Abilities.InSlot(slot) is not { } ability || IsHelpless || UiHasFocus || GetTree().Paused
+            || GetParent<PlayerController>().FaceAim() is not { } aim)
+        {
+            return null;
+        }
+
+        var use = _authority?.Use(Caster, ability, aim);
+        if (use is { IsSuccess: true })
+        {
+            _held?.Stop();
+            AbilityUses++;
+        }
+        else if (use is { IsSuccess: false } refused)
+        {
+            AbilityRefused?.Invoke(refused.Errors[0].Code);
+        }
+
+        return use;
     }
 
     // Il tasto premuto: un colpo, e se lo si tiene la sequenza prosegue (SNZ-221).

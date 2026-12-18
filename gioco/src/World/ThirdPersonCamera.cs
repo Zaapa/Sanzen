@@ -608,9 +608,10 @@ public partial class ThirdPersonCamera : Camera3D
         {
             EndFrontView();
         }
-        else if (Captured && !FrontView && @event.IsActionPressed(SwapShoulderAction))
+        else if (Captured && !FrontView && @event is not InputEventJoypadButton && @event.IsActionPressed(SwapShoulderAction))
         {
-            Shoulder = -Shoulder;
+            // Sul controller il dorsale cambia spalla al rilascio, se non si è usata un'abilità (SNZ-297): lo dice PlayerCombat.
+            SwapShoulder();
         }
         else if (Captured && !FrontView && !IsDead && @event.IsActionPressed(FrontViewAction))
         {
@@ -757,6 +758,18 @@ public partial class ThirdPersonCamera : Camera3D
     {
         _startShoulder = shoulder;
         Shoulder = shoulder == CameraShoulder.Left ? -1 : 1;
+    }
+
+    /// <summary>Cambia spalla, se adesso si può: col puntatore al gioco e fuori dalla vista frontale. Vero se l'ha cambiata.</summary>
+    public bool SwapShoulder()
+    {
+        if (!Captured || FrontView)
+        {
+            return false;
+        }
+
+        Shoulder = -Shoulder;
+        return true;
     }
 
     private void BeginFrontView()

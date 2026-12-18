@@ -84,8 +84,31 @@ public class AbilityDefinitionTests
         Assert.Equal(new StatModifierDef(StatId.MaxHealth, ModifierKind.Multiply, 0.2), Assert.Single(characterClass.Modifiers));
     }
 
+    [Fact]
+    public void Load_TheAbilitiesOfTheClass_AreReadInTheOrderOfTheirSlots()
+    {
+        var db = Load(
+            $$"""{ "entries": [ {{Strike}}, {{Strike.Replace("x_strike", "x_other", StringComparison.Ordinal)}} ] }""",
+            classes: """{ "entries": [ { "id": "x_class", "abilities": ["x_other", "x_strike"] }, { "id": "x_none" } ] }""");
+
+        Assert.Equal([new AbilityId("x_other"), new AbilityId("x_strike")], db.Classes.Get(new ClassId("x_class")).Abilities);
+        Assert.Empty(db.Classes.Get(new ClassId("x_none")).Abilities);
+    }
+
+    [Fact]
+    public void Load_MoreAbilitiesThanTheSlots_IsAnError()
+    {
+        var abilities = string.Join(", ", new[] { "x_a", "x_b", "x_c" }.Select(id => Strike.Replace("x_strike", id, StringComparison.Ordinal)));
+
+        var error = Assert.Single(LoadErrors($$"""{ "entries": [ {{abilities}} ] }""", """{ "entries": [ { "id": "x_class", "abilities": ["x_a", "x_b", "x_c"] } ] }"""));
+
+        Assert.Equal(("classi.json", "abilities", ContentErrorCodes.OutOfRange), (error.File, error.Field, error.Code));
+    }
+
     [Theory]
     [InlineData("""{ "id": "x_class", "basicAttack": "nowhere" }""", "{ \"entries\": [] }", "classi.json", "basicAttack", ContentErrorCodes.UnknownReference)]
+    [InlineData("""{ "id": "x_class", "abilities": ["nowhere"] }""", "{ \"entries\": [] }", "classi.json", "abilities[0]", ContentErrorCodes.UnknownReference)]
+    [InlineData("""{ "id": "x_class", "abilities": ["x_strike", "x_strike"] }""", "{ \"entries\": [] }", "classi.json", "abilities[1]", ContentErrorCodes.InvalidValue)]
     [InlineData("""{ "id": "x_class", "modifiers": [ { "stat": "damage", "kind": "times", "value": 1 } ] }""", "{ \"entries\": [] }", "classi.json", "modifiers[0].kind", ContentErrorCodes.InvalidValue)]
     [InlineData("""{ "id": "x_class", "modifiers": [ { "stat": "damage", "value": 1 } ] }""", "{ \"entries\": [] }", "classi.json", "modifiers[0].kind", ContentErrorCodes.MissingField)]
     [InlineData("""{ "id": "x_class" }""", """{ "entries": [ { "id": "x_item", "kind": "weapon", "slot": "weapon", "heal": 5 } ] }""", "oggetti.json", "heal", ContentErrorCodes.InvalidValue)]

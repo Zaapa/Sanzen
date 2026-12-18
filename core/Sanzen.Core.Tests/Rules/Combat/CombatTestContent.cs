@@ -26,6 +26,12 @@ internal static class CombatTestContent
 
     /// <summary>Un colpo con mezzo secondo di ricarica che costa 20 di stamina (SNZ-246): con la stamina finita la ricarica è più lunga.</summary>
     public static readonly AbilityId Swing = new("test_swing");
+
+    /// <summary>La prima abilità della classe di prova (SNZ-297): su di sé, 30 di stamina, 4 secondi di ricarica.</summary>
+    public static readonly AbilityId Burst = new("test_burst");
+
+    /// <summary>La seconda abilità della classe di prova (SNZ-297): su di sé, 15 di stamina, 2 secondi di ricarica.</summary>
+    public static readonly AbilityId Brace = new("test_brace");
     public static readonly ItemId Potion = new("test_potion");
     public static readonly ItemId Elixir = new("test_elixir");
 
@@ -46,7 +52,11 @@ internal static class CombatTestContent
           { "id": "test_heavy", "targeting": { "shape": "melee_arc", "range": 2, "arcDegrees": 90 }, "cooldownSeconds": 0, "staminaCost": 20,
             "effects": [ { "type": "damage" } ] },
           { "id": "test_swing", "targeting": { "shape": "melee_arc", "range": 2, "arcDegrees": 90 }, "cooldownSeconds": 0.5, "staminaCost": 20,
-            "effects": [ { "type": "damage" } ] }
+            "effects": [ { "type": "damage" } ] },
+          { "id": "test_burst", "targeting": { "shape": "self" }, "cooldownSeconds": 4, "staminaCost": 30,
+            "effects": [ { "type": "modifier", "stat": "damage", "kind": "add", "value": 1, "durationSeconds": 2 } ] },
+          { "id": "test_brace", "targeting": { "shape": "self" }, "cooldownSeconds": 2, "staminaCost": 15,
+            "effects": [ { "type": "modifier", "stat": "damage", "kind": "add", "value": 1, "durationSeconds": 1 } ] }
         ] }
         """;
 
@@ -72,7 +82,7 @@ internal static class CombatTestContent
 
     public const string Classes = """
         { "entries": [
-          { "id": "test_warrior", "tags": ["melee"], "basicAttack": "test_strike",
+          { "id": "test_warrior", "tags": ["melee"], "basicAttack": "test_strike", "abilities": ["test_burst", "test_brace"],
             "modifiers": [ { "stat": "damage", "kind": "add", "value": 2 }, { "stat": "max_health", "kind": "multiply", "value": 0.1 } ],
             "stamina": { "max": 50, "perSecond": 10 },
             "guard": { "arcDegrees": 120, "reduction": 0.75, "staminaPerBlock": 20, "paceShare": 0.5,
