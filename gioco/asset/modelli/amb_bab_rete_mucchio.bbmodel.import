@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://dd0h4nu3ih7sp"
+path="res://.godot/imported/amb_bab_rete_mucchio.bbmodel-2ffefc7f028b995ca473ea8a57f388df.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bab_rete_mucchio.bbmodel"
+dest_files=["res://.godot/imported/amb_bab_rete_mucchio.bbmodel-2ffefc7f028b995ca473ea8a57f388df.scn"]
+
+[params]
+

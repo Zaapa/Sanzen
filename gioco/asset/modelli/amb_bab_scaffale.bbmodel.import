@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bu88e63pjfse8"
+path="res://.godot/imported/amb_bab_scaffale.bbmodel-260c75f8d798932af6917cea07c0564e.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bab_scaffale.bbmodel"
+dest_files=["res://.godot/imported/amb_bab_scaffale.bbmodel-260c75f8d798932af6917cea07c0564e.scn"]
+
+[params]
+

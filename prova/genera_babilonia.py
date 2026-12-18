@@ -3,6 +3,10 @@ d'oro, i merli a gradini, il ponte ad arco, le tende delle botteghe, i bracieri,
 cespugli fioriti) e l'acqua (ruscello e cascata che si incastrano). L'immagine della persona (SNZ-310, commento 2716) è
 un'ispirazione: niente è copiato.
 
+Con SNZ-373 disegna anche gli arredi degli interni (la gilda, la biblioteca, la taverna, il molo del pescatore, l'altare e i
+negozi): tavoli, sedie e panche, banconi, scaffali di libri e di vasi, bauli e casse, botti e boccali, tappeti e cuscini, leggio e
+candelabri, rastrelliera e manichino, vetrina e banco, reti, l'altare coi cristalli e la stele. Stessa texture e stesso stile.
+
 Lo stile delle texture è più pulito di quello dei pezzi di prima (la persona, 18/12/2026: «mi aspetto uno stile di texture
 più pulito e smooth»): tinte quasi piatte con sfumature dolci a fasce, fughe leggibili e pulite, mattonelle lisce col lucido,
 nessun pixel di sporco a caso.
@@ -46,6 +50,14 @@ COLORI = {
     'città babilonese, legno': ['#6b4a30', '#84603f', '#9c7650'],
     'città babilonese, bronzo': ['#6e4425', '#8f5c33', '#b07a46', '#cf9c62'],
     'città babilonese, acqua': ['#2e6e86', '#3b88a0', '#55a3b8', '#7fc0cf', '#b8e0e6', '#e8f6f6'],
+    # gli arredi degli interni (SNZ-373)
+    'città babilonese, noce': ['#4a3322', '#5e412b', '#7a5838', '#94704a'],
+    'città babilonese, ferro': ['#43474f', '#626772', '#8b919c', '#bcc1c9'],
+    'città babilonese, cera': ['#d6c7a6', '#e9dcbf', '#f7efdc'],
+    'città babilonese, carta': ['#cdb27c', '#e2cc98', '#f0e2bb'],
+    'città babilonese, ametista': ['#3f2a63', '#5c3f8f', '#7e62b8', '#b39ae0', '#e0d4f6'],
+    'città babilonese, corda': ['#7d6a48', '#9b875f', '#b8a47a'],
+    'città babilonese, paglia': ['#9c7f3a', '#bc9d4e', '#d8bd6c'],
 }
 T.update({'bab ' + nome.split(', ')[1]: [tuple(int(c[i:i + 2], 16) for i in (1, 3, 5)) for c in toni] for nome, toni in COLORI.items()})
 PIETRA, BLU, ORO = T['bab pietra'], T['bab smalto blu'], T['bab oro']
@@ -210,6 +222,147 @@ def acqua():
     return t
 
 
+# ---- le toppe degli arredi (SNZ-373), nello stesso stile pulito ---------------------------------------------------
+
+def assi_noce(w, h, seme):
+    """Assi di noce a file di quattro texel: il filo chiaro sopra, la fuga scura sotto, i giunti sfalsati."""
+    r = random.Random(seme)
+    c = T['bab noce']
+    t = Toppa(w, h, c[0])
+    for y in range(0, h, 4):
+        x = -r.randint(0, 16)
+        while x < w:
+            lungo = r.randint(16, 28)
+            tono = r.choice((2, 2, 1))
+            t.rett(x, y, lungo - 1, 3, c[tono])
+            t.rett(x, y, lungo - 1, 1, c[tono + 1])
+            x += lungo
+    return t
+
+
+def venatura(w, h, toni):
+    """Una venatura dritta, per gambe, aste e paglia: colonne di tinta piatta, chiare e scure a passo fisso."""
+    t = Toppa(w, h, toni[1])
+    giro = (2, 2, 1, 2, 2, 2, 0, 2, 1, 2, 2, 1) if len(toni) > 3 else (1, 2, 2, 1, 2, 0, 1, 2)
+    for x in range(w):
+        t.rett(x, 0, 1, h, toni[min(giro[x % len(giro)], len(toni) - 1)])
+    if len(toni) > 3:
+        for x in range(3, w, 8):
+            t.rett(x, 0, 1, h, toni[3])
+    return t
+
+
+def doghe(w, h):
+    """Le doghe di una botte: strisce di quattro texel, il bordo chiaro a sinistra e la fuga scura a destra."""
+    c = T['bab noce']
+    t = Toppa(w, h, c[2])
+    for x in range(0, w, 4):
+        t.rett(x, 0, 1, h, c[3])
+        t.rett(x + 3, 0, 1, h, c[0])
+    return t
+
+
+def libri(w, h, seme):
+    """Una fila di dorsi: libri larghi due o tre texel, alti a caso, coi fili d'oro; dietro l'ombra dello scaffale."""
+    r = random.Random(seme)
+    colori = [T['bab tenda'][1:3], BLU[1:3], T['bab foglia'][1:3], T['bab terracotta'][0:2], T['bab ametista'][1:3],
+              T['bab noce'][1:3]]
+    t = Toppa(w, h, T['bab noce'][0])
+    x = 0
+    while x < w:
+        largo = r.choice((2, 2, 3))
+        alto = r.randint(11, 16)
+        scuro, chiaro = r.choice(colori)
+        t.rett(x, h - alto, largo, alto, scuro)
+        t.rett(x, h - alto, 1, alto, chiaro)
+        if r.random() < 0.6:
+            t.rett(x, h - alto + 2, largo, 1, ORO[2])
+            t.rett(x, h - 3, largo, 1, ORO[2])
+        x += largo
+    return t
+
+
+def tappeto(w, h, campo, bordo):
+    """Un tappeto: il bordo largo coi fili d'oro, il campo a tinta piatta, il medaglione a rombo nel mezzo e le rosette."""
+    t = Toppa(w, h, campo[1])
+    t.rett(0, 0, w, h, bordo[1])
+    t.rett(1, 1, w - 2, h - 2, ORO[2])
+    t.rett(2, 2, w - 4, h - 4, bordo[2])
+    t.rett(3, 3, w - 6, h - 6, ORO[1])
+    t.rett(4, 4, w - 8, h - 8, campo[1])
+    cx, cy = w // 2, h // 2
+    raggio = min(w, h) // 2 - 6
+    for y in range(4, h - 4):
+        for x in range(4, w - 4):
+            d = abs(x - cx + 0.5) + abs(y - cy + 0.5)
+            if d <= raggio:
+                t.punto(x, y, bordo[2] if d > raggio - 2 else (ORO[2] if d < 2.5 else bordo[1]))
+    for y in range(8, h - 8, 8):
+        for x in (6, w - 7):
+            t.punto(x, y, ORO[3])
+    return t
+
+
+def scritta():
+    """Una pagina scritta: righe brevi di inchiostro bruno su carta chiara."""
+    c = T['bab carta']
+    t = Toppa(16, 16, c[2])
+    r = random.Random(7303)
+    for y in range(2, 15, 2):
+        t.rett(2, y, r.randint(7, 12), 1, T['bab noce'][1])
+    return t
+
+
+def corda():
+    """La corda ritorta: righe oblique chiare e scure."""
+    c = T['bab corda']
+    t = Toppa(32, 32, c[1])
+    for y in range(32):
+        for x in range(32):
+            if (x + y) % 4 < 2:
+                t.punto(x, y, c[2])
+            elif (x + y) % 4 == 3:
+                t.punto(x, y, c[0])
+    return t
+
+
+def rete():
+    """La rete ammucchiata: le maglie chiare a rombo sul fondo scuro dei fili sotto."""
+    c = T['bab corda']
+    t = Toppa(32, 32, T['bab noce'][1])
+    for y in range(32):
+        for x in range(32):
+            if (x + y) % 6 == 0 or (x - y) % 6 == 0:
+                t.punto(x, y, c[2])
+            elif (x + y) % 6 == 1 or (x - y) % 6 == 1:
+                t.punto(x, y, c[0])
+    return t
+
+
+def ametista():
+    """Il cristallo: facce a colonne di quattro texel, la punta chiara in alto."""
+    c = T['bab ametista']
+    t = Toppa(16, 16, c[2])
+    for x, tono in zip(range(0, 16, 4), (3, 2, 1, 2)):
+        t.rett(x, 0, 4, 16, c[tono])
+    t.rett(0, 0, 16, 2, c[4])
+    t.rett(4, 2, 4, 3, c[4])
+    return t
+
+
+def pesce():
+    """Il pesce: argento, il dorso blu scuro, le squame a righe."""
+    f = T['bab ferro']
+    t = Toppa(16, 16, f[2])
+    t.rett(0, 0, 16, 4, BLU[1])
+    t.rett(0, 4, 16, 1, f[3])
+    for y in range(6, 14, 3):
+        for x in range((y // 3) % 2, 16, 2):
+            t.punto(x, y, f[1])
+    t.rett(0, 14, 16, 2, f[3])
+    return t
+
+
 def toppe():
     p = PIETRA
     return {
@@ -237,6 +390,26 @@ def toppe():
         'datteri': sfumata(16, 16, [T['bab terracotta'][0], T['bab terracotta'][1], ORO[0], ORO[1]], 4),
         'fondo': sfumata(32, 16, T['fondale'][:3], 6),
         'schiuma': sfumata(16, 16, T['bab acqua'][3:], 6),
+        # gli arredi (SNZ-373)
+        'assi': assi_noce(64, 48, 7301),
+        'noce': venatura(32, 48, T['bab noce']),
+        'ottone': venatura(32, 32, T['bab bronzo']),
+        'botte': doghe(32, 32),
+        'libri': libri(64, 16, 7302),
+        'tappeto': tappeto(48, 32, T['bab tenda'], BLU),
+        'tappeto_blu': tappeto(48, 16, BLU[1:], T['bab tenda']),
+        'stoffa': sfumata(16, 16, T['bab tenda'], 4),
+        'stoffa_blu': sfumata(16, 16, BLU[1:5], 4),
+        'pagine': sfumata(16, 16, T['bab carta'], 5),
+        'scritta': scritta(),
+        'cera': sfumata(16, 16, T['bab cera'], 5),
+        'ferro': sfumata(16, 16, T['bab ferro'], 4),
+        'paglia': venatura(16, 32, T['bab paglia']),
+        'corda': corda(),
+        'rete': rete(),
+        'ametista': ametista(),
+        'pesce': pesce(),
+        'vetro': sfumata(32, 16, T['bab acqua'][3:6], 5),
     }
 
 
@@ -900,10 +1073,599 @@ def cascata():
     return m
 
 
+# ---- gli arredi degli interni (SNZ-373) ----------------------------------------------------------------------
+# Stessa scala dei pezzi di fuori: il pavimento finisce a y = 0, una cella è 16 voxel. Un arredo contro un muro ha il muro a +Z;
+# uno largo più celle ha l'origine nella prima e va verso +X. Le misure sono quelle degli arredi di genera_arredi.py: il piano
+# dei tavoli a 0,75 m, la seduta a 0,45 m, i banconi a 0,875 m, gli scaffali a 2,4 m. Come vuole verifica_modelli, ogni lato
+# è un numero intero di voxel e ogni posizione un multiplo di mezzo voxel, e due cubi non hanno facce sullo stesso piano.
+
+def gambe(m, nome, x0, z0, x1, z1, alto, lato=2, toppa='noce', y=0):
+    """Quattro gambe agli angoli del rettangolo (x0, z0)-(x1, z1), dentro."""
+    for i, (x, z) in enumerate(((x0, z0), (x1 - lato, z0), (x0, z1 - lato), (x1 - lato, z1 - lato))):
+        m.sc(f'{nome}_{i + 1}', x, y, z, lato, alto, lato, toppa)
+
+
+PIANO = {'lati': 'oro', 'up': 'assi', 'down': 'noce'}
+
+
+def tavolo(nome, x1):
+    """Un tavolo di noce: le gambe coi piedi di bronzo, il fregio di mattonelle blu sotto il piano, il piano d'assi orlato
+    d'oro a 0,75 m."""
+    m = Pezzo(nome)
+    gambe(m, 'gamba', -6, -6, x1 - 1, 6, 9)
+    gambe(m, 'piede', -6.5, -6.5, x1 - 0.5, 6.5, 1, 3, 'ottone')
+    m.sc('fregio', -6, 9, -6, x1 + 5, 2, 12, {'lati': 'blu', 'up': 'noce', 'down': 'noce'})
+    m.sc('piano', -7, 11, -7, x1 + 7, 1, 14, PIANO)
+    m.pulisci(fondo=0)
+    m.ferma = [(-7, 0, -7, x1, 12, 7)]
+    return m
+
+
+def tavolo_piccolo():
+    """Il tavolo quadro di una cella."""
+    return tavolo('amb_bab_tavolo', 7)
+
+
+def tavolo_lungo():
+    """Il tavolo lungo due celle, verso +X."""
+    return tavolo('amb_bab_tavolo_lungo', 23)
+
+
+def sedia():
+    """La sedia: seduta a 0,45 m col cuscino rosso, lo schienale verso +Z col riquadro blu e la cimasa d'oro (1,2 m)."""
+    m = Pezzo('amb_bab_sedia')
+    gambe(m, 'gamba', -4, -4, 4, 4, 6)
+    m.sc('seduta', -4.5, 6, -4.5, 9, 1, 9, {'lati': 'noce', 'up': 'assi', 'down': 'noce'})
+    m.sc('cuscino', -4, 7, -4, 8, 1, 7, 'stoffa')
+    for lato, x in (('ovest', -4.5), ('est', 2.5)):
+        m.sc(f'montante_{lato}', x, 7, 3, 2, 11, 2, 'noce')
+    m.sc('schienale', -3, 10, 3.5, 6, 5, 1, 'blu')
+    m.sc('cimasa', -5, 18, 2.5, 10, 1, 3, 'oro')
+    m.pulisci(fondo=0)
+    m.ferma = [(-4.5, 0, -4.5, 4.5, 19, 5.5)]
+    return m
+
+
+def sgabello():
+    """Lo sgabello basso col cuscino blu, 0,5 m."""
+    m = Pezzo('amb_bab_sgabello')
+    gambe(m, 'gamba', -3, -3, 3, 3, 6)
+    m.sc('seduta', -3.5, 6, -3.5, 7, 1, 7, {'lati': 'noce', 'up': 'assi', 'down': 'noce'})
+    m.sc('cuscino', -3, 7, -3, 6, 1, 6, 'stoffa_blu')
+    m.pulisci(fondo=0)
+    m.ferma = [(-3.5, 0, -3.5, 3.5, 8, 3.5)]
+    return m
+
+
+def panca():
+    """La panca lunga due celle, verso +X: due fianchi pieni, la traversa e la seduta d'assi a 0,56 m."""
+    m = Pezzo('amb_bab_panca')
+    for lato, x in (('ovest', -6), ('est', 20)):
+        m.sc(f'fianco_{lato}', x, 0, -3, 2, 7, 6, 'noce')
+    m.sc('traversa', -4, 2, -1, 24, 2, 2, 'noce')
+    m.sc('seduta', -7, 7, -3.5, 30, 2, 7, {'lati': 'noce', 'up': 'assi', 'down': 'noce'})
+    m.pulisci(fondo=0)
+    m.ferma = [(-7, 0, -3.5, 23, 9, 3.5)]
+    return m
+
+
+def bancone():
+    """Il bancone di pietra delle segretarie e della bibliotecaria, tre celle verso +X, il davanti a −Z: lo zoccolo, le
+    pietre, la fascia di rosette sul davanti, il filo d'oro e il piano d'assi a 0,875 m."""
+    m = Pezzo('amb_bab_bancone')
+    m.sc('zoccolo', -8, 0, -5, 48, 2, 10, {'lati': 'cornice', 'up': 'pietra', 'down': 'pietra'})
+    m.muro('corpo', -7, 2, -4, 46, 10, 8, sopra='pietra')
+    m.sc('fascia', -7, 5, -5, 46, 5, 1, {'lati': ('fascia', 0, 5), 'up': 'blu', 'down': 'blu'})
+    m.sc('filo', -7, 11, -5, 46, 1, 1, 'oro')
+    m.sc('piano', -8.5, 12, -6, 49, 2, 12, 'assi')
+    m.pulisci(fondo=0)
+    m.ferma = [(-8.5, 0, -6, 40.5, 14, 6)]
+    return m
+
+
+def bancone_legno():
+    """Il bancone dell'oste, di legno, tre celle verso +X: assi, le paraste di noce, lo zoccolo e il piano a 0,875 m."""
+    m = Pezzo('amb_bab_bancone_legno')
+    m.sc('zoccolo', -7.5, 0, -4.5, 47, 2, 9, 'legno')
+    m.sc('corpo', -7, 2, -4, 46, 10, 8, 'assi')
+    for i, x in enumerate((-6, 7, 23, 36)):
+        m.sc(f'parasta_{i + 1}', x, 2, -5, 2, 9, 1, 'noce')
+    m.sc('filo', -7, 11, -5.5, 46, 1, 1, 'oro')
+    m.sc('piano', -8.5, 12, -6, 49, 2, 12, 'assi')
+    m.pulisci(fondo=0)
+    m.ferma = [(-8.5, 0, -6, 40.5, 14, 6)]
+    return m
+
+
+RIPIANI = (0, 12, 24)
+
+
+def scaffale(nome, cosa, seme):
+    """Lo scaffale di noce contro il muro (+Z), due celle verso +X e 2,4 m: i fianchi, il fondo d'assi, tre ripiani e il
+    cappello col filo d'oro. `cosa`: vuoto, libri o vasi."""
+    m = Pezzo(nome)
+    r = random.Random(seme)
+    for lato, x in (('ovest', -8), ('est', 22)):
+        m.sc(f'fianco_{lato}', x, 0, 1, 2, 36, 7, 'noce')
+    m.sc('fondo', -6, 0, 7, 28, 36, 1, 'assi')
+    for i, y in enumerate(RIPIANI):
+        m.sc(f'ripiano_{i + 1}', -6, y, 1, 28, 1, 6, 'assi')
+    m.sc('cappello', -9, 36, 0.5, 34, 2, 8, 'assi')
+    m.sc('filo', -9, 35, 0, 34, 1, 1, 'oro')
+    for i, y in enumerate(RIPIANI):
+        y0 = y + 1
+        x, k = -6, 0
+        while cosa == 'libri' and x < 20:
+            w = min(r.randint(5, 10), 22 - x)
+            h = r.randint(8, 10)
+            k += 1
+            m.sc(f'libri_{i + 1}_{k}', x, y0, 2.5, w, h, 4,
+                 {'lati': ('libri', r.randint(0, 64 - w), 16 - h), 'up': 'pagine', 'down': 'pagine'})
+            x += w + r.choice((0, 0, 1, 2))
+        while cosa == 'vasi' and x < 19:
+            k += 1
+            w = r.choice((3, 4, 4, 5))
+            h = r.randint(4, 7)
+            blu = r.random() < 0.5
+            m.sc(f'vaso_{i + 1}_{k}', x, y0, 2, w, h, w,
+                 {'lati': ('vaso', 0, 3) if blu else 'terracotta', 'up': 'terra', 'down': 'terracotta'})
+            m.sc(f'bocca_{i + 1}_{k}', x + 1, y0 + h, 3, w - 2, 1, w - 2, 'terracotta')
+            x += w + r.randint(1, 3)
+    m.pulisci(fondo=0)
+    m.ferma = [(-8, 0, 1, 24, 38, 8)]
+    return m
+
+
+def scaffale_vuoto():
+    return scaffale('amb_bab_scaffale', 'vuoto', 7311)
+
+
+def scaffale_libri():
+    return scaffale('amb_bab_scaffale_libri', 'libri', 7312)
+
+
+def scaffale_vasi():
+    return scaffale('amb_bab_scaffale_vasi', 'vasi', 7313)
+
+
+def pila_libri():
+    """Una pila di quattro libri e uno aperto accanto: per i tavoli della biblioteca e della gilda. Solo aspetto."""
+    m = Pezzo('amb_bab_libri')
+    y = 0
+    for i, (w, d, h, copertina, gradi) in enumerate(((8, 6, 2, 'stoffa', 0), (7, 5, 1, 'stoffa_blu', 12),
+                                                     (7, 5, 2, 'noce', -8), (6, 4, 1, 'stoffa', 20))):
+        m.sc(f'libro_{i + 1}', -6, y, -5, w, h, d, {'lati': 'pagine', 'up': copertina, 'down': copertina}, (0, gradi, 0),
+             [-6 + w / 2, y, -5 + d / 2])
+        y += h
+    for lato, x, gradi in (('sinistra', 1, -6), ('destra', 5, 6)):
+        m.sc(f'aperto_{lato}', x, 0, 0, 4, 1, 6, {'lati': 'pagine', 'up': 'scritta', 'down': 'stoffa_blu'}, (0, 0, gradi), [5, 0, 3])
+    m.pulisci(fondo=0)
+    return m
+
+
+def pergamene():
+    """Una giara di terracotta piena di rotoli di pergamena legati col nastro rosso."""
+    m = Pezzo('amb_bab_pergamene')
+    m.sc('giara', -4, 0, -4, 8, 7, 8, {'lati': ('vaso', 0, 4), 'up': 'terra', 'down': 'terracotta'})
+    m.sc('orlo', -4.5, 7, -4.5, 9, 1, 9, {'lati': 'terracotta', 'up': 'terra', 'down': 'terracotta'})
+    for i, (x, z, alto, rx, rz) in enumerate(((-2, -2, 11, -8, 6), (1, -1.5, 12, 5, -10), (-1, 1.5, 10, 10, 4),
+                                              (2, 1.5, 11, 6, -14), (-2.5, 0.5, 9, -4, 15))):
+        m.sc(f'rotolo_{i + 1}', x - 1, 3, z - 1, 2, alto, 2, 'pagine', (rx, 0, rz), [x, 3, z])
+        m.sc(f'nastro_{i + 1}', x - 1.5, 8, z - 1.5, 3, 1, 3, 'stoffa', (rx, 0, rz), [x, 3, z])
+    m.pulisci(fondo=0)
+    m.ferma = [(-4.5, 0, -4.5, 4.5, 8, 4.5)]
+    return m
+
+
+def bacheca():
+    """La bacheca della gilda, appesa al muro (+Z) fra 0,8 e 2,4 m, due celle verso +X: le assi, la testata di mattonelle
+    con le rosette, i fogli degli incarichi fermati da chiodi d'oro. Solo aspetto."""
+    m = Pezzo('amb_bab_bacheca')
+    m.sc('tavola', -7, 14, 7, 30, 22, 1, 'assi')
+    m.sc('testata', -8, 36, 6, 32, 3, 2, {'lati': ('fascia', 0, 6), 'up': 'oro', 'down': 'blu'})
+    m.sc('telaio_sotto', -8, 13, 6, 32, 1, 2, 'assi')
+    for lato, x in (('ovest', -8), ('est', 23)):
+        m.sc(f'telaio_{lato}', x, 14, 6, 1, 22, 2, 'noce')
+    for i, (x, y, w, h, gradi) in enumerate(((-5, 26, 6, 8, -4), (3, 28, 5, 6, 3), (10, 25, 7, 9, -2), (18, 27, 4, 6, 5),
+                                             (-4, 16, 5, 7, 2), (4, 17, 7, 7, -3), (13, 15, 6, 8, 4))):
+        m.sc(f'foglio_{i + 1}', x, y, 6, w, h, 1, {'lati': 'pagine', 'north': 'scritta'}, (0, 0, gradi), [x + w / 2, y + h, 6.5])
+        m.sc(f'chiodo_{i + 1}', x + w / 2 - 0.5, y + h - 1.5, 5.5, 1, 1, 1, 'oro', (0, 0, gradi), [x + w / 2, y + h, 6.5])
+    m.pulisci(fondo=0)
+    return m
+
+
+def baule(nome, x0, z0, alto, coperchio, pannelli, cinghie):
+    """Un baule di noce col davanti a −Z: il corpo d'assi, i riquadri di rosette, gli angolari e le cinghie di bronzo, la
+    serratura d'oro. Il coperchio sono i cubi `coperchio_*`, da `alto` in su, incernierato al bordo di dietro (+Z): chi lo
+    vuole aprire li gira attorno a quel bordo. Si apre come il baule dei luoghi: col marcatore `baule` nella sua cella."""
+    m = Pezzo(nome)
+    m.sc('corpo', x0, 0, z0, -2 * x0, alto, -2 * z0, 'assi')
+    for i, (x, w) in enumerate(pannelli):
+        m.sc(f'riquadro_{i + 1}', x, 2, z0 - 1, w, min(6, alto - 4), 1, {'lati': ('fascia', 0, 5), 'up': 'blu', 'down': 'blu'})
+    for i, (x, z) in enumerate(((x0 - 1, z0 - 1), (-x0 - 1, z0 - 1), (x0 - 1, -z0 - 1), (-x0 - 1, -z0 - 1))):
+        m.sc(f'angolare_{i + 1}', x, 0, z, 2, alto, 2, 'ottone')
+    m.sc('coperchio_1', x0 - 0.5, alto, z0 - 0.5, -2 * x0 + 1, coperchio, -2 * z0 + 1, {'lati': 'assi', 'up': 'assi', 'down': 'noce'})
+    m.sc('coperchio_2', x0 + 0.5, alto + coperchio, z0 + 0.5, -2 * x0 - 1, 1, -2 * z0 - 1, 'assi')
+    for i, x in enumerate(cinghie):
+        m.sc(f'coperchio_cinghia_{i + 1}', x, alto - 0.5, z0 - 1.5, 2, coperchio + 2, -2 * z0 + 3, 'ottone')
+    m.sc('serratura', -1.5, alto - 2, z0 - 2, 3, 4, 1, 'oro')
+    m.pulisci(fondo=0)
+    m.ferma = [(x0 - 1, 0, z0 - 2, -x0 + 1, alto + coperchio + 1.5, -z0 + 1.5)]
+    return m
+
+
+def baule_piccolo():
+    """Il baule, largo 0,9 m e alto 0,85: le misure del baule dei luoghi (amb_baule)."""
+    return baule('amb_bab_baule', -7, -6, 9, 3, ((-5, 10),), (-5, 3))
+
+
+def baule_grande():
+    """Il baule grande del deposito, 1,5 × 1 m e alto 1,1: le misure della grande cassa del gruppo."""
+    return baule('amb_bab_baule_grande', -12, -8, 12, 4, ((-9, 7), (2, 7)), (-7, 5))
+
+
+def cassa():
+    """La cassa d'assi del deposito e del molo, 0,8 m, con gli spigoli e i listelli di noce."""
+    m = Pezzo('amb_bab_cassa')
+    m.sc('corpo', -6, 0, -6, 12, 12, 12, 'assi')
+    for i, (x, z) in enumerate(((-7, -7), (5, -7), (-7, 5), (5, 5))):
+        m.sc(f'spigolo_{i + 1}', x, 0, z, 2, 13, 2, 'noce')
+    for y in (0, 11):
+        for lato, z in (('nord', -7), ('sud', 5)):
+            m.sc(f'listello_{lato}_{y}', -5, y, z, 10, 2, 2, 'noce')
+        for lato, x in (('ovest', -7), ('est', 5)):
+            m.sc(f'listello_{lato}_{y}', x, y, -5, 2, 2, 10, 'noce')
+    m.pulisci(fondo=0)
+    m.ferma = [(-7, 0, -7, 7, 13, 7)]
+    return m
+
+
+def pesce_su(m, nome, x, y, z, gradi):
+    m.sc(nome, x - 3, y, z - 1, 6, 1, 2, 'pesce', (0, gradi, 0), [x, y, z])
+    m.sc(f'{nome}_coda', x + 3, y, z - 1.5, 1, 1, 3, 'pesce', (0, gradi, 0), [x, y, z])
+
+
+def casse_pesce():
+    """Due cassette del pescatore piene di pesci, una più piccola sopra l'altra, e qualche pesce argento dal dorso blu sopra."""
+    m = Pezzo('amb_bab_casse_pesce')
+    m.sc('cassetta_1', -7, 0, -6, 14, 5, 12, {'lati': 'assi', 'up': 'pesce', 'down': 'assi'})
+    m.sc('cassetta_2', 0, 5, -1, 7, 4, 7, {'lati': 'assi', 'up': 'pesce', 'down': 'assi'})
+    for i, (x, z, gradi) in enumerate(((-4, -3.5, 10), (3.5, -4, -10), (-4, 3, 25))):
+        pesce_su(m, f'pesce_{i + 1}', x, 5, z, gradi)
+    for i, (x, z, gradi) in enumerate(((3, 1, 15), (3, 4.5, -10))):
+        pesce_su(m, f'pesce_sopra_{i + 1}', x, 9, z, gradi)
+    m.pulisci(fondo=0)
+    m.ferma = [(-7, 0, -6, 7, 10, 6)]
+    return m
+
+
+def botte_cubi(m, nome, cx, cy, cz, gradi=(0, 0, 0)):
+    """Una botte alta 14 voxel e larga 12, col centro in (cx, cy, cz): diritta, o girata attorno al centro."""
+    for parte, lato, y0, alto in (('fondo', 10, -7, 2), ('pancia', 12, -5, 10), ('cima', 10, 5, 2)):
+        m.sc(f'{nome}_{parte}', cx - lato / 2, cy + y0, cz - lato / 2, lato, alto, lato,
+             {'lati': 'botte', 'up': 'assi', 'down': 'assi'}, gradi, [cx, cy, cz])
+    for i, y0 in enumerate((-4, 3)):
+        m.sc(f'{nome}_cerchio_{i + 1}', cx - 6.5, cy + y0, cz - 6.5, 13, 1, 13, 'ottone', gradi, [cx, cy, cz])
+
+
+def botte():
+    """La botte in piedi, 0,9 m, coi due cerchi di bronzo."""
+    m = Pezzo('amb_bab_botte')
+    botte_cubi(m, 'botte', 0, 7, 0)
+    m.pulisci(fondo=0)
+    m.ferma = [(-6.5, 0, -6.5, 6.5, 14, 6.5)]
+    return m
+
+
+def botti():
+    """Le botti dell'oste: due coricate su una culla, due celle verso +X, e una terza sopra; le due sotto hanno la spina di
+    bronzo sul davanti (−Z)."""
+    m = Pezzo('amb_bab_botti')
+    for lato, z in (('nord', -6), ('sud', 4)):
+        m.sc(f'culla_{lato}', -8, 0, z, 32, 3, 2, 'noce')
+    for i, (cx, cy) in enumerate(((0, 9), (16, 9), (8, 19))):
+        botte_cubi(m, f'botte_{i + 1}', cx, cy, 0, (90, 0, 0))
+        if cy == 9:
+            m.sc(f'spina_{i + 1}', cx - 0.5, cy - 3.5, -8.5, 1, 2, 2, 'ottone')
+    m.pulisci(fondo=0)
+    m.ferma = [(-8, 0, -7, 24, 25, 7)]
+    return m
+
+
+def boccali():
+    """Tre boccali di terracotta con la schiuma e la brocca, su un vassoio di bronzo: per i tavoli e il bancone della
+    taverna. Solo aspetto."""
+    m = Pezzo('amb_bab_boccali')
+    m.sc('vassoio', -5, 0, -4, 10, 1, 8, 'ottone')
+    for i, (x, z) in enumerate(((-3.5, -3), (0, -3.5), (-0.5, 0.5))):
+        m.sc(f'boccale_{i + 1}', x, 1, z, 2, 3, 2, 'terracotta')
+        m.sc(f'schiuma_{i + 1}', x, 4, z, 2, 1, 2, 'cera')
+        m.sc(f'ansa_{i + 1}', x + 2, 2, z + 0.5, 1, 2, 1, 'ottone')
+    m.sc('brocca', -4.5, 1, 0.5, 3, 4, 3, {'lati': ('vaso', 0, 5), 'up': 'terra', 'down': 'terracotta'})
+    m.sc('collo', -4, 5, 1, 2, 2, 2, 'terracotta')
+    m.pulisci(fondo=0)
+    return m
+
+
+def tappeto_grande():
+    """Il tappeto rosso col bordo blu e il medaglione, quasi 3 × 2 m: dalla prima cella verso +X e verso +Z. Si cammina
+    sopra."""
+    m = Pezzo('amb_bab_tappeto')
+    m.sc('tappeto', -7, 0, -7, 46, 1, 30, {'lati': 'blu', 'up': ('tappeto', 1, 1), 'down': 'blu'})
+    m.pulisci(fondo=0)
+    return m
+
+
+def tappeto_corsia():
+    """La corsia blu col bordo rosso, quasi 3 m verso +X e larga 0,6: per i corridoi della biblioteca e davanti ai banconi."""
+    m = Pezzo('amb_bab_tappeto_blu')
+    m.sc('tappeto', -7, 0, -5, 46, 1, 10, {'lati': 'blu', 'up': ('tappeto_blu', 1, 3), 'down': 'blu'})
+    m.pulisci(fondo=0)
+    return m
+
+
+def cuscini():
+    """Due cuscini da terra, rosso con le nappe d'oro e blu, per la taverna e l'altare. Si cammina sopra."""
+    m = Pezzo('amb_bab_cuscini')
+    m.sc('cuscino_rosso', -7, 0, -7, 7, 3, 7, 'stoffa')
+    for i, (x, z) in enumerate(((-7.5, -7.5), (-0.5, -7.5), (-7.5, -0.5), (-0.5, -0.5))):
+        m.sc(f'nappa_{i + 1}', x, 1, z, 1, 1, 1, 'oro')
+    m.sc('cuscino_blu', 1.5, 0, 1, 6, 3, 6, 'stoffa_blu', (0, 15, 0), [4.5, 0, 4])
+    m.pulisci(fondo=0)
+    return m
+
+
+def leggio():
+    """Il leggio della biblioteca: il piede, la colonnina col capitello d'oro e il piano inclinato verso chi legge (−Z),
+    col libro aperto. 1,3 m."""
+    m = Pezzo('amb_bab_leggio')
+    m.sc('piede', -4, 0, -3, 8, 2, 6, 'noce')
+    m.sc('colonna', -1, 2, -1, 2, 15, 2, 'noce')
+    m.sc('capitello', -2, 17, -2, 4, 1, 4, 'oro')
+    perno = [0, 18.5, 0]
+    m.sc('piano', -5, 18, -3.5, 10, 1, 7, {'lati': 'noce', 'up': 'assi', 'down': 'noce'}, (-20, 0, 0), perno)
+    m.sc('fermo', -5, 18, -4.5, 10, 2, 1, 'oro', (-20, 0, 0), perno)
+    for lato, x, gradi in (('sinistra', -4.5, -4), ('destra', 0.5, 4)):
+        m.sc(f'pagine_{lato}', x, 19, -3, 4, 1, 6, {'lati': 'pagine', 'up': 'scritta', 'down': 'stoffa'}, (-20, 0, gradi), perno)
+    m.pulisci(fondo=0)
+    m.ferma = [(-4, 0, -3, 4, 20, 3)]
+    return m
+
+
+def fiammella(m, y, cx, cz):
+    """La fiamma di una candela: un blocco fermo (le colonne 0-1 della texture) e la punta che sale (10-11), come nel
+    braciere: materiali/fiamma.tres li riconosce dalle colonne."""
+    quante = sum(c['name'].startswith('fiamma_') for c in m.cubi)
+    m.cubo(f'fiamma_{quante + 1}', (cx - 0.5, y, cz - 0.5), (cx + 0.5, y + 2, cz + 0.5), ('fiamma', 0, 0))
+    m.cubo(f'fiamma_{quante + 2}', (cx - 0.5, y + 2, cz - 0.5), (cx + 0.5, y + 3, cz + 0.5), ('fiamma', 10, 0))
+
+
+def candelabro():
+    """Il candelabro di bronzo da terra, 1,85 m: il piede a gradini, il fusto col nodo d'oro, il braccio con tre coppe e
+    tre candele accese. La luce sta in pezzi.json."""
+    m = Pezzo('amb_bab_candelabro', fuoco=True)
+    m.sc('piede_1', -3, 0, -3, 6, 1, 6, 'ottone')
+    m.sc('piede_2', -2, 1, -2, 4, 2, 4, 'ottone')
+    m.sc('fusto', -0.5, 3, -0.5, 1, 19, 1, 'ottone')
+    m.sc('nodo', -1, 12, -1, 2, 2, 2, 'oro')
+    m.sc('braccio', -4.5, 22, -0.5, 9, 1, 1, 'ottone')
+    for i, cx in enumerate((-4, 0, 4)):
+        m.sc(f'coppa_{i + 1}', cx - 1, 23, -1, 2, 1, 2, 'ottone')
+        m.sc(f'candela_{i + 1}', cx - 0.5, 24, -0.5, 1, 3, 1, 'cera')
+        fiammella(m, 27, cx, 0)
+    m.pulisci(fondo=0)
+    m.ferma = [(-3, 0, -3, 3, 23, 3)]
+    m.piede = 27
+    return m
+
+
+def candele():
+    """Tre candele di cera accese su un piattino di bronzo, per i tavoli, l'altare e il leggio. Solo aspetto e luce."""
+    m = Pezzo('amb_bab_candele', fuoco=True)
+    m.sc('piattino', -4, 0, -3, 8, 1, 6, 'ottone')
+    for i, (x, z, alto) in enumerate(((-2, -0.5, 5), (1.5, -1, 4), (0, 1.5, 3))):
+        m.sc(f'candela_{i + 1}', x - 1, 1, z - 1, 2, alto, 2, 'cera')
+        fiammella(m, 1 + alto, x, z)
+    m.pulisci(fondo=0)
+    m.piede = 4
+    return m
+
+
+def rastrelliera():
+    """La rastrelliera del dojo contro il muro (+Z), due celle verso +X: due montanti, le traverse, la vaschetta in basso;
+    tre lance con la punta di ferro e due spade appese con l'elsa d'oro. 2,1 m."""
+    m = Pezzo('amb_bab_rastrelliera')
+    for lato, x in (('ovest', -7), ('est', 21)):
+        m.sc(f'montante_{lato}', x, 0, 4, 2, 30, 3, 'noce')
+    for nome, y in (('bassa', 8), ('alta', 24)):
+        m.sc(f'traversa_{nome}', -5, y, 4.5, 26, 2, 2, 'noce')
+    m.sc('vaschetta', -5, 0, 1, 14, 2, 3, 'noce')
+    for i, x in enumerate((-4, 0, 4)):
+        m.sc(f'asta_{i + 1}', x - 0.5, 1, 2, 1, 28, 1, 'noce')
+        m.sc(f'ghiera_{i + 1}', x - 1, 28, 1.5, 2, 1, 2, 'oro')
+        m.sc(f'punta_{i + 1}', x - 1, 29, 2, 2, 3, 1, 'ferro')
+        m.sc(f'cima_{i + 1}', x - 0.5, 32, 2, 1, 2, 1, 'ferro')
+    for i, x in enumerate((12, 17)):
+        m.sc(f'lama_{i + 1}', x - 1, 11, 3.5, 2, 11, 1, 'ferro')
+        m.sc(f'guardia_{i + 1}', x - 2, 22, 3, 4, 1, 2, 'oro')
+        m.sc(f'impugnatura_{i + 1}', x - 0.5, 23, 3.5, 1, 3, 1, 'noce')
+        m.sc(f'pomo_{i + 1}', x - 1, 26, 3, 2, 1, 2, 'oro')
+    m.pulisci(fondo=0)
+    m.ferma = [(-8, 0, 1, 24, 30, 8)]
+    return m
+
+
+def manichino():
+    """Il manichino del dojo: la base di pietra, il palo, il corpo di paglia legato con la corda, le braccia di legno e la
+    testa con la benda rossa. 1,9 m."""
+    m = Pezzo('amb_bab_manichino')
+    m.sc('base', -5, 0, -5, 10, 2, 10, {'lati': 'cornice', 'up': 'pietra', 'down': 'pietra'})
+    m.sc('palo', -1, 2, -1, 2, 12, 2, 'noce')
+    m.sc('corpo', -4, 12, -2.5, 8, 11, 5, 'paglia')
+    for i, y in enumerate((14, 20)):
+        m.sc(f'legaccio_{i + 1}', -4.5, y, -3, 9, 1, 6, 'corda')
+    m.sc('braccia', -9, 18, -1, 18, 2, 2, 'noce')
+    m.sc('collo', -1, 23, -1, 2, 1, 2, 'noce')
+    m.sc('testa', -3, 24, -3, 6, 6, 6, 'paglia')
+    m.sc('benda', -3.5, 27, -3.5, 7, 1, 7, 'stoffa')
+    m.sc('coda_benda', -0.5, 24.5, 3, 1, 3, 1, 'stoffa', (12, 0, 0), [0, 27.5, 3.5])
+    m.pulisci(fondo=0)
+    m.ferma = [(-5, 0, -5, 5, 30, 5)]
+    return m
+
+
+def cristallo(m, nome, cx, y, cz):
+    """Un grappolo di cristalli d'ametista su una base, col centro in (cx, cz): la guglia di mezzo con la punta e quattro
+    storte."""
+    m.sc(f'{nome}_base', cx - 3, y, cz - 3, 6, 2, 6, 'ametista')
+    for i, (dx, dz, w, h, rx, rz) in enumerate(((0, 0, 3, 9, 0, 0), (-2, 1, 2, 6, 10, 22), (2, -1, 2, 6, -12, -20),
+                                                (1, 2, 1, 4, 25, -10), (-1.5, -1.5, 1, 5, -20, 15))):
+        x, z = cx + dx, cz + dz
+        m.sc(f'{nome}_{i + 1}', x - w / 2, y, z - w / 2, w, h, w, 'ametista', (rx, 0, rz), [x, y, z])
+    m.sc(f'{nome}_punta', cx - 1, y + 9, cz - 1, 2, 2, 2, 'ametista')
+
+
+def vetrina():
+    """La vetrina di una bottega, due celle verso +X: il mobile d'assi coi riquadri di rosette sul davanti (−Z), il piano,
+    i montanti di bronzo e il vetro sopra la merce: anelli d'oro su un cuscinetto, due cristalli, un vasetto, un pugnale."""
+    m = Pezzo('amb_bab_vetrina')
+    m.sc('mobile', -7, 0, -6, 30, 10, 12, {'lati': 'assi', 'up': 'noce', 'down': 'noce'})
+    for i, x in enumerate((-5, 8)):
+        m.sc(f'riquadro_{i + 1}', x, 2, -7, 11, 6, 1, {'lati': ('fascia', 0, 5), 'up': 'blu', 'down': 'blu'})
+    m.sc('piano', -7.5, 10, -6.5, 31, 1, 13, PIANO)
+    for i, (x, z) in enumerate(((-7, -6), (22, -6), (-7, 5), (22, 5))):
+        m.sc(f'montante_{i + 1}', x, 11, z, 1, 8, 1, 'ottone')
+    m.sc('vetro', -7.5, 19, -6.5, 31, 1, 13, {'lati': 'oro', 'up': 'vetro', 'down': 'vetro'})
+    m.sc('cuscinetto', -4, 11, -3, 8, 1, 6, 'stoffa_blu')
+    for i, (x, z) in enumerate(((-3, -2), (-0.5, -1.5), (1.5, 0.5))):
+        m.sc(f'anello_{i + 1}', x, 12, z, 1, 1, 1, 'oro')
+    m.sc('cristallo_1', 7, 11, -1, 2, 4, 2, 'ametista')
+    m.sc('cristallo_2', 9, 11, 0, 1, 3, 1, 'ametista', (0, 0, -20), [9.5, 11, 0.5])
+    m.sc('vasetto', 13, 11, -2, 3, 4, 3, {'lati': ('vaso', 0, 5), 'up': 'terra', 'down': 'terracotta'})
+    m.sc('pugnale', 17, 11, -2, 1, 1, 6, 'ferro', (0, 20, 0), [17.5, 11, 1])
+    m.sc('elsa_pugnale', 16, 11, 4, 3, 2, 1, 'oro', (0, 20, 0), [17.5, 11, 1])
+    m.pulisci(fondo=0)
+    m.ferma = [(-7.5, 0, -7, 23.5, 20, 6.5)]
+    return m
+
+
+def banco_negozio():
+    """Il banco di un negozio, due celle verso +X: pietre con la fascia di rosette sul davanti (−Z), il piano d'assi a
+    0,875 m con la bilancia di bronzo, un rotolo di stoffa blu e due vasetti."""
+    m = Pezzo('amb_bab_banco_negozio')
+    m.muro('corpo', -6, 0, -4, 28, 12, 8, sopra='pietra')
+    m.sc('fascia', -6, 5, -5, 28, 5, 1, {'lati': ('fascia', 0, 5), 'up': 'blu', 'down': 'blu'})
+    m.sc('piano', -7, 12, -5.5, 30, 2, 11, 'assi')
+    m.sc('piede_bilancia', -4.5, 14, -1.5, 3, 1, 3, 'ottone')
+    m.sc('colonna_bilancia', -3.5, 15, -0.5, 1, 6, 1, 'ottone')
+    m.sc('giogo', -7.5, 21, -1, 8, 1, 1, 'ottone')
+    for lato, cx in (('ovest', -6.5), ('est', -0.5)):
+        m.sc(f'piatto_{lato}', cx - 1.5, 16, -2, 3, 1, 3, 'ottone')
+        m.sc(f'filo_{lato}', cx - 0.5, 17, -1, 1, 4, 1, 'ottone')
+    m.sc('rotolo', 6, 14, -3, 7, 3, 3, {'lati': 'stoffa_blu', 'east': 'stoffa', 'west': 'stoffa'})
+    for i, (x, alto) in enumerate(((15, 4), (19, 3))):
+        m.sc(f'vasetto_{i + 1}', x, 14, -2, 3, alto, 3, {'lati': ('vaso', 0, 5), 'up': 'terra', 'down': 'terracotta'})
+    m.pulisci(fondo=0)
+    m.ferma = [(-7, 0, -5.5, 23, 14, 5.5)]
+    return m
+
+
+def rete_appesa():
+    """La rete del pescatore appesa al muro (+Z) a tre pioli, due celle verso +X, fra 0,75 e 2,5 m: le maglie di corda (ci si
+    vede attraverso) e i galleggianti in basso. Solo aspetto."""
+    m = Pezzo('amb_bab_rete')
+    for i, x in enumerate(range(-6, 23, 4)):
+        m.sc(f'filo_{i + 1}', x, 14, 6, 1, 26, 1, 'corda')
+    for j, y in enumerate(range(16, 40, 4)):
+        m.sc(f'maglia_{j + 1}', -6.5, y, 6.5, 29, 1, 1, 'corda')
+    for i, x in enumerate((-6, 10, 22)):
+        m.sc(f'piolo_{i + 1}', x, 40, 5.5, 1, 1, 2, 'ottone')
+    for i, (x, toppa) in enumerate(((-6, 'stoffa'), (2, 'terracotta'), (10, 'stoffa'), (18, 'terracotta'))):
+        m.sc(f'galleggiante_{i + 1}', x - 0.5, 12, 5.5, 2, 2, 2, toppa)
+    m.pulisci(fondo=0)
+    return m
+
+
+def rete_mucchio():
+    """Una rete ammucchiata a terra, coi galleggianti e un rotolo di corda: per il molo. Si cammina sopra."""
+    m = Pezzo('amb_bab_rete_mucchio')
+    for i, (x, y, z, w, h, d, gradi) in enumerate(((-6, 0, -5, 11, 3, 9, 10), (-3, 2.5, -3, 7, 2, 6, -15), (1, 0, -1, 6, 2, 6, 30))):
+        m.sc(f'mucchio_{i + 1}', x, y, z, w, h, d, 'rete', (0, gradi, 0), [x + w / 2, y, z + d / 2])
+    for i, (x, z) in enumerate(((-5, -6), (5, 0), (-1, 5))):
+        m.sc(f'galleggiante_{i + 1}', x - 1, 0, z - 1, 2, 2, 2, 'terracotta')
+    for i, (x, z, w, d) in enumerate(((2, -7.5, 5, 1), (2, -3.5, 5, 1), (2, -6.5, 1, 3), (6, -6.5, 1, 3))):
+        m.sc(f'corda_{i + 1}', x, 0, z, w, 1, d, 'corda')
+    m.pulisci(fondo=0)
+    return m
+
+
+def altare():
+    """L'altare mistico, due celle verso +X: il gradino lastricato, il blocco di pietra col riquadro blu fra due fili d'oro e
+    tre rosette sul davanti (−Z), la mensa e sopra il grappolo d'ametista fra due coppe di bronzo. La luce, viola, sta in
+    pezzi.json."""
+    m = Pezzo('amb_bab_altare')
+    m.sc('gradino', -8, 0, -7, 32, 2, 14, {'lati': 'cornice', 'up': 'lastre', 'down': 'pietra'})
+    m.muro('blocco', -6, 2, -5, 28, 11, 10, sopra='pietra')
+    m.sc('riquadro', -4, 4, -6, 24, 6, 1, 'blu')
+    for nome, y in (('sotto', 3), ('sopra', 10)):
+        m.sc(f'filo_{nome}', -5, y, -6.5, 26, 1, 1, 'oro')
+    for i, x in enumerate((1, 7, 13)):
+        m.sc(f'rosetta_{i + 1}', x, 6, -6.5, 2, 2, 1, 'oro')
+    m.sc('mensa', -7, 13, -6, 30, 2, 12, {'lati': 'cornice', 'up': 'lastre', 'down': 'pietra'})
+    cristallo(m, 'cristallo', 8, 15, 0)
+    for i, x in enumerate((0, 16)):
+        m.sc(f'coppa_{i + 1}', x - 1.5, 16, -1.5, 3, 1, 3, 'ottone')
+        m.sc(f'piede_coppa_{i + 1}', x - 0.5, 15, -0.5, 1, 1, 1, 'ottone')
+    m.pulisci(fondo=0)
+    m.ferma = [(-8, 0, -7, 24, 15, 7)]
+    return m
+
+
+def cristalli():
+    """Il piedistallo dei cristalli: la base, il fusto di pietra con l'anello blu, la coppa di pietra e il grappolo
+    d'ametista. La luce, viola, sta in pezzi.json."""
+    m = Pezzo('amb_bab_cristalli')
+    m.sc('base', -5, 0, -5, 10, 2, 10, {'lati': 'cornice', 'up': 'pietra', 'down': 'pietra'})
+    m.muro('fusto', -3, 2, -3, 6, 10, 6, sopra='pietra')
+    m.sc('anello', -3.5, 7, -3.5, 7, 2, 7, 'blu')
+    m.sc('coppa', -5, 12, -5, 10, 2, 10, CORNICE)
+    cristallo(m, 'cristallo', 0, 14, 0)
+    m.pulisci(fondo=0)
+    m.ferma = [(-5, 0, -5, 5, 14, 5)]
+    return m
+
+
+def stele():
+    """La stele dell'altare, 2,5 m: la base, la lastra di pietra col riquadro blu orlato d'oro, la stella d'oro a otto
+    punte, tre righe d'iscrizione d'oro e la cimasa."""
+    m = Pezzo('amb_bab_stele')
+    m.sc('base', -7, 0, -3, 14, 2, 6, {'lati': 'cornice', 'up': 'pietra', 'down': 'pietra'})
+    m.muro('lastra', -6, 2, -2, 12, 36, 4, sopra='pietra')
+    m.sc('riquadro', -4, 14, -3, 8, 18, 1, 'blu')
+    for nome, (x, y, w, h) in (('sotto', (-5, 13, 10, 1)), ('sopra', (-5, 32, 10, 1)), ('ovest', (-5, 14, 1, 18)),
+                               ('est', (4, 14, 1, 18))):
+        m.sc(f'orlo_{nome}', x, y, -3, w, h, 1, 'oro')
+    m.sc('stella_1', -3, 24, -4, 6, 2, 1, 'oro')
+    m.sc('stella_2', -1, 22, -4.5, 2, 6, 1, 'oro')
+    m.sc('stella_3', -2, 23, -3.5, 4, 4, 1, 'oro', (0, 0, 45), [0, 25, -3])
+    for i, y in enumerate((16, 18, 20)):
+        m.sc(f'riga_{i + 1}', -3 + i % 2, y, -3.5, 6 - 2 * (i % 2), 1, 1, 'oro')
+    m.sc('cimasa', -6.5, 38, -2.5, 13, 2, 5, CORNICE)
+    m.pulisci(fondo=0)
+    m.ferma = [(-7, 0, -4.5, 7, 40, 3)]
+    return m
+
+
+ARREDI = (tavolo_piccolo, tavolo_lungo, sedia, sgabello, panca, bancone, bancone_legno, scaffale_vuoto, scaffale_libri,
+          scaffale_vasi, pila_libri, pergamene, bacheca, baule_piccolo, baule_grande, cassa, casse_pesce, botte, botti, boccali,
+          tappeto_grande, tappeto_corsia, cuscini, leggio, candelabro, candele, rastrelliera, manichino, vetrina, banco_negozio,
+          rete_appesa, rete_mucchio, altare, cristalli, stele)
+
+
 PEZZI = (muro, muro_fascia, muro_basso, terrazza, terrazza_bordo_dritto, terrazza_bordo_angolo, merli, gradini, gradini_fianco,
          parapetto, parapetto_angolo, colonna, portale, porta, ponte, tenda_rossa, tenda_righe, braciere, braciere_grande,
          anfora, vasi, vaso_fiori, rampicante_lungo, rampicante_corto, rampicante_fiori, palma_media, palma_alta, palma_bassa,
-         felce_piccola, felce_grande, cespuglio_fiori, cespuglio_fiori_basso, cespuglio_verde, ruscello, cascata)
+         felce_piccola, felce_grande, cespuglio_fiori, cespuglio_fiori_basso, cespuglio_verde, ruscello, cascata) + ARREDI
 
 
 # ---- pezzi.json, la tavolozza, le scene, i materiali ----------------------------------------------------------
@@ -932,11 +1694,34 @@ RIGHE = {
     'amb_bab_cespuglio_fiori': VERDE, 'amb_bab_cespuglio_fiori_basso': f'{VERDE}, "lowShare": 0.5', 'amb_bab_cespuglio_verde': VERDE,
     'amb_bab_ruscello': '"blocksCamera": false, "castsShadow": false',
 }
+# Gli arredi (SNZ-373): come quelli di genera_arredi.py, si vedono fino a 30 m; i pezzi alti contro il muro fermano anche la
+# camera, gli altri no; le cose minute si vedono fino a 22 m, non fermano e non fanno ombra.
+MOBILE = '"blocksCamera": false, "visibleTo": 30'
+MINUTO = f'{SOLO_VISTA}, "castsShadow": false, "visibleTo": 22'
+CERA = '"light": { "at": [0, %s, 0], "color": "#ffb46a", "energy": %s, "range": %s, "flickers": true }'
+MISTICA = '"light": { "at": [%s, %s, 0], "color": "#a98ae6", "energy": %s, "range": %s }'
+for _nome in ('tavolo', 'tavolo_lungo', 'sedia', 'sgabello', 'panca', 'bancone', 'bancone_legno', 'pergamene', 'baule', 'baule_grande',
+              'cassa', 'casse_pesce', 'botte', 'botti', 'leggio', 'manichino', 'vetrina', 'banco_negozio'):
+    RIGHE['amb_bab_' + _nome] = MOBILE
+for _nome in ('scaffale', 'scaffale_libri', 'scaffale_vasi', 'rastrelliera', 'stele'):
+    RIGHE['amb_bab_' + _nome] = '"visibleTo": 30'
+for _nome in ('libri', 'boccali', 'cuscini', 'rete_mucchio'):
+    RIGHE['amb_bab_' + _nome] = MINUTO
+RIGHE.update({
+    'amb_bab_bacheca': f'{SOLO_VISTA}, "castsShadow": false, "visibleTo": 30',
+    'amb_bab_rete': f'{SOLO_VISTA}, "castsShadow": false, "visibleTo": 30',
+    'amb_bab_tappeto': f'{SOLO_VISTA}, "castsShadow": false, "visibleTo": 30',
+    'amb_bab_tappeto_blu': f'{SOLO_VISTA}, "castsShadow": false, "visibleTo": 30',
+    'amb_bab_candelabro': f'{MOBILE}, ' + CERA % (1.8, 1.2, 6),
+    'amb_bab_candele': f'{MINUTO}, ' + CERA % (0.45, 0.8, 4.5),
+    'amb_bab_altare': f'{MOBILE}, ' + MISTICA % (0.5, 1.4, 1.2, 5),
+    'amb_bab_cristalli': f'{MOBILE}, ' + MISTICA % (0, 1.3, 1, 4.5),
+})
 PIANTE = {'amb_bab_felce', 'amb_bab_felce_grande', 'amb_bab_cespuglio_fiori', 'amb_bab_cespuglio_fiori_basso', 'amb_bab_cespuglio_verde',
           'amb_bab_palma_bassa', 'amb_bab_vaso_fiori'}
 PALME = {'amb_bab_palma', 'amb_bab_palma_alta'}
 ACQUE = {'amb_bab_ruscello', 'amb_bab_cascata'}
-FUOCHI = {'amb_bab_braciere', 'amb_bab_braciere_grande'}
+FUOCHI = {'amb_bab_braciere', 'amb_bab_braciere_grande', 'amb_bab_candelabro', 'amb_bab_candele'}
 IN_SCENA = PIANTE | PALME | ACQUE | FUOCHI
 
 
@@ -1008,6 +1793,7 @@ RADICI = {
     'amb_bab_cespuglio_fiori_basso': 'LowFlowerBush', 'amb_bab_cespuglio_verde': 'GreenBush', 'amb_bab_palma_bassa': 'DwarfPalm',
     'amb_bab_vaso_fiori': 'FlowerPot', 'amb_bab_palma': 'Palm', 'amb_bab_palma_alta': 'TallPalm',
     'amb_bab_ruscello': 'Stream', 'amb_bab_cascata': 'StreamFall', 'amb_bab_braciere': 'Brazier', 'amb_bab_braciere_grande': 'BigBrazier',
+    'amb_bab_candelabro': 'Candelabrum', 'amb_bab_candele': 'Candles',
 }
 
 

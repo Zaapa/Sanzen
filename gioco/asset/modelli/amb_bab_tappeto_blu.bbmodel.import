@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bkxe5k5rrg0av"
+path="res://.godot/imported/amb_bab_tappeto_blu.bbmodel-304c10e2695d271b0a2a48a815918878.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bab_tappeto_blu.bbmodel"
+dest_files=["res://.godot/imported/amb_bab_tappeto_blu.bbmodel-304c10e2695d271b0a2a48a815918878.scn"]
+
+[params]
+

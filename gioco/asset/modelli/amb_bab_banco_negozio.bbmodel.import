@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://c060ryo0sx1or"
+path="res://.godot/imported/amb_bab_banco_negozio.bbmodel-b8a15e72375abac3a3a366b9d486f21f.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bab_banco_negozio.bbmodel"
+dest_files=["res://.godot/imported/amb_bab_banco_negozio.bbmodel-b8a15e72375abac3a3a366b9d486f21f.scn"]
+
+[params]
+

@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://c7exaspl5s1w0"
+path="res://.godot/imported/amb_bab_stele.bbmodel-a4e7f720d1d6453d382f6ea9bf558fb8.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bab_stele.bbmodel"
+dest_files=["res://.godot/imported/amb_bab_stele.bbmodel-a4e7f720d1d6453d382f6ea9bf558fb8.scn"]
+
+[params]
+

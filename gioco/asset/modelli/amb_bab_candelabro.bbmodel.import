@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://cq00hnixsursa"
+path="res://.godot/imported/amb_bab_candelabro.bbmodel-ceab8efca906888e2508f218dc1523e1.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bab_candelabro.bbmodel"
+dest_files=["res://.godot/imported/amb_bab_candelabro.bbmodel-ceab8efca906888e2508f218dc1523e1.scn"]
+
+[params]
+
