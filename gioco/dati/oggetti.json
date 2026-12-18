@@ -18,8 +18,9 @@
       "wear": [ { "socket": "socket_avambraccio_r", "model": "mod_bracciale_guerriero" } ] },
     { "id": "leather_boots", "kind": "armor", "slot": "feet", "damageReduction": 1 },
     { "id": "plain_shield", "kind": "armor", "slot": "offhand", "width": 2, "height": 2, "damageReduction": 2, "classTags": ["melee"], "model": "mod_scudo_guerriero" },
-    { "id": "greater_healing_potion", "kind": "potion", "maxStack": 10, "heal": 60, "model": "amb_pozione_cura" },
-    { "id": "vigor_potion", "kind": "potion", "maxStack": 10, "model": "amb_ampolle",
+    { "id": "greater_healing_potion", "kind": "potion", "maxStack": 10, "heal": 60, "model": "amb_pozione_cura",
+      "brewColors": ["#5a8a3a", "#c8402e"] },
+    { "id": "vigor_potion", "kind": "potion", "maxStack": 10, "model": "amb_ampolle", "brewColors": ["#7a8a34", "#d8a628"],
       "effects": [ { "type": "modifier", "stat": "damage", "kind": "add", "value": 4, "durationSeconds": 60 } ] },
     { "id": "coin", "kind": "resource", "maxStack": 999, "model": "amb_moneta", "deposit": false }
   ]
