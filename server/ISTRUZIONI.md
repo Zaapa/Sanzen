@@ -23,6 +23,7 @@ Tre regole che valgono sempre:
 |---|---|
 | `Sanzen.x86_64`, `Sanzen.pck`, `data_Sanzen_linuxbsd_x86_64/` | Il gioco, lo stesso dei giocatori, con il suo .NET: sul server non si installa niente |
 | `avvia-server.sh` | Avvia il gioco in modalità server (lo usa il servizio di sistema) |
+| `togli-amico.sh` | Toglie un amico dalla partita (in fondo, «Togliere un amico dalla partita») |
 | `sanzen-server.service` | Il servizio di sistema: fa partire il server all'accensione e lo fa ripartire se cade |
 | `server.esempio.json` | Il modello delle impostazioni del server |
 | `ISTRUZIONI.md` | Queste istruzioni |
@@ -78,7 +79,7 @@ sudo install -d -o root -g root -m 0755 /opt/sanzen-server
 sudo cp -r . /opt/sanzen-server/@VERSIONE@
 sudo chown -R root:root /opt/sanzen-server/@VERSIONE@
 sudo chmod -R u=rwX,go=rX /opt/sanzen-server/@VERSIONE@
-sudo chmod 0755 /opt/sanzen-server/@VERSIONE@/Sanzen.x86_64 /opt/sanzen-server/@VERSIONE@/avvia-server.sh
+sudo chmod 0755 /opt/sanzen-server/@VERSIONE@/Sanzen.x86_64 /opt/sanzen-server/@VERSIONE@/avvia-server.sh /opt/sanzen-server/@VERSIONE@/togli-amico.sh
 sudo ln -sfn /opt/sanzen-server/@VERSIONE@ /opt/sanzen-server/attuale
 ls -l /opt/sanzen-server
 ```
@@ -536,56 +537,39 @@ solo con un pacchetto nuovo, che prepara chi coordina il gioco.
 
 ## Togliere un amico dalla partita
 
-Se un amico chiede di uscire dalla partita, o non deve più entrare, si tolgono il suo personaggio e il suo
-posto fra i membri. Si fa a mano, a server fermo, con un piccolo programma che lo cerca per nome del
-personaggio (`python3`, che sul server c'è quasi sempre: `python3 --version` deve rispondere).
+Se un amico chiede di uscire dalla partita, o non deve più entrare, si tolgono il suo personaggio, il suo
+posto fra i membri, i corpi che ha lasciato dove è morto (con gli oggetti che portava) e i suoi lavori a
+mano aperti. Lo fa lo script `togli-amico.sh` del pacchetto, a server fermo, dal nome del personaggio
+(maiuscole comprese). Prima fa da sé una copia datata della partita in `/var/backups/sanzen-server`; se
+il nome non c'è, o c'è due volte, non cambia niente. Serve `python3`, che sul server c'è quasi sempre
+(`python3 --version` deve rispondere).
 
-1. Ferma il server e fai una copia della partita, come al punto 2 di «Aggiornare»:
+Ferma il server:
 
-   ```sh
-   sudo systemctl stop sanzen-server
-   sudo install -d -o root -g root -m 0700 /var/backups/sanzen-server
-   sudo tar -czf "/var/backups/sanzen-server/campaigns-$(date +%Y%m%d-%H%M).tar.gz" -C /var/lib/sanzen-server campaigns
-   sudo ls /var/lib/sanzen-server/campaigns
-   ```
+```sh
+sudo systemctl stop sanzen-server
+```
 
-2. Togli il personaggio, al posto di `<numero della partita>` quello di sopra e di `<nome del personaggio>`
-   il nome che ha nel gioco, maiuscole comprese:
+Togli il personaggio (al posto di `<nome del personaggio>` il nome che ha nel gioco):
 
-   ```sh
-   sudo python3 - /var/lib/sanzen-server/campaigns/<numero della partita>/campaign.json "<nome del personaggio>" <<'FINE'
-   import json, sys
-   percorso, nome = sys.argv[1], sys.argv[2]
-   with open(percorso, encoding="utf-8") as f:
-       partita = json.load(f)
-   via = [c for c in partita["characters"] if c["name"] == nome]
-   if len(via) != 1:
-       sys.exit(f"Nessun personaggio col nome {nome}, o più di uno: non ho cambiato niente")
-   membro, personaggio = via[0]["memberId"], via[0]["characterId"]
-   partita["characters"] = [c for c in partita["characters"] if c["characterId"] != personaggio]
-   partita["members"] = [m for m in partita["members"] if m["memberId"] != membro]
-   partita["openHandwork"] = [w for w in partita.get("openHandwork", []) if w.get("characterId") != personaggio]
-   with open(percorso + ".nuovo", "w", encoding="utf-8") as f:
-       json.dump(partita, f, ensure_ascii=False, indent=2)
-   print(f"Tolto il personaggio {nome}: nella partita restano {len(partita['characters'])} personaggi e {len(partita['members'])} membri")
-   FINE
-   ```
+```sh
+sudo /opt/sanzen-server/attuale/togli-amico.sh "<nome del personaggio>"
+```
 
-   **Che cosa devi vedere**: `Tolto il personaggio …` coi numeri di chi resta. Se dice `Nessun personaggio
-   col nome …`, non è cambiato niente: ricontrolla il nome.
+**Che cosa devi vedere**: `Copia della partita: /var/backups/sanzen-server/campaigns-….tar.gz`, poi
+`Tolto il personaggio … (… corpi): nella partita restano … personaggi e … membri` e `Fatto.`. Se dice
+`Nessun personaggio col nome …`, non è cambiato niente: ricontrolla il nome e rilancia.
 
-3. Metti la partita nuova al posto di quella vecchia, coi permessi giusti, e riavvia:
+Riavvia il server e guarda il registro:
 
-   ```sh
-   sudo install -o sanzen-server -g sanzen-server -m 0600 /var/lib/sanzen-server/campaigns/<numero della partita>/campaign.json.nuovo /var/lib/sanzen-server/campaigns/<numero della partita>/campaign.json
-   sudo rm /var/lib/sanzen-server/campaigns/<numero della partita>/campaign.json.nuovo
-   sudo systemctl start sanzen-server
-   sudo journalctl -u sanzen-server -n 20 --no-pager
-   ```
+```sh
+sudo systemctl start sanzen-server
+sudo journalctl -u sanzen-server -n 20 --no-pager
+```
 
-   **Che cosa devi vedere**: `partita … ripresa (revisione …, … membri)`, con un membro in meno. Se invece
-   dice che la partita non si legge, rimetti la copia del punto 1 come in «Tornare indietro» (senza
-   cambiare `attuale`) e avvisa chi coordina.
+**Che cosa devi vedere**: `partita … ripresa (revisione …, … membri)`, con un membro in meno. Se invece
+dice che la partita non si legge, rimetti la copia appena fatta come in «Tornare indietro» (senza cambiare
+`attuale`) e avvisa chi coordina.
 
 Se le iscrizioni sono chiuse (passo 13), l'amico tolto non rientra più; se sono aperte, rientra come
 giocatore nuovo, con un personaggio nuovo. Finché il segreto non cambia ha ancora il codice d'invito: se
@@ -594,18 +578,14 @@ non deve più nemmeno arrivare all'ingresso, cambia anche il codice (sotto) e ma
 Il suo personaggio resta nelle **copie di riserva** del server finché le copie nuove non le sostituiscono
 (le 48 recenti dopo circa 4 ore di gioco, quelle di ogni giorno dopo 7 giorni), nelle copie di
 `/var/backups/sanzen-server` finché non le togli (punto 6 di «Aggiornare»), e nelle copie della partita sui
-PC degli amici che hanno giocato. Se ha chiesto di sparire del tutto, togli anche quelle del server: le
-copie di riserva prima del punto 3, a server ancora fermo,
+PC degli amici che hanno giocato. Se ha chiesto di sparire del tutto, togli anche quelle del server, ma
+solo **dopo** aver visto nel registro che la partita si apre. A server fermo:
 
 ```sh
+sudo systemctl stop sanzen-server
 sudo find /var/lib/sanzen-server/riserva -name 'campaign-*.json' -delete
-```
-
-e le copie di `/var/backups/sanzen-server` (anche quella del punto 1) solo dopo aver visto al punto 3 che
-la partita si apre:
-
-```sh
 sudo find /var/backups/sanzen-server -name 'campaigns-*.tar.gz' -delete
+sudo systemctl start sanzen-server
 ```
 
 ## Cambiare il codice d'invito

@@ -4,14 +4,14 @@
 #    Il .NET per linux-x64 deve essere gia' nella cache di NuGet: lo script non scarica niente (il ripristino punta a
 #    una cartella vuota) e, se manca, si ferma e dice che cosa manca: scaricarlo e' un gesto della persona;
 # 3. la cartella build/server/Sanzen-server-<versione>/ da una lista chiusa: dall'esportazione Sanzen.x86_64, Sanzen.pck
-#    e data_Sanzen_linuxbsd_x86_64/; da server/ avvia-server.sh, sanzen-server.service, server.esempio.json e
-#    ISTRUZIONI.md (con la versione al posto di @VERSIONE@), con gli a capo LF; poi SHA256SUMS;
+#    e data_Sanzen_linuxbsd_x86_64/; da server/ avvia-server.sh, togli-amico.sh, sanzen-server.service,
+#    server.esempio.json e ISTRUZIONI.md (con la versione al posto di @VERSIONE@), con gli a capo LF; poi SHA256SUMS;
 # 4. i controlli di docs/proposte/SERVER_DEDICATO_SICUREZZA.md par. 4.5 e 4.8: lo script fallisce se trova file di
 #    chiavi, segreti o codici, 32 o 16 cifre esadecimali isolate nei file di testo, settings.json o altro di user://,
 #    salvataggi, registri, un server.json vero, .env, variabili o indirizzo del canale di BroTeam, percorsi personali,
 #    indirizzi IPv4 nei file di server/, comandi vietati nelle istruzioni, o un servizio senza le righe dell'isolamento;
 # 5. build/server/Sanzen-server-<versione>.tar.gz, gia' coi permessi giusti: tutto di root (uid 0), cartelle 0755,
-#    file 0644, eseguibili (gli ELF che non sono librerie, e avvia-server.sh) 0755. Il tar di Windows li scriverebbe
+#    file 0644, eseguibili (gli ELF che non sono librerie, e gli script .sh) 0755. Il tar di Windows li scriverebbe
 #    0666/0777: lo si costruisce da un elenco mtree, che dice per ogni voce permessi, proprietario e contenuto.
 # La versione e' GameVersion.Current e il commit (8 cifre), con "-modificato" se l'albero ha modifiche.
 # -Esportazione <cartella>: salta i passi 1 e 2 e usa un'esportazione Linux gia' fatta.
@@ -28,7 +28,7 @@ Initialize-Ambiente
 $script:Server = Join-Path $script:Radice 'server'
 $script:Uscita = Join-Path $script:Build 'server'
 $script:DallEsportazione = @('Sanzen.x86_64', 'Sanzen.pck', 'data_Sanzen_linuxbsd_x86_64')
-$script:DaServer = @('avvia-server.sh', 'sanzen-server.service', 'server.esempio.json', 'ISTRUZIONI.md')
+$script:DaServer = @('avvia-server.sh', 'togli-amico.sh', 'sanzen-server.service', 'server.esempio.json', 'ISTRUZIONI.md')
 $script:Impronte = 'SHA256SUMS'
 $script:Segnaposto = '@VERSIONE@'
 
@@ -131,7 +131,8 @@ $script:RigheServizio = @(
 # Comandi che nelle istruzioni e negli script non stanno mai (par. 4.8).
 $script:ComandiVietati = @(
     'ufw disable', 'ufw allow', 'iptables -F', 'iptables -A', 'chmod 777', 'chmod -R 777', 'a+rwx', 'curl', 'wget', '| sh', '|sh',
-    '| bash', '|bash', 'usermod', 'echo ', 'sudo -u', 'sudo -i', 'sudo su', 'sudo ./avvia-server', 'sudo /opt/sanzen-server')
+    '| bash', '|bash', 'usermod', 'echo ', 'sudo -u', 'sudo -i', 'sudo su', 'sudo ./avvia-server', 'sudo ./Sanzen',
+    'sudo /opt/sanzen-server/attuale/avvia-server', 'sudo /opt/sanzen-server/attuale/Sanzen')
 
 function Test-Nomi([string]$Cartella) {
     foreach ($voce in Get-ChildItem -LiteralPath $Cartella -Recurse -Force) {
@@ -269,7 +270,7 @@ function ConvertTo-NomeMtree([string]$Testo) {
 }
 
 function Test-Eseguibile([System.IO.FileInfo]$File) {
-    if ($File.Name -eq 'avvia-server.sh') { return $true }
+    if ($File.Extension -eq '.sh') { return $true }
     if ($File.Extension -eq '.so' -or $File.Length -lt 4) { return $false }
     $flusso = [System.IO.File]::OpenRead($File.FullName)
     try {
