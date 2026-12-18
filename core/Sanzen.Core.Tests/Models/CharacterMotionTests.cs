@@ -1176,7 +1176,7 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
     public void Dead_TheWeaponIsOnTheSameSide_ForEveryone(float after, bool isInHand)
     {
         const int Late = 9;
-        var rule = new WeaponDraw(new CombatParameters(0.5, SheatheAfterSeconds: 8, DrawSeconds, Grip, Clear, HitStopSeconds: 0, HeavyHitStopSeconds: 0, HitCameraDegrees: 0, AimingPace: 0.6, ChargeSeconds: 0.8, LeastCharge: 0.2, HeldAttackSeconds: 0.6, HeldAttackWindowSeconds: 0.25, SpentSlowdown: 2, StrikeTurnRange: 3, StrikeTurnArcDegrees: 140, StrikeTurnDegreesPerSecond: 720, StrikeTurnHoldSeconds: 0.7), strikesWithIt: true);
+        var rule = new WeaponDraw(new CombatParameters(0.5, SheatheAfterSeconds: 8, DrawSeconds, Grip, Clear, HitStopSeconds: 0, HeavyHitStopSeconds: 0, HitCameraDegrees: 0, AimingPace: 0.6, ChargeSeconds: 0.8, LeastCharge: 0.2, HeldAttackSeconds: 0.6, HeldAttackWindowSeconds: 0.25, SpentSlowdown: 2, StrikeTurnRange: 3, StrikeTurnArcDegrees: 140, StrikeTurnDegreesPerSecond: 720, StrikeTurnHoldSeconds: 0.7, AbilitySlots: 4), strikesWithIt: true);
         CharacterMotion own = Create(), companion = Create(), newcomer = Create();
         foreach (var one in new[] { own, companion, newcomer })
         {

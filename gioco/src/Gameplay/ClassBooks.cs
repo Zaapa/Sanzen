@@ -26,13 +26,13 @@ public static class ClassBooks
         classes is null || classes.Count == 0
             ? ClassBook.Empty
             : new ClassBook(classes.Select(standing => new KeyValuePair<ClassId, ClassStanding>(standing.Class,
-                new ClassStanding(standing.Points, standing.Unlocked.Select(node => new UnlockedNode(node.Node, node.Cost))))));
+                new ClassStanding(standing.Points, standing.Unlocked.Select(node => new UnlockedNode(node.Node, node.Cost)), standing.Slots))));
 
-    /// <summary>Il libro come si salva, una voce per classe con punti o nodi, in ordine di ID.</summary>
+    /// <summary>Il libro come si salva, una voce per classe con punti, nodi o la scelta dei posti (SNZ-351), in ordine di ID.</summary>
     public static List<CampaignClassStanding> ToSave(ClassBook book) =>
-        [.. book.Standings.Select(pair => new CampaignClassStanding(pair.Key, pair.Value.Points, [.. pair.Value.Paid.Select(node => new CampaignUnlockedNode(node.Node, node.Cost))]))];
+        [.. book.Standings.Select(pair => new CampaignClassStanding(pair.Key, pair.Value.Points, [.. pair.Value.Paid.Select(node => new CampaignUnlockedNode(node.Node, node.Cost))], pair.Value.Slots))];
 
-    /// <summary>Il libro come viaggia.</summary>
+    /// <summary>Il libro come viaggia. La scelta dei posti (SNZ-351) non viaggia ancora: in rete i posti sono quelli della classe.</summary>
     public static List<NetClassStanding> ToNet(ClassBook book) =>
         [.. book.Standings.Select(pair => new NetClassStanding(pair.Key.Value, pair.Value.Points, [.. pair.Value.Paid.Select(node => new NetUnlockedNode(node.Node.Value, node.Cost))]))];
 

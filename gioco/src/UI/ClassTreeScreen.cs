@@ -23,8 +23,12 @@ namespace Sanzen.UI;
 /// (<see cref="ClassTrees.StatusOf"/>). A destra il nodo scelto: nome, stato, costo, prerequisiti, descrizione e, se è bloccato, il motivo.
 /// Scegliere un nodo disponibile (clic o A) porta su «Sblocca», che conferma: la richiesta va a chi decide (<see cref="UnlockRequested"/>,
 /// l'ospite o da soli questo PC) e la schermata si aggiorna quando il libro del personaggio cambia (<see cref="Refresh"/>); il no arriva con
-/// <see cref="ShowAnswer"/>. Si chiude con Indietro (Esc, B) o con «Chiudi». Aperta tiene il focus, quindi il personaggio sta fermo. Nessuna
-/// regola qui e nessun ramo sugli ID di classi o nodi.
+/// <see cref="ShowAnswer"/>. Si chiude con Indietro (Esc, B) o con «Chiudi». Aperta tiene il focus, quindi il personaggio sta fermo.
+/// <para>Sotto l'albero, la configurazione della classe scelta (SNZ-351, <see cref="ClassLoadouts"/>): i posti della run
+/// (<c>combat.abilitySlots</c>), ognuno con l'icona della sua abilità e il suo tasto (R, F, T, G; LB+X, Y, A, B col controller), e accanto le
+/// abilità sbloccate. Si sceglie un posto (clic o A), poi un'abilità, o «Svuota»: la richiesta va a chi decide (<see cref="SlotRequested"/>) e
+/// la risposta arriva con <see cref="ShowSlotAnswer"/>; i posti si vedono col libro di adesso.</para>
+/// Nessuna regola qui e nessun ramo sugli ID di classi, nodi o abilità.
 /// </summary>
 public partial class ClassTreeScreen : PanelContainer
 {
@@ -39,6 +43,7 @@ public partial class ClassTreeScreen : PanelContainer
     public const string UnlockKey = "class_tree.unlock";
     public const string UnlockedKey = "class_tree.unlocked";
     public const string StateKeyPrefix = "class_tree.state.";
+    public const string SlotEmptyKey = "class_loadout.empty";
     private const string ErrorKeyPrefix = "error.";
     private const string NodePlaceholder = "node";
 
@@ -55,6 +60,9 @@ public partial class ClassTreeScreen : PanelContainer
     private static readonly StringName LinkUnlockedName = "link_unlocked";
     private static readonly StringName LinkOpenName = "link_open";
     private static readonly StringName LinkLockedName = "link_locked";
+    private static readonly StringName SlotWidthName = "slot_width";
+    private static readonly StringName SlotHeightName = "slot_height";
+    private static readonly StringName AbilityWidthName = "ability_width";
 
     private static readonly Dictionary<ClassNodeState, StringName> TileTypes = new()
     {
@@ -70,9 +78,18 @@ public partial class ClassTreeScreen : PanelContainer
     private ClassNodeId? _selected;
     private ClassNodeId? _asked;
     private string? _message;
+    private Func<ControlDevice>? _device;
+    private ControlDevice? _deviceShown;
+    private int _slotCount;
+    private int _armed;
+    private bool _slotAsked;
+    private string? _slotMessage;
 
     /// <summary>Lo sblocco confermato di un nodo disponibile: lo chiede a chi decide chi ha aperto la schermata.</summary>
     public event Action<ClassId, ClassNodeId>? UnlockRequested;
+
+    /// <summary>Un'abilità (o niente) per un posto della configurazione della classe scelta (SNZ-351): lo chiede a chi decide chi ha aperto la schermata.</summary>
+    public event Action<ClassId, int, AbilityId?>? SlotRequested;
 
     /// <summary>Lo stemma della classe scelta (SNZ-380), accanto al titolo.</summary>
     public TextureRect Crest => GetNode<TextureRect>("Box/Header/Crest");
@@ -112,6 +129,21 @@ public partial class ClassTreeScreen : PanelContainer
 
     public Button CloseButton => GetNode<Button>("Box/Footer/Close");
 
+    /// <summary>I posti della run (SNZ-351), uno per posto, nell'ordine dei comandi.</summary>
+    public IReadOnlyList<Button> SlotButtons => [.. GetNode<Control>("Box/Loadout/Slots").GetChildren().OfType<Button>().Where(button => !button.IsQueuedForDeletion())];
+
+    /// <summary>Le abilità sbloccate della classe scelta, che si mettono nei posti.</summary>
+    public IReadOnlyList<Button> AbilityButtons => [.. GetNode<Control>("Box/Loadout/Abilities").GetChildren().OfType<Button>().Where(button => button != ClearButton && !button.IsQueuedForDeletion())];
+
+    /// <summary>«Svuota»: toglie l'abilità dal posto scelto.</summary>
+    public Button ClearButton => GetNode<Button>("Box/Loadout/Abilities/Clear");
+
+    /// <summary>Il no all'ultimo cambio dei posti; nascosto se è andato.</summary>
+    public Label SlotMessageLabel => GetNode<Label>("Box/Loadout/Message");
+
+    /// <summary>Il posto scelto, dove va l'abilità che si sceglie (da 0).</summary>
+    public int ArmedSlot => _armed;
+
     /// <summary>Le classi delle schede.</summary>
     public IReadOnlyList<ClassId> Classes => [.. _classes.Select(each => each.Id)];
 
@@ -133,11 +165,13 @@ public partial class ClassTreeScreen : PanelContainer
 
     /// <param name="content">I dati: le classi coi loro alberi e i testi.</param>
     /// <param name="book">Il libro delle classi del personaggio di questo PC, com'è adesso.</param>
-    public void Setup(ContentDb content, Func<ClassBook> book)
+    /// <param name="device">Il dispositivo usato per ultimo, per i tasti dei posti; senza, la tastiera.</param>
+    public void Setup(ContentDb content, Func<ClassBook> book, Func<ControlDevice>? device = null)
     {
         ArgumentNullException.ThrowIfNull(content);
         ArgumentNullException.ThrowIfNull(book);
-        (_content, _book) = (content, book);
+        (_content, _book, _device) = (content, book, device);
+        _slotCount = content.Parameters.Combat.AbilitySlots;
     }
 
     public override void _EnterTree() => Localization.LanguageChanged += OnLanguageChanged;
@@ -149,6 +183,7 @@ public partial class ClassTreeScreen : PanelContainer
         Visible = false;
         CloseButton.Pressed += Close;
         UnlockButton.Pressed += Confirm;
+        ClearButton.Pressed += () => RequestSlot(null);
         ClassTabs.TabChanged += _ => ShowClass();
         GetNode<Control>("Box/Body/Detail").CustomMinimumSize = new Vector2(GetThemeConstant(DetailWidthName, ScreenType), 0f);
     }
@@ -156,7 +191,7 @@ public partial class ClassTreeScreen : PanelContainer
     // Il libro cambia quando chi decide sblocca (sull'ospite subito, sul client col prossimo aggiornamento): la schermata lo segue.
     public override void _Process(double delta)
     {
-        if (Visible && _book is not null && !ReferenceEquals(_book(), _shown))
+        if (Visible && _book is not null && (!ReferenceEquals(_book(), _shown) || (_device?.Invoke() ?? ControlDevice.KeyboardMouse) != _deviceShown))
         {
             Refresh();
         }
@@ -171,10 +206,16 @@ public partial class ClassTreeScreen : PanelContainer
 
         GetViewport().SetInputAsHandled();
 
-        // Da «Sblocca» si torna al riquadro; dal resto si chiude.
+        // Da «Sblocca» si torna al riquadro, da un'abilità al posto scelto; dal resto si chiude.
         if (UnlockButton.HasFocus() && _selected is { } node && NodeButtonOf(node) is { } tile)
         {
             tile.GrabFocus();
+            return;
+        }
+
+        if ((ClearButton.HasFocus() || AbilityButtons.Any(button => button.HasFocus())) && SlotButtons is { Count: > 0 } slots)
+        {
+            slots[Math.Clamp(_armed, 0, slots.Count - 1)].GrabFocus();
             return;
         }
 
@@ -207,6 +248,7 @@ public partial class ClassTreeScreen : PanelContainer
 
         _message = null;
         _asked = null;
+        (_slotMessage, _slotAsked, _armed) = (null, false, 0);
         _classes = [.. ClassTrees.UnlockedClasses(_book(), _content.Classes.All)];
         ClassTabs.ClearTabs();
         foreach (var each in _classes)
@@ -322,7 +364,152 @@ public partial class ClassTreeScreen : PanelContainer
 
         DrawLinks(book);
         ShowDetail(book);
+        ShowLoadout(book);
     }
+
+    /// <summary>Sceglie il posto <paramref name="slot"/> (da 0): l'abilità che si sceglie dopo va lì.</summary>
+    public void Arm(int slot)
+    {
+        if (slot < 0 || slot >= _slotCount)
+        {
+            return;
+        }
+
+        _armed = slot;
+        Refresh();
+    }
+
+    /// <summary>Mette <paramref name="ability"/> (o niente) nel posto scelto della classe scelta: la richiesta va a chi decide, una alla volta.</summary>
+    public void RequestSlot(AbilityId? ability)
+    {
+        if (CurrentClass is not { } characterClass || _slotAsked)
+        {
+            return;
+        }
+
+        _slotAsked = true;
+        _slotMessage = null;
+        SlotRequested?.Invoke(characterClass.Id, _armed, ability);
+    }
+
+    /// <summary>La risposta di chi decide a un cambio dei posti: <c>null</c> se è fatto (il focus torna al posto), se no il codice del no.</summary>
+    public void ShowSlotAnswer(string? code)
+    {
+        _slotAsked = false;
+        _slotMessage = code is null ? null : Tr(ErrorKeyPrefix + code);
+        Refresh();
+        if (code is null && Visible && SlotButtons is { Count: > 0 } slots)
+        {
+            slots[Math.Clamp(_armed, 0, slots.Count - 1)].GrabFocus();
+        }
+    }
+
+    // I posti della run e le abilità sbloccate della classe scelta, col libro di adesso. I riquadri si rifanno solo se cambia quali sono.
+    private void ShowLoadout(ClassBook book)
+    {
+        var characterClass = CurrentClass;
+        var device = _device?.Invoke() ?? ControlDevice.KeyboardMouse;
+        _deviceShown = device;
+        GetNode<Control>("Box/Loadout").Visible = characterClass is not null && _slotCount > 0;
+        if (characterClass is null)
+        {
+            return;
+        }
+
+        var slots = ClassLoadouts.SlotsOf(book, characterClass, _slotCount);
+        var slotBox = GetNode<Control>("Box/Loadout/Slots");
+        if (SlotButtons.Count != _slotCount)
+        {
+            foreach (var child in slotBox.GetChildren())
+            {
+                slotBox.RemoveChild(child);
+                child.QueueFree();
+            }
+
+            for (var slot = 0; slot < _slotCount; slot++)
+            {
+                var index = slot;
+                var button = Tile($"Slot{slot}", GetThemeConstant(SlotWidthName, ScreenType));
+                button.Pressed += () => ChooseSlot(index);
+                slotBox.AddChild(button);
+            }
+        }
+
+        var slotButtons = SlotButtons;
+        for (var slot = 0; slot < slotButtons.Count; slot++)
+        {
+            var button = slotButtons[slot];
+            var key = AbilityKeys.OfSlot(slot, device, text => Tr(text));
+            button.ThemeTypeVariation = slot == _armed ? TileTypes[ClassNodeState.Available] : TileTypes[slots[slot] is null ? ClassNodeState.Locked : ClassNodeState.Unlocked];
+            button.Icon = slots[slot] is { } ability ? HudIcons.Of(ability) : null;
+            button.Text = slots[slot] is null ? $"{key}\n{Tr(SlotEmptyKey)}" : key;
+            button.TooltipText = slots[slot] is { } named ? AbilityName(named) : string.Empty;
+            button.SetPressedNoSignal(slot == _armed);
+        }
+
+        var available = ClassLoadouts.Available(book, characterClass);
+        var abilityBox = GetNode<Control>("Box/Loadout/Abilities");
+        if (!AbilityButtons.Select(button => button.Name.ToString()).SequenceEqual(available.Select(ability => ability.Value)))
+        {
+            foreach (var old in AbilityButtons)
+            {
+                abilityBox.RemoveChild(old);
+                old.QueueFree();
+            }
+
+            foreach (var ability in available)
+            {
+                var chosen = ability;
+                var button = Tile(ability.Value, GetThemeConstant(AbilityWidthName, ScreenType));
+                button.Pressed += () => RequestSlot(chosen);
+                abilityBox.AddChild(button);
+                abilityBox.MoveChild(button, ClearButton.GetIndex());
+            }
+        }
+
+        foreach (var button in AbilityButtons)
+        {
+            var ability = new AbilityId(button.Name);
+            var at = -1;
+            for (var slot = 0; slot < slots.Count && at < 0; slot++)
+            {
+                at = slots[slot] == ability ? slot : -1;
+            }
+
+            button.ThemeTypeVariation = TileTypes[at >= 0 ? ClassNodeState.Unlocked : ClassNodeState.Available];
+            button.Icon = HudIcons.Of(ability);
+            button.Text = at >= 0 ? $"{AbilityName(ability)}\n{AbilityKeys.OfSlot(at, device, text => Tr(text))}" : AbilityName(ability);
+            button.Disabled = _slotAsked;
+        }
+
+        ClearButton.Disabled = _slotAsked || slots[Math.Clamp(_armed, 0, slots.Count - 1)] is null;
+        ClearButton.CustomMinimumSize = new Vector2(0f, GetThemeConstant(SlotHeightName, ScreenType));
+        SlotMessageLabel.Text = _slotMessage ?? string.Empty;
+        SlotMessageLabel.Visible = _slotMessage is not null;
+    }
+
+    // Un riquadro della configurazione: l'icona a sinistra, il testo accanto, della misura del tema.
+    private Button Tile(string name, int width) => new()
+    {
+        Name = name,
+        ToggleMode = true,
+        AutoTranslateMode = AutoTranslateModeEnum.Disabled,
+        ClipText = true,
+        ExpandIcon = false,
+        CustomMinimumSize = new Vector2(width, GetThemeConstant(SlotHeightName, ScreenType)),
+    };
+
+    // Un clic o A su un posto: lo sceglie, e il focus va sull'abilità che ci sta o sulla prima.
+    private void ChooseSlot(int slot)
+    {
+        Arm(slot);
+        var buttons = AbilityButtons;
+        var inSlot = CurrentClass is { } characterClass && _book is not null ? ClassLoadouts.InSlot(_book(), characterClass, slot) : null;
+        Control? focus = buttons.FirstOrDefault(button => inSlot is { } ability && button.Name == ability.Value) ?? buttons.FirstOrDefault();
+        (focus ?? ClearButton).GrabFocus();
+    }
+
+    private string AbilityName(AbilityId ability) => Tr(ContentTextKeys.NameKey(ContentTextKeys.AbilityType, ability.Value));
 
     private void ShowClass()
     {

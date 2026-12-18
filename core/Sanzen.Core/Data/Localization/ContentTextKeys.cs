@@ -27,6 +27,7 @@ public static class ContentTextKeys
     public const string MerchantType = "merchant";
     public const string RecipeCategoryType = "recipe_category";
     public const string QuestType = "quest";
+    public const string AbilityType = "ability";
 
     /// <summary>La chiave del nome di un contenuto: <c>&lt;tipo&gt;.&lt;id&gt;.name</c>.</summary>
     public static string NameKey(string type, string id) => $"{type}.{id}.name";
@@ -57,7 +58,7 @@ public static class ContentTextKeys
         Add("recipe", db.Recipes, hasDescription: false);
         Add(MerchantType, db.Merchants, hasDescription: false);
         Add("species", db.Species, hasDescription: false);
-        Add("ability", db.Abilities, hasDescription: true);
+        Add(AbilityType, db.Abilities, hasDescription: true);
         Add("biome", db.Biomes, hasDescription: false);
         Add(WearableType, db.Wearables, hasDescription: false);
         Add(DyeType, db.Dyes, hasDescription: false);

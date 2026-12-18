@@ -630,8 +630,21 @@ public partial class Main : Node3D
 
         var screen = GameScenes.Instantiate<ClassTreeScreen>(ClassTreeScreen.Scene);
         var progression = Simulation!.State.Progression;
-        screen.Setup(Simulation.Content, () => progression.ProgressOf(characterId).Book);
+        var testPlay = World.GetChild<TestPlay>(0);
+        var devices = testPlay.Player.Devices;
+        screen.Setup(Simulation.Content, () => progression.ProgressOf(characterId).Book, () => devices.Active);
         screen.UnlockRequested += classes.RequestUnlock;
+        // SNZ-351: la configurazione della classe, i posti delle abilità della run.
+        screen.SlotRequested += classes.RequestSlot;
+        Action<string?> slotAnswered = code =>
+        {
+            if (IsInstanceValid(screen))
+            {
+                screen.ShowSlotAnswer(code);
+            }
+        };
+        classes.SlotAnswered += slotAnswered;
+        screen.TreeExiting += () => classes.SlotAnswered -= slotAnswered;
         Action<ClassNodeAnswer> answered = answer =>
         {
             if (IsInstanceValid(screen))
@@ -641,7 +654,6 @@ public partial class Main : Node3D
         };
         classes.Answered += answered;
         screen.TreeExiting += () => classes.Answered -= answered;
-        var testPlay = World.GetChild<TestPlay>(0);
         testPlay.AddChild(screen);
 
         // Aperta l'albero, come con la lavorazione, non si vedono il rombo dell'HUD e le barre; tornano alla chiusura.

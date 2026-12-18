@@ -14,8 +14,8 @@ namespace Sanzen.UI;
 
 /// <summary>
 /// Le abilità e gli stati nell'HUD (SNZ-302, docs/ABILITA_CLASSE.md §7), nel tema «Forgia» (<c>HudAbilities</c>, <c>HudAbility</c>, <c>StatusPainter</c>):
-/// in una riga subito sopra la vita e la stamina, allineata a sinistra con loro (SNZ-379), le icone delle due abilità dei posti della classe, col tasto sotto (R e F, o LB+X e LB+Y col controller, dal dispositivo usato
-/// per ultimo); in ricarica l'icona si scurisce dal basso e mostra i secondi che mancano, grigia se adesso non partirebbe, col bordo del suo colore se è
+/// in una riga subito sopra la vita e la stamina, allineata a sinistra con loro (SNZ-379), le icone delle abilità dei posti della run (dalla SNZ-351 quelli
+/// scelti alla gilda, fino a quattro), col tasto sotto (R, F, T, G, o LB+X, Y, A, B col controller, dal dispositivo usato per ultimo); in ricarica l'icona si scurisce dal basso e mostra i secondi che mancano, grigia se adesso non partirebbe, col bordo del suo colore se è
 /// la freccia incoccata; tenendo il dorsale col controller le icone si ingrandiscono. La riga si nasconde con la colonna delle barre (in fucina e in
 /// laboratorio, SNZ-253) ed è un riquadro dell'HUD per i segni (<see cref="OffscreenMarks.HudGroup"/>, nella scena). Sotto la vita, piccole, le icone degli stati di chi gioca: «protetto»
 /// col suo tempo che si svuota. Solo presentazione: come si vedono lo dicono <see cref="AbilityDial"/> e <see cref="StatusDial"/>. Ogni nodo si fa una
@@ -140,27 +140,7 @@ public partial class CombatHud
         }
     }
 
-    private string GlyphOf(StringName action, ControlDevice device)
-    {
-        var button = Glyph(action, device);
-        if (device == ControlDevice.KeyboardMouse || button.Length == 0)
-        {
-            return button;
-        }
-
-        return TextTemplate.Fill(Tr(ChordKey), new Dictionary<string, string>
-        {
-            ["shoulder"] = Glyph(PlayerCombat.ShoulderAction, device),
-            ["button"] = button,
-        });
-    }
-
-    private string Glyph(StringName action, ControlDevice device) => ControlScheme.Glyph(InputMapBindings.Of(action), device) switch
-    {
-        { IsTextKey: true } key => Tr(key.Value),
-        { } literal => literal.Value,
-        null => string.Empty,
-    };
+    private string GlyphOf(StringName action, ControlDevice device) => AbilityKeys.Of(action, device, key => Tr(key));
 
     /// <summary>Gli stati di chi gioca, in fila e centrati sotto la vita.</summary>
     internal void RefreshOwnStatuses()

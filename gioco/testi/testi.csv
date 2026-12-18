@@ -680,6 +680,8 @@ controls.action.quick_left,Scorciatoia a sinistra (rombo),Left quick slot (diamo
 controls.action.draw_weapon,Estrai e riponi l'arma,Draw and sheathe the weapon
 controls.action.ability_1,Abilità 1 (al controller: LB tenuto + X),Ability 1 (on the controller: hold LB + X)
 controls.action.ability_2,Abilità 2 (al controller: LB tenuto + Y),Ability 2 (on the controller: hold LB + Y)
+controls.action.ability_3,Abilità 3 (al controller: LB tenuto + A),Ability 3 (on the controller: hold LB + A)
+controls.action.ability_4,Abilità 4 (al controller: LB tenuto + B),Ability 4 (on the controller: hold LB + B)
 hud.health,{current}/{max},{current}/{max}
 hud.companion_away,{name} · {distance} m,{name} · {distance} m
 hud.knockout.time,KO · ancora {seconds} s,Knocked out · {seconds} s left
@@ -938,3 +940,10 @@ interaction.class_tree,Albero della classe,Class tree
 debug.console.about.class_tree,apre l'albero della classe (fuori dal dungeon),opens the class tree (outside the dungeon)
 debug.console.done.class_tree,Albero della classe aperto,Class tree opened
 debug.console.class_tree.dungeon,Nel dungeon l'albero della classe non si apre,The class tree does not open in the dungeon
+class_loadout.title,Posti della run,Run slots
+class_loadout.hint,"Scegli un posto, poi un'abilità","Pick a slot, then an ability"
+class_loadout.clear,Svuota,Clear
+class_loadout.empty,vuoto,empty
+error.class_loadout_unknown_slot,Questo posto non c'è,This slot does not exist
+error.class_loadout_not_unlocked,Abilità non ancora sbloccata,Ability not unlocked yet
+error.class_loadout_not_in_network,In gruppo i posti li sceglie per ora solo chi ospita,In a group only the host can choose slots for now

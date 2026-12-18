@@ -891,6 +891,12 @@ public static class ForgeThemeCheck
             {
                 book = ClassTrees.Unlock(book, characterClass, node.Id).Value;
             }
+
+            // SNZ-351: la configurazione con un posto scelto alla gilda, così la cattura ha posti pieni e vuoti.
+            if (characterClass.Abilities.Count > 1)
+            {
+                book = ClassLoadouts.Assign(book, characterClass, 2, characterClass.Abilities[1], own.Simulation.Content.Parameters.Combat.AbilitySlots).Value;
+            }
         }
 
         var before = progression.ProgressOf(own.CharacterId);

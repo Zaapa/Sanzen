@@ -20,8 +20,10 @@ namespace Sanzen.Tests;
 /// «albero» della console di prova la apre; le schede sono le classi sbloccate (le base, finché nessuna sottoclasse è sbloccata); per la classe
 /// scelta c'è un riquadro per nodo, con l'aspetto del suo stato; un nodo bloccato dice il motivo, con il nome del nodo che serve prima, e
 /// «Sblocca» è spento; scelto un nodo disponibile, «Sblocca» lo sblocca, i punti scendono e il riquadro cambia aspetto; Esc chiude. Nel dungeon
-/// «albero» non la apre. Il posto <c>albero_classe</c> invita e apre la schermata, e in una stanza del dungeon non nasce. Tutto dai dati:
-/// nessun ID di classi o nodi.
+/// «albero» non la apre. Il posto <c>albero_classe</c> invita e apre la schermata, e in una stanza del dungeon non nasce.
+/// <para>La configurazione della classe (SNZ-351, 19/12): sotto l'albero un riquadro per ogni posto di <c>combat.abilitySlots</c> e uno per ogni
+/// abilità sbloccata; scelto l'ultimo posto e un'abilità, quella va lì (scambiandosi), il personaggio la usa da quel posto e l'HUD la mostra lì,
+/// e la partita salvata la ricorda per la classe; «Svuota» la toglie. Tutto dai dati: nessun ID di classi, nodi o abilità.</para>
 /// </summary>
 public static class ClassTreeScreenCheck
 {
@@ -80,6 +82,7 @@ public static class ClassTreeScreenCheck
             failures.AddRange(TheClassesAndTheTiles(screen, content, characterClass, progression.ProgressOf(play.CharacterId).Book));
             failures.AddRange(ALockedNodeSaysWhy(screen, characterClass));
             failures.AddRange(await UnlockingRefreshes(host, screen, characterClass, first, () => progression.ProgressOf(play.CharacterId).Book));
+            failures.AddRange(await TheLoadout(host, screen, testPlay, content, characterClass, () => progression.ProgressOf(play.CharacterId).Book, store, campaignId));
 
             await Send(host, new InputEventAction { Action = "ui_cancel", Pressed = true });
             if (screen.UnlockButton.HasFocus())
@@ -250,6 +253,54 @@ public static class ClassTreeScreenCheck
         {
             host.RemoveChild(place);
             place.Free();
+        }
+
+        return failures;
+    }
+
+    private static async Task<List<string>> TheLoadout(Node host, ClassTreeScreen screen, TestPlay testPlay, Sanzen.Core.Data.Registries.ContentDb content, ClassDef characterClass,
+        Func<ClassBook> book, CampaignStore store, Guid campaignId)
+    {
+        var failures = new List<string>();
+        var count = content.Parameters.Combat.AbilitySlots;
+        var available = ClassLoadouts.Available(book(), characterClass);
+        if (screen.SlotButtons.Count != count || !screen.AbilityButtons.Select(button => button.Name.ToString()).SequenceEqual(available.Select(ability => ability.Value)))
+        {
+            failures.Add($"{Tag}: la configurazione ha {screen.SlotButtons.Count} posti (attesi {count}) e le abilità {string.Join(", ", screen.AbilityButtons.Select(button => button.Name.ToString()))}");
+            return failures;
+        }
+
+        if (available.Count == 0)
+        {
+            failures.Add($"{Tag}: la classe {characterClass.Id.Value} non ha abilità da mettere nei posti");
+            return failures;
+        }
+
+        var last = count - 1;
+        var ability = available[0];
+        screen.SlotButtons[last].EmitSignal(BaseButton.SignalName.Pressed);
+        await Frames(host, 1);
+        screen.AbilityButtons[0].EmitSignal(BaseButton.SignalName.Pressed);
+        await Frames(host, 3);
+        var combatant = testPlay.Player.Combat.Combatant;
+        var icon = testPlay.Hud.AbilityIcons.ElementAtOrDefault(last);
+        if (screen.ArmedSlot != last || ClassLoadouts.InSlot(book(), characterClass, last) != ability || combatant?.Abilities.InSlot(last) != ability || icon?.Ability != ability)
+        {
+            failures.Add($"{Tag}: scelti l'ultimo posto e {ability.Value}, il posto ha {ClassLoadouts.InSlot(book(), characterClass, last)?.Value}, il personaggio {combatant?.Abilities.InSlot(last)?.Value}, l'HUD {icon?.Ability?.Value}");
+        }
+
+        var saved = store.Load(campaignId);
+        var slots = saved.IsSuccess ? saved.Value.Characters[0].Classes?.FirstOrDefault(standing => standing.Class == characterClass.Id)?.Slots : null;
+        if (slots is null || slots.Count != count || slots[last] != ability)
+        {
+            failures.Add($"{Tag}: la partita salvata ha i posti [{string.Join(", ", slots?.Select(slot => slot?.Value ?? "-") ?? [])}] per {characterClass.Id.Value}");
+        }
+
+        screen.ClearButton.EmitSignal(BaseButton.SignalName.Pressed);
+        await Frames(host, 3);
+        if (ClassLoadouts.InSlot(book(), characterClass, last) is not null || combatant?.Abilities.InSlot(last) is not null)
+        {
+            failures.Add($"{Tag}: «Svuota» lascia {ClassLoadouts.InSlot(book(), characterClass, last)?.Value} nell'ultimo posto");
         }
 
         return failures;
