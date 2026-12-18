@@ -21,6 +21,18 @@ public sealed record BiomeDef(BiomeId Id, string Composer, int Floors, IReadOnly
     /// <summary>Il più di piani di un dungeon: i 50 di D-70.</summary>
     public const int MostFloors = 50;
 
+    /// <summary>
+    /// Il boss del dungeon (SNZ-40, <c>boss</c>): la specie che sta nella stanza del boss dell'ultimo piano, col suo primo stadio; <c>null</c> se il
+    /// dungeon non ne ha uno. Negli altri piani non c'è.
+    /// </summary>
+    public SpeciesId? Boss { get; init; }
+
+    /// <summary>
+    /// Il luogo in cui porta l'uscita che si apre ucciso il boss (SNZ-40, <c>exitTo</c>: la città, D-86), col nome del suo <c>.livello</c>; <c>null</c> se
+    /// il dungeon non ne apre una.
+    /// </summary>
+    public string? ExitTo { get; init; }
+
     /// <summary>Le specie che possono comparire al piano <paramref name="floor"/>, nell'ordine del file.</summary>
     public IEnumerable<BiomeSpeciesDef> SpeciesOn(int floor) => Species.Where(species => species.IsOn(floor));
 
@@ -49,6 +61,16 @@ public sealed record BiomeDef(BiomeId Id, string Composer, int Floors, IReadOnly
         }
 
         ValidateThemes(scope);
+        if (Boss is { } boss)
+        {
+            scope.RequireReference(boss, "boss");
+        }
+
+        if (ExitTo is { } exit && !ContentIdFormat.IsValid(exit))
+        {
+            scope.Report("exitTo", ContentErrorCodes.InvalidValue, exit);
+        }
+
         var empty = Enumerable.Range(1, Math.Clamp(Floors, 0, MostFloors)).Where(floor => !SpeciesOn(floor).Any()).ToList();
         if (empty.Count > 0)
         {

@@ -68,6 +68,11 @@ public sealed class LevelReader
         ["luce"] = LevelMarkerKind.Light,
         ["struttura"] = LevelMarkerKind.Structure,
         ["grande_cassa"] = LevelMarkerKind.GroupChest,
+        ["punto"] = LevelMarkerKind.Point,
+        [BossPoints.Boss] = LevelMarkerKind.Point,
+        [BossPoints.Summon] = LevelMarkerKind.Point,
+        [BossPoints.Closure] = LevelMarkerKind.Point,
+        [BossPoints.Exit] = LevelMarkerKind.Point,
     };
 
     private static readonly string[] HeaderWords = ["nome", "tipo", "ambiente", "dimensioni", "seme"];
@@ -349,6 +354,14 @@ public sealed class LevelReader
                 rest = rest[2..];
             }
 
+            // In coda, il gruppo (SNZ-40): «gruppo <nome>», col nome come gli identificatori.
+            string? group = null;
+            if (rest.Length >= 2 && rest[^2] == "gruppo")
+            {
+                (group, readable) = ContentIdFormat.IsValid(rest[^1]) ? (rest[^1], readable) : (null, false);
+                rest = rest[..^2];
+            }
+
             var light = rest.Length > 0 && rest[0] == "luce" ? Light(rest[1..]) : null;
             if (readable && (rest.Length == 0 || light is not null))
             {
@@ -359,14 +372,14 @@ public sealed class LevelReader
                 else if (InRange("copie", "y", y, -1f, MaxLayers) && InRange("copie", "gradi", degrees, -MaxDegrees, MaxDegrees)
                     && InRange("copie", "scala", scale, MinScale, MaxScale) && InRange("copie", light))
                 {
-                    _copies.Add(new LevelCopy(words[0], x, y, z, degrees, scale, light, _line));
+                    _copies.Add(new LevelCopy(words[0], x, y, z, degrees, scale, light, _line) { Group = group });
                 }
 
                 return;
             }
         }
 
-        Report(_line, "copie", LevelErrorCodes.Line, "<pezzo> <x> <y> <z> <gradi> [scala <n>] [luce <forza> <portata> [ombra]]");
+        Report(_line, "copie", LevelErrorCodes.Line, "<pezzo> <x> <y> <z> <gradi> [scala <n>] [luce <forza> <portata> [ombra]] [gruppo <nome>]");
     }
 
     private void ReadSowing(string[] words)
@@ -410,7 +423,7 @@ public sealed class LevelReader
             return;
         }
 
-        if (MarkerFrom(kind, words.AsSpan(1)) is not { } marker)
+        if (MarkerFrom(kind, words[0], words.AsSpan(1)) is not { } marker)
         {
             Report(_line, "marcatori", LevelErrorCodes.Line, words[0] + kind switch
             {
@@ -418,6 +431,10 @@ public sealed class LevelReader
                 LevelMarkerKind.Light => " <x> <strato> <z> <forza> <portata> [ombra]",
                 LevelMarkerKind.Merchant => " <x> <strato> <z> <mercante>",
                 LevelMarkerKind.Structure => " <x> <strato> <z> <struttura>",
+                LevelMarkerKind.Point when words[0] == BossPoints.Boss => " <x> <strato> <z> [0|90|180|270]",
+                LevelMarkerKind.Point when words[0] == BossPoints.Closure => " <x> <strato> <z> [larga <celle>], sul bordo della stanza",
+                LevelMarkerKind.Point when words[0] != "punto" => " <x> <strato> <z>",
+                LevelMarkerKind.Point => " <x> <strato> <z> <nome>",
                 LevelMarkerKind.Plot => " <x> <strato> <z> [0|90|180|270]",
                 _ => " <x> <strato> <z>",
             });
@@ -432,7 +449,7 @@ public sealed class LevelReader
         }
     }
 
-    private LevelMarker? MarkerFrom(LevelMarkerKind kind, ReadOnlySpan<string> words)
+    private LevelMarker? MarkerFrom(LevelMarkerKind kind, string word, ReadOnlySpan<string> words)
     {
         LevelSide? side = null;
         if (kind == LevelMarkerKind.Exit)
@@ -457,8 +474,23 @@ public sealed class LevelReader
             return Light(rest) is { } light ? new LevelMarker(kind, x, layer, z, null, 1, light, _line) : null;
         }
 
-        // Il mercante dice chi è (SNZ-30), la struttura quale (SNZ-27): se c'è in mercanti.json o in strutture.json lo dice LevelLibrary.
-        if (kind is LevelMarkerKind.Merchant or LevelMarkerKind.Structure)
+        // I punti della sala del boss (SNZ-40) hanno il nome nella parola: il boss coi suoi gradi, la chiusura con la sua larghezza e il lato
+        // del bordo su cui sta.
+        if (kind == LevelMarkerKind.Point && word != "punto")
+        {
+            return word switch
+            {
+                BossPoints.Boss when rest.Length == 0 => new LevelMarker(kind, x, layer, z, null, 1, null, _line) { Id = word },
+                BossPoints.Boss when rest.Length == 1 && Quarter(rest[0]) is { } facing => new LevelMarker(kind, x, layer, z, null, 1, null, _line) { Id = word, Quarter = facing },
+                BossPoints.Closure => ClosureAt(x, layer, z, rest),
+                _ when rest.Length == 0 && word != BossPoints.Boss => new LevelMarker(kind, x, layer, z, null, 1, null, _line) { Id = word },
+                _ => null,
+            };
+        }
+
+        // Il mercante dice chi è (SNZ-30), la struttura quale (SNZ-27): se c'è in mercanti.json o in strutture.json lo dice LevelLibrary. Il
+        // punto dice il suo nome (SNZ-40), con le regole degli identificatori.
+        if (kind is LevelMarkerKind.Merchant or LevelMarkerKind.Structure or LevelMarkerKind.Point)
         {
             return rest.Length == 1 && ContentIdFormat.IsValid(rest[0]) ? new LevelMarker(kind, x, layer, z, null, 1, null, _line) { Id = rest[0] } : null;
         }
@@ -476,6 +508,14 @@ public sealed class LevelReader
 
         int? width = rest.Length == 0 ? (side is null ? 1 : DoorWidth) : side is not null && rest.Length == 2 && rest[0] == "larga" ? Whole(rest[1], 1, MaxSide) : null;
         return width is { } cells ? new LevelMarker(kind, x, layer, z, side, cells, null, _line) : null;
+    }
+
+    // La chiusura (SNZ-40): sul bordo della stanza, larga come un'uscita se non lo dice, lungo il bordo (verso est o verso sud, come l'uscita).
+    private LevelMarker? ClosureAt(int x, int layer, int z, ReadOnlySpan<string> rest)
+    {
+        int? width = rest.Length == 0 ? DoorWidth : rest.Length == 2 && rest[0] == "larga" ? Whole(rest[1], 1, MaxSide) : null;
+        LevelSide? side = z == 0 ? LevelSide.North : z == _size.Z - 1 ? LevelSide.South : x == 0 ? LevelSide.West : x == _size.X - 1 ? LevelSide.East : null;
+        return width is { } cells && side is { } edge ? new LevelMarker(LevelMarkerKind.Point, x, layer, z, edge, cells, null, _line) { Id = BossPoints.Closure } : null;
     }
 
     private List<LevelCell> Cells()

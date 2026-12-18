@@ -58,6 +58,40 @@ public class LevelReaderTests
         Assert.All(level.Markers.Where(marker => marker.Kind != LevelMarkerKind.Merchant), marker => Assert.Null(marker.Id));
     }
 
+    // SNZ-40: i punti della sala del boss hanno la loro parola, e il nome è la parola; la chiusura prende il lato del bordo su cui sta e la
+    // larghezza di un'uscita; una copia può dire il suo gruppo in coda, dopo la luce.
+    [Fact]
+    public void TheMarkersOfTheBossRoom_AreNamedPoints_AndACopySaysItsGroup()
+    {
+        var level = Read(LevelSample.Room.ReplaceLineEndings("\n")
+            .Replace("nemico 3 1 3", "boss 3 1 3 180\nrinforzo 1 1 1\nrinforzo 8 1 1\nchiusura 4 1 9\nchiusura 0 1 4 larga 3\nportale_vittoria 5 1 2")
+            .Replace("torcia 5 1.5 1.5 180 luce 2.2 8 ombra", "torcia 5 1.5 1.5 180 luce 2.2 8 ombra gruppo buio\ntorcia 6 1.5 1.5 180 gruppo buio\ntorcia 7 1.5 1.5 180"));
+
+        var points = level.Markers.Where(marker => marker.Kind == LevelMarkerKind.Point).ToList();
+        Assert.Equal([BossPoints.Boss, BossPoints.Summon, BossPoints.Summon, BossPoints.Closure, BossPoints.Closure, BossPoints.Exit], points.Select(point => point.Id));
+        Assert.Equal((3, 3, 2), (points[0].X, points[0].Z, points[0].Quarter));
+        Assert.Equal((LevelSide.South, 2), (points[3].Side, points[3].Width));
+        Assert.Equal([(4, 9), (5, 9)], points[3].Cells);
+        Assert.Equal((LevelSide.West, 3), (points[4].Side, points[4].Width));
+        Assert.Equal([(0, 4), (0, 5), (0, 6)], points[4].Cells);
+        Assert.Equal([BossPoints.DarkGroup, BossPoints.DarkGroup, null], level.Copies.Select(copy => copy.Group));
+        Assert.Equal(new LevelLightSpec(2.2f, 8f, true), level.Copies[0].Light);
+    }
+
+    [Theory]
+    [InlineData("nemico 3 1 3", "chiusura 3 1 3")] // non sta sul bordo
+    [InlineData("nemico 3 1 3", "boss 3 1 3 45")]
+    [InlineData("nemico 3 1 3", "rinforzo 3 1 3 goblin")]
+    [InlineData("torcia 5 1.5 1.5 180 luce 2.2 8 ombra", "torcia 5 1.5 1.5 180 luce 2.2 8 ombra gruppo")]
+    [InlineData("torcia 5 1.5 1.5 180 luce 2.2 8 ombra", "torcia 5 1.5 1.5 180 gruppo Buio!")]
+    public void AWrongBossMarkerOrGroup_IsAnError(string right, string wrong)
+    {
+        var errors = new List<ContentError>();
+        LevelReader.Read(File, LevelSample.Room.ReplaceLineEndings("\n").Replace(right, wrong), errors);
+
+        Assert.Contains(errors, error => error.Code == LevelErrorCodes.Line);
+    }
+
     // SNZ-27: una struttura in cui si lavora dice quale, con l'id di strutture.json.
     [Fact]
     public void AStructure_SaysWhichItIs()

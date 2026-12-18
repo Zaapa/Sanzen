@@ -72,7 +72,7 @@ internal sealed class LevelPlanner(Level level, IReadOnlyDictionary<string, Leve
         foreach (var copy in part.Copies)
         {
             var (x, z) = QuarterTurn.InPlan(copy.X, copy.Z, part.Width, part.Depth, quarter);
-            Place(Piece(copy.Piece), atX + x, copy.Y + lift, atZ + z, copy.Degrees + (90f * quarter), copy.Scale, copy.Light, building);
+            Place(Piece(copy.Piece), atX + x, copy.Y + lift, atZ + z, copy.Degrees + (90f * quarter), copy.Scale, copy.Light, building, copy.Group);
         }
 
         foreach (var marker in part.Markers)
@@ -94,9 +94,12 @@ internal sealed class LevelPlanner(Level level, IReadOnlyDictionary<string, Leve
         }
     }
 
-    private void Place(PieceDef piece, float x, float y, float z, float degrees, float scale, LevelLightSpec? light, bool building) =>
+    private void Place(PieceDef piece, float x, float y, float z, float degrees, float scale, LevelLightSpec? light, bool building, string? group = null) =>
         _placed.Add(new PlacedPiece(piece, x, y, z, degrees, scale,
-            light ?? (piece.Light is { } own ? new LevelLightSpec((float)own.Energy, (float)own.Range, false) : null), building));
+            light ?? (piece.Light is { } own ? new LevelLightSpec((float)own.Energy, (float)own.Range, false) : null), building)
+        {
+            Group = group,
+        });
 
     // ---------------------------------------------------------------- ciò che ferma
 

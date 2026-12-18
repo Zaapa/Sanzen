@@ -553,6 +553,10 @@ ability.lantern_spider_bite.name,Morso del ragno,Spider bite
 ability.lantern_spider_bite.desc,"Il ragno si alza sulle zampe di dietro e morde chi ha davanti.","The spider rears up on its hind legs and bites whoever stands before it."
 ability.pit_grub_bite.name,Balzo della larva,Grub leap
 ability.pit_grub_bite.desc,"La larva si acquatta, balza verso chi ha davanti e morde all'altezza della testa.","The grub crouches, leaps at whoever stands before it and bites at head height."
+ability.king_sweep.name,Giravolta,Whirl
+ability.king_sweep.desc,"Il Re dei Lumi gira due volte su se stesso avanzando, col lampione teso.","The King of Lights spins twice as he advances, his lamppost held out."
+ability.king_vault.name,Salto del lampione,Lamppost Vault
+ability.king_vault.desc,"Il Re dei Lumi salta sul lampione e lo pianta a terra: un anello di fuoco corre sul pavimento.","The King of Lights vaults on his lamppost and plants it: a ring of fire runs along the floor."
 species.goblin.name,Goblin,Goblin
 species.goblin.stage.base.name,Goblin,Goblin
 species.goblin.stage.veteran.name,Goblin veterano,Goblin veteran
@@ -560,6 +564,8 @@ species.pit_grub.name,Larva di Pozzo,Pit Grub
 species.pit_grub.stage.base.name,Larva di Pozzo,Pit Grub
 species.lantern_spider.name,Ragno di Lume,Lantern Spider
 species.lantern_spider.stage.base.name,Ragno di Lume,Lantern Spider
+species.goblin_king.name,Re dei Lumi,King of Lights
+species.goblin_king.stage.base.name,Re dei Lumi,King of Lights
 biome.primo_dungeon.name,Il primo dungeon,The first dungeon
 controls.action.attack,Attacca,Attack
 controls.action.shield,Alza lo scudo (tieni premuto),Raise the shield (hold)
@@ -673,6 +679,7 @@ place.citta.name,Città,Town
 place.free_plot,Lotto libero,Free plot
 dungeon.floor.title,Piano {floor},Floor {floor}
 interaction.descend,Scendi al piano {floor},Go down to floor {floor}
+interaction.boss_exit,Torna in città,Return to the city
 controls.action.interact,Interagisci (parla),Interact (talk)
 controls.action.interact_previous,Scelta prima nell'elenco degli inviti,Previous choice in the interaction list
 controls.action.interact_next,Scelta dopo nell'elenco degli inviti,Next choice in the interaction list
@@ -689,6 +696,7 @@ debug.console.help,Comandi:{commands},Commands:{commands}
 debug.console.help_line,{usage} — {help},{usage} — {help}
 debug.console.about.go,"porta nel luogo, nella stanza o nell'edificio; in gruppo porta tutti","takes you to the place, room or building; in a group it takes everyone"
 debug.console.about.floor,"porta all'ingresso del piano del dungeon; in gruppo porta tutti","takes you to the entrance of the dungeon floor; in a group it takes everyone"
+debug.console.about.boss,"porta nella sala del boss dell'ultimo piano, davanti a lui; in gruppo porta tutti","takes you into the boss room of the last floor, in front of him; in a group it takes everyone"
 debug.console.about.enemy,fa nascere nemici della specie davanti a te,spawns enemies of the species in front of you
 debug.console.about.give,"mette oggetti nel tuo inventario, del grado che dici (common, good, fine, masterwork; se non lo dici, common)","puts items in your inventory, of the grade you say (common, good, fine, masterwork; common if you do not say)"
 debug.console.about.clock,porta l'ora del giorno,sets the time of day
@@ -705,6 +713,7 @@ debug.console.arg.clock,hh:mm,hh:mm
 debug.console.arg.day,n,n
 debug.console.done.go,Si va in {place},Going to {place}
 debug.console.done.floor,Si va al piano {floor},Going to floor {floor}
+debug.console.done.boss,Si va dal boss del piano {floor},Going to the boss of floor {floor}
 debug.console.done.enemy,Nemici: {count} × {species},Enemies: {count} × {species}
 debug.console.done.give,Nell'inventario: {count} × {item},In the inventory: {count} × {item}
 debug.console.done.clock,Ora: {time},Time: {time}

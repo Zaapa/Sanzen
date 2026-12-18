@@ -22,6 +22,10 @@
       "effects": [ { "type": "damage" } ] },
     { "id": "pit_grub_bite", "targeting": { "shape": "melee_arc", "range": 1.2, "arcDegrees": 60 }, "cooldownSeconds": 2.0, "windupSeconds": 0.467,
       "lunge": { "steps": [ { "fromSeconds": 0.3, "toSeconds": 0.467, "metres": 2.5 }, { "fromSeconds": 0.467, "toSeconds": 0.8, "metres": 0.5 } ], "stopShort": 0.5 },
-      "effects": [ { "type": "damage" } ] }
+      "effects": [ { "type": "damage" } ] },
+    { "id": "king_sweep", "targeting": { "shape": "circle", "radius": 3.5, "height": 2.0 }, "cooldownSeconds": 0, "windupSeconds": 0.933,
+      "durationSeconds": 1.2, "pulses": [0.3, 0.9], "effects": [ { "type": "damage" } ] },
+    { "id": "king_vault", "targeting": { "shape": "circle", "radius": 14.0, "height": 1.0 }, "cooldownSeconds": 0, "windupSeconds": 1.9,
+      "effects": [ { "type": "damage", "scale": 0.8 } ] }
   ]
 }

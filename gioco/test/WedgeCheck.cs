@@ -56,6 +56,9 @@ public sealed class WedgeCheck
     private int _tries;
     private LevelPlace? _zone;
 
+    // La sala del boss del primo dungeon (SNZ-40, SNZ-353).
+    private const string ThroneRoom = "cr_trono_dei_lumi";
+
     private WedgeCheck(Node host, TestPlay play, List<string> failures)
     {
         (_host, _play, _player, _camera, _failures) = (host, play, play.Player, play.Camera, failures);
@@ -133,6 +136,38 @@ public sealed class WedgeCheck
                     if (Includes("giri a caso in campo_base"))
                     {
                         check.WhateverHappens(camp, seed, size.Walks);
+                    }
+                }
+            }
+
+            // SNZ-40: la sala del trono del Re dei Lumi (SNZ-353), aperta da sola come un luogo da provare: 48 × 52 m di arena, il trono e le rientranze.
+            if (Includes($"spigoli di {ThroneRoom}") || Includes($"giri a caso in {ThroneRoom}"))
+            {
+                var trial = check._play.GetNode<LevelTrial>("LevelTrial");
+                trial.Go(ThroneRoom);
+                for (var wait = 0; wait < 600 && trial.Level?.Plan.Level.Name != ThroneRoom; wait++)
+                {
+                    await host.ToSignal(host.GetTree(), SceneTree.SignalName.PhysicsFrame);
+                }
+
+                if (trial.Level is not { } throne || throne.Plan.Level.Name != ThroneRoom)
+                {
+                    failures.Add($"incastri: {ThroneRoom} non si apre");
+                }
+                else
+                {
+                    check._zone = throne;
+                    foreach (var seed in size.Seeds)
+                    {
+                        if (Includes($"spigoli di {ThroneRoom}"))
+                        {
+                            check.EveryCornerIsLeft(throne, seed, size.Corners);
+                        }
+
+                        if (Includes($"giri a caso in {ThroneRoom}"))
+                        {
+                            check.WhateverHappens(throne, seed, size.Walks);
+                        }
                     }
                 }
             }

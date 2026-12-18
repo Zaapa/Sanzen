@@ -193,6 +193,21 @@ public sealed class Combatant
     public double RiposteSecondsLeft { get; private set; }
 
     private double _riposteScale = 1;
+    private double _exposedScale = 1;
+
+    /// <summary>Per quanti secondi ancora è scoperto (SNZ-40, l'inciampo del boss): i colpi che prende valgono <see cref="TakenScale"/> volte.</summary>
+    public double ExposedSecondsLeft { get; private set; }
+
+    /// <summary>Quante volte vale il danno che prende adesso: quello di quando è scoperto, o 1.</summary>
+    public double TakenScale => ExposedSecondsLeft > 0 ? _exposedScale : 1;
+
+    /// <summary>Resta scoperto per <paramref name="seconds"/> secondi: i colpi che prende valgono <paramref name="scale"/> volte (SNZ-40).</summary>
+    public void Expose(double seconds, double scale)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(seconds);
+        ArgumentOutOfRangeException.ThrowIfNegative(scale);
+        (ExposedSecondsLeft, _exposedScale) = (seconds, scale);
+    }
 
     /// <summary>Si gira verso <paramref name="yaw"/>, in radianti.</summary>
     public void Face(float yaw) => Yaw = yaw;
@@ -246,6 +261,7 @@ public sealed class Combatant
         DodgeSecondsLeft = Math.Max(0, DodgeSecondsLeft - deltaSeconds);
         StaggerSecondsLeft = Math.Max(0, StaggerSecondsLeft - deltaSeconds);
         RiposteSecondsLeft = Math.Max(0, RiposteSecondsLeft - deltaSeconds);
+        ExposedSecondsLeft = Math.Max(0, ExposedSecondsLeft - deltaSeconds);
         if (Guard is { } guard)
         {
             guard.Tick(deltaSeconds); // la stamina la fa tornare lo scudo, che sa se è alzato

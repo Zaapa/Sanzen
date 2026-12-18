@@ -46,6 +46,7 @@ public partial class DebugCommands : Node
 
     public const string GoKey = "debug.console.done.go";
     public const string FloorKey = "debug.console.done.floor";
+    public const string BossKey = "debug.console.done.boss";
     public const string EnemyKey = "debug.console.done.enemy";
     public const string GiveKey = "debug.console.done.give";
     public const string ClockKey = "debug.console.done.clock";
@@ -63,6 +64,7 @@ public partial class DebugCommands : Node
     [
         new(new("vai", "debug.console.about.go", [new("debug.console.arg.place", CommandArgumentKind.Place)]), (commands, peer, line) => commands.Go(line)),
         new(new("piano", "debug.console.about.floor", [new("debug.console.arg.floor", CommandArgumentKind.Count)]), (commands, peer, line) => commands.Floor(line)),
+        new(new("boss", "debug.console.about.boss", []), (commands, peer, line) => commands.Boss(line)),
         new(new("nemico", "debug.console.about.enemy", [new("debug.console.arg.species", CommandArgumentKind.Species), new("debug.console.arg.count", CommandArgumentKind.Count, Optional: true)]), (commands, peer, line) => commands.Enemy(peer, line)),
         new(new("dai", "debug.console.about.give", [new("debug.console.arg.item", CommandArgumentKind.Item), new("debug.console.arg.count", CommandArgumentKind.Count, Optional: true), new("debug.console.arg.grade", CommandArgumentKind.Grade, Optional: true)]), (commands, peer, line) => commands.Give(peer, line)),
         new(new("ora", "debug.console.about.clock", [new("debug.console.arg.clock", CommandArgumentKind.Clock)]), (commands, peer, line) => commands.Clock(line)),
@@ -220,6 +222,18 @@ public partial class DebugCommands : Node
         }
 
         return trial.Go(floors.PlaceOf(number)) is null ? Done(FloorKey, ("floor", Number(number))) : Failed(CannotKey, ("value", line.Text(0)));
+    }
+
+    // La sala del boss dell'ultimo piano (SNZ-40), alla sua soglia: come «piano», e in gruppo l'ospite porta tutti.
+    private DebugCommandOutcome Boss(ParsedCommand line)
+    {
+        var trial = Place.GetNodeOrNull<LevelTrial>("LevelTrial");
+        if (trial?.Floors?.Floors is not { } floors || trial.GoBoss() is not null)
+        {
+            return Failed(CannotKey, ("value", line.Spec.Name));
+        }
+
+        return Done(BossKey, ("floor", Number(floors.Count)));
     }
 
     private DebugCommandOutcome Enemy(int peer, ParsedCommand line)

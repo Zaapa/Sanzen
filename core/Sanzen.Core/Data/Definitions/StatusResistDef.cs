@@ -21,11 +21,15 @@ public sealed record StatusResistDef
     /// <summary>Contro la provocazione; da 0 a 1.</summary>
     public double Taunt { get; init; }
 
+    /// <summary>Contro la spinta dei colpi (SNZ-40: il turbine sul boss), la parte della strada che toglie; da 0 a 1.</summary>
+    public double Push { get; init; }
+
     internal void Validate(ValidationScope scope, string field)
     {
         Require("burn", Burn);
         Require("freeze", Freeze);
         Require("taunt", Taunt);
+        Require("push", Push);
 
         void Require(string name, double value)
         {

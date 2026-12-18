@@ -47,11 +47,13 @@ public class EnemyTacticsDataTests
     public void RealData_EverySpeciesFightsWithTheSameBrainAndItsOwnNumbers()
     {
         var real = ContentLoader.Load(new DirectoryContentSource(RepositoryPaths.GameData)).Value;
-        var stages = real.Species.All.SelectMany(species => species.Stages.Select(stage => (Name: $"{species.Id}/{stage.Id}", Stage: stage))).ToList();
+        // Il boss (SNZ-40) combatte con le sue mosse, non con le tattiche del branco: non schiva e non aggira.
+        var fighters = real.Species.All.Where(species => species.Stages.All(stage => stage.Boss is null)).ToList();
+        var stages = fighters.SelectMany(species => species.Stages.Select(stage => (Name: $"{species.Id}/{stage.Id}", Stage: stage))).ToList();
 
         Assert.All(stages, each => Assert.True(each.Stage.Tactics is { DodgeChance: > 0 }, $"{each.Name}: senza tattiche, o non schiva mai"));
-        Assert.Single(stages.Select(each => each.Stage.Brain).Distinct());
-        Assert.Equal(real.Species.All.Count, real.Species.All.Select(species => species.Stages[0].Tactics).Distinct().Count());
+        Assert.Single(real.Species.All.SelectMany(species => species.Stages).Select(stage => stage.Brain).Distinct());
+        Assert.Equal(fighters.Count, fighters.Select(species => species.Stages[0].Tactics).Distinct().Count());
     }
 
     private static Sanzen.Core.Common.Result<ContentDb> Read(string stageFields)

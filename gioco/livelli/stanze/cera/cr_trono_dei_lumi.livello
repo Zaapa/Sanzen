@@ -302,8 +302,8 @@ grotta_soffitto 44 6 40 0
 grotta_soffitto 44 6 44 180
 cera_mucchio 24 0 3.1 0 scala 2.2
 sedia 24 0 2.85 180 scala 2.6
-candelabro_cera 20.5 0 2.45 0 scala 1.6 luce 1.4 8
-candelabro_cera 27.5 0 2.45 0 scala 1.6 luce 1.4 8
+candelabro_cera 20.5 0 2.45 0 scala 1.6 luce 1.4 8 gruppo buio
+candelabro_cera 27.5 0 2.45 0 scala 1.6 luce 1.4 8 gruppo buio
 cera_colata_parete_alta 19 0 2 180
 cera_colata_parete_alta 29 0 2 180
 cera_colata_parete_alta 17 0 5.5 270
@@ -350,12 +350,12 @@ cera_colata_terra 21.67 0 19.31 330
 cera_colata_terra 26.33 0 19.31 0
 cera_colata_terra 30.36 0 21.64 30
 cera_colata_terra 32.69 0 25.67 60
-candele_gruppo 5.425 0 28 270 luce 1.6 10
-candele_gruppo 42.575 0 28 90 luce 1.6 10
-candelabro_cera 10 0 9.3 0 luce 1.3 8
-candelabro_cera 38 0 9.3 0 luce 1.3 8
-candelabro_cera 10 0 46.7 180 luce 1.3 8
-candelabro_cera 38 0 46.7 180 luce 1.3 8
+candele_gruppo 5.425 0 28 270 luce 1.6 10 gruppo buio
+candele_gruppo 42.575 0 28 90 luce 1.6 10 gruppo buio
+candelabro_cera 10 0 9.3 0 luce 1.3 8 gruppo buio
+candelabro_cera 38 0 9.3 0 luce 1.3 8 gruppo buio
+candelabro_cera 10 0 46.7 180 luce 1.3 8 gruppo buio
+candelabro_cera 38 0 46.7 180 luce 1.3 8 gruppo buio
 colonna 17 0 9 0
 colonna 31 0 9 0
 colonna 5 0 15 0
@@ -453,17 +453,10 @@ distruttibile 17 1 2
 distruttibile 30 1 2
 distruttibile 7 1 46
 distruttibile 40 1 46
-
-// SNZ-40: i marcatori del boss, proposti dal level designer (SNZ-353). Il lettore non li conosce ancora: li accende
-// BOSS_NEL_LETTORE in prova/genera_trono_dei_lumi.py. boss <x> <strato> <z> [gradi]: dove compare il Re; rinforzo: dove
-// l'Editto fa entrare i goblin; chiusura: il vano che si sbarra allo scontro (largo 2 come uscita); portale_vittoria: dove
-// si apre il portale verso la città dopo la vittoria.
-// boss 24 1 8 0
-// rinforzo 3 1 18
-// rinforzo 3 1 38
-// rinforzo 44 1 18
-// rinforzo 44 1 38
-// chiusura 23 1 51
-// portale_vittoria 24 1 13
-// Il gruppo di luci «buio», che il Buio spegne: tutte le copie con luce di questa stanza (8); la luce
-// dell'ingresso (il marcatore luce) no. Con il lettore pronto ogni copia porta in coda «gruppo buio».
+boss 24 1 8 0
+rinforzo 3 1 18
+rinforzo 3 1 38
+rinforzo 44 1 18
+rinforzo 44 1 38
+chiusura 23 1 51
+portale_vittoria 24 1 13

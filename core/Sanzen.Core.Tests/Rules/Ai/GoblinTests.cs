@@ -132,7 +132,7 @@ public class GoblinTests
     [InlineData("\"sightDegrees\": 120", "\"sightDegrees\": 0", "stages[1].senses.sightDegrees")]
     [InlineData("\"giveUpDistance\": 30", "\"giveUpDistance\": 3", "stages[1].senses.giveUpDistance")]
     [InlineData("\"count\": [5, 10]", "\"count\": [10, 5]", "stages[1].loot[0].count")]
-    [InlineData("\"maxHealth\": 60", "\"maxHealth\": 0", "stages[1].baseStats.maxHealth")]
+    [InlineData("\"maxHealth\": 60,", "\"maxHealth\": 0,", "stages[1].baseStats.maxHealth")] // con la virgola: non il 600 del Re dei Lumi (SNZ-40)
     [InlineData("\"abilities\": [\"goblin_cleave\"]", "\"abilities\": [\"nothing_like_this\"]", "stages[1].abilities[0]")]
     public void WrongStage_IsAnErrorNamingItsField(string before, string after, string field)
     {

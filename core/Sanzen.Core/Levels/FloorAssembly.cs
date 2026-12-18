@@ -7,7 +7,14 @@ namespace Sanzen.Core.Levels;
 /// <param name="Loot">Per ogni punto <c>bottino</c>, se è pieno.</param>
 /// <param name="Breakables">Per ogni punto <c>distruttibile</c>, se c'è l'oggetto.</param>
 /// <param name="LootTable">Il bottino dei punti pieni di questo pezzo (SNZ-227); senza, quello di <see cref="FloorDressing.Loot"/>.</param>
-public sealed record FloorPart(string Level, int Quarter, IReadOnlyList<string?> Enemies, IReadOnlyList<bool> Loot, IReadOnlyList<bool> Breakables, IReadOnlyList<FloorLoot>? LootTable = null);
+public sealed record FloorPart(string Level, int Quarter, IReadOnlyList<string?> Enemies, IReadOnlyList<bool> Loot, IReadOnlyList<bool> Breakables, IReadOnlyList<FloorLoot>? LootTable = null)
+{
+    /// <summary>
+    /// Nella stanza del boss dell'ultimo piano (SNZ-40), la specie del boss: compare al punto <see cref="BossPoints.Boss"/>, o al primo punto
+    /// <c>nemico</c>, e le uscite usate della stanza diventano la sua soglia (<see cref="BossPoints.Threshold"/>). <c>null</c> nelle altre.
+    /// </summary>
+    public string? Boss { get; init; }
+}
 
 /// <summary>
 /// Due pezzi che confinano, ognuno col lato dell'uscita che usa, girato col giro del suo <see cref="FloorPart"/>: l'uscita è quella che, girata
@@ -285,6 +292,8 @@ public static class FloorAssembly
     private static void AddMarkers(int index, Room room, FloorPart part, int atX, int atZ, int seed, FloorDressing dressing, List<LevelMarker> markers, List<LevelCopy> copies)
     {
         var (enemy, loot, breakable) = (0, 0, 0);
+        var bossPlaced = false;
+        LevelMarker? firstEnemy = null;
         foreach (var marker in room.Level.Markers)
         {
             var cells = marker.Cells.Select(cell => QuarterTurn.CellInPlan(cell.X, cell.Z, room.Level.Width, room.Level.Depth, room.Quarter)).ToList();
@@ -296,13 +305,26 @@ public static class FloorAssembly
             };
             switch (marker.Kind)
             {
+                case LevelMarkerKind.Exit when part.Boss is not null && marker.Side is { } own && room.Used.Contains(own):
+                    // La soglia della sala del boss (SNZ-40): l'uscita da cui si entra, girata, col suo lato e la sua larghezza.
+                    markers.Add(turned with { Kind = LevelMarkerKind.Point, Id = BossPoints.Threshold });
+                    break;
                 case LevelMarkerKind.Exit:
                 case LevelMarkerKind.Start when index != 0:
+                    break;
+                case LevelMarkerKind.Point when part.Boss is { } boss && marker.Id == BossPoints.Boss:
+                    markers.Add(turned);
+                    markers.Add(turned with { Kind = LevelMarkerKind.Enemy, Id = boss });
+                    bossPlaced = true;
                     break;
                 case LevelMarkerKind.Enemy:
                     if (part.Enemies.ElementAtOrDefault(enemy++) is { } species)
                     {
                         markers.Add(turned with { Id = species });
+                    }
+                    else if (part.Boss is { } boss && firstEnemy is null)
+                    {
+                        firstEnemy = turned with { Id = boss };
                     }
 
                     break;
@@ -332,6 +354,12 @@ public static class FloorAssembly
                     markers.Add(turned);
                     break;
             }
+        }
+
+        // Senza il punto «boss», il boss sta al primo punto nemico della sua stanza (SNZ-40).
+        if (!bossPlaced && firstEnemy is not null)
+        {
+            markers.Add(firstEnemy);
         }
     }
 

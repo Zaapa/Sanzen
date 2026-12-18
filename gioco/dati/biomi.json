@@ -1,6 +1,6 @@
 {
   "entries": [
-    { "id": "primo_dungeon", "composer": "room_graph", "floors": 10, "species": [
+    { "id": "primo_dungeon", "composer": "room_graph", "floors": 10, "boss": "goblin_king", "exitTo": "citta", "species": [
       { "speciesId": "pit_grub", "weight": 3, "floors": [1, 4] },
       { "speciesId": "lantern_spider", "weight": 2, "floors": [1, 4] },
       { "speciesId": "goblin", "weight": 1, "floors": [5, 10] }

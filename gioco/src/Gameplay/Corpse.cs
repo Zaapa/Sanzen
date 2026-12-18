@@ -146,10 +146,10 @@ public partial class Corpse : Node3D
         }
     }
 
-    // SNZ-214: la fine della clip della morte, ferma; svuotato, sfuma fino a sparire.
+    // SNZ-214: la fine della clip della morte, ferma, anche per le luci (Glow, o Lantern del boss, SNZ-40); svuotato, sfuma fino a sparire.
     private void LieLikeTheEnemy()
     {
-        foreach (var player in new[] { EnemyAnimation, GetNodeOrNull<AnimationPlayer>("Visual/Glow") })
+        foreach (var player in new[] { EnemyAnimation, GetNodeOrNull<AnimationPlayer>("Visual/Glow") ?? GetNodeOrNull<AnimationPlayer>("Visual/Lantern") })
         {
             if (player?.HasAnimation(DeathClip) == true)
             {
