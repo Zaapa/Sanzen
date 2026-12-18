@@ -1,0 +1,127 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/UI/QuestBoardScreen.cs" id="1_board"]
+[ext_resource type="Script" path="res://src/UI/QuestStars.cs" id="2_stars"]
+
+[node name="QuestBoardScreen" type="PanelContainer"]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -860.0
+offset_top = -480.0
+offset_right = 860.0
+offset_bottom = 480.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"InventoryPanel"
+script = ExtResource("1_board")
+
+[node name="Box" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Header" type="HBoxContainer" parent="Box"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="Title" type="Label" parent="Box/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+auto_translate_mode = 2
+theme_type_variation = &"SubheaderLabel"
+
+[node name="Taken" type="Label" parent="Box/Header"]
+layout_mode = 2
+size_flags_vertical = 4
+auto_translate_mode = 2
+theme_type_variation = &"WarningLabel"
+
+[node name="Body" type="HBoxContainer" parent="Box"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 32
+
+[node name="Notices" type="VBoxContainer" parent="Box/Body"]
+custom_minimum_size = Vector2(820, 0)
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Empty" type="Label" parent="Box/Body/Notices"]
+visible = false
+layout_mode = 2
+text = "quest.desk.empty"
+theme_type_variation = &"SmallLabel"
+autowrap_mode = 3
+
+[node name="Detail" type="VBoxContainer" parent="Box/Body"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 14
+
+[node name="Stars" type="Control" parent="Box/Body/Detail"]
+custom_minimum_size = Vector2(0, 26)
+layout_mode = 2
+size_flags_horizontal = 0
+mouse_filter = 2
+script = ExtResource("2_stars")
+
+[node name="Name" type="Label" parent="Box/Body/Detail"]
+layout_mode = 2
+auto_translate_mode = 2
+theme_type_variation = &"SubheaderLabel"
+autowrap_mode = 3
+
+[node name="Description" type="Label" parent="Box/Body/Detail"]
+layout_mode = 2
+auto_translate_mode = 2
+autowrap_mode = 3
+
+[node name="Goal" type="Label" parent="Box/Body/Detail"]
+layout_mode = 2
+auto_translate_mode = 2
+theme_type_variation = &"ValueLabel"
+autowrap_mode = 3
+
+[node name="RewardTitle" type="Label" parent="Box/Body/Detail"]
+layout_mode = 2
+text = "quest.reward"
+theme_type_variation = &"SmallLabel"
+
+[node name="Reward" type="HBoxContainer" parent="Box/Body/Detail"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Spacer" type="Control" parent="Box/Body/Detail"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="Action" type="Button" parent="Box/Body/Detail"]
+custom_minimum_size = Vector2(320, 0)
+layout_mode = 2
+size_flags_horizontal = 0
+auto_translate_mode = 2
+
+[node name="Message" type="Label" parent="Box/Body/Detail"]
+layout_mode = 2
+auto_translate_mode = 2
+theme_type_variation = &"WarningLabel"
+autowrap_mode = 3
+
+[node name="Footer" type="HBoxContainer" parent="Box"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="Close" type="Button" parent="Box/Footer"]
+layout_mode = 2
+text = "quest.close"
+
+[node name="Hint" type="Label" parent="Box/Footer"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+text = "quest.hint"
+theme_type_variation = &"SmallLabel"
+autowrap_mode = 3

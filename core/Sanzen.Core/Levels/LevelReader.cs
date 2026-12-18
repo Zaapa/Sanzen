@@ -69,6 +69,8 @@ public sealed class LevelReader
         ["struttura"] = LevelMarkerKind.Structure,
         ["grande_cassa"] = LevelMarkerKind.GroupChest,
         ["punto"] = LevelMarkerKind.Point,
+        ["bacheca"] = LevelMarkerKind.QuestBoard,
+        ["bancone"] = LevelMarkerKind.QuestDesk,
         [BossPoints.Boss] = LevelMarkerKind.Point,
         [BossPoints.Summon] = LevelMarkerKind.Point,
         [BossPoints.Closure] = LevelMarkerKind.Point,

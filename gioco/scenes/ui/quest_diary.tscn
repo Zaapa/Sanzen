@@ -1,0 +1,19 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/UI/QuestDiary.cs" id="1_diary"]
+
+[node name="QuestDiary" type="CanvasLayer"]
+script = ExtResource("1_diary")
+
+[node name="Frame" type="PanelContainer" parent="." groups=["hud_box"]]
+offset_left = 32.0
+offset_top = 96.0
+offset_right = 552.0
+offset_bottom = 96.0
+mouse_filter = 2
+theme_type_variation = &"HudFrame"
+
+[node name="Rows" type="VBoxContainer" parent="Frame"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4

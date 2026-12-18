@@ -58,6 +58,18 @@ public class LevelReaderTests
         Assert.All(level.Markers.Where(marker => marker.Kind != LevelMarkerKind.Merchant), marker => Assert.Null(marker.Id));
     }
 
+    // SNZ-368: la bacheca della gilda e il bancone delle segretarie sono marcatori col solo posto, come il baule.
+    [Fact]
+    public void TheBoardAndTheDesk_AreMarkersWithTheirPlace()
+    {
+        var level = Read(LevelSample.Room.ReplaceLineEndings("\n").Replace("nemico 3 1 3", "bacheca 3 1 1  // gli annunci\nbancone 6 1 2"));
+
+        var board = Assert.Single(level.Markers, marker => marker.Kind == LevelMarkerKind.QuestBoard);
+        var desk = Assert.Single(level.Markers, marker => marker.Kind == LevelMarkerKind.QuestDesk);
+        Assert.Equal((3, 1, 1, null), (board.X, board.Layer, board.Z, board.Id));
+        Assert.Equal((6, 1, 2), (desk.X, desk.Layer, desk.Z));
+    }
+
     // SNZ-40: i punti della sala del boss hanno la loro parola, e il nome è la parola; la chiusura prende il lato del bordo su cui sta e la
     // larghezza di un'uscita; una copia può dire il suo gruppo in coda, dopo la luce.
     [Fact]

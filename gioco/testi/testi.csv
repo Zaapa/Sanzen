@@ -768,6 +768,30 @@ quest.bounty_goblin_deep.name,Taglia della settimana: le sentinelle del Re,Bount
 quest.bounty_goblin_deep.desc,"Negli ultimi piani i goblin fanno la guardia alla sala del Re dei Lumi: abbattine dieci laggiù, dall'ottavo piano in giù.","On the last floors the goblins stand guard over the hall of the King of Lights: bring down ten of them there, from the eighth floor down."
 quest.contract_depth_10.name,Contratto della settimana: l'ultimo piano,Contract of the week: the last floor
 quest.contract_depth_10.desc,"La gilda vuole sapere chi è in grado di arrivare fino in fondo: raggiungi il decimo piano, dove il Re dei Lumi aspetta.","The guild wants to know who can make it all the way down: reach the tenth floor, where the King of Lights waits."
+quest.board.title,Bacheca degli incarichi,Job board
+quest.desk.title,Bancone della gilda,Guild counter
+quest.board.active,Presi {count}/{most},Taken {count}/{most}
+quest.board.empty,La bacheca è vuota,The board is empty
+quest.desk.empty,Niente da consegnare,Nothing to hand in
+quest.board.take,Prendi,Take
+quest.board.taken_already,Presa,Taken
+quest.board.taken,Presa: la trovi nel diario,Taken: it is in your journal
+quest.desk.turn_in,Consegna,Hand in
+quest.desk.paid,Premio ritirato: {coins} monete,Reward collected: {coins} coins
+quest.state.ready,pronta,ready
+quest.state.done,fatta,done
+quest.reward,Premio,Reward
+quest.reward.class_points,+{points} punti di classe,+{points} class points
+quest.goal.hunt,{species}: {count}/{goal},{species}: {count}/{goal}
+quest.goal.hunt_floors,"{species}: {count}/{goal}, piani {from}-{to}","{species}: {count}/{goal}, floors {from}-{to}"
+quest.goal.deliver,{item}: {count}/{goal},{item}: {count}/{goal}
+quest.goal.reach_floor,Raggiungi il piano {floor},Reach floor {floor}
+quest.goal.defeat_boss,Sconfiggi {species},Defeat {species}
+quest.close,Chiudi,Close
+quest.hint,"Frecce o croce: scegli · Invio o A: conferma · Esc o B: chiudi","Arrows or D-pad: choose · Enter or A: confirm · Esc or B: close"
+quest.diary.line,{name} {count}/{goal},{name} {count}/{goal}
+quest.diary.ready,{name} {count}/{goal} · alla gilda,{name} {count}/{goal} · to the guild
+quest.diary.ready_notice,Incarico pronto: torna alla gilda,Job ready: go back to the guild
 interaction.talk,Parla con {name},Talk to {name}
 interaction.gather,Raccogli {name},Gather {name}
 interaction.work,Lavora: {name},Work: {name}
@@ -791,6 +815,8 @@ dungeon.floor.title,Piano {floor},Floor {floor}
 dungeon.run.class_points,{class}: +{points} punti,{class}: +{points} points
 interaction.descend,Scendi al piano {floor},Go down to floor {floor}
 interaction.boss_exit,Torna in città,Return to the city
+interaction.quest_board,Leggi la bacheca,Read the board
+interaction.quest_desk,Parla con la segretaria,Talk to the clerk
 controls.action.interact,Interagisci (parla),Interact (talk)
 controls.action.interact_previous,Scelta prima nell'elenco degli inviti,Previous choice in the interaction list
 controls.action.interact_next,Scelta dopo nell'elenco degli inviti,Next choice in the interaction list
