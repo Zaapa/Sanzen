@@ -22,9 +22,9 @@ public class JobExperienceSaveTests
     }
 
     [Fact]
-    public void TheSchemaIsVersion17()
+    public void TheSchemaIsVersion17OrLater()
     {
-        Assert.Equal(17, CampaignSchema.CurrentVersion);
+        Assert.True(CampaignSchema.CurrentVersion >= 17, $"versione {CampaignSchema.CurrentVersion}");
     }
 
     [Theory]
@@ -35,7 +35,7 @@ public class JobExperienceSaveTests
     {
         var campaign = Read(SampleText(version));
 
-        Assert.Equal(17, campaign.SchemaVersion);
+        Assert.Equal(CampaignSchema.CurrentVersion, campaign.SchemaVersion);
         Assert.All(campaign.Characters, character => Assert.Equal(0, character.JobExperience));
         Assert.NotEmpty(campaign.Characters);
     }

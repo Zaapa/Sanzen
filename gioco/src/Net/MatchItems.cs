@@ -614,6 +614,14 @@ public sealed partial class MatchItems(MatchSync match, ItemRules rules, Func<Ca
             return;
         }
 
+        // SNZ-275: mentre qualcuno ci lavora a mano la struttura è sua.
+        if (Crafting.RecipeOf(recipe) is { } busy && _works.ContainsKey(busy.StructureId))
+        {
+            match.LogRefusal(peer, $"{Tag} il peer {peer} non lavora {recipe.Value}: {busy.StructureId.Value} è occupata");
+            Answer(peer, CraftingErrorCodes.StructureBusy);
+            return;
+        }
+
         // SNZ-230: la struttura deve essere costruita e chi chiede vicino al suo lotto; lo giudica l'ospite, non la schermata.
         if (Crafting.RecipeOf(recipe) is { } where && Unreachable(peer, where.StructureId) is { } far)
         {
@@ -686,6 +694,14 @@ public sealed partial class MatchItems(MatchSync match, ItemRules rules, Func<Ca
             return;
         }
 
+        // SNZ-275: mentre qualcuno ci lavora a mano, il deposito è suo.
+        if (_works.ContainsKey(structure))
+        {
+            match.LogRefusal(peer, $"{Tag} il peer {peer} non prende dal deposito di {take.StructureId}: è occupato");
+            Answer(peer, CraftingErrorCodes.StructureBusy);
+            return;
+        }
+
         if (Unreachable(peer, structure) is { } far)
         {
             match.LogRefusal(peer, $"{Tag} il peer {peer} non prende dal deposito di {take.StructureId}: non raggiungibile ({far})");
@@ -702,6 +718,9 @@ public sealed partial class MatchItems(MatchSync match, ItemRules rules, Func<Ca
         }
 
         var added = to.Member?.Ledger.Added(taken.Value);
+
+        // SNZ-275: un Comune di un lavoro salvato che aspettava un posto entra ora, e si salva insieme.
+        DeliverWaiting(structure);
         var notSaved = to.Member is { } member ? match.Session!.Characters!.Store([member]) : SaveOwn();
         GD.Print($"{Tag} il peer {peer} prende dal deposito di {take.StructureId}: {taken.Value.ItemId.Value} ×{taken.Value.Quantity}");
         AnnounceStore(structure);

@@ -62,7 +62,8 @@ public sealed class CharacterProgression
 
     /// <summary>
     /// Un lavoro riuscito (<see cref="ItemCrafted"/>, SNZ-273) dà a chi l'ha fatto l'esperienza del suo job. Il lavoro col clic dà sempre quella
-    /// di <see cref="CraftingParameters.QuickCraftExperience"/>, alla Fucina come al Laboratorio. Un lavoro senza nome di chi l'ha fatto, o di
+    /// di <see cref="CraftingParameters.QuickCraftExperience"/>, alla Fucina come al Laboratorio; il lavoro a mano quella che dice l'evento
+    /// (<see cref="ItemCrafted.Experience"/>, SNZ-275). Un lavoro senza nome di chi l'ha fatto, o di
     /// chi non è in partita, non dà niente.
     /// </summary>
     public void OnItemCrafted(ItemCrafted crafted, CraftingParameters parameters)
@@ -74,7 +75,8 @@ public sealed class CharacterProgression
             return;
         }
 
-        var experience = (int)Math.Min((long)before.JobExperience + parameters.QuickCraftExperience, int.MaxValue);
+        var gained = Math.Max(0, crafted.Experience ?? parameters.QuickCraftExperience);
+        var experience = (int)Math.Min((long)before.JobExperience + gained, int.MaxValue);
         _progress[crafterId] = before with { JobExperience = experience };
     }
 

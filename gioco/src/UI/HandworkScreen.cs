@@ -1,0 +1,853 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using Godot;
+using Sanzen.Boot;
+using Sanzen.Core.Data.Definitions;
+using Sanzen.Core.Data.Definitions.Handwork;
+using Sanzen.Core.Data.Ids;
+using Sanzen.Core.Data.Localization;
+using Sanzen.Core.Data.Registries;
+using Sanzen.Core.Models;
+using Sanzen.Core.Rules.Characters;
+using Sanzen.Core.Rules.Crafting;
+using Sanzen.Core.Rules.Inventory;
+using Sanzen.Gameplay;
+using Sanzen.World;
+
+namespace Sanzen.UI;
+
+/// <summary>
+/// Il lavoro a mano alla Fucina (SNZ-276, MINIGIOCO_FABBRO §2-§7), tutto in prima persona. «Lavora a mano» nella schermata della lavorazione
+/// chiede di cominciare (<see cref="Ask"/>); se chi decide dice sì, la schermata si chiude e il personaggio, senza camminare, scivola da una
+/// postazione all'altra della Fucina (<see cref="HandworkStations"/>: la forgia col mantice, l'incudine, la vasca, la mola o il banco), con la
+/// camera agli occhi che va dove la posa vuole (<see cref="ThirdPersonCamera.SetWorkLook"/>) senza scatti. A ogni postazione si gioca una fase
+/// (<see cref="HandworkPlay"/>, le regole in Sanzen.Core) con due comandi, Lavora (<c>craft_act</c>) e i quattro segni (<c>craft_up/right/down/left</c>),
+/// mostrati col simbolo del dispositivo usato per ultimo; in alto la fase («Martellatura · 2 di 4»), a lato un indicatore piccolo
+/// (<see cref="HandworkGauge"/>). Busto e braccia fanno le pose della Fucina con martello, pinza e pezzo (<see cref="HandworkBody"/>), e ogni gesto
+/// va anche a chi guarda (<see cref="IHandwork.ShowGesture"/>). La prima fase finita è la colata (<see cref="IHandwork.Pour"/>), le altre si
+/// mandano insieme alla fine (<see cref="IHandwork.FinishHandwork"/>); l'esito dice il grado, la statistica che ne viene, il punteggio, i
+/// materiali risparmiati e l'esperienza. «Smetti» (Esc, Start) chiede conferma, in ogni momento, e dice che cosa succede: prima della colata i
+/// materiali restano, dopo il pezzo esce Comune. Mentre si lavora la schermata tiene il focus: il personaggio non si muove, non colpisce, e il
+/// rombo delle scorciatoie non si vede. Le postazioni, le distanze e gli sguardi stanno in <c>handwork_screen.tscn</c>.
+/// </summary>
+public partial class HandworkScreen : Control
+{
+    /// <summary>La scena.</summary>
+    public const string Scene = "res://scenes/ui/handwork_screen.tscn";
+
+    private const string ErrorKeyPrefix = "error.";
+    private const string StructureType = "structure";
+    private static readonly StringName ActAction = "craft_act";
+    private static readonly StringName StopAction = "menu_toggle";
+    private static readonly StringName AcceptAction = "ui_accept";
+    private static readonly StringName CancelAction = "ui_cancel";
+    private static readonly StringName[] SignActions = ["craft_up", "craft_right", "craft_down", "craft_left"];
+
+    private readonly string[] _signGlyphs = new string[4];
+    private readonly string[] _hitTexts = new string[3];
+    private readonly List<HandworkPhaseReport> _rest = [];
+    private IHandwork? _work;
+    private HandworkRules? _rules;
+    private ContentDb? _content;
+    private CarriedItems? _carried;
+    private PlayerController? _player;
+    private ThirdPersonCamera? _camera;
+    private Func<LevelPlace?>? _level;
+    private HandworkPlay? _play;
+    private HandworkBody? _body;
+    private StructureId _structure;
+    private RecipeId _recipe;
+    private HandworkStep _step;
+    private IReadOnlyList<RecipeItem>? _taken;
+    private Vector3? _structureAt;
+    private Vector3 _from;
+    private Vector3 _to;
+    private float _fromYaw;
+    private float _toYaw;
+    private float _glide;
+    private float _glideSeconds;
+    private float _lookYaw;
+    private float _lookPitch;
+    private double _resultSeconds;
+    private bool _isPouringShown;
+    private HandworkPose? _bodyPose;
+    private HandworkPiece _bodyPiece;
+    private bool _bodyPouring;
+    private string _actGlyph = string.Empty;
+    private string _stopGlyph = string.Empty;
+    private ControlDevice? _glyphDevice;
+    private int _shownPhase = -1;
+    private HandworkMoment _shownMoment = HandworkMoment.None;
+    private int _shownDone = -1;
+    private int _shownSign = -1;
+    private bool _textsStale = true;
+
+    private enum HandworkStep
+    {
+        Idle,
+        Asking,
+        Moving,
+        Playing,
+        Pouring,
+        Finishing,
+        Stopping,
+        Result,
+    }
+
+    /// <summary>Quali pezzi d'arredo fanno ogni postazione, nell'ordine di <see cref="HandworkStation"/>: nomi separati da virgole, il più vicino alla struttura.</summary>
+    [Export]
+    public string[] StationPieces { get; set; } = [];
+
+    /// <summary>A che distanza dal pezzo, in metri, sta chi lavora a ogni postazione, nell'ordine di <see cref="HandworkStation"/>.</summary>
+    [Export]
+    public float[] StationDistances { get; set; } = [];
+
+    /// <summary>Quanto lontano dalla struttura, in metri, si cerca il pezzo di una postazione: oltre, si lavora dove si è.</summary>
+    [Export]
+    public float StationReach { get; set; }
+
+    /// <summary>Dove guarda la camera, in giù (gradi negativi), in ogni posa, nell'ordine di <see cref="HandworkPose"/> (ELENCO.md, SNZ-277).</summary>
+    [Export]
+    public float[] PosePitchDegrees { get; set; } = [];
+
+    /// <summary>Quanto guarda a destra (gradi positivi) del corpo in ogni posa, nell'ordine di <see cref="HandworkPose"/>.</summary>
+    [Export]
+    public float[] PoseYawDegrees { get; set; } = [];
+
+    /// <summary>A che velocità al più, in metri al secondo, il corpo scivola da una postazione all'altra (non oltre la corsa, che l'ospite controlla).</summary>
+    [Export]
+    public float GlideMetersPerSecond { get; set; }
+
+    /// <summary>In quanti secondi, più o meno, lo sguardo arriva dove la posa lo vuole.</summary>
+    [Export]
+    public float LookSeconds { get; set; }
+
+    /// <summary>Il lavoro a mano in corso, per le prove; <c>null</c> fuori dal lavoro.</summary>
+    public HandworkPlay? Play => _play;
+
+    /// <summary>Vero dal sì di chi decide fino alla chiusura dell'esito.</summary>
+    public bool IsWorking => _step is not (HandworkStep.Idle or HandworkStep.Asking);
+
+    /// <summary>Vero mentre si gioca una fase (non nel passaggio, non nell'attesa di una risposta).</summary>
+    public bool IsPlaying => _step == HandworkStep.Playing;
+
+    /// <summary>Vero mentre il corpo va alla postazione dopo.</summary>
+    public bool IsMoving => _step == HandworkStep.Moving;
+
+    /// <summary>Vero mentre si vede l'esito.</summary>
+    public bool IsResultShown => _step == HandworkStep.Result;
+
+    /// <summary>Vero mentre si chiede la conferma di «Smetti».</summary>
+    public bool IsConfirming => ConfirmPanel.Visible;
+
+    /// <summary>La struttura del lavoro.</summary>
+    public StructureId Structure => _structure;
+
+    public Label TitleLabel => GetNode<Label>("Top/Title");
+
+    public HandworkGauge Gauge => GetNode<HandworkGauge>("Side/Box/Gauge");
+
+    /// <summary>Il segno da premere, col simbolo del dispositivo, sopra la barra della sequenza.</summary>
+    public Label SignLabel => GetNode<Label>("Side/Box/Gauge/Sign");
+
+    /// <summary>Che cosa fare adesso, col simbolo del tasto.</summary>
+    public Label HintLabel => GetNode<Label>("Side/Box/Hint");
+
+    /// <summary>Com'è andato l'ultimo gesto: «Perfetto!», «Buono», «Fuori».</summary>
+    public Label HitLabel => GetNode<Label>("Side/Box/Hit");
+
+    /// <summary>«Esc Smetti», col simbolo del tasto.</summary>
+    public Label StopLabel => GetNode<Label>("Stop/Text");
+
+    public PanelContainer ConfirmPanel => GetNode<PanelContainer>("Confirm");
+
+    public Label ConfirmLabel => GetNode<Label>("Confirm/Box/Text");
+
+    public Button StopButton => GetNode<Button>("Confirm/Box/Buttons/Yes");
+
+    public Button KeepButton => GetNode<Button>("Confirm/Box/Buttons/No");
+
+    public PanelContainer ResultPanel => GetNode<PanelContainer>("Result");
+
+    /// <summary>L'esito: il prodotto e il grado.</summary>
+    public Label ResultTitle => GetNode<Label>("Result/Box/Title");
+
+    /// <summary>Le righe dell'esito: la statistica, il punteggio, i materiali risparmiati, l'esperienza, il deposito.</summary>
+    public IReadOnlyList<Label> ResultLines => [.. ResultBox.GetChildren().OfType<Label>().Where(label => label.Name != "Title" && label.Name != "Close" && label.Visible)];
+
+    public Label ResultClose => GetNode<Label>("Result/Box/Close");
+
+    private VBoxContainer ResultBox => GetNode<VBoxContainer>("Result/Box");
+
+    private Control Side => GetNode<Control>("Side");
+
+    private Control Top => GetNode<Control>("Top");
+
+    private Control StopHint => GetNode<Control>("Stop");
+
+    /// <summary>Il no di chi decide all'inizio del lavoro: lo mostra la schermata della lavorazione.</summary>
+    public event Action<string>? Refused;
+
+    /// <summary>Chi decide ha detto sì: il lavoro comincia, e la schermata della lavorazione si chiude.</summary>
+    public event Action? Entered;
+
+    /// <summary>Il lavoro è finito e l'esito chiuso: si torna a giocare.</summary>
+    public event Action? Ended;
+
+    /// <summary>Chi decide il lavoro, le sue regole, i registri, ciò che il personaggio ha addosso, il suo corpo e la sua camera, e il luogo in cui è.</summary>
+    public void Setup(IHandwork work, HandworkRules rules, ContentDb content, CarriedItems carried, PlayerController player, ThirdPersonCamera camera, Func<LevelPlace?> level)
+    {
+        if (_work is not null)
+        {
+            _work.HandworkAnswered -= OnAnswered;
+            _work.WorkChanged -= OnWorkChanged;
+        }
+
+        _work = work ?? throw new ArgumentNullException(nameof(work));
+        _rules = rules ?? throw new ArgumentNullException(nameof(rules));
+        _content = content ?? throw new ArgumentNullException(nameof(content));
+        _carried = carried ?? throw new ArgumentNullException(nameof(carried));
+        _player = player ?? throw new ArgumentNullException(nameof(player));
+        _camera = camera ?? throw new ArgumentNullException(nameof(camera));
+        _level = level ?? throw new ArgumentNullException(nameof(level));
+        _work.HandworkAnswered += OnAnswered;
+        _work.WorkChanged += OnWorkChanged;
+        Gauge.Setup(rules.Parameters.Handwork);
+    }
+
+    public override void _EnterTree() => Localization.LanguageChanged += OnLanguageChanged;
+
+    public override void _ExitTree()
+    {
+        Localization.LanguageChanged -= OnLanguageChanged;
+        if (_work is not null)
+        {
+            _work.HandworkAnswered -= OnAnswered;
+            _work.WorkChanged -= OnWorkChanged;
+        }
+
+        if (IsWorking)
+        {
+            Leave();
+        }
+    }
+
+    public override void _Ready()
+    {
+        Visible = false;
+        FocusMode = FocusModeEnum.All;
+        StopButton.Pressed += ConfirmStop;
+        KeepButton.Pressed += KeepWorking;
+        SetProcess(false);
+    }
+
+    /// <summary>Chiede a chi decide di lavorare a mano la ricetta <paramref name="recipe"/> alla struttura <paramref name="structure"/>.</summary>
+    public void Ask(StructureId structure, RecipeId recipe)
+    {
+        if (_work is null || _step != HandworkStep.Idle)
+        {
+            return;
+        }
+
+        (_structure, _recipe, _step) = (structure, recipe, HandworkStep.Asking);
+        _work.StartHandwork(recipe);
+    }
+
+    /// <summary>
+    /// Per le prove dell'interfaccia e le catture (SNZ-276): la schermata ferma nella fase <paramref name="phase"/> della ricetta
+    /// <paramref name="recipe"/>, <paramref name="seconds"/> secondi dopo il suo inizio, con <paramref name="presses"/> pressioni di Lavora
+    /// all'inizio; le fasi prima sono lasciate scadere. Niente va a chi decide, e il corpo e la camera restano come sono.
+    /// </summary>
+    public void ShowSample(RecipeId recipe, int phase, double seconds, int presses)
+    {
+        _recipe = recipe;
+        _structure = _content!.Recipes.Get(recipe).StructureId;
+        _play = new HandworkPlay(_rules!, _content.Recipes.Get(recipe), 1);
+        while (_play.PhaseIndex < phase && _play.State != HandworkPlayState.Done)
+        {
+            _play.Begin();
+            for (var step = 0; step < 600 && _play.State == HandworkPlayState.Playing; step++)
+            {
+                _play.Advance(0.1);
+            }
+
+            _play.Next();
+        }
+
+        _play.Begin();
+        for (var press = 0; press < presses; press++)
+        {
+            _play.Press();
+            _play.Release();
+        }
+
+        _play.Advance(seconds);
+        (_shownPhase, _shownMoment, _shownDone, _shownSign, _textsStale) = (-1, HandworkMoment.None, -1, -1, true);
+        _step = HandworkStep.Playing;
+        ResultPanel.Visible = false;
+        ConfirmPanel.Visible = false;
+        (Side.Visible, Top.Visible, StopHint.Visible, Visible) = (true, true, true, true);
+        GrabFocus();
+        Refresh();
+    }
+
+    /// <summary>Per le prove dell'interfaccia e le catture: l'esito di un lavoro finito di grado <paramref name="grade"/>.</summary>
+    public void ShowSampleResult(ItemGrade grade, int score, int experience)
+    {
+        var recipe = _content!.Recipes.Get(_recipe);
+        _taken = [.. recipe.Ingredients.Select(item => item with { Quantity = Math.Max(0, item.Quantity - 1) })];
+        ShowResult(new HandworkReply(HandworkReplyStep.Finish, null, false, 0, grade, score, experience, _taken));
+    }
+
+    /// <summary>Per le prove dell'interfaccia: la conferma di «Smetti» aperta.</summary>
+    public void ShowSampleStop()
+    {
+        _step = HandworkStep.Playing;
+        AskStop();
+    }
+
+    /// <summary>Chiude quello che le prove hanno mostrato, senza toccare il corpo né la camera.</summary>
+    public void HideSample()
+    {
+        (_step, _play, _taken) = (HandworkStep.Idle, null, null);
+        ResultPanel.Visible = false;
+        ConfirmPanel.Visible = false;
+        Visible = false;
+    }
+
+    /// <summary>«Smetti»: chiede la conferma, come Esc o Start.</summary>
+    public void AskStop()
+    {
+        if (_step is HandworkStep.Moving or HandworkStep.Playing or HandworkStep.Pouring or HandworkStep.Finishing && !ConfirmPanel.Visible)
+        {
+            ConfirmLabel.Text = Tr(_taken is null ? "handwork.stop.before" : "handwork.stop.after");
+            StopButton.Text = Tr("handwork.stop.yes");
+            KeepButton.Text = Tr("handwork.stop.no");
+            ConfirmPanel.Visible = true;
+            KeepButton.GrabFocus();
+        }
+    }
+
+    public override void _Input(InputEvent @event)
+    {
+        if (!Visible || _play is null || @event is InputEventMouseMotion || @event.IsEcho())
+        {
+            return;
+        }
+
+        if (@event is InputEventJoypadButton or InputEventJoypadMotion)
+        {
+            _player?.Devices.GamepadUsed();
+        }
+        else if (@event is InputEventKey or InputEventMouseButton)
+        {
+            _player?.Devices.KeyboardMouseUsed();
+        }
+
+        if (ConfirmPanel.Visible)
+        {
+            // La conferma si sceglie coi pulsanti; Esc, Start e Indietro dicono «Continua».
+            if (@event.IsActionPressed(StopAction) || @event.IsActionPressed(CancelAction))
+            {
+                GetViewport().SetInputAsHandled();
+                KeepWorking();
+            }
+
+            return;
+        }
+
+        GetViewport().SetInputAsHandled();
+        if (_step == HandworkStep.Result)
+        {
+            if (_resultSeconds >= _rules!.Parameters.Handwork.ResultSeconds
+                && (@event.IsActionPressed(ActAction) || @event.IsActionPressed(AcceptAction) || @event.IsActionPressed(StopAction) || @event.IsActionPressed(CancelAction)))
+            {
+                Leave();
+            }
+
+            return;
+        }
+
+        if (@event.IsActionPressed(StopAction))
+        {
+            AskStop();
+        }
+        else if (@event.IsActionPressed(ActAction))
+        {
+            _play.Press();
+        }
+        else if (@event.IsActionReleased(ActAction))
+        {
+            _play.Release();
+        }
+        else
+        {
+            for (var sign = 0; sign < SignActions.Length; sign++)
+            {
+                if (@event.IsActionPressed(SignActions[sign]))
+                {
+                    _play.PressSign((SequenceSign)sign);
+                    break;
+                }
+            }
+        }
+    }
+
+    public override void _Process(double delta)
+    {
+        if (_play is null || _player is null || _camera is null)
+        {
+            return;
+        }
+
+        var seconds = (float)delta;
+        if (_step == HandworkStep.Moving)
+        {
+            Glide(seconds);
+        }
+        else if (_step == HandworkStep.Playing && !ConfirmPanel.Visible)
+        {
+            _play.Advance(delta);
+            ShowGestures();
+            if (_play.State == HandworkPlayState.Over)
+            {
+                PhaseOver();
+            }
+        }
+        else if (_step == HandworkStep.Result)
+        {
+            _resultSeconds += delta;
+        }
+
+        Look(seconds);
+        Refresh();
+    }
+
+    // ---------------------------------------------------------------- il giro
+
+    private void OnAnswered(HandworkReply reply)
+    {
+        switch (reply.Step)
+        {
+            case HandworkReplyStep.Start when _step == HandworkStep.Asking:
+                if (reply.Refusal is { } refused)
+                {
+                    _step = HandworkStep.Idle;
+                    Refused?.Invoke(refused);
+                }
+                else
+                {
+                    Enter(reply.Seed);
+                }
+
+                break;
+            case HandworkReplyStep.Pour when _step == HandworkStep.Pouring:
+                if (reply.Refusal is { } notPoured)
+                {
+                    Fail(notPoured, reply.IsOpen);
+                    break;
+                }
+
+                _taken = reply.Taken;
+                _play!.Next();
+                StartMoving();
+                break;
+            case HandworkReplyStep.Finish when _step == HandworkStep.Finishing:
+                if (reply.Refusal is { } notFinished)
+                {
+                    Fail(notFinished, reply.IsOpen);
+                    break;
+                }
+
+                ShowResult(reply);
+                break;
+            case HandworkReplyStep.Abort when _step == HandworkStep.Stopping:
+                ShowStopped(reply);
+                break;
+        }
+    }
+
+    // Chi decide ha chiuso il lavoro mentre si giocava (è uscito, la partita si è chiusa): si smette senza esito.
+    private void OnWorkChanged(StructureId structure)
+    {
+        if (structure == _structure && _step is HandworkStep.Moving or HandworkStep.Playing && _work?.WorkAt(structure) is not { IsOwn: true })
+        {
+            ShowMessage(Tr("handwork.ended"));
+        }
+    }
+
+    private void Enter(long seed)
+    {
+        var recipe = _content!.Recipes.Get(_recipe);
+        _play = new HandworkPlay(_rules!, recipe, seed);
+        _rest.Clear();
+        _taken = null;
+        var player = _player!;
+        _structureAt = _level?.Invoke() is { } level ? HandworkStations.StructureAt(level, _structure, player.GlobalPosition) : null;
+        _body = HandworkBody.Attach(player.GetNode<Node3D>("Body"));
+        _body.Prepare(recipe.Product.ItemId);
+        (_lookYaw, _lookPitch) = (_camera!.LookYaw, _camera.LookPitch);
+        _camera.IsAtWork = true;
+        (_shownPhase, _shownMoment, _shownDone, _shownSign, _textsStale) = (-1, HandworkMoment.None, -1, -1, true);
+        ResultPanel.Visible = false;
+        ConfirmPanel.Visible = false;
+        Side.Visible = true;
+        Top.Visible = true;
+        StopHint.Visible = true;
+        Visible = true;
+        Entered?.Invoke();
+        GrabFocus();
+        SetProcess(true);
+        StartMoving();
+    }
+
+    // Verso la postazione della fase che viene: dura almeno stepSeconds, e di più se la strada è lunga.
+    private void StartMoving()
+    {
+        var play = _play!;
+        var player = _player!;
+        var station = (int)play.Station;
+        (_from, _fromYaw) = player.WorkPose ?? (player.GlobalPosition, player.Rotation.Y);
+        var found = _level?.Invoke() is { } level && _structureAt is { } structure && station < StationPieces.Length && station < StationDistances.Length
+            ? HandworkStations.Station(level, structure, StationPieces[station], StationDistances[station], StationReach)
+            : null;
+        (_to, _toYaw) = found ?? (_from, _fromYaw);
+        _glide = 0f;
+        _glideSeconds = Mathf.Max((float)_rules!.Parameters.Handwork.StepSeconds, _from.DistanceTo(_to) / Mathf.Max(0.1f, GlideMetersPerSecond));
+        _step = HandworkStep.Moving;
+        _isPouringShown = false;
+        PlayPose(play.Pose);
+        player.WorkPose = (_from, _fromYaw);
+    }
+
+    private void Glide(float seconds)
+    {
+        _glide += seconds;
+        var share = Mathf.SmoothStep(0f, 1f, Mathf.Min(1f, _glide / _glideSeconds));
+        _player!.WorkPose = (_from.Lerp(_to, share), Mathf.LerpAngle(_fromYaw, _toYaw, share));
+        if (_glide >= _glideSeconds)
+        {
+            _play!.Begin();
+            _step = HandworkStep.Playing;
+        }
+    }
+
+    // Lo sguardo va dolce dove la posa lo vuole, dal corpo.
+    private void Look(float seconds)
+    {
+        var pose = (int)_play!.Pose;
+        var body = _player!.WorkPose?.Yaw ?? _player.Rotation.Y;
+        var yaw = body - Mathf.DegToRad(pose < PoseYawDegrees.Length ? PoseYawDegrees[pose] : 0f);
+        var pitch = Mathf.DegToRad(pose < PosePitchDegrees.Length ? PosePitchDegrees[pose] : 0f);
+        var share = LookSeconds > 0f ? 1f - Mathf.Exp(-seconds / LookSeconds) : 1f;
+        _lookYaw = Mathf.LerpAngle(_lookYaw, yaw, share);
+        _lookPitch = Mathf.Lerp(_lookPitch, pitch, share);
+        _camera!.SetWorkLook(_lookYaw, _lookPitch);
+    }
+
+    private void PhaseOver()
+    {
+        var play = _play!;
+        var report = play.Report!;
+        if (play.Pose == HandworkPose.Quench)
+        {
+            _player!.Animator.PlayForge(CharacterMotion.ForgeQuenchLift);
+            _body?.Steam(false);
+        }
+
+        if (play.PhaseIndex == 0)
+        {
+            _step = HandworkStep.Pouring;
+            _work!.Pour(report);
+            return;
+        }
+
+        _rest.Add(report);
+        if (play.PhaseIndex == play.PhaseCount - 1)
+        {
+            _step = HandworkStep.Finishing;
+            _work!.FinishHandwork([.. _rest]);
+            return;
+        }
+
+        play.Next();
+        StartMoving();
+    }
+
+    // I gesti di questo PC: la posa del corpo, gli effetti, e a chi guarda.
+    private void ShowGestures()
+    {
+        var play = _play!;
+        while (play.TryTakeGesture(out var gesture, out var hit))
+        {
+            _work!.ShowGesture(gesture, hit);
+            HandworkLook.Gesture(_player!.Animator, _body, gesture, hit, play.Pose);
+        }
+
+        if (play.Moment == HandworkMoment.Pour && play.IsHolding && !_isPouringShown)
+        {
+            _isPouringShown = true;
+            _player!.Animator.PlayForge(CharacterMotion.ForgePour);
+        }
+
+        ShowBody(play.Pose, play.Piece, play.Moment == HandworkMoment.Pour && play.IsHolding);
+    }
+
+    // Gli attrezzi in mano cambiano solo quando cambia la posa, il pezzo o la colata.
+    private void ShowBody(HandworkPose pose, HandworkPiece piece, bool pouring)
+    {
+        if (_body is null || (_bodyPose == pose && _bodyPiece == piece && _bodyPouring == pouring))
+        {
+            return;
+        }
+
+        (_bodyPose, _bodyPiece, _bodyPouring) = (pose, piece, pouring);
+        _body.Show(pose, piece, pouring);
+    }
+
+    private void PlayPose(HandworkPose pose)
+    {
+        _player!.Animator.PlayForge(HandworkLook.RestClip(pose));
+        ShowBody(pose, _play!.Piece, false);
+    }
+
+    private void ConfirmStop()
+    {
+        ConfirmPanel.Visible = false;
+        GrabFocus();
+        if (_work is null || _step is not (HandworkStep.Moving or HandworkStep.Playing or HandworkStep.Pouring or HandworkStep.Finishing))
+        {
+            return;
+        }
+
+        _step = HandworkStep.Stopping;
+        _work.AbortHandwork();
+    }
+
+    private void KeepWorking()
+    {
+        ConfirmPanel.Visible = false;
+        GrabFocus();
+    }
+
+    // Un no dopo l'inizio: se il lavoro è ancora aperto si smette (prima della colata niente, dopo un Comune), e si legge il perché.
+    private void Fail(string code, bool isOpen)
+    {
+        if (isOpen)
+        {
+            _work!.AbortHandwork();
+        }
+
+        ShowMessage(Tr(ErrorKeyPrefix + code));
+    }
+
+    // ---------------------------------------------------------------- l'esito
+
+    private void ShowResult(HandworkReply reply)
+    {
+        var recipe = _content!.Recipes.Get(_recipe);
+        var item = _content.Items.Get(recipe.Product.ItemId);
+        var grade = reply.Grade ?? ItemGrade.Common;
+        ResultTitle.Text = Fill("handwork.result.title", ("item", ItemName(item.Id)), ("grade", Tr($"handwork.grade.{ItemGrades.Name(grade)}")));
+        var stat = ItemComparison.Against(item, _carried!.Equipment, _content.Items, _content.Parameters.Inventory.Grades, grade).FirstOrDefault();
+        var saved = Saved(recipe);
+        ShowResultLines(
+            stat is null ? null : Fill($"crafting.stat.{stat.Stat.ToString().ToLowerInvariant()}", ("value", Number(stat.Value))),
+            reply.Score is { } score ? Fill("handwork.result.score", ("score", Number(score))) : null,
+            saved.Count == 0 ? Tr("handwork.result.saved_none") : Fill("handwork.result.saved", ("items", string.Join(", ", saved))),
+            Fill("handwork.result.experience", ("value", Number(reply.Experience)), ("job", Tr(ContentTextKeys.NameKey(ContentTextKeys.JobType, recipe.Job.Value)))),
+            Fill("handwork.result.store", ("structure", Tr(ContentTextKeys.NameKey(StructureType, _structure.Value)))));
+    }
+
+    private void ShowStopped(HandworkReply reply)
+    {
+        var recipe = _content!.Recipes.Get(_recipe);
+        ResultTitle.Text = reply.Grade is null ? Tr("handwork.stopped.before") : Fill("handwork.stopped.after", ("item", ItemName(recipe.Product.ItemId)));
+        ShowResultLines(null, null, null, null, null);
+    }
+
+    private void ShowMessage(string text)
+    {
+        ResultTitle.Text = text;
+        ShowResultLines(null, null, null, null, null);
+    }
+
+    private void ShowResultLines(string? stat, string? score, string? saved, string? experience, string? store)
+    {
+        string?[] texts = [stat, score, saved, experience, store];
+        string[] names = ["Stat", "Score", "Saved", "Experience", "Store"];
+        for (var line = 0; line < names.Length; line++)
+        {
+            var label = ResultBox.GetNode<Label>(names[line]);
+            label.Text = texts[line] ?? string.Empty;
+            label.Visible = texts[line] is not null;
+        }
+
+        _step = HandworkStep.Result;
+        _resultSeconds = 0;
+        ConfirmPanel.Visible = false;
+        Side.Visible = false;
+        StopHint.Visible = false;
+        ResultClose.Text = Fill("handwork.result.close", ("key", _actGlyph));
+        ResultPanel.Visible = true;
+        GrabFocus();
+    }
+
+    // Ciò che la ricetta chiede meno ciò che la colata ha tolto: i materiali risparmiati.
+    private List<string> Saved(RecipeDef recipe)
+    {
+        var saved = new List<string>();
+        foreach (var ingredient in recipe.Ingredients)
+        {
+            var taken = _taken?.Where(item => item.ItemId == ingredient.ItemId).Sum(item => item.Quantity) ?? ingredient.Quantity;
+            if (ingredient.Quantity > taken)
+            {
+                saved.Add(Fill("inventory.pile", ("item", ItemName(ingredient.ItemId)), ("quantity", Number(ingredient.Quantity - taken))));
+            }
+        }
+
+        return saved;
+    }
+
+    // Si torna a giocare: il corpo e la camera tornano del giocatore, le mani vuote.
+    private void Leave()
+    {
+        _step = HandworkStep.Idle;
+        _play = null;
+        SetProcess(false);
+        if (_player is not null && IsInstanceValid(_player))
+        {
+            _player.WorkPose = null;
+            _player.Animator.StopForge();
+        }
+
+        if (_camera is not null && IsInstanceValid(_camera))
+        {
+            _camera.IsAtWork = false;
+            _camera.SetLook(_lookYaw, 0f);
+        }
+
+        _body?.Clear();
+        _bodyPose = null;
+        ResultPanel.Visible = false;
+        ConfirmPanel.Visible = false;
+        if (IsInsideTree() && GetViewport().GuiGetFocusOwner() is { } owner && (owner == this || IsAncestorOf(owner)))
+        {
+            GetViewport().GuiReleaseFocus();
+        }
+
+        Visible = false;
+        Ended?.Invoke();
+    }
+
+    // ---------------------------------------------------------------- a schermo: solo quando cambia
+
+    private void Refresh()
+    {
+        var play = _play!;
+        UpdateGlyphs();
+        if (_shownPhase != play.PhaseIndex || _textsStale)
+        {
+            _shownPhase = play.PhaseIndex;
+            TitleLabel.Text = play.Phase is { } phase
+                ? Fill("handwork.title", ("phase", Tr(PhaseKey(phase))), ("index", Number(play.PhaseIndex + 1)), ("count", Number(play.PhaseCount)))
+                : string.Empty;
+            StopLabel.Text = Fill("handwork.stop", ("key", _stopGlyph));
+        }
+
+        var moment = _step == HandworkStep.Playing ? play.Moment : HandworkMoment.None;
+        if (_shownMoment != moment || _textsStale)
+        {
+            _shownMoment = moment;
+            HintLabel.Text = HintOf(moment);
+        }
+
+        if (_shownDone != play.Done || _textsStale)
+        {
+            _shownDone = play.Done;
+            HitLabel.Text = play.LastHit is { } hit && moment is not (HandworkMoment.Bellows or HandworkMoment.Pour) ? _hitTexts[(int)hit] : string.Empty;
+        }
+
+        var sign = play.Sign is { } shown ? (int)shown : -1;
+        if (_shownSign != sign || _textsStale)
+        {
+            _shownSign = sign;
+            SignLabel.Text = sign >= 0 ? _signGlyphs[sign] : string.Empty;
+        }
+
+        _textsStale = false;
+        var state = play.Moment == HandworkMoment.Rest && play.LastHit is { } last ? (int)last + 1 : 0;
+        switch (play.Phase)
+        {
+            case SmeltPhaseDef:
+                Gauge.Show(HandworkGaugeKind.Heat, (float)play.Heat, (float)play.PourLevel, 0f, (int)play.HeatState);
+                break;
+            case HammerPhaseDef:
+                Gauge.Show(HandworkGaugeKind.Ring, _step == HandworkStep.Playing ? (float)play.RingLeft : 1f, 0f, 0f, state);
+                break;
+            case QuenchPhaseDef:
+                var hold = (float)(play.HeldSeconds / _rules!.Parameters.Handwork.Quench.HoldSeconds);
+                Gauge.Show(HandworkGaugeKind.Quench, (float)play.CooledSeconds, hold, play.IsDipped ? 1f : 0f, 0);
+                break;
+            case SequencePhaseDef:
+                Gauge.Show(HandworkGaugeKind.Sign, (float)play.BarLeft, 0f, 0f, state);
+                break;
+        }
+    }
+
+    private string HintOf(HandworkMoment moment) => moment switch
+    {
+        HandworkMoment.Bellows => Fill("handwork.do.bellows", ("key", _actGlyph)),
+        HandworkMoment.Pour => Fill("handwork.do.pour", ("key", _actGlyph)),
+        HandworkMoment.Ring or HandworkMoment.Rest when _play!.Phase is HammerPhaseDef => Fill("handwork.do.ring", ("key", _actGlyph)),
+        HandworkMoment.Cool => Fill("handwork.do.cool", ("key", _actGlyph)),
+        HandworkMoment.Steam => Fill("handwork.do.steam", ("key", _actGlyph)),
+        HandworkMoment.Prompt or HandworkMoment.Rest => Tr("handwork.do.prompt"),
+        _ => Tr("handwork.do.wait"),
+    };
+
+    private static string PhaseKey(HandworkPhaseDef phase) => phase is SequencePhaseDef sequence
+        ? $"handwork.phase.{sequence.Tool.ToString().ToLowerInvariant()}"
+        : $"handwork.phase.{phase.TypeName}";
+
+    // I simboli dei comandi per il dispositivo usato per ultimo, e i testi degli esiti: rifatti solo se cambia il dispositivo o la lingua.
+    private void UpdateGlyphs()
+    {
+        var device = _player?.Devices.Active ?? ControlDevice.KeyboardMouse;
+        if (_glyphDevice == device && !_textsStale)
+        {
+            return;
+        }
+
+        _glyphDevice = device;
+        _textsStale = true;
+        _actGlyph = Glyph(ActAction, device);
+        _stopGlyph = Glyph(StopAction, device);
+        for (var sign = 0; sign < SignActions.Length; sign++)
+        {
+            _signGlyphs[sign] = Glyph(SignActions[sign], device);
+        }
+
+        _hitTexts[(int)HandworkHit.Miss] = Tr("handwork.hit.miss");
+        _hitTexts[(int)HandworkHit.Good] = Tr("handwork.hit.good");
+        _hitTexts[(int)HandworkHit.Perfect] = Tr("handwork.hit.perfect");
+    }
+
+    private string Glyph(StringName action, ControlDevice device) => ControlScheme.Glyph(InputMapBindings.Of(action), device) switch
+    {
+        { IsTextKey: true } key => Tr(key.Value),
+        { } literal => literal.Value,
+        null => string.Empty,
+    };
+
+    private void OnLanguageChanged() => _textsStale = true;
+
+    private string ItemName(ItemId item) => Tr(ContentTextKeys.NameKey(ContentTextKeys.ItemType, item.Value));
+
+    private static string Number(int value) => value.ToString(CultureInfo.InvariantCulture);
+
+    private string Fill(string key, params (string Name, string Value)[] values) =>
+        TextTemplate.Fill(Tr(key), values.ToDictionary(value => value.Name, value => value.Value));
+}

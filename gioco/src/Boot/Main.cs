@@ -176,6 +176,9 @@ public partial class Main : Node3D
     /// </summary>
     public CraftingScreen? Crafting => World.GetChildCount() > 0 ? World.GetChild(0).GetNodeOrNull<CraftingScreen>("CraftingScreen") : null;
 
+    /// <summary>Il lavoro a mano (SNZ-276), che «Lavora a mano» della lavorazione comincia; <c>null</c> senza personaggio.</summary>
+    public HandworkScreen? Handwork => World.GetChildCount() > 0 ? World.GetChild(0).GetNodeOrNull<HandworkScreen>("HandworkScreen") : null;
+
     /// <summary>
     /// La schermata della costruzione del personaggio di questo PC (SNZ-26), chiusa finché qualcuno non la apre su un lotto con
     /// <see cref="BuildScreen.Open"/>; <c>null</c> senza personaggio.
@@ -403,7 +406,7 @@ public partial class Main : Node3D
             progression.Track(character.CharacterId, new CharacterProgress(character.Level, character.Experience, character.JobExperience));
         }
 
-        if (!_remoteCharacter && _match?.Items is { Stores: { } stores } && _storesOf != campaign.CampaignId)
+        if (!_remoteCharacter && _match?.Items is { Stores: { } stores } hosted && _storesOf != campaign.CampaignId)
         {
             // I depositi delle strutture (SNZ-216) li tiene chi decide: si rileggono dalla partita una volta, poi vivono nella scena.
             if (StoredItems.Load(stores, campaign.StructureStores ?? []) > 0)
@@ -411,6 +414,8 @@ public partial class Main : Node3D
                 GD.PrintErr("[Sanzen] un deposito salvato non sta nella sua griglia: resta com'era");
             }
 
+            // SNZ-275: i lavori a mano rimasti aperti dopo la colata si chiudono come un Comune nel deposito, ora che c'è.
+            hosted.CloseSavedHandwork(campaign.OpenHandwork ?? []);
             _storesOf = campaign.CampaignId;
         }
 
@@ -559,19 +564,42 @@ public partial class Main : Node3D
         var testPlay = World.GetChild<TestPlay>(0);
         testPlay.AddChild(screen);
 
+        // SNZ-276: il lavoro a mano, in prima persona, dalla stessa schermata; e le pose di chi lavora, viste da fuori.
+        HandworkScreen? handwork = null;
+        if (items.HandworkRules is { } handworkRules && _match is { } match)
+        {
+            screen.Handwork = items;
+            handwork = GameScenes.Instantiate<HandworkScreen>(HandworkScreen.Scene);
+            testPlay.AddChild(handwork);
+            handwork.Setup(items, handworkRules, content, carried, testPlay.Player, testPlay.Camera, () => testPlay.GetNodeOrNull<LevelTrial>("LevelTrial")?.Level is { } trial && testPlay.Places?.Current is null ? trial : testPlay.Places?.Level ?? testPlay.GetNodeOrNull<LevelTrial>("LevelTrial")?.Level);
+            screen.HandworkRequested += handwork.Ask;
+            handwork.Refused += screen.ShowRefusal;
+            handwork.Entered += screen.Close;
+            var watch = new HandworkWatch(items, content, peer => match.Avatars.GetValueOrDefault(peer));
+            handwork.TreeExiting += watch.Stop;
+        }
+
         // SNZ-253: aperta la lavorazione, il rombo dell'HUD non si vede, come con l'inventario; torna alla chiusura.
         var covered = testPlay.Hud.RomboCovered;
-        testPlay.Hud.RomboCovered = () => (covered?.Invoke() ?? false) || (IsInstanceValid(screen) && screen.Visible);
+        testPlay.Hud.RomboCovered = () => (covered?.Invoke() ?? false) || (IsInstanceValid(screen) && screen.Visible)
+            || (handwork is not null && IsInstanceValid(handwork) && handwork.Visible);
 
         // E non si vedono la barra della vita e, sotto, quella della stamina (la colonna Bars); tornano alla chiusura.
         var hud = testPlay.Hud;
-        screen.VisibilityChanged += () =>
+        // SNZ-276: anche mentre si lavora a mano, che apre la sua schermata mentre la lavorazione si chiude.
+        void ShowBars()
         {
             if (IsInstanceValid(hud))
             {
-                hud.Bars.Visible = !screen.Visible;
+                hud.Bars.Visible = !screen.Visible && !(handwork is not null && IsInstanceValid(handwork) && handwork.Visible);
             }
-        };
+        }
+
+        screen.VisibilityChanged += ShowBars;
+        if (handwork is not null)
+        {
+            handwork.VisibilityChanged += ShowBars;
+        }
     }
 
     /// <summary>La schermata della costruzione (SNZ-26), chiusa: la apre un lotto libero, e decide <see cref="MatchItems"/>.</summary>
@@ -621,6 +649,8 @@ public partial class Main : Node3D
             // I depositi (SNZ-216) li scrive chi li tiene, se sono quelli di questa partita.
             StructureStores = !_remoteCharacter && _storesOf == Campaign.CampaignId && _match?.Items?.Stores is { } stores ? StoredItems.ToSave(stores) : Campaign.StructureStores,
             Chests = !_remoteCharacter && _chestsOf == Campaign.CampaignId && _match?.Items?.Chests is { } chests ? StoredItems.ToSave(chests) : Campaign.Chests,
+            // SNZ-275: il lavoro a mano aperto dopo la colata lo tiene chi decide, coi depositi.
+            OpenHandwork = !_remoteCharacter && _storesOf == Campaign.CampaignId && _match?.Items is { } items ? items.OpenHandworkToSave() : Campaign.OpenHandwork,
         };
         if (_remoteCharacter)
         {
@@ -836,6 +866,7 @@ public partial class Main : Node3D
                 match.Items = new MatchItems(match, rules, () => _carried, SaveCampaign)
                 {
                     Crafting = new CraftingRules(simulation.Content.Recipes, rules, Guid.NewGuid, simulation.Events.Publish),
+                    HandworkRules = new HandworkRules(simulation.Content.Parameters.Crafting),
                     Stores = NewStores(simulation.Content),
                     Building = new BuildingRules(simulation.Content.Structures, rules),
                     BaseCamp = match.BaseCamp,

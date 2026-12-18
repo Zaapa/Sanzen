@@ -635,6 +635,98 @@ public partial class MatchSync : Node
         }
     }
 
+    /// <summary>Il giocatore di questo PC comincia il lavoro a mano (SNZ-275); decide l'ospite.</summary>
+    public void RequestHandworkStart(HandworkStart request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (_decides)
+        {
+            Items?.DecideHandworkStart(HostPeer, request);
+        }
+        else if (IsClient && _hostInWorld)
+        {
+            RpcId(HostPeer, MethodName.StartHandwork, request.ToBytes());
+        }
+    }
+
+    /// <summary>Il giocatore di questo PC finisce la prima fase del lavoro a mano, la colata (SNZ-275); decide l'ospite.</summary>
+    public void RequestHandworkPour(HandworkPour pour)
+    {
+        ArgumentNullException.ThrowIfNull(pour);
+        if (_decides)
+        {
+            Items?.DecideHandworkPour(HostPeer, pour);
+        }
+        else if (IsClient && _hostInWorld)
+        {
+            RpcId(HostPeer, MethodName.PourHandwork, pour.ToBytes());
+        }
+    }
+
+    /// <summary>Il giocatore di questo PC finisce le fasi del lavoro a mano dopo la colata (SNZ-275); decide l'ospite.</summary>
+    public void RequestHandworkFinish(HandworkFinish finish)
+    {
+        ArgumentNullException.ThrowIfNull(finish);
+        if (_decides)
+        {
+            Items?.DecideHandworkFinish(HostPeer, finish);
+        }
+        else if (IsClient && _hostInWorld)
+        {
+            RpcId(HostPeer, MethodName.FinishHandwork, finish.ToBytes());
+        }
+    }
+
+    /// <summary>Il giocatore di questo PC smette il lavoro a mano (SNZ-275); decide l'ospite.</summary>
+    public void RequestHandworkAbort(HandworkAbort abort)
+    {
+        ArgumentNullException.ThrowIfNull(abort);
+        if (_decides)
+        {
+            Items?.DecideHandworkAbort(HostPeer, abort);
+        }
+        else if (IsClient && _hostInWorld)
+        {
+            RpcId(HostPeer, MethodName.AbortHandwork, abort.ToBytes());
+        }
+    }
+
+    /// <summary>Un gesto del lavoro a mano del giocatore di questo PC, per gli altri nello stesso luogo (SNZ-275): due numeri, senza risposta.</summary>
+    public void RequestHandworkGesture(int gesture, int hit)
+    {
+        if (_decides)
+        {
+            Items?.DecideGesture(HostPeer, gesture, hit);
+        }
+        else if (IsClient && _hostInWorld)
+        {
+            RpcId(HostPeer, MethodName.ShowHandworkGesture, gesture, hit);
+        }
+    }
+
+    /// <summary>Sull'ospite: la risposta a una richiesta del lavoro a mano del client <paramref name="peer"/> (SNZ-275).</summary>
+    public void SendHandworkAnswer(int peer, HandworkAnswer answer)
+    {
+        ArgumentNullException.ThrowIfNull(answer);
+        Send(peer, MethodName.AnswerHandwork, answer.ToBytes());
+    }
+
+    /// <summary>Sull'ospite: chi lavora a mano a una struttura, al client <paramref name="peer"/> (SNZ-275).</summary>
+    public void SendHandworkBusy(int peer, HandworkBusy busy)
+    {
+        ArgumentNullException.ThrowIfNull(busy);
+        Send(peer, MethodName.ShowHandworkBusy, busy.ToBytes());
+    }
+
+    /// <summary>Sull'ospite: il gesto del peer <paramref name="worker"/> che lavora a mano, al client <paramref name="peer"/> nello stesso luogo (SNZ-275).</summary>
+    public void SendHandworkGesture(int peer, int worker, int gesture, int hit)
+    {
+        if (IsHost && IsInWorld(peer))
+        {
+            RpcId(peer, MethodName.SeeHandworkGesture, worker, gesture, hit);
+        }
+    }
+
     /// <summary>Le strutture che hanno un deposito (SNZ-216): l'ospite li dice tutti a chi entra. Lo mette <c>Main</c> coi dati.</summary>
     public IReadOnlyList<StructureId> StoreStructures { get; set; } = [];
 
@@ -924,6 +1016,7 @@ public partial class MatchSync : Node
         _summons.Remove((int)id);
         Faces?.Forget((int)id);
         Items?.ForgetArrival((int)id);
+        Items?.ForgetHandwork((int)id);
         if (_avatars.Remove((int)id, out var avatar))
         {
             avatar.QueueFree();
@@ -993,6 +1086,7 @@ public partial class MatchSync : Node
             DungeonMap?.Welcome(peer);
             Items?.WelcomeStores(peer, StoreStructures);
             Items?.WelcomeChests(peer);
+            Items?.WelcomeHandwork(peer);
         }
     }
 
@@ -1266,6 +1360,84 @@ public partial class MatchSync : Node
         if (IsHost && Session!.IsInWorld(peer))
         {
             Items?.DecideCraft(peer, CraftRequest.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void StartHandwork(byte[] data)
+    {
+        var peer = Multiplayer.GetRemoteSenderId();
+        if (IsHost && Session!.IsInWorld(peer))
+        {
+            Items?.DecideHandworkStart(peer, HandworkStart.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void PourHandwork(byte[] data)
+    {
+        var peer = Multiplayer.GetRemoteSenderId();
+        if (IsHost && Session!.IsInWorld(peer))
+        {
+            Items?.DecideHandworkPour(peer, HandworkPour.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void FinishHandwork(byte[] data)
+    {
+        var peer = Multiplayer.GetRemoteSenderId();
+        if (IsHost && Session!.IsInWorld(peer))
+        {
+            Items?.DecideHandworkFinish(peer, HandworkFinish.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void AbortHandwork(byte[] data)
+    {
+        var peer = Multiplayer.GetRemoteSenderId();
+        if (IsHost && Session!.IsInWorld(peer))
+        {
+            Items?.DecideHandworkAbort(peer, HandworkAbort.FromBytes(data));
+        }
+    }
+
+    // I gesti sono leggeri: uno perso non cambia niente, quindi senza conferma.
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.UnreliableOrdered)]
+    private void ShowHandworkGesture(int gesture, int hit)
+    {
+        var peer = Multiplayer.GetRemoteSenderId();
+        if (IsHost && Session!.IsInWorld(peer))
+        {
+            Items?.DecideGesture(peer, gesture, hit);
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void AnswerHandwork(byte[] data)
+    {
+        if (IsClient)
+        {
+            Items?.Receive(HandworkAnswer.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ShowHandworkBusy(byte[] data)
+    {
+        if (IsClient)
+        {
+            Items?.Receive(HandworkBusy.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.UnreliableOrdered)]
+    private void SeeHandworkGesture(int worker, int gesture, int hit)
+    {
+        if (IsClient)
+        {
+            Items?.SeeGesture(worker, gesture, hit);
         }
     }
 
