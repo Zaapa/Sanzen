@@ -2644,8 +2644,10 @@ non lo fermano. Se non trova niente, il punto è in fondo al raggio. Da lì la d
   diretti a lui li prende chi protegge, ridotti come dallo scudo, da ogni lato e senza stamina, in `Damage.Settle`). La protezione finisce se chi
   protegge attacca, usa un'abilità, scatta o va KO, o se il compagno si allontana oltre `keepMetres`; la provocazione se chi l'ha messa va KO.
   **In rete**, protocollo invariato (38) e nessun messaggio nuovo: il client vola da sé e in volo non manda la posizione; l'ospite, accettata la
-  richiesta, aspetta il suo arrivo per la durata del volo e `LeapGraceMsec` (`MatchSync.ExpectLeap`): una posizione entro la portata del balzo
-  (`GuardianLeap.Reaches`, col margine della rete) vale come arrivo. All'atterraggio l'ospite mette la pedina dove l'ha deciso lui
+  richiesta, decide lui l'arrivo (coi compagni, i nemici e i muri che vede: un muro sulla strada ferma il balzo `landGap` metri prima,
+  `GuardianLeap.StopAtWall`) e lo aspetta per la durata del volo e `LeapGraceMsec` (`MatchSync.ExpectLeap`): vale solo una posizione sul volo
+  verso quell'arrivo (`GuardianLeap.OnTheWay`, col margine della rete), e arrivato lì la finestra si chiude; il resto lo giudica il controllo di
+  sempre, che riporta indietro un client che dice di essere arrivato altrove. All'atterraggio l'ospite mette la pedina dove l'ha deciso lui
   (`MatchSync.Land`) finché non arriva lo stato del client. Gli stati viaggiano con `StatusUpdate`; il filo fra chi protegge e il compagno e lo
   scudo sopra di lui li disegna `ShelterMarks` su ogni PC.
 - **A distanza** (`projectile`) la direzione ha anche l'**altezza**: va dal punto da cui parte il proiettile

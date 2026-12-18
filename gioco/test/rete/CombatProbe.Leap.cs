@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Godot;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Rules.Combat;
+using Sanzen.World;
 using Foe = Sanzen.Gameplay.Enemies.Enemy;
 
 namespace Sanzen.Tests.Net;
@@ -17,6 +18,8 @@ namespace Sanzen.Tests.Net;
 /// è protetto da lui e Dario protegge; il colpo del goblin sull'ospite lo prende Dario, ridotto. Dario, che non decide niente, si vede proteggere con lo
 /// scudo alzato da solo e il filo fra sé e l'ospite, e la sua vita scesa come l'ha decisa l'ospite. Poi tutti tornano al loro posto.
 /// Rossa sul codice di prima: senza la forma ally il balzo non c'è (R non fa niente), e senza la finestra dell'ospite l'arrivo è corretto.
+/// Poi Dario mente (la correzione della review): balza ancora, da solo, e dice di essere arrivato altrove, prima alla stessa distanza ma di lato, poi
+/// oltre un muro che la prova alza davanti a lui su tutti e due i PC. L'ospite non ce lo mette mai e lo riporta indietro: l'arrivo lo decide lui.
 /// </summary>
 public partial class CombatProbe
 {
@@ -70,6 +73,29 @@ public partial class CombatProbe
         Own.Statuses.EndShelter();
         await PlaceAt(HostAside);
         Step("l-fine");
+
+        // Il client che mente: di lato, poi oltre il muro. Ogni volta l'ospite gli toglie la ricarica, perché il balzo si possa usare ancora.
+        for (var round = 0; round < 2; round++)
+        {
+            var lie = round == 0 ? LieAside : LieThroughTheWall;
+            var wall = lie.DistanceTo(LieThroughTheWall) < 0.01f ? RaiseWall() : null;
+            dario.Abilities.CancelCooldown(GuardianLeapId);
+            Step($"l-mente-{round}", FormatPosition(lie));
+            var (closest, uses) = (float.MaxValue, dario.Abilities.RemainingCooldown(GuardianLeapId));
+            var until = Time.GetTicksMsec() + 3000;
+            while (Time.GetTicksMsec() < until)
+            {
+                closest = Mathf.Min(closest, ((Where(Dario) - lie) with { Y = 0f }).Length());
+                await NextFrame();
+            }
+
+            var used = dario.Abilities.RemainingCooldown(GuardianLeapId) > uses;
+            Log($"Dario mente ({lie}): balzo deciso {used}, al più vicino a {closest:0.00} m dalla bugia, ora in {Where(Dario)}");
+            Check(used && closest > 2f, $"l'ospite non mette Dario dove dice di essere arrivato col balzo ({lie}, al più a {closest:0.00} m, balzo deciso {used})");
+            Step($"l-smentito-{round}");
+            await WaitStep($"l-tornato-{round}");
+            wall?.QueueFree();
+        }
     }
 
     private async Task LeapOfDario()
@@ -121,7 +147,50 @@ public partial class CombatProbe
         Check(seen, $"Dario vede la sua vita come l'ha decisa l'ospite ({Play.PlayerCombat.Combatant?.Health.Current}, l'ospite {health})");
         Step("l-visto");
         await WaitStep("l-fine");
-        await PlaceAt(DarioAt);
+        await WalkTo(DarioAt); // a piedi: dopo l'arrivo l'ospite controlla il movimento come sempre
+        for (var round = 0; round < 2; round++)
+        {
+            var lie = ParsePosition(await WaitStep($"l-mente-{round}"));
+            var wall = lie.DistanceTo(LieThroughTheWall) < 0.01f ? RaiseWall() : null;
+            Play.PlayerCombat.Combatant!.Abilities.CancelCooldown(GuardianLeapId);
+            Play.Camera.SetLook(0f, 0f);
+            await Delay(0.3);
+            var lies = 0;
+            void OnLie() => lies++;
+            Match.OwnStateCorrected += OnLie;
+            foreach (var pressed in new[] { true, false })
+            {
+                Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Key.R, Keycode = Key.R, Pressed = pressed });
+                Input.FlushBufferedEvents();
+            }
+
+            var flew = Play.Player.IsLeaping;
+            await NextFrame();
+            Play.Player.PutBack(lie); // il client modificato: niente volo, e la posizione che manda è la bugia
+            await WaitUntil(() => lies > 0, 3);
+            await WaitStep($"l-smentito-{round}");
+            Match.OwnStateCorrected -= OnLie;
+            var back = Play.Player.GlobalPosition;
+            Log($"Dario mente ({lie}): in volo {flew}, correzioni {lies}, ora in {back}");
+            Check(flew && lies > 0 && ((back - lie) with { Y = 0f }).Length() > 2f, $"l'ospite riporta indietro Dario che mente sull'arrivo del balzo ({lie}: {lies} correzioni, ora in {back})");
+            wall?.QueueFree();
+            await WalkTo(DarioAt); // a piedi, al passo: un altro salto l'ospite lo correggerebbe
+            Step($"l-tornato-{round}");
+        }
+    }
+
+    // Le bugie di Dario, che da DarioAt balza da solo verso −Z (6 m): la stessa distanza di lato, e l'arrivo senza il muro, che il muro ferma prima.
+    private static readonly Vector3 LieAside = DarioAt + new Vector3(6f, 0f, 0f);
+    private static readonly Vector3 LieThroughTheWall = DarioAt + new Vector3(0f, 0f, -6f);
+
+    // Il muro della prova, a 3 m davanti a Dario: ferma i corpi e il raggio del balzo (lo strato della camera), uguale sui due PC.
+    private StaticBody3D RaiseWall()
+    {
+        var wall = new StaticBody3D { CollisionLayer = 1 | ThirdPersonCamera.CameraLayer, CollisionMask = 0 };
+        wall.AddChild(new CollisionShape3D { Shape = new BoxShape3D { Size = new Vector3(6f, 4f, 0.4f) } });
+        Play!.AddChild(wall);
+        wall.GlobalPosition = DarioAt + new Vector3(0f, 2f, -3f);
+        return wall;
     }
 
     // Come WalkTo, ma in un colpo e con un tetto: il personaggio va lì anche se qualcosa sulla strada lo ferma.

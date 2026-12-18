@@ -822,16 +822,19 @@ public partial class MatchSync : Node
 
     /// <summary>
     /// Sull'ospite: il client <paramref name="peer"/> ha cominciato il balzo <paramref name="leap"/> (SNZ-300), che lo porta più lontano di quanto si
-    /// corre. Finché dura il volo, e per un po' dopo, la sua posizione si accetta se è un arrivo possibile del balzo da dove è partito
-    /// (<see cref="GuardianLeap.Reaches"/>, col margine della rete): da lì riparte il controllo di sempre. Nessun messaggio nuovo.
+    /// corre, fino a <paramref name="landing"/>, l'arrivo che ha deciso l'ospite (coi compagni, i nemici e i muri che vede lui). Finché dura il volo, e
+    /// per un po' dopo, la sua posizione si accetta solo se sta sul volo verso quell'arrivo (<see cref="GuardianLeap.OnTheWay"/>, col margine della
+    /// rete <paramref name="slack"/>); arrivato lì, la finestra si chiude. Il resto lo giudica il controllo di sempre, che lo riporta indietro. Nessun
+    /// messaggio nuovo.
     /// </summary>
-    public void ExpectLeap(int peer, AbilityDef leap, double slack)
+    public void ExpectLeap(int peer, AbilityDef leap, Vector3 landing, double slack)
     {
         ArgumentNullException.ThrowIfNull(leap);
         if (IsHost && _moves.TryGetValue(peer, out var authority))
         {
             var start = authority.LastGood;
-            _leaps[peer] = new PendingLeap(new System.Numerics.Vector3(start.X, start.Y, start.Z), ReplicatedBody.Now + (long)(leap.DurationSeconds * 1000) + LeapGraceMsec, leap.Targeting, slack);
+            _leaps[peer] = new PendingLeap(new System.Numerics.Vector3(start.X, start.Y, start.Z), new System.Numerics.Vector3(landing.X, landing.Y, landing.Z),
+                ReplicatedBody.Now + (long)(leap.DurationSeconds * 1000) + LeapGraceMsec, leap.Targeting.ArcHeight, slack);
         }
     }
 
@@ -850,7 +853,7 @@ public partial class MatchSync : Node
     }
 
     // Un balzo di un client che l'ospite aspetta (SNZ-300): da dove, fin quando (sull'orologio dell'ospite), coi numeri del balzo e il margine.
-    private readonly record struct PendingLeap(System.Numerics.Vector3 From, long Until, TargetingDef Targeting, double Slack);
+    private readonly record struct PendingLeap(System.Numerics.Vector3 From, System.Numerics.Vector3 Landing, long Until, double ArcHeight, double Slack);
 
     /// <summary>Sull'ospite: il no a una richiesta del client <paramref name="peer"/>.</summary>
     public void SendRefusal(int peer, AbilityRefusal refusal)
@@ -1136,11 +1139,16 @@ public partial class MatchSync : Node
             {
                 _leaps.Remove(peer);
             }
-            else if (reported.IsFinite && !IsDead(peer) && GuardianLeap.Reaches(leap.From, new System.Numerics.Vector3(x, y, z), leap.Targeting, leap.Slack))
+            else if (reported.IsFinite && !IsDead(peer) && new System.Numerics.Vector3(x, y, z) is var at && GuardianLeap.OnTheWay(leap.From, leap.Landing, at, leap.ArcHeight, leap.Slack))
             {
-                // In volo, o appena atterrato, col balzo (SNZ-300): l'ospite lo prende dov'è, e da lì il movimento si controlla come sempre.
+                // In volo verso l'arrivo deciso qui, o appena atterrato lì (SNZ-300): l'ospite lo prende dov'è; arrivato, il movimento si controlla come sempre.
                 authority.Arrive(reported with { IsGuarding = Combat?.Guard(peer, isGuarding, yaw) ?? false }, ReplicatedBody.Now);
                 Put(peer, avatar, authority.LastGood);
+                if (GuardianLeap.Arrived(leap.Landing, at, leap.Slack))
+                {
+                    _leaps.Remove(peer);
+                }
+
                 return;
             }
         }

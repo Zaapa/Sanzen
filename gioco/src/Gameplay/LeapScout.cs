@@ -90,7 +90,14 @@ public partial class LeapScout : Node3D
             }
         }
 
-        return GuardianLeap.Plan(ToCore(from), yaw, targeting, _allies, _foes);
+        var plan = GuardianLeap.Plan(ToCore(from), yaw, targeting, _allies, _foes);
+
+        // Un muro sulla strada (anche del balzo da soli) lo ferma prima: l'arrivo lo decide chi decide, coi muri che vede lui.
+        var landing = new Vector3(plan.Landing.X, plan.Landing.Y, plan.Landing.Z);
+        _ray.GlobalPosition = chest;
+        _ray.TargetPosition = landing + (Vector3.Up * ChestHeight) - chest;
+        _ray.ForceRaycastUpdate();
+        return _ray.IsColliding() ? plan with { Landing = GuardianLeap.StopAtWall(ToCore(from), plan.Landing, ToCore(_ray.GetCollisionPoint()), targeting) } : plan;
     }
 
     // Un compagno, e se dal petto di chi balza al suo un muro sta in mezzo.

@@ -113,13 +113,31 @@ public sealed class GuardianLeapTests
         AssertNear(new Vector3(-5, 0, 1), plan.Landing);
     }
 
+    [Theory]
+    [InlineData(0f, 0f, -3f, true)] // a metà strada
+    [InlineData(0.6f, 2f, -6f, true)] // all'arrivo, alto nell'arco e un poco di lato: il margine della rete
+    [InlineData(0f, 0f, -6.8f, true)] // appena oltre, col margine
+    [InlineData(6f, 0f, 0f, false)] // il client che mente: la stessa distanza, un'altra direzione
+    [InlineData(0f, 0f, 6f, false)] // all'indietro
+    [InlineData(0f, 0f, -12f, false)] // oltre l'arrivo: dietro il muro che l'ha fermato
+    [InlineData(0f, 3f, -3f, false)] // più alto dell'arco
+    [InlineData(0f, -2f, -3f, false)] // sotto il pavimento
+    public void OnTheWay_AcceptsOnlyTheFlightTowardTheLandingTheHostDecided(float x, float y, float z, bool accepted) =>
+        Assert.Equal(accepted, GuardianLeap.OnTheWay(Vector3.Zero, new Vector3(0, 0, -6), new Vector3(x, y, z), 1.2, 1));
+
     [Fact]
-    public void Reaches_AcceptsALandingWithinTheLeap_AndRefusesOneTooFarOrTooHigh()
+    public void Arrived_OnlyAtTheLanding_WithTheMargin()
     {
-        Assert.True(GuardianLeap.Reaches(Vector3.Zero, new Vector3(0, 0, -13), Ally, 0.5));
-        Assert.False(GuardianLeap.Reaches(Vector3.Zero, new Vector3(0, 0, -14), Ally, 0.5));
-        Assert.True(GuardianLeap.Reaches(Vector3.Zero, new Vector3(0, 3.4f, -5), Ally, 0.5));
-        Assert.False(GuardianLeap.Reaches(Vector3.Zero, new Vector3(0, 4, -5), Ally, 0.5));
+        Assert.True(GuardianLeap.Arrived(new Vector3(0, 0, -6), new Vector3(0.5f, 0.3f, -5.4f), 1));
+        Assert.False(GuardianLeap.Arrived(new Vector3(0, 0, -6), new Vector3(0, 0, -3), 1));
+    }
+
+    [Fact]
+    public void StopAtWall_LandsTheGapBeforeTheWall_OnTheSameLine_NeverBehindTheStart()
+    {
+        AssertNear(new Vector3(0, 0, -2.8f), GuardianLeap.StopAtWall(Vector3.Zero, new Vector3(0, 0, -6), new Vector3(0, 1, -4), Ally));
+        AssertNear(new Vector3(0, 0.96f, -4.8f), GuardianLeap.StopAtWall(Vector3.Zero, new Vector3(0, 2, -10), new Vector3(0.2f, 3, -6), Ally));
+        AssertNear(Vector3.Zero, GuardianLeap.StopAtWall(Vector3.Zero, new Vector3(0, 0, -6), new Vector3(0, 1, -0.5f), Ally));
     }
 
     [Fact]

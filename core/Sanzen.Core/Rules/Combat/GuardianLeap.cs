@@ -58,16 +58,42 @@ public static class GuardianLeap
     }
 
     /// <summary>
-    /// Sull'ospite, per il balzo di un client (SNZ-300): se <paramref name="to"/> può essere l'arrivo di un balzo partito da <paramref name="from"/>,
-    /// con <paramref name="slack"/> metri di margine per la rete: non più lontano della portata più la distanza dal compagno (o del balzo in avanti), e
-    /// non più in alto della salita ammessa.
+    /// Un muro sulla strada del balzo (SNZ-300): il corpo si ferma <see cref="TargetingDef.LandGap"/> metri prima del punto <paramref name="wall"/>
+    /// in cui il volo da <paramref name="from"/> a <paramref name="landing"/> lo tocca, sulla stessa linea (e alla quota di quel tratto); mai dietro la
+    /// partenza. Il balzo da soli non passa i muri, e chi lo decide (l'ospite per un client) li conta.
     /// </summary>
-    public static bool Reaches(Vector3 from, Vector3 to, TargetingDef targeting, double slack)
+    public static Vector3 StopAtWall(Vector3 from, Vector3 landing, Vector3 wall, TargetingDef targeting)
     {
         ArgumentNullException.ThrowIfNull(targeting);
-        var most = Math.Max(targeting.Range + targeting.LandGap, targeting.SoloMetres) + slack;
-        return Flat(to - from).Length() <= most && to.Y - from.Y <= targeting.MaxRise + slack;
+        var across = Flat(landing - from);
+        var length = across.Length();
+        if (length < Same)
+        {
+            return landing;
+        }
+
+        var direction = across / length;
+        var kept = Math.Clamp(Vector3.Dot(Flat(wall - from), direction) - (float)targeting.LandGap, 0f, length);
+        return Vector3.Lerp(from, landing, kept / length);
     }
+
+    /// <summary>
+    /// Sull'ospite, per il balzo di un client (SNZ-300): se <paramref name="at"/>, la posizione che il client dice, sta sul volo da
+    /// <paramref name="from"/> verso <paramref name="landing"/>, l'arrivo che ha deciso l'ospite: in piano entro <paramref name="slack"/> metri dalla
+    /// linea fra i due, e in quota fra il più basso dei due e il più alto più l'arco, col margine. Un arrivo altrove, alla stessa distanza o oltre un
+    /// muro, non è il balzo.
+    /// </summary>
+    public static bool OnTheWay(Vector3 from, Vector3 landing, Vector3 at, double arcHeight, double slack)
+    {
+        var across = Flat(landing - from);
+        var share = across.LengthSquared() < Same ? 0f : Math.Clamp(Vector3.Dot(Flat(at - from), across) / across.LengthSquared(), 0f, 1f);
+        var nearest = from + (across * share);
+        var (low, high) = (Math.Min(from.Y, landing.Y) - slack, Math.Max(from.Y, landing.Y) + arcHeight + slack);
+        return Flat(at - nearest).Length() <= slack && at.Y >= low && at.Y <= high;
+    }
+
+    /// <summary>Se <paramref name="at"/> è arrivato in <paramref name="landing"/>, col margine della rete <paramref name="slack"/>.</summary>
+    public static bool Arrived(Vector3 landing, Vector3 at, double slack) => Flat(at - landing).Length() <= slack;
 
     /// <summary>
     /// La velocità del corpo dopo <paramref name="elapsed"/> secondi di un volo di <paramref name="seconds"/> secondi da <paramref name="from"/> a

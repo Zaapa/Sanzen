@@ -310,9 +310,10 @@ public sealed class MatchCombat(
         member.Caster.Draw = draw;
         if (member.Caster.Cast(abilityId, aim, match.PositionOf(peer), tolerance, EarlySeconds) is { IsSuccess: true })
         {
-            if (member.Caster.LeapOf(abilityId) is { } leap)
+            if (member.Caster.LeapOf(abilityId) is { } leap && member.Caster.Landing is { } landing)
             {
-                match.ExpectLeap(peer, leap, tolerance + MoveAuthority.DistanceSlack); // il balzo lo porta lontano: l'ospite aspetta il suo arrivo (SNZ-300)
+                // Il balzo lo porta lontano (SNZ-300): l'ospite aspetta il suo arrivo, dove l'ha deciso lui.
+                match.ExpectLeap(peer, leap, landing, tolerance + MoveAuthority.DistanceSlack);
             }
 
             match.Strike(peer);
