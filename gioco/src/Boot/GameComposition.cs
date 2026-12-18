@@ -48,6 +48,11 @@ public static class GameComposition
             builder.Subscribe<PlayerDowned>(gameEvents.Raise);
             builder.Subscribe<PlayerRescued>(gameEvents.Raise);
             builder.Subscribe<DayStarted>(gameEvents.Raise);
+
+            // SNZ-367: dopo il conto delle quest (in CreateStandard), così chi manda il diario trova già i conti nuovi.
+            builder.Subscribe<EnemyKilledOnFloor>(gameEvents.Raise);
+            builder.Subscribe<FloorReached>(gameEvents.Raise);
+            builder.Subscribe<BossDefeated>(gameEvents.Raise);
         }
 
         return Result<Simulation>.Success(builder.Build());

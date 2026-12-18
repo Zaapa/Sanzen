@@ -123,6 +123,9 @@ public partial class MatchSync : Node
     /// <summary>L'albero della classe (SNZ-345): lo sblocco di un nodo, che decide chi decide.</summary>
     public MatchClasses? Classes { get; set; }
 
+    /// <summary>La bacheca della gilda (SNZ-367): presa, consegna e diario, che decide chi decide.</summary>
+    public MatchQuests? Quests { get; set; }
+
     /// <summary>I nodi di risorse e i distruttibili (SNZ-34); li mette <c>Main</c> aprendo la scena. Senza, nessun nodo si raccoglie.</summary>
     public MatchGathering? Gathering { get; set; }
 
@@ -644,6 +647,20 @@ public partial class MatchSync : Node
         }
     }
 
+    /// <summary>Il giocatore di questo PC guarda la bacheca, prende un annuncio o consegna una quest (SNZ-367); decide l'ospite.</summary>
+    public void RequestQuest(QuestRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (_decides)
+        {
+            Quests?.Decide(HostPeer, request);
+        }
+        else if (IsClient && _hostInWorld)
+        {
+            RpcId(HostPeer, MethodName.AskQuest, request.ToBytes());
+        }
+    }
+
     /// <summary>Il giocatore di questo PC chiede di lavorare una ricetta (SNZ-27); decide l'ospite.</summary>
     public void RequestCraft(CraftRequest request)
     {
@@ -1032,6 +1049,20 @@ public partial class MatchSync : Node
     {
         ArgumentNullException.ThrowIfNull(answer);
         Send(peer, MethodName.ShowClassNodeAnswer, answer.ToBytes());
+    }
+
+    /// <summary>Sull'ospite: la risposta a una presa o a una consegna, al client <paramref name="peer"/> (SNZ-367).</summary>
+    public void SendQuestAnswer(int peer, QuestAnswer answer)
+    {
+        ArgumentNullException.ThrowIfNull(answer);
+        Send(peer, MethodName.ShowQuestAnswer, answer.ToBytes());
+    }
+
+    /// <summary>Sull'ospite: il diario delle quest del personaggio del client <paramref name="peer"/>, solo a lui (SNZ-367).</summary>
+    public void SendQuestJournal(int peer, QuestJournalUpdate update)
+    {
+        ArgumentNullException.ThrowIfNull(update);
+        Send(peer, MethodName.ShowQuestJournal, update.ToBytes());
     }
 
     /// <summary>Sull'ospite: l'ora della partita, al client <paramref name="peer"/> (SNZ-23).</summary>
@@ -1490,6 +1521,34 @@ public partial class MatchSync : Node
         if (IsClient)
         {
             Classes?.Receive(ClassNodeAnswer.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void AskQuest(byte[] data)
+    {
+        var peer = Multiplayer.GetRemoteSenderId();
+        if (IsHost && Session!.IsInWorld(peer))
+        {
+            Quests?.Decide(peer, QuestRequest.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ShowQuestAnswer(byte[] data)
+    {
+        if (IsClient)
+        {
+            Quests?.Receive(QuestAnswer.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ShowQuestJournal(byte[] data)
+    {
+        if (IsClient)
+        {
+            Quests?.Receive(QuestJournalUpdate.FromBytes(data));
         }
     }
 

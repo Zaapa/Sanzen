@@ -66,9 +66,11 @@ public static class NetProtocol
     /// e le classi in <see cref="NetCharacter.Classes"/> e <see cref="ProgressUpdate.Classes"/>), 43;
     /// quella del lavoro a mano dell'alchimista (SNZ-283: la mescolata del calderone in <see cref="NetHandworkPhase.StirSeconds"/>, le boccette
     /// in più in <see cref="HandworkAnswer.ExtraProducts"/>, i gesti del mortaio e dell'alambicco e le RPC degli stadi del calderone col loro
-    /// colore), 44.
+    /// colore), 44;
+    /// quella della bacheca della gilda (SNZ-367: <see cref="QuestRequest"/>, 41, <see cref="QuestAnswer"/>, 42, <see cref="QuestJournalUpdate"/>,
+    /// 43, e le RPC che li portano), 45.
     /// </summary>
-    public const int Version = 44;
+    public const int Version = 45;
 
     /// <summary>La porta UDP di default su cui l'ospite ascolta e che apre sul router.</summary>
     public const int DefaultPort = 27450;

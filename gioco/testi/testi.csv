@@ -748,6 +748,9 @@ debug.console.about.clock,porta l'ora del giorno,sets the time of day
 debug.console.about.day,porta il giorno della partita,sets the day of the game
 debug.console.about.heal,ti rende tutta la vita,restores all your health
 debug.console.about.help,elenca i comandi,lists the commands
+debug.console.about.board,"mostra la tua bacheca e il tuo diario, come li dice chi decide","shows your board and your journal, as the one who decides tells them"
+debug.console.about.take,prende un annuncio della tua bacheca; decide chi decide,takes a notice from your board; the one who decides decides
+debug.console.about.turn_in,consegna una quest al bancone e ritira il premio; decide chi decide,turns in a quest at the desk and collects the reward; the one who decides decides
 debug.console.arg.place,luogo,place
 debug.console.arg.floor,piano,floor
 debug.console.arg.species,specie,species
@@ -756,6 +759,7 @@ debug.console.arg.count,quanti,how many
 debug.console.arg.grade,grado,grade
 debug.console.arg.clock,hh:mm,hh:mm
 debug.console.arg.day,n,n
+debug.console.arg.quest,annuncio,notice
 debug.console.done.go,Si va in {place},Going to {place}
 debug.console.done.floor,Si va al piano {floor},Going to floor {floor}
 debug.console.done.boss,Si va dal boss del piano {floor},Going to the boss of floor {floor}
@@ -764,6 +768,14 @@ debug.console.done.give,Nell'inventario: {count} × {item},In the inventory: {co
 debug.console.done.clock,Ora: {time},Time: {time}
 debug.console.done.day,Giorno: {day},Day: {day}
 debug.console.done.heal,Vita piena: {health},Full health: {health}
+debug.console.done.quest_asked,Chiesto: {quest},Asked: {quest}
+debug.console.done.quest_board,Bacheca della settimana {week}:{lines},Board of week {week}:{lines}
+debug.console.done.quest_taken,Quest presa: {quest},Quest taken: {quest}
+debug.console.done.quest_paid,Quest consegnata: {quest}; monete {coins},Quest turned in: {quest}; coins {coins}
+debug.console.quest.line,{quest} — {name}: {state},{quest} — {name}: {state}
+debug.console.quest.free,libera,free
+debug.console.quest.active,"presa, {count}/{goal}","taken, {count}/{goal}"
+debug.console.quest.done,consegnata,turned in
 debug.console.refused,L'ospite non esegue i comandi di prova di chi non li ha accesi,The host does not run test commands for those who have not turned them on
 debug.console.no_host,Non c'è l'ospite a cui chiedere il comando,There is no host to ask for the command
 debug.console.cannot,Adesso non si può: {value},Not possible now: {value}
@@ -776,6 +788,7 @@ error.console.too_long,Riga troppo lunga,Line too long
 error.console.unknown_place,Luogo sconosciuto: {value},Unknown place: {value}
 error.console.unknown_species,Specie sconosciuta: {value},Unknown species: {value}
 error.console.unknown_item,Oggetto sconosciuto: {value},Unknown item: {value}
+error.console.unknown_quest,Annuncio sconosciuto: {value},Unknown notice: {value}
 error.console.unknown_grade,"Grado sconosciuto: {value} (common, good, fine, masterwork)","Unknown grade: {value} (common, good, fine, masterwork)"
 error.console.bad_count,"Quanti: da 1 a 99, non {value}","How many: from 1 to 99, not {value}"
 error.console.bad_clock,"L'ora si scrive hh:mm, come 22:30: non {value}","Write the time as hh:mm, like 22:30: not {value}"

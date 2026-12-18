@@ -44,7 +44,7 @@ public static class TestParameters
             "grindSavings": [ {"minScore": 75, "share": 0.15}, {"minScore": 95, "share": 0.30} ],
             "extraBottleChance": [0.0, 0.0, 0.5, 1.0] },
           "status": { "temperedSeconds": 6.0, "temperedSlow": 0.4, "temperedSlowSeconds": 3.0, "chillSlowPerStack": 0.2, "chillMaxStacks": 3, "chillSeconds": 4.0, "bossFreezeSeconds": 1.0, "bossTemperedSeconds": 15.0, "bossTauntShare": 0.5 },
-          "guild": { "boardNotices": 4, "boardBounties": 1, "boardContracts": 1, "activePerPlayer": 3, "coinsPerDifficultyLevel": 0.25, "deliverPriceShare": 1.5 },
+          "guild": { "boardNotices": 4, "boardBounties": 1, "boardContracts": 1, "activePerPlayer": 3, "coinsPerDifficultyLevel": 0.25, "deliverPriceShare": 1.5, "coinItem": "coin" },
           "aggiornamenti": { "maxManifestBytes": 524288, "maxFiles": 100, "maxFileBytes": 1000000, "maxTotalBytes": 3000000000, "freeSpaceFactor": 3 }
         }
 

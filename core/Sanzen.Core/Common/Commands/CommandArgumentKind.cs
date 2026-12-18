@@ -23,4 +23,7 @@ public enum CommandArgumentKind
 
     /// <summary>Un giorno della partita, da 1.</summary>
     Day,
+
+    /// <summary>Un annuncio della bacheca, di <c>quest.json</c> (SNZ-367).</summary>
+    Quest,
 }

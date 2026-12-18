@@ -172,6 +172,7 @@ percorso (`sezione.campo`).
 | `guild.boardContracts` | I contratti della settimana (`contract`) sulla bacheca di ogni giocatore | annunci | intero ≥ 0 | 1 | SNZ-364 |
 | `guild.activePerPlayer` | Quante quest prese e non consegnate può avere un giocatore insieme | quest | intero ≥ 1 | 3 | SNZ-364 |
 | `guild.coinsPerDifficultyLevel` | Quanto cresce il premio in monete per ogni livello di difficoltà del dungeon oltre il primo (0.25 = +25%) | parte | numero ≥ 0 | 0.25 | SNZ-364 |
+| `guild.coinItem` | L'oggetto di `oggetti.json` in cui il bancone paga le monete del premio; la validazione all'avvio controlla che ci sia (se `quest.json` ha annunci) | ID | un oggetto dei dati | `coin` | SNZ-367 |
 | `guild.deliverPriceShare` | Una quest di raccolta paga almeno questa volta il prezzo di vendita degli oggetti che chiede; si controlla quando gli oggetti avranno un prezzo (ND-14) | volte | numero ≥ 1 | 1.5 | SNZ-364 |
 
 Un parametro nuovo lo porta la card che lo usa: un campo nel record della sua sezione

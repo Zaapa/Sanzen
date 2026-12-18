@@ -137,6 +137,27 @@ public class QuestDataTests
     /// Gli errori degli annunci di <c>quest.json</c> con i dati veri e gli annunci <paramref name="entries"/> al posto dei loro; senza quelli del file
     /// intero (SNZ-366: quanti annunci ha ogni posto della bacheca), che con pochi annunci di prova ci sono sempre.
     /// </summary>
+    // SNZ-367: il bancone paga le monete nell'oggetto guild.coinItem, che i dati devono avere.
+    [Theory]
+    [InlineData("coin", 0)]
+    [InlineData("oro", 1)]
+    public void TheCoinOfTheDesk_IsAnItemOfTheData(string coin, int errors)
+    {
+        using var data = new TestDataDirectory();
+        foreach (var file in Directory.GetFiles(RepositoryPaths.GameData, "*.json"))
+        {
+            data.Write(Path.GetFileName(file), File.ReadAllText(file));
+        }
+
+        data.Write(ContentLoader.ParametersFile, File.ReadAllText(Path.Combine(RepositoryPaths.GameData, ContentLoader.ParametersFile))
+            .Replace("\"coinItem\": \"coin\"", $"\"coinItem\": \"{coin}\"", StringComparison.Ordinal));
+
+        var found = ContentLoader.Load(data.Source).Errors.OfType<ContentError>().Where(error => error.Field == "guild.coinItem").ToList();
+
+        Assert.Equal(errors, found.Count);
+        Assert.All(found, error => Assert.Equal((ContentLoader.ParametersFile, ContentErrorCodes.UnknownReference, coin), (error.File, error.Code, error.Detail)));
+    }
+
     private static List<ContentError> LoadQuests(string entries) => [.. LoadAllQuestErrors(entries).Where(error => error.EntryId.Length > 0)];
 
     /// <summary>Tutti gli errori di <c>quest.json</c> con i dati veri e gli annunci <paramref name="entries"/> al posto dei loro.</summary>

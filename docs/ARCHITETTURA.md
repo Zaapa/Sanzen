@@ -3152,6 +3152,17 @@ sono uguali: `ClassBook` e `ClassStanding` si confrontano per valore, e nessun l
 rete decide l'ospite (`gioco/src/Net/MatchClasses`): il client chiede con `ClassNodeRequest`, l'ospite sblocca sulla crescita della sua simulazione, salva e
 risponde con `ClassNodeAnswer`; il libro nuovo viaggia in `ProgressUpdate.Classes` e, all'ingresso, in `NetCharacter.Classes` (`protocolVersion` 43). La prova
 di rete è in `test-gruppo` (`primo` chiede, l'ospite dà i punti e decide).
+**Le quest in partita (SNZ-367, BACHECA_QUEST §7 Q-4)**: i diari della versione 20 (`characters[].quests`) li tiene chi decide, nei
+`QuestJournals` della sua simulazione: li legge all'apertura della partita e li scrive a ogni salvataggio (`gioco/src/Gameplay/QuestDiaries`
+passa fra `CampaignQuests`, `QuestJournal` e la rete); un client non li salva, e il suo rapporto non li tocca. In rete decide l'ospite
+(`gioco/src/Net/MatchQuests`): il client chiede con `QuestRequest` (`look`, `take`, `turn_in`), l'ospite giudica con `Rules/Guild` e
+`Sim/QuestDesk` e risponde a presa e consegna con `QuestAnswer`; il diario (`QuestJournalUpdate`, col personaggio di cui è) va **solo** al
+client di quel personaggio, quando lo chiede e a ogni cambio, anche il conto salito per un compagno nello stesso piano (`GameEvents.QuestsCounted`,
+dopo le regole): così il conto del gruppo arriva a chi ha la stessa quest e a nessun altro (`protocolVersion` 45). La consegna muove gli oggetti
+in un colpo (`MatchItems.DecideQuestTurnIn`): toglie quelli di una raccolta e mette le monete, nell'oggetto `guild.coinItem`, e gli oggetti del
+premio; ciò che non entra va a terra. La settimana è `DungeonFloorPlaces.Week`, la stessa del dungeon (fissa finché SNZ-41 non la dà dal reset);
+il livello di difficoltà, finché non c'è (RF-116), è il primo. Dalla console di prova: «bacheca», «prendi ‹annuncio›», «consegna ‹annuncio›». La
+prova di rete è `test-bacheca`.
 **La versione 3 (T-015)** aggiunge `equipment: { weapon, armor }` (due `ItemStack|null`; la
 migrazione dalla 2 li mette a `null`) e la lettura rifiuta una pila con `quantity` ≤ 0, una pila da più
 di uno di un oggetto che non si impila, e nell'equipaggiamento una pila che non sia un oggetto solo del
@@ -3252,7 +3263,7 @@ giudica nel **collaudo fra case** della persona (R-6), con una lista.
 
 ### 9.6 Comandi (in `strumenti/`, uno script per verbo)
 
-`build` (esportazione Windows in `build/`), `test-core`, `test-game`, `test-net`, `test-oggetti`, `test-combattimento`, `test-incastri`, `test-tempo`, `test-quote` (SNZ-143), `test-gruppo` (SNZ-130), `test-console` (SNZ-213), `test-boss` (SNZ-40: il comando «boss», le mosse del Re dei Lumi col caso fissato e l'uscita verso la città, `BossCheck`), `test-costruire` (SNZ-26), `test-fucina` (SNZ-275: il lavoro a mano fra l'ospite e un client che bara), `test-laboratorio` (SNZ-283: il lavoro a mano al Laboratorio, un client lavora e l'ospite guarda), `test-interfaccia` (SNZ-75: il tema «Forgia» su ogni schermata e, con `-Catture`, le catture in `build/da-guardare/forgia/`, ridipinte senza finestra), `import`, `format`,
+`build` (esportazione Windows in `build/`), `test-core`, `test-game`, `test-net`, `test-oggetti`, `test-combattimento`, `test-incastri`, `test-tempo`, `test-quote` (SNZ-143), `test-gruppo` (SNZ-130), `test-console` (SNZ-213), `test-bacheca` (SNZ-367: la bacheca della gilda fra l'ospite e un client), `test-boss` (SNZ-40: il comando «boss», le mosse del Re dei Lumi col caso fissato e l'uscita verso la città, `BossCheck`), `test-costruire` (SNZ-26), `test-fucina` (SNZ-275: il lavoro a mano fra l'ospite e un client che bara), `test-laboratorio` (SNZ-283: il lavoro a mano al Laboratorio, un client lavora e l'ospite guarda), `test-interfaccia` (SNZ-75: il tema «Forgia» su ogni schermata e, con `-Catture`, le catture in `build/da-guardare/forgia/`, ridipinte senza finestra), `import`, `format`,
 `verifica_modelli` (dalla T-063; non usa Godot), `icone` (SNZ-199; non usa Godot).
 Ogni script lancia Godot solo con `--headless`, legge il percorso da `SANZEN_GODOT`, termina col codice
 d'uscita del test e scrive l'uscita lunga in un file sotto `build/log/`.
