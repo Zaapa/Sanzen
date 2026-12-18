@@ -562,11 +562,15 @@ public partial class PlayerController : CharacterBody3D
     private void StayOut(Vector3 from, float seconds)
     {
         var (horizontal, toward) = (new Vector3(Position.X - from.X, 0f, Position.Z - from.Z).Length(), Position);
-        if (!_space.Fits(toward) || (horizontal > ChordStep && !_space.Fits(from.Lerp(toward, 0.5f))))
+        if (!_space.Fits(toward) || (horizontal > ChordStep && !_space.Fits(Halfway(from, toward))))
         {
             Position = _space.Out(from, toward, Parameters!.MoveSpeed * seconds);
         }
     }
+
+    // Il punto a metà del passo, all'altezza del più alto dei due estremi: la corda in 3D scendendo da uno spigolo o salendo un gradino passa dentro il
+    // solido, e un passo lecito (uno scatto giù da una rampa) ne uscirebbe troncato. Contro lo spigolo di un pilastro, in piano, non cambia niente.
+    private static Vector3 Halfway(Vector3 from, Vector3 toward) => from.Lerp(toward, 0.5f) with { Y = Mathf.Max(from.Y, toward.Y) };
 
     // Per aria, in un angolo largo quanto il corpo, il motore a volte lo tiene appeso (SNZ-118): se sotto c'è posto si cade lo stesso, e si
     // continua ad accelerare. Fino al pavimento, che il corpo più stretto di BodySpace toccherebbe tardi.
