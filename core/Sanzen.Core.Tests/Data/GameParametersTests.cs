@@ -758,6 +758,34 @@ public class GameParametersTests
         Assert.Equal((Parameters, field, ContentErrorCodes.OutOfRange), (error.File, error.Field, error.Code));
     }
 
+    // SNZ-364: la bacheca della gilda, personale (D1 di SNZ-359): i numeri sono per giocatore.
+    [Fact]
+    public void Load_ReadsTheGuildBoard()
+    {
+        Assert.Equal(new GuildParameters(4, 1, 1, 3, 0.25, 1.5), LoadParameters(TestParameters.Valid).Guild);
+
+        var real = ContentLoader.Load(new DirectoryContentSource(RepositoryPaths.GameData));
+        Assert.True(real.IsSuccess, string.Join("\n", real.Errors));
+        Assert.Equal(new GuildParameters(4, 1, 1, 3, 0.25, 1.5), real.Value.Parameters.Guild);
+    }
+
+    [Theory]
+    [InlineData("\"boardNotices\": 4", "\"boardNotices\": 0", "guild.boardNotices")]
+    [InlineData("\"boardBounties\": 1", "\"boardBounties\": -1", "guild.boardBounties")]
+    [InlineData("\"boardContracts\": 1", "\"boardContracts\": -1", "guild.boardContracts")]
+    [InlineData("\"activePerPlayer\": 3", "\"activePerPlayer\": 0", "guild.activePerPlayer")]
+    [InlineData("\"coinsPerDifficultyLevel\": 0.25", "\"coinsPerDifficultyLevel\": -0.1", "guild.coinsPerDifficultyLevel")]
+    [InlineData("\"deliverPriceShare\": 1.5", "\"deliverPriceShare\": 0.9", "guild.deliverPriceShare")]
+    public void Load_GuildParameterNotValid_IsAnErrorNamingItsPath(string valid, string wrong, string field)
+    {
+        var text = TestParameters.Valid.Replace(valid, wrong, StringComparison.Ordinal);
+        Assert.NotEqual(TestParameters.Valid, text);
+
+        var error = Assert.Single(LoadErrors(text));
+
+        Assert.Equal((Parameters, field, ContentErrorCodes.OutOfRange), (error.File, error.Field, error.Code));
+    }
+
     // SNZ-92: la portata in più della mischia per chi non è l'ospite, provvisoria a mezzo metro.
     [Fact]
     public void Load_ReadsTheRemoteReachTolerance()

@@ -37,6 +37,13 @@ public sealed class ValidationScope
         }
     }
 
+    /// <summary>Se l'ID <paramref name="id"/> esiste nel registro del suo tipo (SNZ-364: per i controlli che vengono dopo il riferimento).</summary>
+    public bool Contains<TId>(TId id)
+        where TId : struct, IContentId<TId> => _content.Contains(id);
+
+    /// <summary>I biomi coi loro dungeon (SNZ-364: i piani, le specie che ci vivono e i boss che citano le quest).</summary>
+    public IReadOnlyList<BiomeDef> Biomes => _content.Biomes.All;
+
     /// <summary>La struttura <paramref name="id"/>, se c'è (il riferimento mancante lo dice <see cref="RequireReference{TId}"/>).</summary>
     public StructureDef? StructureOf(StructureId id) => _content.Contains(id) ? _content.Structures.Get(id) : null;
 

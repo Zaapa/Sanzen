@@ -43,6 +43,7 @@ public sealed class ContentCatalog
         new ContentFile<FloorLootId, FloorLootDef>("bottino_piani.json"),
         new ContentFile<GatheringId, GatheringDef>("raccolta.json"),
         new ContentFile<DialogueId, DialogueDef>("dialoghi.json"),
+        new ContentFile<QuestId, QuestDef>("quest.json"),
     ]);
 
     public IReadOnlyList<ContentFile> Files { get; }

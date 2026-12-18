@@ -57,6 +57,8 @@ public static class ContentLoader
             file.Validate(content, errors);
         }
 
+        QuestBandCheck.Check(content, errors);
+
         return errors.Count == 0 ? Result<ContentDb>.Success(content) : Result<ContentDb>.Failure(errors);
     }
 }

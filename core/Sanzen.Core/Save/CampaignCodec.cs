@@ -34,7 +34,7 @@ public static class CampaignCodec
             DungeonMaps = campaign.DungeonMaps ?? [],
             Chests = campaign.Chests ?? [],
             OpenHandwork = campaign.OpenHandwork ?? [],
-            Characters = [.. campaign.Characters.Select(character => character with { Classes = character.Classes ?? [] })],
+            Characters = [.. campaign.Characters.Select(character => character with { Classes = character.Classes ?? [], Quests = character.Quests ?? CampaignQuests.None })],
         });
     }
 
@@ -176,6 +176,7 @@ public static class CampaignCodec
             }
 
             CheckClasses(content, character.Classes ?? [], $"{field}.classes", unknown);
+            CheckQuests(character.Quests ?? CampaignQuests.None, $"{field}.quests", unknown);
             Check(content, character.Race, $"{field}.race", unknown);
             Check(content, character.CharacterClass, $"{field}.characterClass", unknown);
             Check(content, character.Job, $"{field}.job", unknown);
@@ -252,6 +253,7 @@ public static class CampaignCodec
         {
             Appearance = Appearances.OrStarting(content, character.Appearance),
             Classes = RefundVanishedNodes(content, character, log),
+            Quests = WithoutVanishedQuests(content, character, log),
             Inventory = InGrid(content, characterGrid, character.Inventory, leftOver),
         }).ToList();
         return Result<Campaign>.Success(read.Value with
@@ -598,6 +600,71 @@ public static class CampaignCodec
         }
 
         return classes;
+    }
+
+    /// <summary>
+    /// SNZ-366: le quest di un personaggio. Le liste ci sono e non hanno null, un conto non è negativo, una quest non è presa due volte. Un annuncio
+    /// che <c>quest.json</c> non ha più non è un errore: lo toglie <see cref="WithoutVanishedQuests"/>.
+    /// </summary>
+    private static void CheckQuests(CampaignQuests quests, string field, List<Error> unknown)
+    {
+        if (quests.Board is null || quests.Active is null || quests.Done is null)
+        {
+            unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{field}: board, active e done sono liste"));
+            return;
+        }
+
+        if (quests.Board.Any(id => id.Value is null) || quests.Done.Any(id => id.Value is null))
+        {
+            unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{field}: un annuncio è null"));
+        }
+
+        for (var index = 0; index < quests.Active.Count; index++)
+        {
+            var at = $"{field}.active[{index.ToString(CultureInfo.InvariantCulture)}]";
+            if (quests.Active[index] is not { Quest.Value: not null } active)
+            {
+                unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{at}: è null o non ha quest"));
+                continue;
+            }
+
+            if (active.Count < 0)
+            {
+                unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{at}.count: {active.Count.ToString(CultureInfo.InvariantCulture)} ∉ [0, ∞)"));
+            }
+
+            if (quests.Active.Take(index).Any(each => each?.Quest == active.Quest))
+            {
+                unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{at}: quest '{active.Quest.Value}' ripetuta"));
+            }
+        }
+    }
+
+    /// <summary>
+    /// SNZ-366: le quest del personaggio senza gli annunci che <c>quest.json</c> non ha più (gli annunci cambiano con gli aggiornamenti), dalla bacheca,
+    /// dalle prese e dalle consegnate, con una riga nel registro per ognuno; il resto resta com'è.
+    /// </summary>
+    private static CampaignQuests WithoutVanishedQuests(ContentDb content, CampaignCharacter character, Action<string>? log)
+    {
+        var quests = character.Quests ?? CampaignQuests.None;
+        bool Known(QuestId quest)
+        {
+            if (content.Contains(quest))
+            {
+                return true;
+            }
+
+            log?.Invoke(string.Create(CultureInfo.InvariantCulture,
+                $"[Sanzen] salvataggio: il personaggio {character.CharacterId:D} aveva l'annuncio '{quest.Value}', che i dati non hanno più: tolto"));
+            return false;
+        }
+
+        return quests with
+        {
+            Board = [.. quests.Board.Where(Known)],
+            Active = [.. quests.Active.Where(active => Known(active.Quest))],
+            Done = [.. quests.Done.Where(Known)],
+        };
     }
 
     private static void Check<TId>(ContentDb content, TId id, string field, List<Error> unknown)

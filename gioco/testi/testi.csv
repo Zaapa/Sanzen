@@ -517,6 +517,13 @@ error.class_tree_unknown_node,Questo nodo non c'è nell'albero della classe,This
 error.class_tree_already_unlocked,Già sbloccato,Already unlocked
 error.class_tree_requires,Serve prima: {node},Requires first: {node}
 error.class_tree_not_enough_points,Punti insufficienti,Not enough points
+error.quest_not_on_board,Questo annuncio non è sulla tua bacheca,This notice is not on your board
+error.quest_already_active,Hai già preso questa quest,You have already taken this quest
+error.quest_already_done,Hai già finito questa quest questa settimana,You have already finished this quest this week
+error.quest_too_many_active,Hai già tutte le quest che puoi avere: consegnane una,You already have as many quests as you can: turn one in
+error.quest_not_active,Questa quest non è fra quelle che hai preso,This quest is not among the ones you have taken
+error.quest_not_ready,La quest non è ancora finita,The quest is not finished yet
+error.quest_missing_items,Non hai abbastanza oggetti da consegnare,You do not have enough items to hand in
 error.crafting_missing_materials,Mancano dei materiali,Some materials are missing
 error.crafting_done,Pronto,Done
 error.crafting_unavailable,"Qui ora non si può lavorare","You cannot work here right now"
@@ -664,6 +671,38 @@ menu.loading,Caricamento…,Loading…
 hud.frames,{fps} fotogrammi/s,{fps} frames/s
 merchant.blacksmith.name,il fabbro,the blacksmith
 merchant.herbalist.name,l'erborista,the herbalist
+quest.hunt_pit_grub.name,Larve nelle fondamenta,Grubs in the foundations
+quest.hunt_pit_grub.desc,Le Larve di Pozzo rosicchiano le fondamenta della gilda: sfoltiscile nei primi piani.,Pit Grubs are gnawing at the guild's foundations: thin them out on the first floors.
+quest.gather_iron.name,La gilda ripara le armi,The guild mends its weapons
+quest.gather_iron.desc,"Le armi della guardia sono consumate: porta al bancone il minerale di ferro, e il fabbro farà il resto.","The guard's weapons are worn out: bring iron ore to the counter, and the blacksmith will do the rest."
+quest.depth_6.name,La cera,The wax
+quest.depth_6.desc,"Sotto la roccia viva le pareti si fanno di cera: scendi fin lì, e racconta che cosa hai visto.","Below the living rock the walls turn to wax: go down that far, and tell us what you saw."
+quest.king_of_lights.name,Contratto della settimana: il Re dei Lumi,Contract of the week: the King of Lights
+quest.king_of_lights.desc,"Spegni il Re dei Lumi nella sua sala, all'ultimo piano del dungeon.","Put out the King of Lights in his hall, on the last floor of the dungeon."
+quest.hunt_lantern_spider.name,Luci che camminano,Walking lights
+quest.hunt_lantern_spider.desc,"I Ragni di Lume si sono fatti audaci nei primi piani: chi scende ne vede le luci salire. Uccidine qualcuno, e la paura passa.","The Lantern Spiders have grown bold on the first floors: those who go down see their lights creeping up. Kill a few, and the fear will pass."
+quest.hunt_spider_nest.name,Il nido dei Ragni di Lume,The Lantern Spider nest
+quest.hunt_spider_nest.desc,"Nella roccia viva i Ragni di Lume si moltiplicano più in fretta di quanto li si scacci: la gilda vuole il nido sfoltito per bene.","In the living rock the Lantern Spiders breed faster than anyone drives them off: the guild wants the nest properly thinned out."
+quest.hunt_goblin.name,Agguati nel profondo,Ambushes in the deep
+quest.hunt_goblin.desc,"Dal quinto piano in giù i goblin tendono agguati a chi scende. Rendi la strada più sicura per i prossimi.","From the fifth floor down, goblins ambush anyone who descends. Make the way safer for those who come next."
+quest.gather_herbs.name,Scorte per l'infermeria,Supplies for the infirmary
+quest.gather_herbs.desc,"L'infermeria della gilda è a corto di erba medicinale: portane al bancone, prima che serva davvero.","The guild infirmary is short of healing herb: bring some to the counter, before it is truly needed."
+quest.gather_iron_large.name,Una fornitura per il fabbro,A shipment for the blacksmith
+quest.gather_iron_large.desc,"Il fabbro ha promesso armi nuove a mezza città, e il ferro non basta: porta al bancone un carico di minerale.","The blacksmith has promised new weapons to half the town, and there is not enough iron: bring a load of ore to the counter."
+quest.gather_herbs_large.name,L'inverno dell'erborista,The herbalist's winter
+quest.gather_herbs_large.desc,"L'erborista mette da parte le scorte per i mesi freddi: porta un fascio grosso di erba medicinale, e avrai qualche pozione in cambio.","The herbalist is stocking up for the cold months: bring a large bundle of healing herb, and you will get a few potions in return."
+quest.depth_3.name,Fin dove arriva la roccia viva?,How far does the living rock go?
+quest.depth_3.desc,"I cartografi della gilda vogliono sapere com'è fatto il dungeon sotto i primi piani: scendi al terzo.","The guild's mapmakers want to know what the dungeon is like below the first floors: go down to the third."
+quest.depth_5.name,L'ultimo piano di roccia,The last floor of rock
+quest.depth_5.desc,"Al quinto piano la roccia viva finisce e comincia qualcos'altro: arriva fin lì, e torna a dirlo.","On the fifth floor the living rock ends and something else begins: get that far, and come back to tell."
+quest.depth_9.name,Il fondo della cera,The bottom of the wax
+quest.depth_9.desc,"Pochi sono scesi oltre l'ottavo piano, e meno sono tornati. Raggiungi il nono, e la gilda ti equipaggerà per il resto.","Few have gone below the eighth floor, and fewer have come back. Reach the ninth, and the guild will equip you for the rest."
+quest.bounty_goblin_clan.name,Taglia della settimana: il clan dei goblin,Bounty of the week: the goblin clan
+quest.bounty_goblin_clan.desc,"Il clan dei goblin è cresciuto troppo e sale verso la roccia viva. La gilda paga chi lo riduce di numero.","The goblin clan has grown too large and is climbing toward the living rock. The guild pays whoever cuts its numbers."
+quest.bounty_goblin_deep.name,Taglia della settimana: le sentinelle del Re,Bounty of the week: the King's sentries
+quest.bounty_goblin_deep.desc,"Negli ultimi piani i goblin fanno la guardia alla sala del Re dei Lumi: abbattine dieci laggiù, dall'ottavo piano in giù.","On the last floors the goblins stand guard over the hall of the King of Lights: bring down ten of them there, from the eighth floor down."
+quest.contract_depth_10.name,Contratto della settimana: l'ultimo piano,Contract of the week: the last floor
+quest.contract_depth_10.desc,"La gilda vuole sapere chi è in grado di arrivare fino in fondo: raggiungi il decimo piano, dove il Re dei Lumi aspetta.","The guild wants to know who can make it all the way down: reach the tenth floor, where the King of Lights waits."
 interaction.talk,Parla con {name},Talk to {name}
 interaction.gather,Raccogli {name},Gather {name}
 interaction.work,Lavora: {name},Work: {name}
