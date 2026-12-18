@@ -3,7 +3,10 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using Sanzen.Core.Data.Definitions;
+using Sanzen.Core.Data.Definitions.Handwork;
+using Sanzen.Core.Data.Graphics;
 using Sanzen.Core.Data.Ids;
+using Sanzen.Core.Data.Registries;
 using Sanzen.Core.Net.Protocol;
 using Sanzen.Core.Rules.Crafting;
 using Sanzen.Core.Rules.Inventory;
@@ -21,6 +24,9 @@ namespace Sanzen.Net;
 /// colata si salva con la partita (<see cref="OpenHandworkToSave"/>), e chi decide lo chiude come un Comune se chi lavora smette, esce o cade
 /// (<see cref="ForgetHandwork"/>) o, al prossimo avvio, dal salvataggio (<see cref="CloseSavedHandwork"/>). I gesti si passano a chi è nello
 /// stesso luogo, come due numeri. Nessuna RPC: le manda <see cref="MatchSync"/>.
+/// <para>Il Laboratorio (SNZ-283, MINIGIOCO_ALCHIMISTA §7) usa gli stessi messaggi: la colata è il versamento del mortaio nel calderone. Il seme
+/// lo tira sempre chi decide, e decide la testa all'alambicco e la boccetta in più; il cambio di stadio del calderone passa agli altri col
+/// colore del liquido, che dice chi decide (<see cref="DecideStage"/>).</para>
 /// </summary>
 public sealed partial class MatchItems : IHandwork
 {
@@ -36,9 +42,14 @@ public sealed partial class MatchItems : IHandwork
     /// <summary>Le regole del lavoro a mano (SNZ-274); senza, nessuno lavora a mano.</summary>
     public HandworkRules? HandworkRules { get; set; }
 
+    /// <summary>Gli oggetti del gioco, per il colore del calderone di una pozione (SNZ-283); senza, quelli dei parametri.</summary>
+    public Registry<ItemId, ItemDef>? ItemDefs { get; set; }
+
     public event Action<HandworkReply>? HandworkAnswered;
 
     public event Action<int, HandworkGesture, HandworkHit>? GestureSeen;
+
+    public event Action<int, int, string>? StageSeen;
 
     public event Action<StructureId>? WorkChanged;
 
@@ -79,6 +90,8 @@ public sealed partial class MatchItems : IHandwork
     }
 
     public void ShowGesture(HandworkGesture gesture, HandworkHit hit) => match.RequestHandworkGesture((int)gesture, (int)hit);
+
+    public void ShowStage(int stage) => match.RequestHandworkStage(stage);
 
     public HandworkTurn? WorkAt(StructureId structure) => _turns.GetValueOrDefault(structure);
 
@@ -145,8 +158,9 @@ public sealed partial class MatchItems : IHandwork
             return;
         }
 
+        // Il seme lo tira chi decide, e il lavoro lo tiene: i segni, la testa all'alambicco e la boccetta in più (SNZ-283).
         var seed = Random.Shared.NextInt64();
-        _works[recipe.StructureId] = new OpenWork(peer, CrafterOf(from), new HandworkWork(recipe, HandworkRules)) { Since = Time.GetTicksMsec() };
+        _works[recipe.StructureId] = new OpenWork(peer, CrafterOf(from), new HandworkWork(recipe, HandworkRules, seed)) { Since = Time.GetTicksMsec() };
         GD.Print($"{Tag} il peer {peer} lavora a mano {recipeId.Value} a {recipe.StructureId.Value}");
         TellTurn(recipe.StructureId);
         AnswerHandwork(peer, HandworkStep.Start, null, true, seed);
@@ -317,6 +331,45 @@ public sealed partial class MatchItems : IHandwork
         }
     }
 
+    /// <summary>
+    /// Il calderone del peer che lavora a mano è allo stadio <paramref name="stage"/> (SNZ-283, MINIGIOCO_ALCHIMISTA §7): solo da chi ha un
+    /// lavoro aperto con un calderone, e solo uno stadio che il calderone ha. Il colore del liquido lo dicono le regole, qui; passa a chi è
+    /// nello stesso luogo. Non cambia niente.
+    /// </summary>
+    public void DecideStage(int peer, int stage)
+    {
+        if (WorkOf(peer) is not { } open || HandworkRules is not { } rules || match.PositionOf(peer) is not { } at)
+        {
+            return;
+        }
+
+        var recipe = open.Work.Work.Recipe;
+        if (stage < 0 || stage >= HandworkRules.BrewStagesOf(recipe.Handwork!))
+        {
+            match.LogRefusal(peer, $"{Tag} il peer {peer}: stadio {stage} del calderone di {recipe.Id.Value} scartato");
+            return;
+        }
+
+        var product = ItemDefs is { } items && items.TryGet(recipe.Product.ItemId, out var item) ? item : null;
+        var color = rules.BrewColorOf(product, stage);
+        var place = match.Places?.NameAt(at);
+        if (peer != match.OwnPeer && SamePlace(match.OwnPeer, place))
+        {
+            StageSeen?.Invoke(peer, stage, color);
+        }
+
+        if (match.IsHost && match.Session is { } session)
+        {
+            foreach (var other in session.PeersInWorld)
+            {
+                if (other != peer && other != match.OwnPeer && SamePlace(other, place))
+                {
+                    match.SendHandworkStage(other, peer, stage, color);
+                }
+            }
+        }
+    }
+
     /// <summary>Sull'ospite: al client <paramref name="peer"/> appena entrato, chi lavora a mano e dove.</summary>
     public void WelcomeHandwork(int peer)
     {
@@ -375,7 +428,8 @@ public sealed partial class MatchItems : IHandwork
             return true;
         }
 
-        var work = new HandworkWork(recipe, HandworkRules);
+        // Chiuso come un Comune, il lavoro salvato non ha la boccetta in più: il seme non decide niente.
+        var work = new HandworkWork(recipe, HandworkRules, seed: 0);
         work.CompletePhase(0);
         var outcome = work.Abandon();
         if (!Crafting.Deliver(saved.RecipeId, outcome.Grade, store, saved.CharacterId, outcome.Experience).IsSuccess)
@@ -407,7 +461,8 @@ public sealed partial class MatchItems : IHandwork
             ItemGrades.Parse(answer.Grade),
             answer.Score,
             answer.Experience,
-            [.. answer.Taken.Select(count => new RecipeItem(new ItemId(count.ItemId), count.Quantity))]));
+            [.. answer.Taken.Select(count => new RecipeItem(new ItemId(count.ItemId), count.Quantity))],
+            answer.ExtraProducts));
     }
 
     /// <summary>Sul client: chi lavora a mano a una struttura, come lo dice l'ospite.</summary>
@@ -441,6 +496,15 @@ public sealed partial class MatchItems : IHandwork
         }
     }
 
+    /// <summary>Sul client: lo stadio del calderone di chi lavora a mano nello stesso luogo, col colore che dice l'ospite (SNZ-283).</summary>
+    public void SeeStage(int peer, int stage, string? color)
+    {
+        if (stage is >= 0 and < BrewPhaseDef.MostStages && Daylight.IsColor(color))
+        {
+            StageSeen?.Invoke(peer, stage, color!);
+        }
+    }
+
     // ---------------------------------------------------------------- comuni
 
     // Chi decide chiude il lavoro con l'esito: il prodotto nel deposito (se c'è), la struttura libera, un salvataggio solo. Il codice del no se
@@ -455,7 +519,7 @@ public sealed partial class MatchItems : IHandwork
 
         if (Stores?.Of(structure) is { } store)
         {
-            var delivered = Crafting!.Deliver(work.Work.Recipe.Id, outcome.Grade, store, work.Crafter, outcome.Experience);
+            var delivered = Crafting!.Deliver(work.Work.Recipe.Id, outcome.Grade, store, work.Crafter, outcome.Experience, outcome.ExtraProducts);
             if (!delivered.IsSuccess)
             {
                 GD.PushError($"{Tag} il prodotto di {work.Work.Recipe.Id.Value} non entra nel deposito di {structure.Value}: il lavoro resta aperto");
@@ -463,7 +527,8 @@ public sealed partial class MatchItems : IHandwork
             }
 
             GD.Print($"{Tag} il peer {work.Peer} finisce {work.Work.Recipe.Id.Value}: {ItemGrades.Name(outcome.Grade)}"
-                + $"{(outcome.Score is { } score ? $", punteggio {score}" : string.Empty)}, esperienza {outcome.Experience}");
+                + $"{(outcome.Score is { } score ? $", punteggio {score}" : string.Empty)}, esperienza {outcome.Experience}"
+                + (outcome.ExtraProducts > 0 ? $", {outcome.ExtraProducts} in più" : string.Empty));
         }
 
         CloseWork(structure, work, null);
@@ -512,7 +577,8 @@ public sealed partial class MatchItems : IHandwork
             outcome is { HasProduct: true } made ? ItemGrades.Name(made.Grade) : null,
             outcome?.Score,
             outcome?.Experience ?? 0,
-            [.. (taken ?? []).Select(item => new NetItemCount(item.ItemId.Value, item.Quantity))]);
+            [.. (taken ?? []).Select(item => new NetItemCount(item.ItemId.Value, item.Quantity))],
+            outcome is { HasProduct: true } bottled ? bottled.ExtraProducts : 0);
         if (peer == match.OwnPeer)
         {
             Receive(answer);
@@ -564,9 +630,9 @@ public sealed partial class MatchItems : IHandwork
 
     private static double SecondsSince(ulong msec) => (Time.GetTicksMsec() - msec) / 1000.0;
 
-    private static NetHandworkPhase ToNet(HandworkPhaseReport report) => new([.. report.Hits.Select(hit => (int)hit)], report.Seconds);
+    private static NetHandworkPhase ToNet(HandworkPhaseReport report) => new([.. report.Hits.Select(hit => (int)hit)], report.Seconds, report.StirSeconds);
 
-    private static HandworkPhaseReport FromNet(NetHandworkPhase phase) => new([.. phase.Hits.Select(hit => (HandworkHit)hit)], phase.Seconds);
+    private static HandworkPhaseReport FromNet(NetHandworkPhase phase) => new([.. phase.Hits.Select(hit => (HandworkHit)hit)], phase.Seconds, phase.StirSeconds);
 
     /// <summary>Un lavoro a mano aperto su chi decide: chi ci lavora (0 se è uscito e il lavoro viene dal salvataggio), il suo personaggio, il lavoro e da quando si misura la fase.</summary>
     private sealed record OpenWork(int Peer, Guid? Crafter, HandworkWork Work)

@@ -22,9 +22,10 @@ public sealed class HandworkWork
 
     /// <summary>
     /// Un lavoro a mano della ricetta <paramref name="recipe"/>, che deve avere il suo <c>handwork</c>, col seme <paramref name="seed"/> che
-    /// l'ospite ha dato a chi gioca: decide la boccetta in più di un lavoro che imbottiglia (SNZ-281).
+    /// l'ospite ha dato a chi gioca: decide la boccetta in più di un lavoro che imbottiglia (SNZ-281). Il seme lo tira sempre chi decide, e non
+    /// ha un valore di ripiego (SNZ-283): un lavoro senza il suo seme avrebbe sempre la stessa sorte.
     /// </summary>
-    public HandworkWork(RecipeDef recipe, HandworkRules rules, long seed = 0)
+    public HandworkWork(RecipeDef recipe, HandworkRules rules, long seed)
     {
         ArgumentNullException.ThrowIfNull(recipe);
         _rules = rules ?? throw new ArgumentNullException(nameof(rules));

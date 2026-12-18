@@ -603,6 +603,13 @@ public static class HandworkCheck
 
         public event Action<StructureId>? WorkChanged;
 
+        // Il calderone non c'è alla Fucina: nessuno stadio da vedere.
+        public event Action<int, int, string>? StageSeen
+        {
+            add { }
+            remove { }
+        }
+
         public void Change(StructureId structure) => WorkChanged?.Invoke(structure);
 
         public void Gesture(int peer, HandworkGesture gesture) => GestureSeen?.Invoke(peer, gesture, HandworkHit.Perfect);
@@ -622,6 +629,10 @@ public static class HandworkCheck
         }
 
         public void ShowGesture(HandworkGesture gesture, HandworkHit hit)
+        {
+        }
+
+        public void ShowStage(int stage)
         {
         }
 
