@@ -29,6 +29,7 @@ public static class BossCheck
 {
     private const string Tag = "[test-boss]";
     private const int MostFrames = 60 * 12;
+    private const string ShieldAction = "shield";
 
     /// <summary>Dove salvare le piante delle mosse, per la persona; <c>null</c> per non salvarle.</summary>
     public static string? Captures
@@ -136,9 +137,10 @@ public static class BossCheck
         await Physics(host, 2);
 
         Picture.Start(home, toward);
-        await Sweep(host, main, play, boss, hero, home, toward, Expect);
+        var open = await Sweep(host, main, play, boss, hero, home, toward, Expect);
         Expect(grates.Count == 1 && grates[0].IsClosed, "alla prima mossa del boss la grata dell'ingresso si chiude");
         Picture.Save("01-giravolta-a-segno");
+        await Shield(host, main, play, boss, hero, home, toward, open, Expect);
         Picture.Start(home, toward);
         await Stumble(host, main, play, boss, hero, home, toward, Expect);
         Picture.Save("02-giravolta-a-vuoto-inciampo");
@@ -193,7 +195,8 @@ public static class BossCheck
     }
 
     // La Giravolta che lo prende: il colpo arriva all'istante della clip, non prima, e la luce è quella della mossa.
-    private static async Task Sweep(Node host, Main main, TestPlay play, Enemy boss, Combatant hero, Vector3 home, Vector3 toward, Action<bool, string> expect)
+    // Restituisce quanto toglie il primo colpo.
+    private static async Task<int> Sweep(Node host, Main main, TestPlay play, Enemy boss, Combatant hero, Vector3 home, Vector3 toward, Action<bool, string> expect)
     {
         var fighter = boss.Boss!;
         var sweep = fighter.Boss.Moves.First(move => move.Kind == BossMoveKind.Sweep);
@@ -202,6 +205,7 @@ public static class BossCheck
         var health = hero.Health.Current;
         (double Clock, double Clip)? at = null;
         var colour = string.Empty;
+        var lost = 0;
         for (var frame = 1; frame <= MostFrames && fighter.IsBusy; frame++)
         {
             Hold(play, boss, toward, 2.5f);
@@ -211,6 +215,7 @@ public static class BossCheck
             if (at is null && hero.Health.Current < health)
             {
                 at = (frame / (double)Engine.PhysicsTicksPerSecond, boss.Animation!.CurrentAnimationPosition);
+                lost = health - hero.Health.Current;
             }
         }
 
@@ -220,6 +225,75 @@ public static class BossCheck
         expect(at is { } hit && Math.Abs(hit.Clock - first) <= 2 * tick && hit.Clip >= windup - tick,
             $"la Giravolta colpisce a {at?.Clock:0.000} s dall'inizio della mossa (dati {first:0.000} s), a {at?.Clip:0.000} s della clip (il colpo comincia a {windup:0.000} s)");
         expect(colour == sweep.Lantern, $"durante la Giravolta la luce fa {colour}, non {sweep.Lantern}");
+        return lost;
+    }
+
+    // Lo scudo contro la Giravolta (SNZ-190, al posto di ShieldCheck, che il boss lo salta): alzato poco prima del primo colpo è una parata
+    // perfetta, il colpo non toglie niente e il boss barcolla; tenuto alzato da prima, il colpo da davanti toglie meno di quanto toglie senza.
+    private static async Task Shield(Node host, Main main, TestPlay play, Enemy boss, Combatant hero, Vector3 home, Vector3 toward, int open, Action<bool, string> expect)
+    {
+        if (hero.Guard is not { } guard)
+        {
+            expect(false, "il personaggio della prova non ha lo scudo (guard)");
+            return;
+        }
+
+        var fighter = boss.Boss!;
+        var sweep = fighter.Boss.Moves.First(move => move.Kind == BossMoveKind.Sweep);
+        var ability = main.Simulation!.Content.Abilities.Get(sweep.Ability!.Value);
+        var first = ability.WindupSeconds!.Value + ability.Pulses![0];
+        var yaw = Mathf.Atan2(toward.X, toward.Z); // guarda il boss
+        var tick = 1.0 / Engine.PhysicsTicksPerSecond;
+        try
+        {
+            // La parata perfetta: lo scudo si alza un decimo di secondo prima del primo colpo.
+            Input.ActionRelease(ShieldAction);
+            await Seconds(host, guard.Definition.ParryRearmSeconds + 0.1);
+            await Ready(host, play, boss, hero, home, toward, 2.5f, 0);
+            var parries = play.PlayerHitFlash.Parries;
+            var (staggered, hurt, raised) = (false, false, false);
+            for (var frame = 1; frame <= MostFrames && (fighter.IsBusy || boss.Combatant.IsStaggered); frame++)
+            {
+                Hold(play, boss, toward, 2.5f);
+                play.Camera.SetLook(yaw, 0f);
+                if (!raised && frame * tick >= first - 0.1)
+                {
+                    Input.ActionPress(ShieldAction);
+                    raised = true;
+                }
+
+                await Physics(host, 1);
+                staggered |= boss.Combatant.IsStaggered;
+                hurt |= frame * tick <= first + (2 * tick) && hero.Health.Current < hero.Health.Max;
+            }
+
+            expect(raised && !hurt && staggered && play.PlayerHitFlash.Parries > parries,
+                $"lo scudo alzato poco prima della Giravolta para: ferito {hurt}, barcolla {staggered}, parate {play.PlayerHitFlash.Parries - parries}");
+
+            // Lo scudo alzato da prima: il primo colpo toglie meno.
+            Input.ActionRelease(ShieldAction);
+            await Seconds(host, guard.Definition.ParryRearmSeconds + 0.1);
+            Input.ActionPress(ShieldAction);
+            await Seconds(host, guard.Definition.ParrySeconds + 0.1);
+            await Ready(host, play, boss, hero, home, toward, 2.5f, 0);
+            var lost = 0;
+            for (var frame = 1; frame <= MostFrames && fighter.IsBusy; frame++)
+            {
+                Hold(play, boss, toward, 2.5f);
+                play.Camera.SetLook(yaw, 0f);
+                await Physics(host, 1);
+                if (lost == 0 && hero.Health.Current < hero.Health.Max)
+                {
+                    lost = hero.Health.Max - hero.Health.Current;
+                }
+            }
+
+            expect(lost > 0 && lost < open, $"con lo scudo alzato da prima il colpo della Giravolta toglie {lost}, senza {open}");
+        }
+        finally
+        {
+            Input.ActionRelease(ShieldAction);
+        }
     }
 
     // La Giravolta a vuoto: chi si allontana non è preso; avanza dei suoi metri, inciampa, e scoperto prende più danno.
@@ -629,6 +703,8 @@ public static class BossCheck
             await host.ToSignal(host.GetTree(), SceneTree.SignalName.ProcessFrame);
         }
     }
+
+    private static Task Seconds(Node host, double seconds) => Physics(host, (int)Math.Ceiling(seconds * Engine.PhysicsTicksPerSecond));
 
     private static async Task Physics(Node host, int count)
     {
