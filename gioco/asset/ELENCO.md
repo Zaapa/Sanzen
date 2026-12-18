@@ -401,6 +401,36 @@ della pianta stampa quelle che ha fatto. Case e torre hanno il fronte a +Z (a su
 | `amb_parapetto` · `amb_parapetto_lungo` · `amb_parapetto_angolo` | 24 · 24 · 72 | Parapetto alto 1 m e spesso 0,375, lungo X sul mezzo della cella, pietra delle mura con la cimasa: 1 m, 2 m (verso +X, l'origine nella prima cella) e l'angolo, un pilastrino col cappello che unisce un tratto da −X e uno da +Z. Ferma chi cammina, non la camera. |
 | `amb_lanterna_strada` | 144 | Palo di ferro alto 3 m su un dado di pietra, con la lanterna a quattro vetri accesi sopra. La luce, calda, forza 1,6 e portata 7, senza ombra, va in `socket_luce` a 3,25 m; il pezzo si smette di disegnare a 18 m. |
 
+### La città babilonese (SNZ-357)
+
+La prima serie di pezzi della città sulla montagna (SNZ-310, SNZ-355): pietra color sabbia, mattonelle blu smaltate coi decori d'oro, tanto
+verde e l'acqua. Li scrive `prova/genera_babilonia.py`, che si rilancia uguale: modelli e PNG, i colori «città babilonese, …» in fondo a
+`tavolozza.json`, le righe in `gioco/dati/pezzi.json` (id `bab_*`, dopo `lanterna_strada`), le scene e i materiali qui sotto; poi
+`strumenti/verifica_modelli --correggi`. Le texture sono più pulite di quelle di prima: tinte quasi piatte a fasce, fughe nette, niente sporco.
+**Una texture sola per tutti**, `amb_babilonia.png` (240 × 160): la pietra si disegna con un materiale, il verde con due (`babilonia_piante.tres`,
+`babilonia_palme.tres`) sulla stessa texture; l'acqua ha `amb_babilonia_acqua.png`, le fiamme `amb_babilonia_emissivo.png`. Chi si posa contro un
+muro ha il muro a +Z; i pezzi larghi più celle hanno l'origine nella prima e vanno verso +X. Un pavimento, e il ruscello, stanno da 0 a 1 m.
+
+| Pezzo | Triangoli | Uso |
+|---|---|---|
+| `amb_bab_muro` · `amb_bab_muro_fascia` · `amb_bab_muro_basso` | 12 · 60 · 12 | Una cella di muro di pietre squadrate a corsi di mezzo metro: alta 3 m (una quota), la stessa col davanti (−Z) decorato dalla fascia blu con le rosette d'oro a 2,1-2,6 m e la cornice in cima, e 1 m. Fermano come celle piene. |
+| `amb_bab_terrazza` · `amb_bab_terrazza_bordo` · `amb_bab_terrazza_angolo` | 12 · 48 · 96 | Il pavimento lastricato di una terrazza, e il suo bordo verso il vuoto (−Z; l'angolo anche −X) con la fascia blu e la cornice che sporge di un voxel. Si cammina sopra. |
+| `amb_bab_merli` | 60 | I merli a gradini su un muro o una terrazza, uno per cella, con la borchia d'oro. Fermano chi cammina, non la camera. |
+| `amb_bab_gradini` · `amb_bab_gradini_fianco` | 48 · 96 | Gradini larghi 3 m che salgono di 1 m in 2 verso −Z (26,6°): tre in fila, ognuno 1 m più su, fanno una quota. Origine nella cella in cima più a ovest, collisione nella rampa. Il fianco è un muretto di mezzo metro, 10 voxel sopra ogni gradino, con la cimasa blu: si posa accanto, con la stessa origine in z. |
+| `amb_bab_parapetto` · `amb_bab_parapetto_angolo` | 36 · 108 | Parapetto alto 1 m e spesso 6 voxel con la fascia blu dai due lati e la cimasa chiara; l'angolo ha il pilastrino col pomo d'oro (un tratto da −X, uno da +Z). Fermano chi cammina, non la camera. |
+| `amb_bab_colonna` | 96 | Colonna alta 3 m: base a gradini, due anelli blu, collarino d'oro, capitello con le rosette e l'abaco. |
+| `amb_bab_portale` | 672 | Il portale grande, 4 celle per 5,5 m, vano di 2 × 3 m: piloni coi riquadri blu orlati d'oro e le rosette, l'architrave col disco alato d'oro (ispirato, non copiato), la cornice e i merli. Il vano è aperto. |
+| `amb_bab_porta` | 108 | La porta di una bottega, 3 celle per 3,75 m, vano di 1,5 × 2,5 m: spigoli blu, la fascia di rosette fra due fili d'oro sull'architrave, la cornice. |
+| `amb_bab_ponte` | 468 | Ponte ad arco lungo 5 m (verso +X) e largo 2, il piano a 3 m (una quota sopra il ruscello): spalle di 1 m, arco di 3 m a scalini, la fascia blu sul bordo e i parapetti. Sotto l'arco si passa. |
+| `amb_bab_tenda` · `amb_bab_tenda_righe` | 120 · 120 | La tenda di una bottega, 3 celle, sporge 2 m: il telo scende a gradini da 2,75 a 2,25 m, la balza, due pali di legno coi pomi d'oro. Rossa, o a righe rosse e oro. Fermano solo i pali. |
+| `amb_bab_braciere` · `amb_bab_braciere_grande` | 132 · 240 | Il braciere su un pilastrino con la coppa di bronzo e una fiamma; quello grande su un dado di pietra con la fascia di rosette e tre fiamme. Si istanzia la scena; la luce, calda e che trema, sta in `pezzi.json`. |
+| `amb_bab_anfora` · `amb_bab_vasi` · `amb_bab_vaso_fiori` | 120 · 72 · 120 | L'anfora di terracotta con la fascia blu (1,25 m), tre vasi bassi in una cella e il vaso largo coi fiori rosa (scena, mosso dal vento). |
+| `amb_bab_rampicante` · `amb_bab_rampicante_corto` · `amb_bab_rampicante_fiori` | 264 · 156 · 492 | Rampicanti che pendono da un muro alto 3 m (il muro a +Z): tralci fino a 2,5 m, fino a 1,4 m, e due celle coi fiori rosa fino a 2,6 m. Solo aspetto. |
+| `amb_bab_palma` · `amb_bab_palma_alta` · `amb_bab_palma_bassa` | 540 · 660 · 372 | Palme di 4,6 e 6,8 m col tronco ad anelli che si piega, la chioma di fronde e i datteri; la palma nana, un ciuffo di fronde da un ceppo. Si istanzia la scena, mossa dal vento. |
+| `amb_bab_felce` · `amb_bab_felce_grande` | 264 · 336 | Felci di 1 e di 1,8 m di diametro. Scena, mosse dal vento. |
+| `amb_bab_cespuglio_fiori` · `amb_bab_cespuglio_fiori_basso` · `amb_bab_cespuglio_verde` | 132 · 108 · 48 | Cespugli fioriti rosa (0,9 e 0,6 m) e uno solo verde (0,75 m), perché il verde non sia tutto uguale. Scena, mossi dal vento. |
+| `amb_bab_ruscello` · `amb_bab_cascata` | 48 · 180 | Il ruscello largo 2 m (due celle) che scorre verso −Z, al posto di due celle di pavimento, col pelo a 13/16 m; la cascata di una quota (3 m) in tre veli con la schiuma, una cella di profondità: si posa al posto del pavimento di sotto, e il ruscello di sopra va nella cella a +Z, 3 strati più su. Si istanzia la scena, con l'acqua che scorre. |
+
 ### Le botteghe dei mestieri e l'androne (SNZ-158)
 
 Le botteghe sono edifici nello stile approvato di SNZ-109, montati coi suoi pezzi a cella, uno per mestiere, in
@@ -656,6 +686,7 @@ Li disegnano `prova/genera_arredi.py` e, quelli dei mestieri, `prova/genera_mest
 | `vetro_serra.tres`, su `amb_serra_volta_vetro` e `amb_serra_testa_vetro` | Non si muove e non cambia con la distanza: si vede sempre dentro, con un velo chiaro e continuo, senza strisce né puntini. `riflesso` è il colore, `velo` e `taglio` quanto se ne vede, di fronte e di taglio. Il velo si somma a ciò che sta dietro: le lastre non hanno un ordine da sbagliare. |
 | `foglia_cade.tres`, sulle copie di `amb_foglia` | Foglie che cadono dalle chiome e restano un momento a terra: 48 in Alta, 36 in Media, nessuna in Bassa. |
 | `acqua_laghetto.tres`, anche sul pelo di `amb_fontana` (SNZ-157) | Lo stesso del laghetto, dato dalla scena `amb_fontana.tscn` alla seconda texture del modello, `amb_fontana_acqua.png`. |
+| `babilonia_piante.tres`, `babilonia_palme.tres` e `babilonia_acqua.tres` (SNZ-357) | Materiali già pronti sulle texture della città babilonese: `stelo_vento.tres` per il verde basso (alto 1 m, ampiezza 0,1) e per le palme (6 m, 0,3), `cascata.tres` per ruscello e cascata. Le scene `amb_bab_*` li dividono: le piante si disegnano col materiale stesso. |
 
 ## Caratteri (`gioco/asset/font/`, SNZ-194, SNZ-75)
 

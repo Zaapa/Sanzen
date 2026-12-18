@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://ci53h0rkxpspv"
+path="res://.godot/imported/amb_bab_vasi.bbmodel-22947f0cecd3d06560351f399fa7aa61.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bab_vasi.bbmodel"
+dest_files=["res://.godot/imported/amb_bab_vasi.bbmodel-22947f0cecd3d06560351f399fa7aa61.scn"]
+
+[params]
+

@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://b4rxqotvkrwc8"
+path="res://.godot/imported/amb_bab_palma_alta.bbmodel-c9cb4fc3f6a7f59b58c1747ee32cad98.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bab_palma_alta.bbmodel"
+dest_files=["res://.godot/imported/amb_bab_palma_alta.bbmodel-c9cb4fc3f6a7f59b58c1747ee32cad98.scn"]
+
+[params]
+
