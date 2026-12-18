@@ -7,6 +7,10 @@ Con SNZ-373 disegna anche gli arredi degli interni (la gilda, la biblioteca, la 
 negozi): tavoli, sedie e panche, banconi, scaffali di libri e di vasi, bauli e casse, botti e boccali, tappeti e cuscini, leggio e
 candelabri, rastrelliera e manichino, vetrina e banco, reti, l'altare coi cristalli e la stele. Stessa texture e stesso stile.
 
+Con SNZ-376 disegna i pavimenti (il lastricato delle strade col cordolo, consumato e con lo scolo, il mosaico blu piano e con
+la fascia, la pietra levigata, le assi, il passaggio fra terrazza e strada, la scala di strada, il molo) e l'arredo urbano
+(panchine di pietra, la fontana da piazza e quella a muro).
+
 Lo stile delle texture è più pulito di quello dei pezzi di prima (la persona, 18/12/2026: «mi aspetto uno stile di texture
 più pulito e smooth»): tinte quasi piatte con sfumature dolci a fasce, fughe leggibili e pulite, mattonelle lisce col lucido,
 nessun pixel di sporco a caso.
@@ -58,6 +62,8 @@ COLORI = {
     'città babilonese, ametista': ['#3f2a63', '#5c3f8f', '#7e62b8', '#b39ae0', '#e0d4f6'],
     'città babilonese, corda': ['#7d6a48', '#9b875f', '#b8a47a'],
     'città babilonese, paglia': ['#9c7f3a', '#bc9d4e', '#d8bd6c'],
+    # i pavimenti degli interni (SNZ-376): la pietra levigata di gilda e biblioteca
+    'città babilonese, alabastro': ['#a99d88', '#c5bba8', '#d8d0c0', '#e8e2d6', '#f4f0e8'],
 }
 T.update({'bab ' + nome.split(', ')[1]: [tuple(int(c[i:i + 2], 16) for i in (1, 3, 5)) for c in toni] for nome, toni in COLORI.items()})
 PIETRA, BLU, ORO = T['bab pietra'], T['bab smalto blu'], T['bab oro']
@@ -363,6 +369,160 @@ def pesce():
     return t
 
 
+# ---- le toppe dei pavimenti (SNZ-376) -------------------------------------------------------------------------
+# Ognuna è una cella, 16 × 16 texel, e si ripete in tondo: la colonna 15 continua nella 0 e la riga 15 nella 0, così due celle
+# vicine con la stessa toppa non hanno giunte. Nella faccia sopra la riga 0 è il lato −Z e la colonna 0 il lato −X.
+
+def avvolto(t, x, y, w, h, colore):
+    """Un rettangolo che esce da un lato e rientra dall'altro."""
+    for j in range(y, y + h):
+        for i in range(x, x + w):
+            t.punto(i % t.w, j % t.h, colore)
+
+
+# Le file del lastricato: quattro file di setti alti 3 texel (la fuga sotto), ognuna sfalsata, coi setti lunghi 5 o 6.
+FILE_SELCIATO = ((0, (6, 5, 5)), (3, (5, 5, 6)), (1, (5, 6, 5)), (4, (6, 5, 5)))
+
+
+def selciato(consumato=False):
+    """Il lastricato delle strade: setti chiari a file sfalsate, la luce sulla riga di sopra, la fuga morbida. Il consumato ha
+    setti smussati e opachi, una buca con un ciuffo d'erba e una crepa."""
+    p = PIETRA
+    t = Toppa(16, 16, p[2])
+    k = 0
+    for fila, (x, lunghi) in enumerate(FILE_SELCIATO):
+        y = 4 * fila
+        for i, lungo in enumerate(lunghi):
+            tono = (4, 4, 3)[(k + fila) % 3]
+            if consumato and (fila, i) in ((0, 1), (2, 2), (3, 0)):
+                tono = 3
+            avvolto(t, x, y, lungo - 1, 3, p[tono])
+            if not (consumato and (fila, i) in ((0, 1), (2, 2))):
+                avvolto(t, x, y, lungo - 1, 1, p[tono + 1])
+            if consumato and (fila, i) in ((1, 0), (3, 2)):
+                t.punto(x % 16, y, p[2])
+                t.punto((x + lungo - 2) % 16, y + 2, p[2])
+            if consumato and (fila, i) == (2, 0):
+                avvolto(t, x, y, lungo - 1, 3, p[1])
+                avvolto(t, x, y + 2, lungo - 1, 1, p[0])
+                f = T['bab foglia']
+                avvolto(t, x + 1, y + 1, 2, 1, f[3])
+                t.punto((x + 2) % 16, y, f[4])
+            x += lungo
+            k += 1
+    if consumato:
+        for i, (cx, cy) in enumerate(((9, 13), (10, 14), (11, 13))):
+            t.punto(cx, cy, p[2] if i != 1 else p[1])
+    return t
+
+
+def selciato_bordo():
+    """Il lastricato col cordolo a filo sul lato −Z: pietre lunghe mezzo metro, più scure, e la cunetta sotto."""
+    p = PIETRA
+    t = selciato()
+    t.rett(0, 0, 16, 4, p[1])
+    for x in (0, 8):
+        t.rett(x, 0, 7, 3, p[3])
+        t.rett(x, 0, 7, 1, p[4])
+        t.rett(x, 2, 7, 1, p[2])
+    return t
+
+
+def selciato_scolo():
+    """Il lastricato con lo scolo nel mezzo: la grata di bronzo a sbarre, incassata in una cornice di pietra."""
+    p, b = PIETRA, T['bab bronzo']
+    t = selciato()
+    t.rett(3, 3, 10, 10, p[3])
+    t.rett(3, 3, 10, 1, p[4])
+    t.rett(4, 4, 8, 8, b[1])
+    t.rett(4, 4, 8, 1, b[2])
+    t.rett(5, 5, 6, 6, T['bab noce'][0])
+    for x in (6, 8):
+        t.rett(x, 5, 1, 6, b[2])
+        t.punto(x, 5, b[3])
+    t.rett(10, 5, 1, 6, b[1])
+    return t
+
+
+def mosaico(fascia=False):
+    """Il pavimento di mattonelle blu: quadretti di 4 texel lisci col lucido, la fuga scura e un puntino d'oro ogni mezzo metro.
+    Con la fascia, sul lato −Z, il fregio fra due fili d'oro con una rosetta ogni mezzo metro."""
+    t = Toppa(16, 16, BLU[0])
+    for y in range(0, 16, 4):
+        for x in range(0, 16, 4):
+            t.rett(x, y, 3, 3, BLU[2])
+            t.rett(x, y, 2, 1, BLU[3])
+            t.punto(x + 2, y + 2, BLU[1])
+    for x, y in ((7, 7), (15, 7), (7, 15), (15, 15)):
+        t.punto(x, y, ORO[2])
+    if fascia:
+        t.rett(0, 0, 16, 7, BLU[1])
+        t.rett(0, 7, 16, 1, BLU[0])
+        for y in (0, 6):
+            t.rett(0, y, 16, 1, ORO[2])
+        for cx in (4, 12):
+            rosetta(t, cx, 3)
+        for cx in (0, 8):
+            t.punto(cx, 3, BLU[4])
+    return t
+
+
+def levigata():
+    """La pietra levigata: lastre di alabastro di mezzo metro a scacchi di due toni, la fuga sottile e un lucido sull'angolo."""
+    a = T['bab alabastro']
+    t = Toppa(16, 16, a[1])
+    for j in (0, 1):
+        for i in (0, 1):
+            x, y = 8 * i, 8 * j
+            tono = a[3] if (i + j) % 2 == 0 else a[2]
+            t.rett(x + 1, y + 1, 7, 7, tono)
+            t.rett(x + 2, y + 2, 2, 1, a[4])
+            t.punto(x + 2, y + 3, a[4])
+    return t
+
+
+def tavolato():
+    """Le assi della taverna e dei negozi: file di 4 texel lungo X, la luce sopra, la fuga sotto, i giunti sfalsati coi chiodi."""
+    c, f = T['bab legno'], T['bab ferro']
+    t = Toppa(16, 16, c[0])
+    for fila, giunto in enumerate((0, 8, 4, 12)):
+        y = 4 * fila
+        t.rett(0, y, 16, 3, c[1])
+        t.rett(0, y, 16, 1, c[2])
+        t.rett(giunto, y, 1, 3, c[0])
+        t.punto((giunto + 1) % 16, y + 1, f[1])
+        t.punto((giunto - 1) % 16, y + 1, f[1])
+    return t
+
+
+def tavole_molo():
+    """Le tavole del molo, lungo Z: legno grigio di salsedine, una fessura scura fra le tavole e i giunti coi chiodi di ferro."""
+    c, f = T['bab tronco'], T['bab ferro']
+    t = Toppa(16, 16, c[0])
+    for col, giunto in enumerate((2, 10, 6, 14)):
+        x = 4 * col
+        t.rett(x, 0, 3, 16, c[2])
+        t.rett(x, 0, 1, 16, c[3])
+        t.rett(x, giunto, 3, 1, c[0])
+        t.punto(x + 1, (giunto - 1) % 16, f[0])
+        t.punto(x + 1, (giunto + 1) % 16, f[0])
+    return t
+
+
+def toppe_pavimenti():
+    return {
+        'selciato': selciato(),
+        'selciato_bordo': selciato_bordo(),
+        'selciato_consumato': selciato(consumato=True),
+        'selciato_scolo': selciato_scolo(),
+        'mosaico': mosaico(),
+        'mosaico_fascia': mosaico(fascia=True),
+        'levigata': levigata(),
+        'tavolato': tavolato(),
+        'molo': tavole_molo(),
+    }
+
+
 def toppe():
     p = PIETRA
     return {
@@ -414,15 +574,37 @@ def toppe():
 
 
 class Atlante(PezzoConca):
-    """La texture di tutti: la più piccola, a passi di 16, in cui le toppe stanno; poi l'acqua e la fiamma."""
+    """La texture di tutti: la più piccola, a passi di 16, in cui le toppe stanno; poi l'acqua e la fiamma.
+
+    Le toppe dei pavimenti (SNZ-376) vengono dopo: le toppe di prima restano dove le mette la tela più piccola per loro, e se le
+    nuove non ci stanno la tela si allarga verso destra (i lati sono al più 256). Così i pezzi di prima non cambiano le UV, solo
+    la misura della tela."""
 
     def __init__(self):
-        tutte = toppe()
+        tutte, nuove = toppe(), toppe_pavimenti()
+
+        def metti(voci):
+            for voce, t in sorted(voci.items(), key=lambda v: (-v[1].w * v[1].h, v[0])):
+                self.toppa(voce, t)
+
         for w, h in sorted(((16 * a, 16 * b) for a in range(1, 17) for b in range(1, 17)), key=lambda v: (v[0] * v[1], max(v))):
             super().__init__(ATLANTE, w, h)
             try:
-                for voce, t in sorted(tutte.items(), key=lambda v: (-v[1].w * v[1].h, v[0])):
-                    self.toppa(voce, t)
+                metti(tutte)
+                break
+            except ValueError:
+                continue
+        posti = dict(self.toppe)
+        for larga in range(w, 256 + 1, 16):
+            super().__init__(ATLANTE, larga, h)
+            _, tela, occupati = self.immagini[0]
+            for voce, (_, x, y, tw, th) in posti.items():
+                occupati.append((x, y, tw, th))
+                for j in range(th):
+                    tela.p[y + j][x:x + tw] = tutte[voce].p[j]
+                self.toppe[voce] = (0, x, y, tw, th)
+            try:
+                metti(nuove)
                 break
             except ValueError:
                 continue
@@ -1656,6 +1838,199 @@ def stele():
     return m
 
 
+# ---- i pavimenti e l'arredo urbano (SNZ-376) ------------------------------------------------------------------
+# Un pavimento è una cella piena come `amb_bab_terrazza`, da 0 a 16, coi fianchi di pietre a corsi uguali ai suoi: si posa al suo
+# posto, nello stesso strato, e si calpesta alla stessa quota. La faccia sopra prende la toppa intera, sempre dallo stesso
+# angolo: le toppe si ripetono in tondo, quindi due celle vicine non hanno giunte. Panchine e fontane si posano sopra, come gli
+# arredi: il pavimento finisce a y = 0.
+
+def blocco(m, nome, x0, z0, x1, z1, sopra, u=16):
+    """Un tratto di cella piena fra x0..x1 e z0..z1: i fianchi prendono i corsi dallo stesso punto della toppa per tutti i
+    tratti del pezzo (come nei gradini), così le pietre continuano da un tratto all'altro."""
+    m.sc(nome, x0, 0, z0, x1 - x0, 16, z1 - z0,
+         {'north': ('blocchi', u + 8 - x1, 64), 'south': ('blocchi', u + x0 + 8, 64),
+          'west': ('blocchi', u + z0 + 8, 64), 'east': ('blocchi', u + 8 - z1, 64), 'up': sopra, 'down': 'lastre'})
+
+
+def pavimento(nome, toppa):
+    m = Pezzo(nome)
+    blocco(m, 'pavimento', -8, -8, 8, 8, (toppa, 0, 0))
+    m.pulisci(fondo=0)
+    return m
+
+
+def lastricato():
+    """Il lastricato delle strade: setti chiari a file sfalsate."""
+    return pavimento('amb_bab_lastricato', 'selciato')
+
+
+def lastricato_bordo():
+    """Il lastricato col cordolo a filo sul lato −Z (girato, fa gli altri lati): pietre lunghe, più scure, e la cunetta."""
+    return pavimento('amb_bab_lastricato_bordo', 'selciato_bordo')
+
+
+def lastricato_consumato():
+    """Il lastricato consumato: setti opachi e smussati, una buca col ciuffo d'erba, una crepa."""
+    return pavimento('amb_bab_lastricato_consumato', 'selciato_consumato')
+
+
+def lastricato_scolo():
+    """Il lastricato con lo scolo: la grata di bronzo nel mezzo della cella."""
+    return pavimento('amb_bab_lastricato_scolo', 'selciato_scolo')
+
+
+def mosaico_piano():
+    """Il mosaico di mattonelle blu di piazze e altare."""
+    return pavimento('amb_bab_mosaico', 'mosaico')
+
+
+def mosaico_fregio():
+    """Il mosaico con la fascia decorata sul lato −Z: le rosette d'oro fra due fili, per orlare una piazza."""
+    return pavimento('amb_bab_mosaico_fascia', 'mosaico_fascia')
+
+
+def pietra_levigata():
+    """La pietra levigata di gilda e biblioteca: alabastro a scacchi di mezzo metro."""
+    return pavimento('amb_bab_pietra_levigata', 'levigata')
+
+
+def assi():
+    """Le assi di legno di taverna e negozi, lungo X."""
+    return pavimento('amb_bab_assi', 'tavolato')
+
+
+def passaggio():
+    """Il passaggio dalla terrazza (a −Z) alla strada (a +Z), alla stessa quota: il lastricato della terrazza, la soglia di
+    pietre lunghe del cordolo e il selciato della strada, ognuno al punto giusto della sua toppa, così continua il pezzo vicino."""
+    m = Pezzo('amb_bab_passaggio')
+    u = m.r.randint(0, 32)
+    blocco(m, 'terrazza', -8, -8, 8, -2, ('lastre', 0, 0), u)
+    blocco(m, 'soglia', -8, -2, 8, 1, ('selciato_bordo', 0, 0), u)
+    blocco(m, 'strada', -8, 1, 8, 8, ('selciato', 0, 9), u)
+    m.pulisci(fondo=0)
+    return m
+
+
+def gradini_strada():
+    """La scala di una strada, larga una cella, coi gradini dei pezzi di prima: sale di 1 m in 2 verso −Z, 4 alzate di 4 voxel
+    e pedate di 8 di lastricato. L'origine è nella cella in cima, come `amb_bab_gradini`; tre in fila fanno una quota. La
+    collisione è la rampa."""
+    m = Pezzo('amb_bab_gradini_strada')
+    for k in range(ALZATE):
+        z1 = 24 - PEDATA * k
+        alto = ALZATA * (k + 1)
+        m.sc(f'gradino_{k + 1}', -8, 0, z1 - PEDATA, 16, alto, PEDATA,
+             {'north': ('cornice', 0, 16 - alto), 'south': ('cornice', 0, 16 - alto), 'up': ('selciato', 0, 8 * (k % 2)),
+              'down': 'lastre', 'west': ('blocchi', z1 - PEDATA + 8, 80 - alto), 'east': ('blocchi', 24 - z1, 80 - alto)})
+    m.pulisci(fondo=0)
+    m.rampa = (-8, 0, -8, 8, 16, 24)
+    return m
+
+
+def molo():
+    """Una cella del molo: l'impavimentato di tavole da 0,75 a 1 m, si calpesta alla quota delle terrazze; sotto, due travi di
+    noce lungo X e un palo per trave che scende un metro sotto la base, nell'acqua."""
+    m = Pezzo('amb_bab_molo')
+    m.sc('tavolato', -8, 12, -8, 16, 4, 16, {'lati': 'legno', 'up': ('molo', 0, 0), 'down': 'legno'})
+    for lato, z in (('nord', -6), ('sud', 3)):
+        m.sc(f'trave_{lato}', -8, 8, z, 16, 4, 3, 'noce')
+        m.sc(f'palo_{lato}', -1.5, -16, z, 3, 24, 3, 'noce')
+    m.pulisci(fondo=-16)
+    m.ferma = [(-8, 12, -8, 8, 16, 8)]
+    return m
+
+
+def panchina(nome, schienale):
+    """La panchina di pietra lunga due celle, verso +X: due piedi con la fascia di rosette, la seduta di lastra a 0,5 m. Quella
+    con lo schienale lo ha verso +Z (contro un muro o un'aiuola), con la fascia blu davanti e la cimasa chiara."""
+    m = Pezzo(nome)
+    for lato, x in (('ovest', -5), ('est', 17)):
+        m.sc(f'piede_{lato}', x, 0, -3, 4, 6, 6, {'lati': toppa_fascia(m), 'up': 'pietra', 'down': 'pietra'})
+    z1 = 6 if schienale else 4
+    m.sc('seduta', -7, 6, -4, 30, 2, 4 + z1, {'lati': 'cornice', 'up': 'lastre', 'down': 'pietra'})
+    if schienale:
+        m.sc('schienale', -7, 8, 3, 30, 10, 3, {'north': ('fascia', 0, 3), 'south': 'cornice', 'west': 'cornice', 'east': 'cornice',
+                                                 'up': 'pietra', 'down': 'pietra'})
+        m.sc('cimasa', -8, 18, 2, 32, 2, 5, CORNICE)
+    m.pulisci(fondo=0)
+    m.ferma = [(-7, 0, -4, 23, 8, z1)] + ([(-8, 8, 2, 24, 20, 7)] if schienale else [])
+    return m
+
+
+def panchina_semplice():
+    return panchina('amb_bab_panchina', False)
+
+
+def panchina_schienale():
+    return panchina('amb_bab_panchina_schienale', True)
+
+
+ORLO = {'lati': 'cornice', 'up': 'blocchi', 'down': 'blocchi'}
+
+
+def vasca(m, x0, z0, x1, z1, alto, muro=3, fondo=2):
+    """Una vasca a pianta rettangolare: le sponde di pietra con la fascia blu e la cimasa, il fondo di mattonelle e il pelo
+    dell'acqua 2 voxel sotto la cimasa (del pelo si vede solo la faccia di sopra)."""
+    fascia = alto - 7
+    for nome, a, b, c, d in (('nord', x0, z0, x1, z0 + muro), ('sud', x0, z1 - muro, x1, z1),
+                             ('ovest', x0, z0 + muro, x0 + muro, z1 - muro), ('est', x1 - muro, z0 + muro, x1, z1 - muro)):
+        m.muro(f'sponda_{nome}', a, 0, b, c - a, fascia, d - b, sopra='blu')
+        m.sc(f'fascia_{nome}', a, fascia, b, c - a, 5, d - b, {'lati': ('fascia', 8, 5), 'up': 'blu', 'down': 'blu'})
+    m.sc('cimasa_nord', x0 - 1, fascia + 5, z0 - 1, x1 - x0 + 2, 2, muro + 1, ORLO)
+    m.sc('cimasa_sud', x0 - 1, fascia + 5, z1 - muro, x1 - x0 + 2, 2, muro + 1, ORLO)
+    m.sc('cimasa_ovest', x0 - 1, fascia + 5, z0 + muro, muro + 1, 2, z1 - z0 - 2 * muro, ORLO)
+    m.sc('cimasa_est', x1 - muro, fascia + 5, z0 + muro, muro + 1, 2, z1 - z0 - 2 * muro, ORLO)
+    m.sc('fondo', x0 + muro, 0, z0 + muro, x1 - x0 - 2 * muro, fondo, z1 - z0 - 2 * muro, 'blu')
+    m.sc('pelo', x0 + muro, alto - 3, z0 + muro, x1 - x0 - 2 * muro, 1, z1 - z0 - 2 * muro, 'acqua')
+    m.vuote('north', 'east', 'south', 'west', 'down')
+
+
+def fontana():
+    """La fontana grande da piazza, 3 × 3 celle (l'origine nella prima, verso +X e +Z; il centro è a 1 m da lei su X e su Z):
+    la vasca alta 0,75 m con la fascia blu e la cimasa, il fusto di pietra con l'anello blu, la tazza di mattonelle orlata
+    d'oro a 1,5 m che trabocca in quattro veli, e il getto che sale fino a 2,6 m. L'acqua è quella del ruscello."""
+    m = Pezzo('amb_bab_fontana', acqua=True)
+    vasca(m, -8, -8, 40, 40, 12)
+    m.muro('fusto', 13, 2, 13, 6, 18, 6, sopra='pietra')
+    m.sc('anello', 12.5, 10, 12.5, 7, 2, 7, 'blu')
+    m.sc('tazza', 9, 20, 9, 14, 3, 14, {'lati': 'blu', 'up': 'blu', 'down': 'pietra'})
+    m.sc('orlo', 8, 23, 8, 16, 1, 16, 'oro')
+    m.sc('pelo_tazza', 9, 24, 9, 14, 1, 14, 'acqua')
+    m.vuote('north', 'east', 'south', 'west', 'down')
+    m.sc('bocca', 15, 25, 15, 2, 4, 2, 'oro')
+    m.sc('getto', 15.5, 29, 15.5, 1, 11, 1, 'acqua')
+    m.vuote('down')
+    m.sc('ricaduta', 14.5, 40, 14.5, 3, 2, 3, 'schiuma')
+    for nome, x, z, w, d in (('nord', 10, 7, 12, 1), ('sud', 10, 24, 12, 1), ('ovest', 7, 10, 1, 12), ('est', 24, 10, 1, 12)):
+        m.sc(f'velo_{nome}', x, 10, z, w, 13, d, 'acqua')
+        m.vuote('up', 'down')
+    m.pulisci(fondo=0)
+    m.ferma = [(-9, 0, -9, 41, 14, 41), (8, 14, 8, 24, 30, 24)]
+    return m
+
+
+def fontana_muro():
+    """La fontana piccola a muro, una cella, il muro a +Z: la lastra con il riquadro di mattonelle blu orlato d'oro e la
+    fascia di rosette, la bocca d'oro a 1,4 m da cui scende il filo d'acqua nella vaschetta alta 0,5 m."""
+    m = Pezzo('amb_bab_fontana_muro', acqua=True)
+    m.muro('lastra', -7, 0, 5, 14, 34, 3, sopra='pietra')
+    m.sc('riquadro', -5, 10, 4, 10, 14, 1, 'blu')
+    m.sc('cornice_riquadro', -6, 24, 3, 12, 1, 2, 'oro')
+    m.sc('fascia', -7, 27, 4, 14, 5, 1, {'lati': ('fascia', 8, 5), 'up': 'blu', 'down': 'blu'})
+    m.sc('cimasa', -8, 34, 3, 16, 2, 5, CORNICE)
+    m.sc('bocca', -1, 20, -1, 2, 2, 5, 'oro')
+    m.sc('filo', -0.5, 6, -0.5, 1, 14, 1, 'acqua')
+    m.vuote('up', 'down')
+    vasca(m, -6, -4, 6, 4, 8, muro=2)
+    m.pulisci(fondo=0)
+    m.ferma = [(-7, 0, -5, 7, 8, 4), (-8, 0, 4, 8, 36, 8)]
+    return m
+
+
+PAVIMENTI = (lastricato, lastricato_bordo, lastricato_consumato, lastricato_scolo, mosaico_piano, mosaico_fregio, pietra_levigata,
+             assi, passaggio, gradini_strada, molo, panchina_semplice, panchina_schienale, fontana, fontana_muro)
+
+
 ARREDI = (tavolo_piccolo, tavolo_lungo, sedia, sgabello, panca, bancone, bancone_legno, scaffale_vuoto, scaffale_libri,
           scaffale_vasi, pila_libri, pergamene, bacheca, baule_piccolo, baule_grande, cassa, casse_pesce, botte, botti, boccali,
           tappeto_grande, tappeto_corsia, cuscini, leggio, candelabro, candele, rastrelliera, manichino, vetrina, banco_negozio,
@@ -1665,7 +2040,7 @@ ARREDI = (tavolo_piccolo, tavolo_lungo, sedia, sgabello, panca, bancone, bancone
 PEZZI = (muro, muro_fascia, muro_basso, terrazza, terrazza_bordo_dritto, terrazza_bordo_angolo, merli, gradini, gradini_fianco,
          parapetto, parapetto_angolo, colonna, portale, porta, ponte, tenda_rossa, tenda_righe, braciere, braciere_grande,
          anfora, vasi, vaso_fiori, rampicante_lungo, rampicante_corto, rampicante_fiori, palma_media, palma_alta, palma_bassa,
-         felce_piccola, felce_grande, cespuglio_fiori, cespuglio_fiori_basso, cespuglio_verde, ruscello, cascata) + ARREDI
+         felce_piccola, felce_grande, cespuglio_fiori, cespuglio_fiori_basso, cespuglio_verde, ruscello, cascata) + ARREDI + PAVIMENTI
 
 
 # ---- pezzi.json, la tavolozza, le scene, i materiali ----------------------------------------------------------
@@ -1717,10 +2092,20 @@ RIGHE.update({
     'amb_bab_altare': f'{MOBILE}, ' + MISTICA % (0.5, 1.4, 1.2, 5),
     'amb_bab_cristalli': f'{MOBILE}, ' + MISTICA % (0, 1.3, 1, 4.5),
 })
+# I pavimenti (SNZ-376) sono celle piene come la terrazza: si calpestano in cima e non fanno ombra. Il molo ferma solo con le
+# tavole; panchine e fontane come gli arredi, e le fontane si istanziano dalla scena, con l'acqua mossa come quella del ruscello.
+for _nome in ('lastricato', 'lastricato_bordo', 'lastricato_consumato', 'lastricato_scolo', 'mosaico', 'mosaico_fascia',
+              'pietra_levigata', 'assi', 'passaggio'):
+    RIGHE['amb_bab_' + _nome] = RIGHE['amb_bab_terrazza']
+RIGHE.update({
+    'amb_bab_molo': '"blocksWalk": false, "castsShadow": false',
+    'amb_bab_panchina': MOBILE, 'amb_bab_panchina_schienale': MOBILE,
+    'amb_bab_fontana': '"blocksCamera": false', 'amb_bab_fontana_muro': MOBILE,
+})
 PIANTE = {'amb_bab_felce', 'amb_bab_felce_grande', 'amb_bab_cespuglio_fiori', 'amb_bab_cespuglio_fiori_basso', 'amb_bab_cespuglio_verde',
           'amb_bab_palma_bassa', 'amb_bab_vaso_fiori'}
 PALME = {'amb_bab_palma', 'amb_bab_palma_alta'}
-ACQUE = {'amb_bab_ruscello', 'amb_bab_cascata'}
+ACQUE = {'amb_bab_ruscello', 'amb_bab_cascata', 'amb_bab_fontana', 'amb_bab_fontana_muro'}
 FUOCHI = {'amb_bab_braciere', 'amb_bab_braciere_grande', 'amb_bab_candelabro', 'amb_bab_candele'}
 IN_SCENA = PIANTE | PALME | ACQUE | FUOCHI
 
@@ -1794,6 +2179,7 @@ RADICI = {
     'amb_bab_vaso_fiori': 'FlowerPot', 'amb_bab_palma': 'Palm', 'amb_bab_palma_alta': 'TallPalm',
     'amb_bab_ruscello': 'Stream', 'amb_bab_cascata': 'StreamFall', 'amb_bab_braciere': 'Brazier', 'amb_bab_braciere_grande': 'BigBrazier',
     'amb_bab_candelabro': 'Candelabrum', 'amb_bab_candele': 'Candles',
+    'amb_bab_fontana': 'Fountain', 'amb_bab_fontana_muro': 'WallFountain',
 }
 
 

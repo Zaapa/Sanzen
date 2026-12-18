@@ -416,6 +416,11 @@
     { "color": "#b8a47a", "name": "città babilonese, corda 3" },
     { "color": "#9c7f3a", "name": "città babilonese, paglia 1" },
     { "color": "#bc9d4e", "name": "città babilonese, paglia 2" },
-    { "color": "#d8bd6c", "name": "città babilonese, paglia 3" }
+    { "color": "#d8bd6c", "name": "città babilonese, paglia 3" },
+    { "color": "#a99d88", "name": "città babilonese, alabastro 1" },
+    { "color": "#c5bba8", "name": "città babilonese, alabastro 2" },
+    { "color": "#d8d0c0", "name": "città babilonese, alabastro 3" },
+    { "color": "#e8e2d6", "name": "città babilonese, alabastro 4" },
+    { "color": "#f4f0e8", "name": "città babilonese, alabastro 5" }
   ]
 }

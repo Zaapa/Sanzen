@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://ccblv1s7nmaq5"
+path="res://.godot/imported/amb_bab_panchina.bbmodel-b9868515742691b5bea978ca03733244.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bab_panchina.bbmodel"
+dest_files=["res://.godot/imported/amb_bab_panchina.bbmodel-b9868515742691b5bea978ca03733244.scn"]
+
+[params]
+

@@ -909,7 +909,7 @@
 	],
 	"resolution": {
 		"height": 256,
-		"width": 208
+		"width": 224
 	},
 	"textures": [
 		{
@@ -923,9 +923,9 @@
 			"saved": true,
 			"uuid": "59baf0e4-6681-57ba-b5d0-6a0c8488927f",
 			"uv_height": 256,
-			"uv_width": 208,
+			"uv_width": 224,
 			"visible": true,
-			"width": 208,
+			"width": 224,
 			"wrap_mode": "limited"
 		}
 	]
