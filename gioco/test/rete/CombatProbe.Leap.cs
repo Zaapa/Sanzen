@@ -54,7 +54,17 @@ public partial class CombatProbe
         Step("l-pronto", $"{LeapHostAt.X.ToString(CultureInfo.InvariantCulture)} {LeapHostAt.Z.ToString(CultureInfo.InvariantCulture)} {Own.Id:D} {entity}");
 
         // Il balzo arriva: Dario accanto all'ospite, dalla parte del goblin, e gli stati come li decide l'ospite.
-        var landed = await WaitUntil(() => ((Where(Dario) - LeapHostAt) with { Y = 0f }).Length() < 2.5f && Own.Statuses.ShelteredBy == dario.Id, 4);
+        var looks = Play!.GetNodeOrNull(AbilityLooks.NodeName);
+        var (wave, thread) = (false, false);
+        var landed = await WaitUntil(
+            () =>
+            {
+                // L'onda dell'arrivo e il filo dorato, a cubetti (SNZ-374): l'ospite li vede sulla pedina di Dario.
+                wave |= AbilityLooksCheck.Near(looks, "Bursts", LeapHostAt, 3f) > 0;
+                thread |= AbilityLooksCheck.Shown(looks, "Threads") > 0;
+                return ((Where(Dario) - LeapHostAt) with { Y = 0f }).Length() < 2.5f && Own.Statuses.ShelteredBy == dario.Id && wave && thread;
+            },
+            4);
         var (taunted, warding, sheltered, at) = (foe.Combatant.Statuses.TauntedBy == dario.Id, dario.IsWarding, Own.Statuses.ShelteredBy == dario.Id, Where(Dario));
         var (own, darioHealth) = (Own.Health.Current, dario.Health.Current);
         Damage.Deal(foe.Combatant, Own, 20, simulation.Events.Publish);
@@ -67,6 +77,7 @@ public partial class CombatProbe
         Check(taunted && warding && sheltered, $"l'ospite decide il balzo: goblin provocato da Dario {taunted}, Dario protegge {warding}, l'ospite protetto {sheltered}");
         Check(Own.Health.Current == own && taken > 0 && taken < 20, $"il colpo del goblin sull'ospite lo prende Dario, ridotto (ospite {own} -> {Own.Health.Current}, Dario perde {taken})");
         Check(shown == 1, $"l'ospite vede il gesto del balzo sulla pedina di Dario ({shown})");
+        Check(wave && thread, $"l'ospite vede l'onda dove Dario arriva e il filo dorato fra loro (onda {wave}, filo {thread})");
         Step("l-deciso", dario.Health.Current.ToString(CultureInfo.InvariantCulture));
         await WaitStep("l-visto");
         Match.RemoveEntity(foe);
@@ -124,14 +135,16 @@ public partial class CombatProbe
         var leaping = Play.Player.IsLeaping;
         var landed = await WaitUntil(() => !Play.Player.IsLeaping, 3);
         var at = Play.Player.GlobalPosition;
-        var (warding, guarding, threads) = (false, false, 0);
+        var (warding, guarding, threads, cubes) = (false, false, 0, 0);
+        var looks = Play!.GetNodeOrNull(AbilityLooks.NodeName);
         await WaitUntil(
             () =>
             {
                 warding |= Play.PlayerCombat.Combatant?.IsWarding == true;
                 guarding |= warding && Play.PlayerCombat.IsGuarding && !Input.IsActionPressed("shield");
                 threads = Math.Max(threads, marks?.Threads.Count ?? 0);
-                return warding && guarding && threads > 0;
+                cubes = Math.Max(cubes, AbilityLooksCheck.Shown(looks, "Threads")); // il filo a cubetti (SNZ-374)
+                return warding && guarding && threads > 0 && cubes > 0;
             },
             3);
         var health = int.Parse(await WaitStep("l-deciso"), CultureInfo.InvariantCulture);
@@ -143,7 +156,7 @@ public partial class CombatProbe
         Check(Play.PlayerCombat.AbilityUses == uses + 1 && leaping && landed, $"R usa il balzo e Dario vola ({Play.PlayerCombat.AbilityUses - uses} usi, in volo {leaping}, atterrato {landed})");
         Check(((at - hostAt) with { Y = 0f }).Length() < 2f && ((at - from) with { Y = 0f }).Length() > 5f, $"Dario atterra accanto all'ospite ({from} -> {at}, ospite in {hostAt})");
         Check(corrections == 0, $"l'ospite accetta l'arrivo del balzo ({corrections} correzioni)");
-        Check(warding && guarding && threads > 0, $"Dario si vede proteggere l'ospite: protegge {warding}, scudo alzato da solo {guarding}, fili {threads}");
+        Check(warding && guarding && threads > 0 && cubes > 0, $"Dario si vede proteggere l'ospite: protegge {warding}, scudo alzato da solo {guarding}, fili {threads}, a cubetti {cubes}");
         Check(seen, $"Dario vede la sua vita come l'ha decisa l'ospite ({Play.PlayerCombat.Combatant?.Health.Current}, l'ospite {health})");
         Step("l-visto");
         await WaitStep("l-fine");

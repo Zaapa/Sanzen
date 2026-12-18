@@ -2770,8 +2770,9 @@ non lo fermano. Se non trova niente, il punto è in fondo al raggio. Da lì la d
   all'atterraggio (`durationSeconds` = l'ultimo di `pulses`). All'uso `GuardianLeap.Plan` (Core) dice dove porta: il compagno vivo più vicino al
   mirino entro `range`, senza muri in mezzo e al più `maxRise` più in alto, e l'arrivo a `landGap` da lui dalla parte del nemico più vicino; senza
   compagni `soloMetres` in avanti. Chi c'è attorno lo misura `LeapScout` (le pedine, il personaggio di qui, i nemici, un raggio contro i muri), senza
-  allocare: lo usa anche lo scudo vuoto sul compagno che si sceglierebbe (`ShelterMarks`). Il corpo vola ad arco (`arcHeight`,
-  `GuardianLeap.Velocity`, `PlayerController.Leap`); in volo non si attacca, non si scatta e non si usa l'altra abilità (`AbilityPulses.IsLeaping`).
+  allocare: lo usa anche lo scudo vuoto sul compagno che si sceglierebbe (`ShelterMarks`). Il corpo resta a terra per `liftSeconds`,
+  finché la clip `leap_guard` si stacca, e poi vola ad arco per il resto della durata (`AbilityDef.FlightSeconds`, `arcHeight`,
+  `GuardianLeap.Velocity`, `PlayerController.Leap`): l'arrivo cade quando la clip tocca terra (SNZ-374: 0,2 e 0,7 s); in volo non si attacca, non si scatta e non si usa l'altra abilità (`AbilityPulses.IsLeaping`).
   All'atterraggio chi decide cerca attorno al punto (`TargetFinder.Around`, fin dove arrivano gli effetti: `EffectDef.Reach`) e applica `taunt`
   (lo stato «provocato»: il cervello `chaser` insegue e attacca solo chi l'ha provocato, senza ritirarsi né girare alle spalle) e `guard_ally`
   (chi balza protegge sé, con lo scudo alzato da solo, `Combatant.IsWarding`, e il compagno più vicino all'arrivo entro `keepMetres`: i colpi
@@ -2782,8 +2783,15 @@ non lo fermano. Se non trova niente, il punto è in fondo al raggio. Da lì la d
   `GuardianLeap.StopAtWall`) e lo aspetta per la durata del volo e `LeapGraceMsec` (`MatchSync.ExpectLeap`): vale solo una posizione sul volo
   verso quell'arrivo (`GuardianLeap.OnTheWay`, col margine della rete), e arrivato lì la finestra si chiude; il resto lo giudica il controllo di
   sempre, che riporta indietro un client che dice di essere arrivato altrove. All'atterraggio l'ospite mette la pedina dove l'ha deciso lui
-  (`MatchSync.Land`) finché non arriva lo stato del client. Gli stati viaggiano con `StatusUpdate`; il filo fra chi protegge e il compagno e lo
-  scudo sopra di lui li disegna `ShelterMarks` su ogni PC.
+  (`MatchSync.Land`) finché non arriva lo stato del client. Gli stati viaggiano con `StatusUpdate`; lo scudo sopra il compagno lo disegna
+  `ShelterMarks` su ogni PC, il filo dorato fra i due `AbilityLooks` (sotto).
+- **Gli effetti delle abilità** (SNZ-374, `World/AbilityLooks`, `scenes/visual/ability_looks.tscn`), su ogni PC e senza messaggi nuovi: col gesto
+  parte l'effetto a cubetti `gestureEffect` dei dati sul corpo di chi la usa (la scia del turbine), e alla fine del balzo `landingEffect` nel mondo,
+  dove arriva (l'onda): lo chiamano `PlayerCombat` per il personaggio di qui e `PlayerAvatar.ShowAbility` per le pedine; l'arrivo è quello deciso
+  qui, quello deciso dall'ospite per la pedina di un client (`AbilityCaster.Landing`) o, per la pedina di un altro, il balzo visto da qui con la
+  mira dell'ospite (`AbilityCaster.ShownAim`, `LeapScout`). Dagli stati, a ogni fotogramma: le fiammelle su chi brucia, il ghiaccio ai piedi e sul
+  corpo di chi è congelato, che sciolto va in pezzi (due `ShardSwarm`), e il filo dorato fra chi protegge e il compagno. I file, le misure e i
+  colori stanno nella scena; i nodi si fanno una volta, e un fotogramma non alloca.
 - **A distanza** (`projectile`) la direzione ha anche l'**altezza**: va dal punto da cui parte il proiettile
   (sull'asse del corpo, a `launchHeight` metri dai piedi) al punto di mira. Dalla SNZ-20, per scelta della persona, il
   proiettile **cade per il suo peso**; si ferma al primo muro, pavimento o nemico, o dopo il suo tempo di volo; attraversa

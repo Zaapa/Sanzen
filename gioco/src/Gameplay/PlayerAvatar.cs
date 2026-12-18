@@ -162,6 +162,7 @@ public partial class PlayerAvatar : Node3D
             Animator.PlayAttack();
         }
 
+        Sanzen.World.AbilityLooks.Of(this)?.Show(this, abilityId); // i suoi effetti (SNZ-374): l'arrivo del balzo lo dice il suo AbilityCaster
         AbilityUsed?.Invoke(abilityId);
     }
 }

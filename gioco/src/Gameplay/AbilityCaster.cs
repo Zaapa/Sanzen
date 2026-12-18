@@ -83,6 +83,12 @@ public partial class AbilityCaster : Node3D
     public AbilityDef? LeapOf(AbilityId abilityId) =>
         _simulation is not null && _simulation.Content.Abilities.TryGet(abilityId, out var ability) && ability.Targeting.IsLeap ? ability : null;
 
+    /// <summary>
+    /// La mira dell'ultima abilità mostrata qui senza deciderla (<see cref="Show"/>), come l'ha detta l'ospite: da lei si vede dove arriva il balzo di
+    /// un altro (SNZ-374, <see cref="Sanzen.World.AbilityLooks"/>); <c>null</c> finché non se ne mostra una.
+    /// </summary>
+    public AimDirection? ShownAim { get; private set; }
+
     /// <summary>Dove porta l'ultimo balzo deciso qui (SNZ-300); <c>null</c> finché non ce n'è uno.</summary>
     public Vector3? Landing => _landing;
 
@@ -196,6 +202,7 @@ public partial class AbilityCaster : Node3D
     /// </summary>
     public void Show(AbilityId abilityId, AimDirection aim, float draw)
     {
+        ShownAim = aim;
         if (_simulation is not null && GetParent() is Node3D body && _simulation.Content.Abilities.Get(abilityId).Targeting is { Projectile: { } projectile } targeting)
         {
             Shoot(body, body.GlobalPosition, targeting, projectile, aim, draw, null);

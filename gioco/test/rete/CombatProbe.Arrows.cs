@@ -99,23 +99,27 @@ public partial class CombatProbe
         await WaitUntil(() => combat.ToldHealth(id) is not null, 2);
         var frost = await NockAndShoot(foe, Key.F);
         var frozen = await WaitUntil(() => combat.StatusesOf(id) is { IsFrozen: true }, 6);
+        var looks = Play!.GetNodeOrNull(Sanzen.World.AbilityLooks.NodeName);
+        var iced = await WaitUntil(() => AbilityLooksCheck.Near(looks, "Ice", foe.GlobalPosition, 0.6f) == 1, 2); // il ghiaccio a cubetti (SNZ-374)
         await WaitStep("f-congelato");
 
         // R incocca il fuoco: scongela e brucia, e la vita scende coi colpi della bruciatura.
         var health = combat.ToldHealth(id) ?? 0;
         var fire = await NockAndShoot(foe, Key.R);
         var lives = new List<int>();
-        var burning = false;
+        var (burning, flames, shattered) = (false, false, false);
         await WaitUntil(
             () =>
             {
+                flames |= AbilityLooksCheck.Near(looks, "Flames", foe.GlobalPosition, 0.6f) == 1;
+                shattered |= looks?.GetNodeOrNull<Sanzen.World.ShardSwarm>("Shards")?.Count > 0;
                 if (combat.ToldHealth(id) is { } life && (lives.Count == 0 ? life != health : lives[^1] != life))
                 {
                     lives.Add(life);
                 }
 
                 burning |= combat.StatusesOf(id) is { IsBurning: true, IsFrozen: false };
-                return burning && lives.Count >= 3;
+                return burning && lives.Count >= 3 && flames && shattered;
             },
             8);
         var told = int.Parse(await WaitStep("f-bruciato"), CultureInfo.InvariantCulture);
@@ -123,6 +127,7 @@ public partial class CombatProbe
         Check(frost.Nocked == "frost_arrow" && frost.Shot == "frost_arrow" && frost.After is null, $"F incocca la freccia di ghiaccio, il tiro la porta e l'arco torna normale ({frost})");
         Check(fire.Nocked == "fire_arrow" && fire.Shot == "fire_arrow" && fire.After is null, $"R incocca la freccia di fuoco, il tiro la porta e l'arco torna normale ({fire})");
         Check(frozen, "Enea vede il goblin congelato, come l'ha deciso l'ospite");
+        Check(iced && shattered && flames, $"Enea vede il ghiaccio sul goblin congelato, i suoi pezzi quando il fuoco lo scongela e le fiammelle (ghiaccio {iced}, pezzi {shattered}, fiammelle {flames})");
         Check(burning && lives.Count >= 3, $"Enea vede il goblin scongelato e in fiamme, con la vita che scende coi colpi della bruciatura ({string.Join(", ", lives)}, da {health})");
         Step("f-visto");
         await WaitStep("f-tolto");

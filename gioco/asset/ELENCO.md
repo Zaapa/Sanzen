@@ -254,10 +254,14 @@ mostra non è scalato: i numeri sono in metri. Nessuno usa `resta` (la strada de
 | `abilita_filo` | 1,0 s, ciclo | 104 (60) | Il filo di luce dorata fra il guerriero e il compagno protetto: lungo 1 m da (0, 0, 0) a (0, 0, −1). La scena lo mette all'altezza del petto, lo gira verso il compagno e lo allunga in Z quanto la distanza: i cubetti restano grandi uguali. Il filo fermo e due lampi chiari al secondo, dal guerriero al compagno. |
 | `abilita_fiammelle` | 1,0 s, ciclo | 63 (21) | Le fiammelle di chi brucia: attorno a un corpo alto 1,6 m e largo 0,6 (un personaggio), salgono e si spengono in 0,3-0,5 s, più fitte in basso; la scena le adatta al corpo del nemico. Fanno luce da sé. |
 
+Li mostra `World/AbilityLooks` (SNZ-374, `scenes/visual/ability_looks.tscn`): `abilita_turbine` e `abilita_onda` dai campi `gestureEffect` e
+`landingEffect` di `abilita.json`, le fiammelle, il filo e il ghiaccio (`mod_ghiaccio_piedi` ai piedi, `mod_ghiaccio_scaglie` su spalle, schiena e
+testa) dagli stati; il ghiaccio sciolto va in 10 pezzi e 12 cubetti di brina coi colori qui sotto.
+
 Ciò che resta al codice, coi colori di qui: la scia di braci della freccia di fuoco in volo e quella di brina della freccia di ghiaccio
 (`World/CubeSwarm`: braci `#f58a2c` `#ffa53a` `#ffc65a`, che fanno luce; brina `#c8ecff` `#eceff0` `#f8f6f1`); i pezzi del ghiaccio che si
-rompe allo scongelamento, alla maniera dei distruttibili (SNZ-244, i colori più usati dei due modelli del ghiaccio; proposta: 10 pezzi e 12
-cubetti di polvere, 0,8 s, 3 m/s, pezzi di 0,08 × 0,08 × 0,08 m, 3 colori); la tinta azzurra del congelato e l'aura a scudo sul compagno.
+rompe allo scongelamento li mostra `AbilityLooks` dalla SNZ-374 (i colori più usati dei due modelli del ghiaccio, `#c8ecff` `#4a9bd0` `#eceff0`:
+10 pezzi e 12 cubetti di polvere, 0,8 s, 3 m/s, pezzi di 0,08 m); restano la tinta azzurra del congelato e l'aura a scudo sul compagno.
 
 ### La pergamena della mappa (SNZ-243)
 

@@ -584,6 +584,15 @@ public partial class TestPlay : Node3D
             AddChild(new ShelterMarks { Name = ShelterMarks.NodeName, Camera = Camera, Player = Player });
         }
 
+        if (GetNodeOrNull<AbilityLooks>(AbilityLooks.NodeName) is null)
+        {
+            // Gli effetti delle abilità e dei loro stati (SNZ-374), su ogni PC.
+            var looks = GameScenes.Instantiate<AbilityLooks>(AbilityLooks.Scene);
+            (looks.Name, looks.Player, looks.Pack) = (AbilityLooks.NodeName, Player, pack);
+            looks.Bind(play.Simulation.Content);
+            AddChild(looks);
+        }
+
         if (Lock is null)
         {
             // L'aggancio del guerriero (SNZ-267): solo il personaggio di questo PC.
