@@ -518,13 +518,13 @@ ability.basic_strike.desc,L'attacco base: un colpo davanti a sé nella direzione
 ability.arrow_shot.name,Tiro con l'arco,Bow shot
 ability.arrow_shot.desc,"L'attacco base a distanza: tieni premuto per tendere la corda, rilascia per tirare la freccia verso il mirino.","The basic ranged attack: hold to draw the string, release to shoot the arrow towards the crosshair."
 ability.whirlwind.name,Turbine,Whirlwind
-ability.whirlwind.desc,"Il guerriero ruota con la spada tesa e colpisce due volte tutti i nemici attorno; il secondo colpo li spinge via.","The warrior spins with the sword held out and strikes every enemy around twice; the second blow pushes them away."
+ability.whirlwind.desc,"Il guerriero ruota con la spada tesa e colpisce due volte tutti i nemici attorno; il secondo colpo li spinge via. Mentre gira si muove a metà passo.","The warrior spins with the sword held out and strikes every enemy around twice; the second blow pushes them away. While spinning the warrior moves at half pace."
 ability.guardian_leap.name,Balzo del protettore,Guardian leap
-ability.guardian_leap.desc,"Il guerriero balza verso il compagno più vicino al mirino, provoca i nemici attorno e per qualche secondo para lui i colpi diretti al compagno; da solo balza in avanti.","The warrior leaps to the ally nearest the crosshair, taunts the enemies around and for a few seconds takes the blows aimed at that ally; alone, the warrior leaps forward."
+ability.guardian_leap.desc,"Il guerriero balza verso il compagno più vicino al mirino, provoca i nemici attorno e per qualche secondo prende lui i colpi diretti al compagno. Senza compagni a portata balza in avanti, provoca lo stesso e si ripara dietro lo scudo.","The warrior leaps to the ally nearest the crosshair, taunts the enemies around and for a few seconds takes the blows aimed at that ally. With no ally in reach the warrior leaps forward, taunts all the same and stays behind the shield."
 ability.fire_arrow.name,Freccia di fuoco,Fire arrow
-ability.fire_arrow.desc,"Incocca una freccia di fuoco per il tiro seguente: colpisce come una freccia normale e il nemico brucia per qualche secondo. Ripremi per tornare alla freccia normale.","Nocks a fire arrow for the next shot: it hits like a normal arrow and the enemy burns for a few seconds. Press again to go back to a normal arrow."
+ability.fire_arrow.desc,"Incocca una freccia di fuoco per il tiro seguente: colpisce come una freccia normale e il nemico brucia per qualche secondo. Il fuoco scioglie il ghiaccio. Ripremi per tornare alla freccia normale.","Nocks a fire arrow for the next shot: it hits like a normal arrow and the enemy burns for a few seconds. Fire melts ice. Press again to go back to a normal arrow."
 ability.frost_arrow.name,Freccia di ghiaccio,Frost arrow
-ability.frost_arrow.desc,"Incocca una freccia di ghiaccio per il tiro seguente: il nemico colpito resta congelato per qualche secondo, poi per un po' il ghiaccio lo rallenta soltanto. Ripremi per tornare alla freccia normale.","Nocks a frost arrow for the next shot: the enemy hit stays frozen for a few seconds, then for a while frost only slows it. Press again to go back to a normal arrow."
+ability.frost_arrow.desc,"Incocca una freccia di ghiaccio per il tiro seguente: il nemico colpito resta congelato per qualche secondo, poi per un po' il ghiaccio lo rallenta soltanto. Un boss non si congela: rallenta, e alla terza freccia si ferma un attimo. Ripremi per tornare alla freccia normale.","Nocks a frost arrow for the next shot: the enemy hit stays frozen for a few seconds, then for a while frost only slows it. A boss does not freeze: it slows down, and at the third arrow it stops for a moment. Press again to go back to a normal arrow."
 ability.goblin_slash.name,Fendente del goblin,Goblin slash
 ability.goblin_slash.desc,"Il goblin alza la lama e la cala su chi ha davanti.","The goblin raises its blade and brings it down on whoever stands before it."
 ability.goblin_cleave.name,Squarcio del veterano,Veteran cleave
@@ -560,6 +560,18 @@ hud.damage.heal,+{amount},+{amount}
 hud.damage.parry,Parata!,Parried!
 hud.damage.dodge,Schivata,Dodged
 hud.damage.covered,Protetto,Protected
+hud.status.taunted.name,Provocato,Taunted
+hud.status.taunted.desc,Attacca solo il guerriero che l'ha provocato.,Attacks only the warrior who taunted it.
+hud.status.burning.name,In fiamme,Burning
+hud.status.burning.desc,"Perde vita ogni secondo; il ghiaccio spegne il fuoco.","Loses health every second; frost puts the fire out."
+hud.status.frozen.name,Congelato,Frozen
+hud.status.frozen.desc,"Fermo: non si muove, non attacca e non schiva. Il fuoco lo scongela.","Stuck: it does not move, attack or dodge. Fire thaws it."
+hud.status.chilled.name,Gelo,Chill
+hud.status.chilled.desc,"Il boss rallenta a ogni freccia di ghiaccio; alla terza si ferma un attimo.","The boss slows down with every frost arrow; at the third it stops for a moment."
+hud.status.tempered.name,Temprato,Tempered
+hud.status.tempered.desc,"Appena scongelato: un'altra freccia di ghiaccio lo rallenta soltanto.","Just thawed: another frost arrow only slows it down."
+hud.status.sheltered.name,Protetto,Protected
+hud.status.sheltered.desc,Un guerriero vicino prende al tuo posto i colpi diretti a te.,A warrior nearby takes the blows aimed at you.
 hud.ability.chord,{shoulder}+{button},{shoulder}+{button}
 controls.action.camera_swap_shoulder,Cambia spalla (LB: toccato e rilasciato),Swap shoulder (LB: tap and release)
 controls.action.camera_front_view,Vista frontale (tieni premuto),Front view (hold)
