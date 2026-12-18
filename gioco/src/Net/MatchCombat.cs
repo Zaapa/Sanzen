@@ -493,6 +493,9 @@ public sealed class MatchCombat(
             simulation.State.Progression.MoveTo(character.CharacterId, new CharacterPlace(place, position));
         }
 
+        // SNZ-347: nel piano la run comincia, fuori finisce, coi punti della classe con cui gioca.
+        simulation.Runs.Follow(character.CharacterId, character.CharacterClass);
+
         if (!ReferenceEquals(member.Equipment, character.Equipment))
         {
             member.Equipment = character.Equipment;

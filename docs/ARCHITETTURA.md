@@ -3022,6 +3022,7 @@ Campaign
                   quests: { week: long|null, board: [questId], active: [ { quest, count } ], done: [questId] } } ]
                                                                              (SNZ-366, versione 20: la bacheca personale; week null = mai guardata;
                                                                               un annuncio che quest.json non ha più si toglie con una riga nel registro)
+                  run: { class, floors, kills, boss } | null                 (SNZ-347, versione 21: la run aperta nel dungeon)
   baseCampGround: [ItemStack]                                                (SNZ-198)
   spentSpots: [ { key, readyDay } ]                                          (SNZ-34)
   chests: [ { key, gatheringId, week: long|null, items: [ { x, y, item: ItemStack } ] } ]  (SNZ-241)
@@ -3157,6 +3158,22 @@ sono uguali: `ClassBook` e `ClassStanding` si confrontano per valore, e nessun l
 rete decide l'ospite (`gioco/src/Net/MatchClasses`): il client chiede con `ClassNodeRequest`, l'ospite sblocca sulla crescita della sua simulazione, salva e
 risponde con `ClassNodeAnswer`; il libro nuovo viaggia in `ProgressUpdate.Classes` e, all'ingresso, in `NetCharacter.Classes` (`protocolVersion` 43). La prova
 di rete è in `test-gruppo` (`primo` chiede, l'ospite dà i punti e decide).
+**La versione 21 (SNZ-347, ND-04)** aggiunge a ogni personaggio la sua run aperta nel dungeon, `run: { class, floors, kills, boss }` o `null`
+(`Save/CampaignClassRun`, D-90, RF-138): la classe con cui la run si fa e che cosa ha dato finora; la migrazione dalla 20 la mette `null`. Una classe che i
+dati non hanno o un numero negativo rendono la partita illeggibile. In memoria sta in `GameState.Runs` (`Rules/Characters/ClassRuns`, una run per
+personaggio), fuori dal `CharacterProgress`, così il progresso che va ai client non cambia a ogni nemico. Chi decide, dopo aver detto il posto di ogni
+personaggio presente, dice con che classe gioca (`Sim/DungeonRuns.Follow`, da `TestPlay` per il suo e da `MatchCombat` per i membri): in un piano del
+dungeon la run comincia, se non ce n'è una; fuori finisce con l'uscita (l'ingresso del piano 1, il portale dopo il boss, l'estrazione: tutte portano
+fuori). La morte la chiude subito (`PlayerKilled`), e chi è morto non ne comincia una nuova finché il suo corpo è nel piano; il reset che divora chi è
+dentro (D-82) la chiuderà con `DungeonRuns.End(…, Devoured)`. La run conta i piani raggiunti dalla scala (`FloorReached`), i nemici abbattuti nel piano
+da chi era entro `progression.shareRadius` (`EnemyKilledOnFloor`, che dalla SNZ-347 porta il punto dell'uccisione) e il boss (`BossDefeated`). La fine
+pubblica `ClassRunEnded` coi punti di `ClassRunPoints` (`classPoints` in `parametri.json`), una volta sola, e `CharacterProgression.OnClassRunEnded` li dà
+alla classe della run e a nessun'altra. Perché i piani aperti da `LevelTrial` abbiano il loro nome, `GamePlaces.NameAt` chiede a `LevelTrial.FloorAt` il
+piano che sta in quel punto (prima vi si era nella scena di prova, `test_play`, e le gesta della SNZ-365 non vedevano le uccisioni nei piani). Chi esce
+dalla partita a metà run non è più seguito: la run resta nello stato e nel salvataggio, e rientrando continua. In rete (`MatchClasses`, `protocolVersion`
+45) chi decide salva e dice a chi gioca quel personaggio «‹Classe›: +N punti» (`dungeon.run.class_points`, nel banner in alto, `UI/ClassRunText`): a sé
+subito, a un client con `ClassRunNotice`; i punti arrivano come sempre con `ProgressUpdate.Classes`. Le prove: livello 1 (`ClassRunPointsTests`,
+`DungeonRunsTests`, `ClassRunSaveTests`), `test-game -Solo punti-di-classe` (`ClassRunCheck`) e `test-gruppo`.
 **La versione 3 (T-015)** aggiunge `equipment: { weapon, armor }` (due `ItemStack|null`; la
 migrazione dalla 2 li mette a `null`) e la lettura rifiuta una pila con `quantity` ≤ 0, una pila da più
 di uno di un oggetto che non si impila, e nell'equipaggiamento una pila che non sia un oggetto solo del

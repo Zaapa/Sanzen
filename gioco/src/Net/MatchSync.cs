@@ -284,6 +284,7 @@ public partial class MatchSync : Node
         Deaths?.Open();
         Knockouts?.Open();
         Gathering?.Open();
+        Classes?.Open();
         if (Session is null || (!IsHost && !IsClient))
         {
             return;
@@ -323,6 +324,7 @@ public partial class MatchSync : Node
         Deaths?.Close();
         Knockouts?.Close();
         Gathering?.Close();
+        Classes?.Close();
         if (_listening)
         {
             _listening = false;
@@ -1034,6 +1036,13 @@ public partial class MatchSync : Node
         Send(peer, MethodName.ShowClassNodeAnswer, answer.ToBytes());
     }
 
+    /// <summary>Sull'ospite: la run del suo personaggio è finita, coi punti della classe, al client <paramref name="peer"/> (SNZ-347).</summary>
+    public void SendClassRunNotice(int peer, ClassRunNotice notice)
+    {
+        ArgumentNullException.ThrowIfNull(notice);
+        Send(peer, MethodName.ShowClassRunNotice, notice.ToBytes());
+    }
+
     /// <summary>Sull'ospite: l'ora della partita, al client <paramref name="peer"/> (SNZ-23).</summary>
     public void SendTime(int peer, TimeUpdate update)
     {
@@ -1490,6 +1499,15 @@ public partial class MatchSync : Node
         if (IsClient)
         {
             Classes?.Receive(ClassNodeAnswer.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ShowClassRunNotice(byte[] data)
+    {
+        if (IsClient)
+        {
+            Classes?.Receive(ClassRunNotice.FromBytes(data));
         }
     }
 

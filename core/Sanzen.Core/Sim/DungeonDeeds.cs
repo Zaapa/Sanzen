@@ -41,7 +41,7 @@ public sealed class DungeonDeeds
         }
 
         var present = PresentOn(kill.LocationId);
-        _publish(new EnemyKilledOnFloor(kill.LocationId, at.Floor, kill.Species, kill.Stage, present) { EnemyId = kill.EnemyId, KillerId = kill.KillerId });
+        _publish(new EnemyKilledOnFloor(kill.LocationId, at.Floor, kill.Species, kill.Stage, present) { EnemyId = kill.EnemyId, KillerId = kill.KillerId, Position = kill.Position });
         if (kill.IsBoss)
         {
             _publish(new BossDefeated(kill.LocationId, at.Floor, kill.Species, kill.Stage, present)
@@ -71,9 +71,12 @@ public sealed class DungeonDeeds
     }
 
     // Il piano del luogo, coi piani del bioma che lo ha fra i suoi; null fuori dal dungeon.
-    private (DungeonFloors Floors, int Floor)? FloorOf(string place)
+    private (DungeonFloors Floors, int Floor)? FloorOf(string place) => FloorOf(_content, place);
+
+    /// <summary>Il piano del luogo <paramref name="place"/>, coi piani del bioma che lo ha fra i suoi; <c>null</c> fuori dal dungeon.</summary>
+    internal static (DungeonFloors Floors, int Floor)? FloorOf(ContentDb content, string place)
     {
-        foreach (var biome in _content.Biomes.All)
+        foreach (var biome in content.Biomes.All)
         {
             var floors = new DungeonFloors(biome);
             if (floors.FloorOf(place) is { } floor)

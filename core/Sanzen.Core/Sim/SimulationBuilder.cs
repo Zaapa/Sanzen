@@ -43,6 +43,17 @@ public sealed class SimulationBuilder(ContentDb content)
         builder.Subscribe<FloorReached>(reached => state.Quests.OnFloorReached(reached, content));
         builder.Subscribe<BossDefeated>(defeated => state.Quests.OnBossDefeated(defeated, content));
 
+        // SNZ-347: le run nel dungeon contano piani, nemici e boss di chi c'era; la morte le chiude, e la fine dà i punti alla classe della run.
+        if (content.HasParameters)
+        {
+            var runs = new DungeonRuns(content, state.Progression, state.Runs, events.Publish);
+            builder.Subscribe<FloorReached>(runs.OnFloorReached);
+            builder.Subscribe<EnemyKilledOnFloor>(runs.OnEnemyKilledOnFloor);
+            builder.Subscribe<BossDefeated>(runs.OnBossDefeated);
+            builder.Subscribe<PlayerKilled>(runs.OnPlayerKilled);
+            builder.Subscribe<ClassRunEnded>(ended => state.Progression.OnClassRunEnded(ended));
+        }
+
         // SNZ-273: l'esperienza del job di chi ha lavorato una ricetta.
         builder.Subscribe<ItemCrafted>(crafted => state.Progression.OnItemCrafted(crafted, content.Parameters.Crafting));
 

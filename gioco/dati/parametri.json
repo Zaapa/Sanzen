@@ -180,6 +180,13 @@
     "coinsPerDifficultyLevel": 0.25,
     "deliverPriceShare": 1.5
   },
+  "classPoints": {
+    "perFloor": 1,
+    "killsPerPoint": 10,
+    "boss": 5,
+    "exitBonus": 2,
+    "deathShare": 0.5
+  },
   "aggiornamenti": {
     "maxManifestBytes": 1048576,
     "maxFiles": 4096,

@@ -786,6 +786,34 @@ public class GameParametersTests
         Assert.Equal((Parameters, field, ContentErrorCodes.OutOfRange), (error.File, error.Field, error.Code));
     }
 
+    // SNZ-347: i punti di classe a fine run, con la regola approvata dalla persona (SNZ-346, commenti 2682 e 2688).
+    [Fact]
+    public void Load_ReadsTheClassPoints()
+    {
+        Assert.Equal(new ClassPointsParameters(1, 10, 5, 2, 0.5), LoadParameters(TestParameters.Valid).ClassPoints);
+
+        var real = ContentLoader.Load(new DirectoryContentSource(RepositoryPaths.GameData));
+        Assert.True(real.IsSuccess, string.Join("\n", real.Errors));
+        Assert.Equal(new ClassPointsParameters(1, 10, 5, 2, 0.5), real.Value.Parameters.ClassPoints);
+    }
+
+    [Theory]
+    [InlineData("\"perFloor\": 1", "\"perFloor\": -1", "classPoints.perFloor")]
+    [InlineData("\"killsPerPoint\": 10", "\"killsPerPoint\": 0", "classPoints.killsPerPoint")]
+    [InlineData("\"boss\": 5", "\"boss\": -5", "classPoints.boss")]
+    [InlineData("\"exitBonus\": 2", "\"exitBonus\": -2", "classPoints.exitBonus")]
+    [InlineData("\"deathShare\": 0.5", "\"deathShare\": 1.5", "classPoints.deathShare")]
+    [InlineData("\"deathShare\": 0.5", "\"deathShare\": -0.1", "classPoints.deathShare")]
+    public void Load_ClassPointsParameterNotValid_IsAnErrorNamingItsPath(string valid, string wrong, string field)
+    {
+        var text = TestParameters.Valid.Replace(valid, wrong, StringComparison.Ordinal);
+        Assert.NotEqual(TestParameters.Valid, text);
+
+        var error = Assert.Single(LoadErrors(text));
+
+        Assert.Equal((Parameters, field, ContentErrorCodes.OutOfRange), (error.File, error.Field, error.Code));
+    }
+
     // SNZ-92: la portata in più della mischia per chi non è l'ospite, provvisoria a mezzo metro.
     [Fact]
     public void Load_ReadsTheRemoteReachTolerance()

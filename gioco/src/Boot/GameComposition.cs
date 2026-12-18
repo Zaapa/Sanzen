@@ -51,6 +51,9 @@ public static class GameComposition
             builder.Subscribe<PlayerDowned>(gameEvents.Raise);
             builder.Subscribe<PlayerRescued>(gameEvents.Raise);
             builder.Subscribe<DayStarted>(gameEvents.Raise);
+
+            // SNZ-347: dopo i punti dati alla classe della run (in CreateStandard), così chi salva e chi lo dice trova già i punti nuovi.
+            builder.Subscribe<ClassRunEnded>(gameEvents.Raise);
         }
 
         return Result<Simulation>.Success(builder.Build());

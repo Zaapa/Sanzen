@@ -75,6 +75,7 @@ public partial class SmokeTest : Node
         failures.AddRange(await ClassOutfitCheck.Run(this, scene));
         failures.AddRange(await FaceCheck.Run(this, scene));
         failures.AddRange(await ProgressionCheck.Run(this, scene));
+        failures.AddRange(await ClassRunCheck.Run(this, scene));
         failures.AddRange(await InventoryCheck.Run(this, scene));
         failures.AddRange(await InventoryScreenCheck.Run(this, scene));
         failures.AddRange(await CraftingScreenCheck.Run(this, scene));
@@ -152,7 +153,8 @@ public partial class SmokeTest : Node
         "inventario" => await InventoryScreenCheck.Run(this, scene),
         "tiro" => await ShotCheck.Run(this, scene),
         "colpo-voltato" => await StrikeTurnCheck.Run(this, scene),
-        _ => [$"--solo: nessuna prova si chiama «{name}» (ci sono: lavoro-a-mano, inventario, tiro, colpo-voltato)"],
+        "punti-di-classe" => await ClassRunCheck.Run(this, scene),
+        _ => [$"--solo: nessuna prova si chiama «{name}» (ci sono: lavoro-a-mano, inventario, tiro, colpo-voltato, punti-di-classe)"],
     };
 
     /// <summary>

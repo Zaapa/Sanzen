@@ -401,10 +401,9 @@ public partial class Main : Node3D
             _match?.DungeonMap?.Load(campaign);
         }
 
-        var progression = simulation.State.Progression;
         foreach (var character in campaign.Characters)
         {
-            progression.Track(character.CharacterId, SavedProgress(character));
+            TrackSaved(simulation, character);
         }
 
         if (!_remoteCharacter && _match?.Items is { Stores: { } stores } hosted && _storesOf != campaign.CampaignId)
@@ -645,6 +644,7 @@ public partial class Main : Node3D
                         Experience = progression.ProgressOf(character.CharacterId).Experience,
                         JobExperience = progression.ProgressOf(character.CharacterId).JobExperience,
                         Classes = ClassBooks.ToSave(progression.ProgressOf(character.CharacterId).Book),
+                        Run = ClassBooks.ToSave(Simulation.State.Runs.Of(character.CharacterId)),
                     }
                     : character)
                 .Select(character => _carried is not null && character.CharacterId == _carriedBy ? _carried.WriteTo(character) with { Location = PlaceNow(character) } : character)
@@ -867,7 +867,9 @@ public partial class Main : Node3D
                 };
                 match.DungeonMap = new MatchDungeonMap(match, () => Campaign, campaign => CommitHosted(campaign, false));
                 // SNZ-345: lo sblocco dei nodi dell'albero della classe lo decide chi decide, sulla crescita della simulazione, e salva.
-                match.Classes = new MatchClasses(match, simulation.Content, simulation.State.Progression, () => _carried?.CharacterId, SaveCampaign);
+                match.Classes = new MatchClasses(match, GameEvents, simulation.Content, simulation.State.Progression, () => _carried?.CharacterId, SaveCampaign);
+                // SNZ-347: a fine run, «‹Classe›: +N punti» nel banner in alto, a chi gioca quel personaggio.
+                match.Classes.RunEnded += notice => ClassRunText.Show(testPlay.LevelNotice, notice);
                 match.Items = new MatchItems(match, rules, () => _carried, SaveCampaign)
                 {
                     Crafting = new CraftingRules(simulation.Content.Recipes, rules, Guid.NewGuid, simulation.Events.Publish),
@@ -1048,7 +1050,7 @@ public partial class Main : Node3D
             Campaign = loaded.Value;
             foreach (var character in loaded.Value.Characters)
             {
-                Simulation.State.Progression.Track(character.CharacterId, SavedProgress(character));
+                TrackSaved(Simulation, character);
             }
         }
 
@@ -1075,7 +1077,7 @@ public partial class Main : Node3D
         var progression = Simulation!.State.Progression;
         foreach (var character in campaign.Characters.Where(character => !progression.Characters.Contains(character.CharacterId)))
         {
-            progression.Track(character.CharacterId, SavedProgress(character));
+            TrackSaved(Simulation, character);
         }
 
         return save ? SaveCampaign() : Result<Campaign>.Success(campaign);
@@ -1090,6 +1092,13 @@ public partial class Main : Node3D
     /// <summary>La crescita salvata del personaggio: livello, esperienze e, dalla SNZ-345, le classi coi punti e i nodi sbloccati.</summary>
     private static CharacterProgress SavedProgress(CampaignCharacter character) =>
         new(character.Level, character.Experience, character.JobExperience, ClassBooks.Of(character.Classes));
+
+    /// <summary>Il personaggio salvato entra nella simulazione con la sua crescita e, dalla SNZ-347, con la sua run aperta nel dungeon, se ne ha una.</summary>
+    private static void TrackSaved(Simulation simulation, CampaignCharacter character)
+    {
+        simulation.State.Progression.Track(character.CharacterId, SavedProgress(character));
+        simulation.State.Runs.Resume(character.CharacterId, ClassBooks.RunOf(character.Run));
+    }
 
     /// <summary>Dove l'ospite ha visto l'ultima volta il personaggio del peer, nella scena di prova.</summary>
     private CharacterLocation? LastSeen(int peer) =>

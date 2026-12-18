@@ -38,7 +38,7 @@ internal static class ParametersReader
             var root = document.RootElement;
             if (root.ValueKind != JsonValueKind.Object)
             {
-                Report(string.Empty, ContentErrorCodes.InvalidShape, "{ \"time\": { … }, \"dungeon\": { … }, \"player\": { … }, \"combat\": { … }, \"progression\": { … }, \"inventory\": { … }, \"interaction\": { … }, \"relay\": { … }, \"face\": { … }, \"enemies\": { … }, \"noise\": { … }, \"death\": { … }, \"knockout\": { … }, \"toasts\": { … }, \"status\": { … }, \"guild\": { … }, \"aggiornamenti\": { … } }");
+                Report(string.Empty, ContentErrorCodes.InvalidShape, "{ \"time\": { … }, \"dungeon\": { … }, \"player\": { … }, \"combat\": { … }, \"progression\": { … }, \"inventory\": { … }, \"interaction\": { … }, \"relay\": { … }, \"face\": { … }, \"enemies\": { … }, \"noise\": { … }, \"death\": { … }, \"knockout\": { … }, \"toasts\": { … }, \"status\": { … }, \"guild\": { … }, \"classPoints\": { … }, \"aggiornamenti\": { … } }");
                 return null;
             }
 
@@ -170,8 +170,34 @@ internal static class ParametersReader
             CheckCrafting(parameters.Crafting, Report);
             CheckStatus(parameters.Status, Report);
             CheckGuild(parameters.Guild, Report);
+            CheckClassPoints(parameters.ClassPoints, Report);
             CheckUpdates(parameters.Updates, Report);
             return errors.Count > before ? null : parameters;
+        }
+    }
+
+    /// <summary>SNZ-347: i punti non scendono sotto 0, un punto vuole almeno un nemico, e chi muore tiene una parte da 0 a 1.</summary>
+    private static void CheckClassPoints(ClassPointsParameters points, Action<string, string, string> report)
+    {
+        string Field(string name) => Path(nameof(GameParameters.ClassPoints), name);
+
+        foreach (var (value, least, name) in new[]
+        {
+            (points.PerFloor, 0, nameof(ClassPointsParameters.PerFloor)),
+            (points.KillsPerPoint, 1, nameof(ClassPointsParameters.KillsPerPoint)),
+            (points.Boss, 0, nameof(ClassPointsParameters.Boss)),
+            (points.ExitBonus, 0, nameof(ClassPointsParameters.ExitBonus)),
+        })
+        {
+            if (value < least)
+            {
+                report(Field(name), ContentErrorCodes.OutOfRange, $"{value.ToString(CultureInfo.InvariantCulture)} ∉ [{least.ToString(CultureInfo.InvariantCulture)}, ∞)");
+            }
+        }
+
+        if (!(points.DeathShare >= 0 && points.DeathShare <= 1))
+        {
+            report(Field(nameof(ClassPointsParameters.DeathShare)), ContentErrorCodes.OutOfRange, $"{points.DeathShare.ToString(CultureInfo.InvariantCulture)} ∉ [0, 1]");
         }
     }
 

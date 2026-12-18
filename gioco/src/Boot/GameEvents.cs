@@ -53,6 +53,11 @@ public sealed class GameEvents
 
     internal void Raise(PlayerRescued rescued) => PlayerRescued?.Invoke(rescued);
 
+    /// <summary>La run di un personaggio nel dungeon è finita, coi punti della sua classe (SNZ-347): lo vede solo chi decide.</summary>
+    public event Action<ClassRunEnded>? ClassRunEnded;
+
+    internal void Raise(ClassRunEnded ended) => ClassRunEnded?.Invoke(ended);
+
     /// <summary>È cominciato un giorno nuovo (SNZ-42: i corpi vecchi spariscono).</summary>
     public event Action<DayStarted>? DayStarted;
 

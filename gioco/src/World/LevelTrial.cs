@@ -42,6 +42,9 @@ public partial class LevelTrial : Node
 
     private const float CoveredBelow = -1000f;
 
+    // Quanto è largo al più un luogo.
+    private const float PlaceWidthMost = 512f;
+
     // Dove si apre un piano del dungeon dopo un altro luogo da provare, o un luogo dopo un piano (SNZ-170): l'altro angolo, perché quello di
     // prima resta ancora un poco. In gruppo l'ospite giudica il passo di chi non è ancora arrivato sul pavimento di prima: se sparisse
     // subito, lo darebbe nel vuoto e lo riporterebbe indietro.
@@ -300,6 +303,40 @@ public partial class LevelTrial : Node
     }
 
     private bool IsClient => Place.GetNodeOrNull<MatchSync>("Match") is { IsClient: true };
+
+    /// <summary>
+    /// Il piano del dungeon aperto qui, o rimasto ancora un poco, a cui appartiene la X <paramref name="x"/> del mondo (SNZ-347): il suo nome,
+    /// <c>&lt;bioma&gt;/piano_&lt;n&gt;</c>; <c>null</c> fuori dai luoghi da provare e per un luogo che non è un piano. Non crea memoria: si chiede
+    /// a ogni passo.
+    /// </summary>
+    public string? FloorAt(float x)
+    {
+        if (!Covers(x))
+        {
+            return null;
+        }
+
+        if (Shown is { } shown && Level is { } level && IsOn(shown, x))
+        {
+            return FloorName(level);
+        }
+
+        for (var index = 0; index < _leaving.Count; index++)
+        {
+            var old = _leaving[index];
+            if (IsInstanceValid(old) && IsOn(old, x) && old.GetChildCount() > 0 && old.GetChild(0) is LevelPlace left)
+            {
+                return FloorName(left);
+            }
+        }
+
+        return null;
+    }
+
+    // Se la X sta sull'angolo di quel luogo: due angoli distano più di un luogo, che è largo al più 512 m.
+    private static bool IsOn(Node3D place, float x) => Mathf.Abs(x - place.Position.X - (PlaceWidthMost / 2f)) < Mathf.Abs(OtherCornerX - CornerX) / 2f;
+
+    private string? FloorName(LevelPlace level) => Floors?.FloorOf(level.Plan.Level.Name) is not null ? level.Plan.Level.Name : null;
 
     // Il luogo di prima non si vede più, ma il suo pavimento resta ancora un poco.
     private void Leave(Node3D before)

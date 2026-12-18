@@ -763,6 +763,7 @@ place.campo_base.name,Campo base,Base camp
 place.citta.name,Città,Town
 place.free_plot,Lotto libero,Free plot
 dungeon.floor.title,Piano {floor},Floor {floor}
+dungeon.run.class_points,{class}: +{points} punti,{class}: +{points} points
 interaction.descend,Scendi al piano {floor},Go down to floor {floor}
 interaction.boss_exit,Torna in città,Return to the city
 controls.action.interact,Interagisci (parla),Interact (talk)

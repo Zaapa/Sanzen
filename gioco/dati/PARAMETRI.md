@@ -173,6 +173,11 @@ percorso (`sezione.campo`).
 | `guild.activePerPlayer` | Quante quest prese e non consegnate può avere un giocatore insieme | quest | intero ≥ 1 | 3 | SNZ-364 |
 | `guild.coinsPerDifficultyLevel` | Quanto cresce il premio in monete per ogni livello di difficoltà del dungeon oltre il primo (0.25 = +25%) | parte | numero ≥ 0 | 0.25 | SNZ-364 |
 | `guild.deliverPriceShare` | Una quest di raccolta paga almeno questa volta il prezzo di vendita degli oggetti che chiede; si controlla quando gli oggetti avranno un prezzo (ND-14) | volte | numero ≥ 1 | 1.5 | SNZ-364 |
+| `classPoints.perFloor` | I punti di classe per ogni piano nuovo raggiunto nella run, scendendo dalla scala al piano dopo | punti | intero ≥ 0 | 1 | SNZ-347 (regola approvata in SNZ-346, ALBERI_CLASSE §3) |
+| `classPoints.killsPerPoint` | Ogni quanti nemici abbattuti nella run (da chi gioca o dai compagni entro `progression.shareRadius`) si ha un punto, per difetto | nemici | intero ≥ 1 | 10 | SNZ-347 |
+| `classPoints.boss` | I punti del boss vinto nella run | punti | intero ≥ 0 | 5 | SNZ-347 |
+| `classPoints.exitBonus` | I punti in più a chi esce vivo dal dungeon, solo se la run ha già dato punti | punti | intero ≥ 0 | 2 | SNZ-347 |
+| `classPoints.deathShare` | La parte dei punti della run che resta a chi muore (anche divorato dal reset), per difetto e senza il bonus d'uscita (D-96) | parte | da 0 a 1 | 0.5 | SNZ-347 |
 
 Un parametro nuovo lo porta la card che lo usa: un campo nel record della sua sezione
 (`core/Sanzen.Core/Data/Parameters/`), il valore qui sopra e una riga in questa tabella, con unità,

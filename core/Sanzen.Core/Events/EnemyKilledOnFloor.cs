@@ -1,3 +1,4 @@
+using System.Numerics;
 using Sanzen.Core.Data.Ids;
 
 namespace Sanzen.Core.Events;
@@ -18,4 +19,7 @@ public sealed record EnemyKilledOnFloor(string LocationId, int Floor, SpeciesId?
 
     /// <summary>Chi ha dato il colpo; <c>null</c> dal comando di prova.</summary>
     public Guid? KillerId { get; init; }
+
+    /// <summary>Il punto dell'uccisione, in metri, nelle coordinate del luogo (SNZ-347: i punti della run vanno a chi era vicino).</summary>
+    public Vector3 Position { get; init; }
 }

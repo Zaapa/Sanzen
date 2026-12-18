@@ -10,10 +10,17 @@ namespace Sanzen.Gameplay;
 /// <summary>
 /// Il passaggio di forma delle classi di un personaggio (SNZ-345) fra le regole (<see cref="ClassBook"/>), il salvataggio
 /// (<see cref="CampaignClassStanding"/>) e la rete (<see cref="NetClassStanding"/>): sta qui perché in Sanzen.Core né <c>Save</c> né
-/// <c>Net</c> usano <c>Rules</c> (ARCHITETTURA §11.4). Nessuna regola.
+/// <c>Net</c> usano <c>Rules</c> (ARCHITETTURA §11.4). Così anche la run aperta nel dungeon (SNZ-347), fra <see cref="ClassRun"/> e
+/// <see cref="CampaignClassRun"/>. Nessuna regola.
 /// </summary>
 public static class ClassBooks
 {
+    /// <summary>La run salvata come run delle regole; <c>null</c> se il personaggio non era in una run (SNZ-347).</summary>
+    public static ClassRun? RunOf(CampaignClassRun? run) => run is null ? null : new ClassRun(run.Class, run.Floors, run.Kills, run.Boss);
+
+    /// <summary>La run aperta come si salva; <c>null</c> se non ce n'è una (SNZ-347).</summary>
+    public static CampaignClassRun? ToSave(ClassRun? run) => run is { } open ? new CampaignClassRun(open.Class, open.Floors, open.Kills, open.Boss) : null;
+
     /// <summary>Le classi salvate come libro delle regole; nessuna, il libro vuoto.</summary>
     public static ClassBook Of(IReadOnlyList<CampaignClassStanding>? classes) =>
         classes is null || classes.Count == 0

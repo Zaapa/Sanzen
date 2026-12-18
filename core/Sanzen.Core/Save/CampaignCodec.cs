@@ -177,6 +177,7 @@ public static class CampaignCodec
 
             CheckClasses(content, character.Classes ?? [], $"{field}.classes", unknown);
             CheckQuests(character.Quests ?? CampaignQuests.None, $"{field}.quests", unknown);
+            CheckRun(content, character.Run, $"{field}.run", unknown);
             Check(content, character.Race, $"{field}.race", unknown);
             Check(content, character.CharacterClass, $"{field}.characterClass", unknown);
             Check(content, character.Job, $"{field}.job", unknown);
@@ -600,6 +601,34 @@ public static class CampaignCodec
         }
 
         return classes;
+    }
+
+    /// <summary>SNZ-347: la run aperta di un personaggio, se c'è, è di una classe dei dati e non conta piani o nemici negativi.</summary>
+    private static void CheckRun(ContentDb content, CampaignClassRun? run, string field, List<Error> unknown)
+    {
+        if (run is null)
+        {
+            return;
+        }
+
+        if (run.Class.Value is null)
+        {
+            unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{field}.class: manca"));
+        }
+        else
+        {
+            Check(content, run.Class, $"{field}.class", unknown);
+        }
+
+        if (run.Floors < 0)
+        {
+            unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{field}.floors: {run.Floors.ToString(CultureInfo.InvariantCulture)} ∉ [0, ∞)"));
+        }
+
+        if (run.Kills < 0)
+        {
+            unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{field}.kills: {run.Kills.ToString(CultureInfo.InvariantCulture)} ∉ [0, ∞)"));
+        }
     }
 
     /// <summary>

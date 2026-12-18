@@ -1,9 +1,11 @@
 using System;
 using System.Linq;
 using Godot;
+using Sanzen.Boot;
 using Sanzen.Core.Common;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Data.Registries;
+using Sanzen.Core.Events;
 using Sanzen.Core.Net.Protocol;
 using Sanzen.Core.Rules.Characters;
 using Sanzen.Core.Save;
@@ -15,23 +17,67 @@ namespace Sanzen.Net;
 /// decide chi decide, l'ospite o questo PC da soli (<see cref="Decide"/>), con le regole di <see cref="ClassTrees"/> sul
 /// <see cref="CharacterProgress"/> che il personaggio ha nella simulazione, mai su ciò che dice il client: se passa salva, e il libro nuovo
 /// arriva al client col prossimo <see cref="ProgressUpdate"/>; in ogni caso risponde (<see cref="ClassNodeAnswer"/>), col motivo se è un no.
-/// La risposta arriva a <see cref="Answered"/>. Nessuna regola qui e nessun ramo sugli ID di classi o nodi (E-1). Nessuna RPC: le manda
-/// <see cref="MatchSync"/>.
+/// La risposta arriva a <see cref="Answered"/>.
+/// <para>I punti a fine run (SNZ-347): la run finisce sulla simulazione di chi decide (<see cref="ClassRunEnded"/>, coi punti già dati alla classe
+/// della run); qui chi decide salva, e dice i punti a chi gioca quel personaggio: a questo PC subito, a un client con <see cref="ClassRunNotice"/>.
+/// L'avviso arriva a <see cref="RunEnded"/>, una volta per run.</para>
+/// Nessuna regola qui e nessun ramo sugli ID di classi o nodi (E-1). Nessuna RPC: le manda <see cref="MatchSync"/>.
 /// </summary>
 /// <param name="match">La partita: chi c'è.</param>
+/// <param name="events">I fatti della simulazione: la fine delle run.</param>
 /// <param name="content">I dati: le classi coi loro alberi.</param>
 /// <param name="progression">La crescita dei personaggi presenti.</param>
 /// <param name="ownCharacter">Il personaggio di questo PC, se ne ha uno.</param>
 /// <param name="save">Salva la partita di chi decide, con la crescita di adesso.</param>
-public sealed class MatchClasses(MatchSync match, ContentDb content, CharacterProgression progression, Func<Guid?> ownCharacter, Func<Result<Campaign>> save)
+public sealed class MatchClasses(MatchSync match, GameEvents events, ContentDb content, CharacterProgression progression, Func<Guid?> ownCharacter, Func<Result<Campaign>> save)
 {
     private const string Tag = "[Sanzen] albero della classe:";
+    private const string RunTag = "[Sanzen] fine della run:";
+
+    private bool _isOpen;
 
     /// <summary>Il codice del no a chi non ha un personaggio in partita.</summary>
     public const string NoCharacterCode = MatchItems.NoCharacterCode;
 
     /// <summary>La risposta di chi decide alla richiesta di questo PC.</summary>
     public event Action<ClassNodeAnswer>? Answered;
+
+    /// <summary>La run del personaggio di questo PC è finita: i punti dati alla classe della run (SNZ-347).</summary>
+    public event Action<ClassRunNotice>? RunEnded;
+
+    /// <summary>La scena è pronta: chi decide segue la fine delle run.</summary>
+    public void Open()
+    {
+        if (match.IsClient || _isOpen)
+        {
+            return;
+        }
+
+        _isOpen = true;
+        events.ClassRunEnded += OnClassRunEnded;
+    }
+
+    /// <summary>La scena si chiude.</summary>
+    public void Close()
+    {
+        if (_isOpen)
+        {
+            _isOpen = false;
+            events.ClassRunEnded -= OnClassRunEnded;
+        }
+    }
+
+    /// <summary>Sul client: l'ospite dice che la run del personaggio di questo PC è finita; illeggibile, o di un altro personaggio, si scarta.</summary>
+    public void Receive(ClassRunNotice? notice)
+    {
+        if (notice is null || notice.Points < 0 || notice.CharacterId != ownCharacter() || !content.Classes.TryGet(new ClassId(notice.Class ?? string.Empty), out _))
+        {
+            match.LogRefusal(MatchSync.HostPeer, $"{RunTag} avviso illeggibile o di un altro personaggio dall'ospite: scartato");
+            return;
+        }
+
+        RunEnded?.Invoke(notice);
+    }
 
     /// <summary>Il giocatore di questo PC chiede di sbloccare il nodo <paramref name="node"/> dell'albero di <paramref name="characterClass"/>.</summary>
     public void RequestUnlock(ClassId characterClass, ClassNodeId node) => match.RequestClassNode(new ClassNodeRequest(characterClass.Value, node.Value));
@@ -93,6 +139,41 @@ public sealed class MatchClasses(MatchSync match, ContentDb content, CharacterPr
         }
 
         Answered?.Invoke(answer);
+    }
+
+    // Chi decide: la run è finita e i punti sono già nella crescita. Si salva, poi lo si dice a chi gioca quel personaggio.
+    private void OnClassRunEnded(ClassRunEnded ended)
+    {
+        GD.Print($"{RunTag} il personaggio {ended.CharacterId:D} ({ended.Ending}) dà {ended.Points} punti a {ended.Class.Value}");
+        var saved = save();
+        if (!saved.IsSuccess)
+        {
+            GD.PrintErr($"{RunTag} punti dati ma partita NON salvata: {saved.Errors[0]}");
+        }
+
+        var notice = new ClassRunNotice(ended.CharacterId, ended.Class.Value, ended.Points, ended.Ending != RunEnding.Exit);
+        if (ended.CharacterId == ownCharacter())
+        {
+            RunEnded?.Invoke(notice);
+        }
+        else if (PeerOf(ended.CharacterId) is { } peer)
+        {
+            match.SendClassRunNotice(peer, notice);
+        }
+    }
+
+    // Il peer che gioca il personaggio, fra quelli entrati; null se non c'è.
+    private int? PeerOf(Guid characterId)
+    {
+        foreach (var seat in match.Session?.JoinedPlayers ?? [])
+        {
+            if (match.Session?.Characters?.CharacterOf(seat.MemberId)?.CharacterId == characterId)
+            {
+                return seat.PeerId;
+            }
+        }
+
+        return null;
     }
 
     private Guid? CharacterOf(int peer)

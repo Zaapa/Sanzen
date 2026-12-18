@@ -30,4 +30,7 @@ public sealed class GameState
 
     /// <summary>I diari delle quest della bacheca della gilda, uno per giocatore (SNZ-366).</summary>
     public QuestJournals Quests { get; } = new();
+
+    /// <summary>Le run aperte nel dungeon, una per personaggio, coi piani, i nemici e il boss che contano per i punti di classe (SNZ-347).</summary>
+    public ClassRuns Runs { get; } = new();
 }

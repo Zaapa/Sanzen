@@ -642,6 +642,12 @@ public partial class TestPlay : Node3D
         var position = ToCore(Player.GlobalPosition);
         var place = _places?.NameAt(Player.GlobalPosition) ?? play.LocationId;
         play.Simulation.State.Progression.MoveTo(play.CharacterId, new CharacterPlace(place, position));
+        if (!IsClient && play.Carried is { } own)
+        {
+            // SNZ-347: chi decide segue la run del suo personaggio: nel piano comincia, fuori finisce, coi punti della classe con cui gioca.
+            play.Simulation.Runs.Follow(play.CharacterId, own.CharacterClass.Id);
+        }
+
         if (PlayerCombat.Combatant is { } combatant && play.Carried is { } carried && _itemRules is not null)
         {
             // Il livello e l'equipaggiamento di adesso nelle fonti delle statistiche (salita di livello, arma cambiata).
