@@ -54,7 +54,7 @@ chiaro e una canna da pesca più lunga di lui, appoggiata in diagonale sulla spa
 | Petto · addome | 8 × 4 × 5 · 8 × 3 × 5 | spalle strette; il piastrone sul davanti, nella texture |
 | Guscio | 12 × 9 × 4, a scalini (10 sopra e sotto) | dietro, dalla vita a 1 sotto il collo, con un bordo di 1 che gira ai fianchi |
 | Braccia · mani | 3 × 5 × 3 · 5 × 3 × 4 | mani palmate, la membrana più chiara |
-| Cosce · stinchi · piedi | 3 × 5 × 3 · 3 × 5 × 3 · 4 × 2 × 6 | piedi palmati, piatti e lunghi |
+| Cosce · stinchi · piedi | 3 × 5 × 3 · 3 × 6 × 3 · 4 × 2 × 6 | lo stinco scende fino alla caviglia, a 2, e chiude il voxel che il piede basso (2 invece di 3) lascia; piedi palmati, piatti e lunghi |
 | Gonnellino di corda | 10 × 3 × 6 | in vita, a frange |
 | Nassa | 3 × 4 × 3 | al fianco sinistro, appesa alla cintura (la schiena è del guscio) |
 | Cetriolo | 1 × 1 × 3 | infilato nella cintura, a destra |

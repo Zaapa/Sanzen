@@ -53,7 +53,7 @@
   |---|---|---|---|---|
   | Banri | alta | 39, **42** con le corna | 1,97 m | spalle a trapezio, due corna di cui una mozza, il registro |
   | Hagane | media | 36 | 1,69 m | largo, calvo, la barba a trecce, la mazza in spalla |
-  | Yomogi | bassa e curva | 29, **35** col cappello | 1,66 m | il cappello a falda larga e la gerla |
+  | Yomogi | bassa e curva | 30,5, **37** col cappello | 1,73 m | il cappello a falda larga e la gerla |
   | Kuroba | media, sulle geta | **38** | 1,78 m | ali chiuse a «V», becco, il bastone a uncino più alto di lei |
   | Kawata | bassa | 31, **33** col piatto | 1,55 m | il guscio dietro, la frangia, la canna in diagonale |
   | Marugoro | bassa | 32, **34** con le orecchie | 1,59 m | testa grande, pancia, la coda ad anelli |

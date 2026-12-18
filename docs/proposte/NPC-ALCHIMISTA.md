@@ -34,7 +34,7 @@ il bastone nodoso nella destra e un mazzetto nella sinistra.**
 
 ## 3. Le proporzioni in voxel
 
-**Bassa e curva**: la cima della testa a 30,5, la punta piegata del cappello a 37; 1,36 m in scena alla testa, 1,66
+**Bassa e curva**: la cima della testa a 30,5, la punta piegata del cappello a 37; 1,43 m in scena alla testa, 1,73
 col cappello. La testa è avanti di 2 rispetto al busto: è la curva della schiena.
 
 | Punto | Pivot (x, y, z) |
