@@ -3,7 +3,7 @@
 # dell'esito. I salvataggi delle prove vanno in build/prove-salvataggi (--saves-dir, T-008).
 # Ospita e Unisciti (T-009) si provano sul loopback: l'ospite su -PortaRete, il client dalla porta
 # seguente, e la porta dopo ancora resta senza nessuno (default 47472: 47472-47474; mai la 27450 del gioco).
-# Con -Solo <nome> solo quella prova (SNZ-338: lavoro-a-mano; SNZ-358: tiro; SNZ-356: colpo-voltato; SNZ-347: punti-di-classe; SNZ-374: effetti-abilita, balzo).
+# Con -Solo <nome> solo quella prova (SNZ-338: lavoro-a-mano; SNZ-284: laboratorio-a-mano; SNZ-358: tiro; SNZ-356: colpo-voltato; SNZ-347: punti-di-classe; SNZ-374: effetti-abilita, balzo).
 # Log: build/log/test-game*.log
 param([int] $PortaRete = 47472, [string] $Solo = '')
 . "$PSScriptRoot/comune.ps1"
@@ -12,8 +12,8 @@ if ($PortaRete -eq 27450 -or $PortaRete -lt 1025 -or $PortaRete -gt 65530) { thr
 $codice = Invoke-Importazione
 if ($codice -ne 0) { exit $codice }
 $godot = Get-GodotPath
-# Tetto di 900 secondi: a PC carico la prova ne dura fino a 620.
-$codice = Invoke-Limitato $godot (@('--headless', '--path', $script:Gioco, 'res://test/smoke_test.tscn', '--log-file', (Join-Path $script:Log 'test-game-godot.log'), '--', ('--saves-dir=' + (Join-Path $script:Build 'prove-salvataggi')), "--net-port=$PortaRete") + @(if ($Solo) { "--solo=$Solo" })) 900 'test-game.log' -UserIsolato
+# Tetto di 1800 secondi: a PC carico, con altre corse insieme, la prova passa i 900 (SNZ-284).
+$codice = Invoke-Limitato $godot (@('--headless', '--path', $script:Gioco, 'res://test/smoke_test.tscn', '--log-file', (Join-Path $script:Log 'test-game-godot.log'), '--', ('--saves-dir=' + (Join-Path $script:Build 'prove-salvataggi')), "--net-port=$PortaRete") + @(if ($Solo) { "--solo=$Solo" })) 1800 'test-game.log' -UserIsolato
 Show-Righe 'test-game.log' '\[test-game\]|(ERROR|SCRIPT ERROR|USER ERROR):'
 $errori = @(Get-ErroriGodot 'test-game.log')
 if ($codice -eq 0 -and $errori.Count -gt 0) { $codice = 1 }

@@ -424,6 +424,7 @@ public class GameParametersTests
         Assert.Equal([0.50, 0.70], brew.Bands.Medium);
         Assert.Equal([0.70, 0.90], brew.Bands.High);
         Assert.Equal([0.8, 1.4], brew.StirTurnsPerSecond);
+        Assert.Equal(0.75, brew.StirSmoothSeconds);
         Assert.Equal(3, brew.Colors.Count);
         var distill = handwork.Distill;
         Assert.Equal([2.0, 4.0], distill.HeadSeconds);
@@ -447,6 +448,7 @@ public class GameParametersTests
     [InlineData("\"medium\": [0.50, 0.70]", "\"medium\": [0.70, 0.50]", "crafting.handwork.brew.bands.medium")]
     [InlineData("\"high\": [0.70, 0.90]", "\"high\": [0.70, 1.10]", "crafting.handwork.brew.bands.high")]
     [InlineData("\"stirTurnsPerSecond\": [0.8, 1.4]", "\"stirTurnsPerSecond\": [0, 1.4]", "crafting.handwork.brew.stirTurnsPerSecond")]
+    [InlineData("\"stirSmoothSeconds\": 0.65", "\"stirSmoothSeconds\": 0", "crafting.handwork.brew.stirSmoothSeconds")]
     [InlineData("\"heatShare\": 0.5", "\"heatShare\": 1.5", "crafting.handwork.brew.heatShare")]
     [InlineData("\"stageSeconds\": 14.0", "\"stageSeconds\": -1", "crafting.handwork.brew.stageSeconds")]
     [InlineData("\"headSeconds\": [2.0, 4.0]", "\"headSeconds\": [4.0, 2.0]", "crafting.handwork.distill.headSeconds")]

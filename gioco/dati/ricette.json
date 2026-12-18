@@ -18,9 +18,11 @@
       "handwork": { "phases": [ { "type": "smelt" }, { "type": "hammer", "strikes": 8, "stages": 3 }, { "type": "quench" }, { "type": "sequence", "tool": "rivets", "prompts": 4 } ] } },
     { "id": "greater_healing_potion", "structureId": "laboratory", "job": "alchemist", "category": "potions",
       "ingredients": [ { "itemId": "healing_herb", "quantity": 3 } ],
-      "product": { "itemId": "greater_healing_potion", "quantity": 1 } },
+      "product": { "itemId": "greater_healing_potion", "quantity": 1 },
+      "handwork": { "phases": [ { "type": "grind", "beats": 14 }, { "type": "brew", "heat": [ "low", "medium" ] }, { "type": "distill" } ] } },
     { "id": "vigor_potion", "structureId": "laboratory", "job": "alchemist", "category": "potions",
       "ingredients": [ { "itemId": "healing_herb", "quantity": 2 }, { "itemId": "iron_ore", "quantity": 1 } ],
-      "product": { "itemId": "vigor_potion", "quantity": 1 } }
+      "product": { "itemId": "vigor_potion", "quantity": 1 },
+      "handwork": { "phases": [ { "type": "grind", "beats": 12 }, { "type": "brew", "heat": [ "medium", "high" ] }, { "type": "distill" } ] } }
   ]
 }

@@ -605,6 +605,12 @@ public partial class CraftingScreen : PanelContainer
         }
     }
 
+    private string OfStructure(string key)
+    {
+        var special = Structure is { } structure ? $"{key}.{structure.Value}" : key;
+        return Tr(special) != special ? special : key;
+    }
+
     private void ShowRecipe(RecipeDef? recipe)
     {
         foreach (var row in IngredientList.GetChildren().Concat(CompareList.GetChildren()))
@@ -613,8 +619,9 @@ public partial class CraftingScreen : PanelContainer
             row.QueueFree();
         }
 
-        CraftButton.Text = Tr("crafting.craft");
-        HandworkButton.Text = Tr("crafting.handwork");
+        // Il nome del lavoro della struttura, se i testi lo hanno (SNZ-284: «Prepara», «Prepara a mano» nel Laboratorio).
+        CraftButton.Text = Tr(OfStructure("crafting.craft"));
+        HandworkButton.Text = Tr(OfStructure("crafting.handwork"));
         HandworkButton.Visible = recipe?.Handwork is not null && _handwork is not null;
         if (recipe is null || _crafting is null || _carried is null || _content is null)
         {

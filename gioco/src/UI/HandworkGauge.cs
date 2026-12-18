@@ -1,4 +1,5 @@
 using Godot;
+using Sanzen.Core.Data.Definitions.Handwork;
 using Sanzen.Core.Data.Parameters;
 using Sanzen.Core.Rules.Crafting;
 
@@ -21,6 +22,12 @@ public enum HandworkGaugeKind
 
     /// <summary>La sequenza: la barra del segno (il segno è un testo sopra, col simbolo del dispositivo).</summary>
     Sign,
+
+    /// <summary>Il calderone (SNZ-284): il termometro con la fascia dello stadio, e il quadrante della mescolata con la sua.</summary>
+    Brew,
+
+    /// <summary>L'alambicco (SNZ-284): le gocce, torbide o limpide, e la boccetta con la sua linea.</summary>
+    Distill,
 }
 
 /// <summary>
@@ -38,7 +45,7 @@ public partial class HandworkGauge : Control
     // Sotto questo scarto un valore non si vede cambiato: niente da toccare.
     private const float Seen = 0.004f;
 
-    private readonly Control[] _groups = new Control[5];
+    private readonly Control[] _groups = new Control[7];
     private HandworkParameters? _numbers;
     private float _a;
     private float _b;
@@ -57,6 +64,7 @@ public partial class HandworkGauge : Control
     private Color _miss;
     private Color _cold;
     private Color _hot;
+    private Color _grey;
 
     // La fusione.
     private Rect2 _tubeRect;
@@ -82,6 +90,25 @@ public partial class HandworkGauge : Control
     private Panel _bar = null!;
     private StyleBoxFlat _barBox = null!;
     private StyleBoxFlat _frameBox = null!;
+
+    // Il calderone (SNZ-284): il termometro con la fascia che si sposta, il quadrante con la sua.
+    private Rect2 _brewTubeRect;
+    private Rect2 _dialRect;
+    private Panel _brewHeat = null!;
+    private StyleBoxFlat _brewHeatBox = null!;
+    private Panel _brewBand = null!;
+    private Panel _dialNeedle = null!;
+    private StyleBoxFlat _dialNeedleBox = null!;
+    private float _dialMost;
+    private int _brewStage = -1;
+
+    // L'alambicco (SNZ-284): le gocce e la boccetta.
+    private Rect2 _bottleRect;
+    private StyleBoxFlat _dropBox = null!;
+    private Panel _bottleFill = null!;
+    private StyleBoxFlat _fillBox = null!;
+    private StyleBoxFlat _bottleBox = null!;
+    private float _fillMost;
 
     /// <summary>L'indicatore che si vede.</summary>
     public HandworkGaugeKind Kind { get; private set; }
@@ -140,7 +167,58 @@ public partial class HandworkGauge : Control
             case HandworkGaugeKind.Sign:
                 ShowSign(stateChanged);
                 break;
+            case HandworkGaugeKind.Brew:
+                ShowBrew(stateChanged);
+                break;
+            case HandworkGaugeKind.Distill:
+                ShowDistill();
+                break;
         }
+    }
+
+    // a: il calore (0-1); b: i giri al secondo; c: la fascia dello stadio (BrewHeat); lo stato: calore × 3 + mescolata (BellowsHeat, BrewStir).
+    private void ShowBrew(bool stateChanged)
+    {
+        Fit(_brewHeat, Up(_brewTubeRect, 0f, _a));
+        var stage = (int)_c;
+        if (stage != _brewStage)
+        {
+            _brewStage = stage;
+            var band = _numbers!.Brew.Bands.Of((BrewHeat)stage);
+            Fit(_brewBand, Up(_brewTubeRect, (float)band[0], (float)band[1]));
+        }
+
+        var at = Up(_dialRect, 0f, Mathf.Clamp(_b / _dialMost, 0f, 1f));
+        Fit(_dialNeedle, new Rect2(_dialRect.Position.X - _line, at.Position.Y - (_line / 2f), _dialRect.Size.X + (_line * 2f), _line));
+        if (stateChanged)
+        {
+            _brewHeatBox.BgColor = (BellowsHeat)(_state / 3) switch
+            {
+                BellowsHeat.Right => _band,
+                BellowsHeat.Hot => _hot,
+                _ => _cold,
+            };
+            _dialNeedleBox.BgColor = (BrewStir)(_state % 3) switch
+            {
+                BrewStir.Right => _perfect,
+                BrewStir.Fast => _hot,
+                _ => _cold,
+            };
+        }
+    }
+
+    // a: la boccetta (1 è la linea); b: le gocce (DistillDrops); c: 1 se la boccetta è sotto il becco; lo stato: l'esito dell'ultimo taglio.
+    private void ShowDistill()
+    {
+        Fit(_bottleFill, Up(_bottleRect, 0f, Mathf.Clamp(_a, 0f, _fillMost) / _fillMost));
+        _fillBox.BgColor = _a > (float)_numbers!.Distill.FillGood[1] ? _miss : _band;
+        _dropBox.BgColor = (DistillDrops)(int)_b switch
+        {
+            DistillDrops.Heart => _band,
+            DistillDrops.None => _track,
+            _ => _grey,
+        };
+        _bottleBox.BorderColor = _c > 0f ? _perfect : HitColor(_light);
     }
 
     private void ShowHeat(bool stateChanged)
@@ -204,6 +282,7 @@ public partial class HandworkGauge : Control
         _isBuilt = true;
         (_light, _track, _fill, _band) = (Tint("light"), Tint("track"), Tint("fill"), Tint("band"));
         (_perfect, _good, _miss, _cold, _hot) = (Tint("perfect"), Tint("good"), Tint("miss"), Tint("cold"), Tint("hot"));
+        _grey = Tint("grey");
         _line = GetThemeConstant("line", Type);
         var pad = _line * 2f;
         var size = CustomMinimumSize;
@@ -267,6 +346,34 @@ public partial class HandworkGauge : Control
         _barRect = new Rect2(pad, size.Y * 0.62f, size.X - (pad * 2f), (size.Y * 0.38f) - pad);
         Make(sign, _barRect, _track, _light);
         (_bar, _barBox) = Make(sign, _barRect, _perfect);
+
+        // Il calderone: a sinistra il termometro con la fascia dello stadio, a destra il quadrante della mescolata, con la sua fascia e la lancetta.
+        var brew = _numbers.Brew;
+        var cauldron = _groups[(int)HandworkGaugeKind.Brew];
+        _brewTubeRect = _tubeRect;
+        _dialRect = _mouldRect;
+        _dialMost = (float)brew.StirTurnsPerSecond[1] * 1.5f;
+        Make(cauldron, _brewTubeRect, _track, _light);
+        (_brewHeat, _brewHeatBox) = Make(cauldron, Up(_brewTubeRect, 0f, 0f), _cold);
+        (_brewBand, _) = Make(cauldron, Up(_brewTubeRect, 0f, 0f), null, _perfect);
+        Make(cauldron, _dialRect, _track, _light);
+        Make(cauldron, Up(_dialRect, (float)brew.StirTurnsPerSecond[0] / _dialMost, (float)brew.StirTurnsPerSecond[1] / _dialMost), _perfect with { A = 0.45f });
+        (_dialNeedle, _dialNeedleBox) = Make(cauldron, new Rect2(_dialRect.Position, new Vector2(_dialRect.Size.X, _line)), _cold);
+
+        // L'alambicco: in alto a sinistra le gocce (torbide o limpide), a destra la boccetta con la linea buona, la perfetta e il pieno.
+        var distill = _numbers.Distill;
+        var alembic = _groups[(int)HandworkGaugeKind.Distill];
+        var drop = Mathf.Min(width, size.Y * 0.4f);
+        (_, _dropBox) = Make(alembic, new Rect2(pad * 1.5f + ((width - drop) / 2f), pad, drop, drop), Tint("grey"));
+        _dropBox.SetCornerRadiusAll((int)(drop / 2f));
+        _bottleRect = _mouldRect;
+        _fillMost = (float)distill.FillGood[1] * 1.15f;
+        (_, _bottleBox) = Make(alembic, _bottleRect, _track, _light);
+        _bottleBox.SetBorderWidthAll(System.Math.Max(2, _line / 2));
+        (_bottleFill, _fillBox) = Make(alembic, Up(_bottleRect, 0f, 0f), _band);
+        Notch(alembic, _bottleRect, (float)distill.FillGood[0] / _fillMost, _good);
+        Notch(alembic, _bottleRect, (float)distill.FillPerfect[0] / _fillMost, _perfect);
+        Notch(alembic, _bottleRect, (float)distill.FillGood[1] / _fillMost, Tint("mark"));
 
         // Il segno da premere, un'etichetta della scena, sta sopra i pannelli.
         if (GetNodeOrNull("Sign") is { } label)

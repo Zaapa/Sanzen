@@ -160,7 +160,8 @@ public class HandworkHostTests
         NewRules().Add(bag, Ore, 3);
 
         Assert.Null(crafting.CanStartHandwork(HelmetRecipe, Smith, bag, store));
-        Assert.Equal(CraftingErrorCodes.NoHandwork, crafting.CanStartHandwork(new RecipeId("greater_healing_potion"), new JobId("alchemist"), bag, store)?.Code);
+        var withoutHandwork = new CraftingRules(RecipesWithoutPotionHandwork(), NewRules(), NewIds(300), _ => { });
+        Assert.Equal(CraftingErrorCodes.NoHandwork, withoutHandwork.CanStartHandwork(new RecipeId("greater_healing_potion"), new JobId("alchemist"), bag, store)?.Code);
         Assert.Equal(CraftingErrorCodes.UnknownRecipe, crafting.CanStartHandwork(new RecipeId("no_such_recipe"), Smith, bag, store)?.Code);
         Assert.Equal(CraftingErrorCodes.WrongJob, crafting.CanStartHandwork(HelmetRecipe, new JobId("alchemist"), bag, store)?.Code);
         Assert.Equal(CraftingErrorCodes.MissingMaterials, crafting.CanStartHandwork(HelmetRecipe, Smith, new TestChest(1), store)?.Code);
@@ -259,6 +260,23 @@ public class HandworkHostTests
     private static string Text(ItemPile pile) => $"{pile.ItemId.Value}×{pile.Quantity}";
 
     private static List<string> Describe(IItemContainer container) => [.. container.Slots.Select(pile => pile is null ? "-" : Text(pile))];
+
+    // SNZ-284: le pozioni ora hanno il loro handwork; le ricette vere senza il loro, per una ricetta che si fa solo col clic.
+    private static Registry<RecipeId, RecipeDef> RecipesWithoutPotionHandwork()
+    {
+        using var data = new TestDataDirectory();
+        foreach (var file in Directory.GetFiles(RepositoryPaths.GameData, "*.json"))
+        {
+            data.Write(Path.GetFileName(file), File.ReadAllText(file));
+        }
+
+        var recipes = File.ReadAllText(Path.Combine(RepositoryPaths.GameData, "ricette.json"));
+        data.Write("ricette.json", System.Text.RegularExpressions.Regex.Replace(recipes, @",\s*""handwork"": \{ ""phases"": \[ \{ ""type"": ""grind""[^\n]*\] \} \}", " }"));
+        var result = ContentLoader.Load(data.Source);
+        Assert.True(result.IsSuccess, string.Join("\n", result.Errors));
+        Assert.Null(result.Value.Recipes.Get(new RecipeId("greater_healing_potion")).Handwork);
+        return result.Value.Recipes;
+    }
 
     private static ContentDb RealContent()
     {

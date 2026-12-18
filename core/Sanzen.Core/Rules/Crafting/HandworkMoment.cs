@@ -32,4 +32,19 @@ public enum HandworkMoment
     /// per <c>noticeSeconds</c> i comandi non contano, e il momento dopo comincia solo con una pressione nuova.
     /// </summary>
     Notice,
+
+    /// <summary>Il mortaio (SNZ-284, MINIGIOCO_ALCHIMISTA §3.1): il pestello batte a cadenza fissa, Lavora quando tocca il fondo.</summary>
+    Beat,
+
+    /// <summary>Il mortaio finito: le erbe si versano nel calderone, da sole.</summary>
+    Tip,
+
+    /// <summary>Il calderone (§3.2): il termometro nella fascia dello stadio con Lavora, e la mescolata in cerchio.</summary>
+    Brew,
+
+    /// <summary>L'alambicco (§3.3): le gocce torbide, limpide, torbide; Lavora mette la boccetta sotto il becco e la toglie.</summary>
+    Drip,
+
+    /// <summary>L'alambicco: si tiene Lavora e la boccetta si riempie fino alla linea.</summary>
+    Fill,
 }

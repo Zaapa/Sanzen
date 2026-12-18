@@ -39,7 +39,7 @@ public static class TestParameters
               "quench": { "coolSeconds": 4.0, "strawSeconds": 2.5, "perfectSeconds": 0.4, "goodSeconds": 0.5, "holdSeconds": 1.5, "timingShare": 0.7, "weight": 1 },
               "sequence": { "promptSeconds": 1.0, "pauseSeconds": 0.3, "perfectShare": 0.5, "weight": 1 },
               "grind": { "beatSeconds": 0.8, "perfect": 0.08, "good": 0.18, "pourSeconds": 1.0, "stages": 3, "weight": 1 },
-              "brew": { "stageSeconds": 14.0, "heatPerPress": 0.10, "heatLossPerSecond": 0.12, "bands": { "low": [0.30, 0.50], "medium": [0.50, 0.70], "high": [0.70, 0.90] }, "stirTurnsPerSecond": [0.8, 1.4], "heatShare": 0.5, "colors": ["#5a8a3a", "#a0702e", "#c8402e"], "weight": 2 },
+              "brew": { "stageSeconds": 14.0, "heatPerPress": 0.10, "heatLossPerSecond": 0.12, "bands": { "low": [0.30, 0.50], "medium": [0.50, 0.70], "high": [0.70, 0.90] }, "stirTurnsPerSecond": [0.8, 1.4], "stirSmoothSeconds": 0.65, "heatShare": 0.5, "colors": ["#5a8a3a", "#a0702e", "#c8402e"], "weight": 2 },
               "distill": { "headSeconds": [2.0, 4.0], "heartSeconds": 5.0, "cutPerfect": 0.4, "cutGood": 1.0, "cutTimeout": 3.0, "fillPerSecond": 0.40, "fillGood": [0.85, 1.0], "fillPerfect": [0.92, 1.0], "cutShare": 0.35, "weight": 1 } },
             "grindSavings": [ {"minScore": 75, "share": 0.15}, {"minScore": 95, "share": 0.30} ],
             "extraBottleChance": [0.0, 0.0, 0.5, 1.0] },

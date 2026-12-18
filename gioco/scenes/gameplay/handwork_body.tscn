@@ -1,4 +1,4 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://src/Gameplay/HandworkBody.cs" id="1_body"]
 [ext_resource type="PackedScene" path="res://asset/modelli/mod_martello_fabbro.bbmodel" id="2_hammer"]
@@ -8,6 +8,12 @@
 [ext_resource type="PackedScene" path="res://asset/modelli/mod_scintille_fucina.bbmodel" id="6_sparks"]
 [ext_resource type="PackedScene" path="res://asset/modelli/mod_vapore_tempra.bbmodel" id="7_steam"]
 [ext_resource type="PackedScene" path="res://asset/modelli/mod_corda_arco.bbmodel" id="8_string"]
+[ext_resource type="PackedScene" path="res://asset/modelli/mod_pestello_alchimista.bbmodel" id="9_pestle"]
+[ext_resource type="PackedScene" path="res://asset/modelli/mod_mestolo_alchimista.bbmodel" id="10_ladle"]
+[ext_resource type="PackedScene" path="res://asset/modelli/mod_soffietto_alchimista.bbmodel" id="11_bellows"]
+[ext_resource type="PackedScene" path="res://asset/modelli/mod_boccetta_vuota.bbmodel" id="12_empty"]
+[ext_resource type="PackedScene" path="res://asset/modelli/mod_boccetta_mezza.bbmodel" id="13_half"]
+[ext_resource type="PackedScene" path="res://asset/modelli/mod_boccetta_piena.bbmodel" id="14_full"]
 
 [node name="HandworkBody" type="Node3D"]
 script = ExtResource("1_body")
@@ -49,3 +55,21 @@ visible = false
 [node name="String" parent="." instance=ExtResource("8_string")]
 top_level = true
 visible = false
+
+[node name="Pestle" parent="." instance=ExtResource("9_pestle")]
+transform = Transform3D(-0.986286, 0, 0.165048, 0, 1, 0, -0.165048, 0, -0.986286, 0, -0.15625, 0)
+
+[node name="Ladle" parent="." instance=ExtResource("10_ladle")]
+transform = Transform3D(-0.986286, 0, 0.165048, 0, 1, 0, -0.165048, 0, -0.986286, 0, -0.15625, 0)
+
+[node name="Bellows" parent="." instance=ExtResource("11_bellows")]
+transform = Transform3D(0.986286, -0.142935, 0.0825238, 0, 0.5, 0.866025, -0.165048, -0.854148, 0.493143, 0, -0.15625, 0)
+
+[node name="BottleEmpty" parent="." instance=ExtResource("12_empty")]
+transform = Transform3D(0.986286, 0, -0.165048, 0, 1, 0, 0.165048, 0, 0.986286, 0, -0.15625, 0)
+
+[node name="BottleHalf" parent="." instance=ExtResource("13_half")]
+transform = Transform3D(0.986286, 0, -0.165048, 0, 1, 0, 0.165048, 0, 0.986286, 0, -0.15625, 0)
+
+[node name="BottleFull" parent="." instance=ExtResource("14_full")]
+transform = Transform3D(0.986286, 0, -0.165048, 0, 1, 0, 0.165048, 0, 0.986286, 0, -0.15625, 0)

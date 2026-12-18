@@ -312,7 +312,7 @@ public class HandworkTests
         work.CompletePhase(100);
 
         Assert.Throws<InvalidOperationException>(work.Finish);
-        Assert.Throws<ArgumentException>(() => new HandworkWork(Recipe("greater_healing_potion"), Rules, Seed));
+        Assert.Throws<ArgumentException>(() => new HandworkWork(Recipe("greater_healing_potion") with { Handwork = null }, Rules, Seed));
     }
 
     private static void Press(SmeltBellows bellows, int times)

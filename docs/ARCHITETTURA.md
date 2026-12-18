@@ -993,6 +993,17 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
   pezzo, crogiolo, scintille e vapore sono `Gameplay/HandworkBody` (`handwork_body.tscn`), uguali per chi guarda da fuori
   (`Gameplay/HandworkWatch`, dagli eventi `GestureSeen` e `WorkChanged`). Gli indicatori (`UI/HandworkGauge`, tipo di tema `HandworkGauge`)
   sono pannelli che cambiano misura, senza allocare a ogni fotogramma. La prova è `HandworkCheck` (§9.5).
+  Il Laboratorio (SNZ-284, MINIGIOCO_ALCHIMISTA §2-§8) usa lo stesso nodo: «Prepara» e «Prepara a mano» sono le chiavi
+  `crafting.craft.laboratory` e `crafting.handwork.laboratory`, come «Forgia» è `crafting.craft.forge` (`CraftingScreen` prende
+  `‹chiave›.‹struttura›` se i testi l'hanno); le
+  postazioni sono mortaio, calderone e alambicco (i primi due tondi, `FrontlessPieces`: ci si mette dal lato dell'edificio). Al calderone la
+  mescolata è l'azione `craft_stir` (W D S A in giro, la levetta destra in cerchio) o il mouse in cerchio: la direzione del movimento, ogni
+  `StirMouse.X` pixel, dà i giri con `Rules/Crafting/StirTurns`; lì mouse e levetta non girano lo sguardo. Gli indicatori nuovi sono
+  `HandworkGaugeKind.Brew` (termometro con la fascia dello stadio e quadrante della mescolata) e `Distill` (le gocce e la boccetta con le sue
+  linee). Sulle postazioni stanno i modelli di SNZ-285 (`Gameplay/HandworkProp` in `handwork_tools.tscn`): erbe, liquido, bolle, vapore,
+  becco e gocce; il liquido prende il colore dello stadio sui toni «tinta» (`Rules/Crafting/BrewTint`, con `TintCache`), e chi guarda lo vede
+  da `StageSeen`. Nello schema dei comandi una levetta coi quattro versi è una voce sola (`controls.gamepad.stick_‹n›_round`). La prova è
+  `HandworkCheck.RunLaboratory` (`test-game -Solo laboratorio-a-mano`).
 
   **La console di prova** (SNZ-213, `protocolVersion` 26, dopo il 25 della lavorazione). Coi comandi di prova il tasto sotto Esc apre la
   riga di `UI/DebugConsole`; i comandi stanno in una tabella sola, `World/DebugCommands` (una riga e una funzione), e la riga la legge

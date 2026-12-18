@@ -59,6 +59,24 @@ public sealed class CharacterMotion
     /// <summary>Un tratto della corda dell'arco.</summary>
     public const string ForgeString = "forge_string";
 
+    /// <summary>Le pose del lavoro a mano nel Laboratorio (SNZ-284, <c>base_laboratorio.bbmodel</c> di SNZ-285): il pestello, in ciclo, che batte a 0,4 s.</summary>
+    public const string AlchGrind = "alch_grind";
+
+    /// <summary>Il mestolo che gira nel calderone, in ciclo, col soffietto nella sinistra.</summary>
+    public const string AlchStir = "alch_stir";
+
+    /// <summary>La spinta sul soffietto, solo la sinistra: sopra <see cref="AlchStir"/> (<see cref="PlayForgeOver"/>).</summary>
+    public const string AlchBlow = "alch_blow";
+
+    /// <summary>La boccetta sotto il becco dell'alambicco.</summary>
+    public const string AlchDistillPlace = "alch_distill_place";
+
+    /// <summary>La boccetta via dal becco.</summary>
+    public const string AlchDistillRemove = "alch_distill_remove";
+
+    /// <summary>La boccetta piena davanti agli occhi, la sinistra mette il tappo.</summary>
+    public const string AlchCork = "alch_cork";
+
     public const string Guard = "guard";
     public const string JabLeft = "jab_left";
     public const string JabRight = "jab_right";
@@ -408,6 +426,15 @@ public sealed class CharacterMotion
     /// braccia la fanno, le gambe restano quelle del passo. Una clip che non c'è non cambia niente.
     /// </summary>
     public void PlayForge(string clip) => _forge.Play(clip);
+
+    /// <summary>
+    /// Un gesto del lavoro a mano sopra quello che c'è (SNZ-284): la clip <paramref name="clip"/> muove una volta solo le ossa che ha (il soffietto
+    /// della sinistra mentre la destra mescola). Una clip che non c'è non cambia niente.
+    /// </summary>
+    public void PlayForgeOver(string clip) => _forge.PlayOver(clip);
+
+    /// <summary>La clip del lavoro a mano che si vede sopra l'altra (<see cref="PlayForgeOver"/>); <c>null</c> se non c'è.</summary>
+    public string? ForgeOver => _forge.Over;
 
     /// <summary>Smesso il lavoro a mano: la posa della Fucina esce sfumando.</summary>
     public void StopForge() => _forge.Stop();
