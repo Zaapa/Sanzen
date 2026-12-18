@@ -47,7 +47,6 @@ LookSeconds = 0.25
 LookAroundDegrees = PackedFloat32Array(70, 45, 20, 0.12, 120)
 FrontlessPieces = "mortaio,calderone"
 StirMouse = Vector3(6, 100, 0.5)
-BeatHitSeconds = 0.4
 
 [node name="Top" type="PanelContainer" parent="."]
 layout_mode = 1
@@ -319,8 +318,25 @@ columns = 2
 [node name="Foot" type="HBoxContainer" parent="Tutorial/Box"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 32
+theme_override_constants/separation = 12
 alignment = 1
+
+[node name="StartKey" type="Label" parent="Tutorial/Box/Foot"]
+layout_mode = 2
+auto_translate_mode = 2
+theme_type_variation = &"InviteKey"
+vertical_alignment = 1
+
+[node name="Start" type="Label" parent="Tutorial/Box/Foot"]
+layout_mode = 2
+auto_translate_mode = 2
+theme_type_variation = &"ValueLabel"
+
+[node name="HideKey" type="Label" parent="Tutorial/Box/Foot"]
+layout_mode = 2
+auto_translate_mode = 2
+theme_type_variation = &"InviteKey"
+vertical_alignment = 1
 
 [node name="Hide" type="CheckBox" parent="Tutorial/Box/Foot"]
 layout_mode = 2
@@ -328,7 +344,3 @@ focus_mode = 0
 mouse_filter = 2
 auto_translate_mode = 2
 
-[node name="Start" type="Label" parent="Tutorial/Box/Foot"]
-layout_mode = 2
-auto_translate_mode = 2
-theme_type_variation = &"ValueLabel"

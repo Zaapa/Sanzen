@@ -15,7 +15,7 @@ namespace Sanzen.Gameplay;
 /// scintille della martellata e il vapore della tempra. Che cosa si vede dipende dalla posa (<see cref="Show"/>): nel mantice e alla mola niente
 /// martello, nell'incordatura l'arco in mano. Le misure, i modelli e il nome del pezzo di ogni prodotto stanno in <c>handwork_body.tscn</c>.
 /// <para>SNZ-284, il Laboratorio (i modelli di SNZ-285): il pestello nella destra al mortaio; al calderone il mestolo nella destra e il
-/// soffietto nella sinistra (<see cref="Puff"/>); all'alambicco la boccetta nella destra, vuota, mezza o piena (<see cref="Bottle"/>), che si
+/// soffietto nella sinistra, che dalla SNZ-377 non si vede (il fuoco si tiene da sé); all'alambicco la boccetta nella destra, vuota, mezza o piena (<see cref="Bottle"/>), che si
 /// tappa (<see cref="Cork"/>).</para>
 /// </summary>
 public partial class HandworkBody : Node3D
@@ -30,7 +30,6 @@ public partial class HandworkBody : Node3D
     private static readonly StringName SmallBurstClip = "burst_small";
     private static readonly StringName StreamClip = "stream";
     private static readonly StringName SteamClip = "steam";
-    private static readonly StringName PuffClip = "puff";
     private static readonly StringName CorkClip = "cork";
 
     // Le clip degli attrezzi, una per gesto, col nome del gesto in minuscolo (SNZ-377).
@@ -41,6 +40,9 @@ public partial class HandworkBody : Node3D
     private Node3D _tongs = null!;
     private Node3D _crucible = null!;
     private Node3D _stream = null!;
+    private Node3D _mould = null!;
+    private Node3D _mouldMetal = null!;
+    private Node3D _mouldArrow = null!;
     private Node3D _sparks = null!;
     private Node3D _steam = null!;
     private Node3D _string = null!;
@@ -103,6 +105,32 @@ public partial class HandworkBody : Node3D
     /// <summary>Per le prove: la corda dell'arco, che nell'incordatura va dal ricciolo alla mano destra.</summary>
     public Node3D BowString => _string;
 
+    /// <summary>Dove arriva il getto della colata, nella misura del getto (dal becco in giù): lì si mette lo stampo (SNZ-377).</summary>
+    [Export]
+    public Vector3 StreamLanding { get; set; }
+
+    /// <summary>A che altezza dello stampo è la tacca, in parti della sua profondità (SNZ-377).</summary>
+    [Export]
+    public float MouldMark { get; set; }
+
+    /// <summary>Quanto è fondo lo stampo dentro, in metri: il metallo sale da lì fino all'orlo (SNZ-377).</summary>
+    [Export]
+    public float MouldDepth { get; set; }
+
+    /// <summary>La freccia sopra lo stampo: x quanto sta sopra l'orlo, y quanto va su e giù, in metri; z quanto dura un su e giù, in secondi.</summary>
+    [Export]
+    public Vector3 MouldArrow { get; set; }
+
+    /// <summary>In quanti secondi lo stampo raggiunge il punto dove arriva il getto, quando il crogiolo si muove (SNZ-377).</summary>
+    [Export]
+    public float MouldFollowSeconds { get; set; }
+
+    /// <summary>Per le prove: lo stampo della colata, acceso sotto il becco del crogiolo.</summary>
+    public Node3D PourMould => _mould;
+
+    /// <summary>Per le prove: dove arriva il getto adesso.</summary>
+    public Vector3 StreamEnd => _stream.GlobalTransform * StreamLanding;
+
     /// <summary>Quanto si vedono le scintille di un colpo, in secondi: poi si nascondono.</summary>
     [Export]
     public float SparkSeconds { get; set; }
@@ -131,6 +159,9 @@ public partial class HandworkBody : Node3D
         _sparkPlayer = _sparks.GetNodeOrNull<AnimationPlayer>("AnimationPlayer");
         _steamPlayer = _steam.GetNodeOrNull<AnimationPlayer>("AnimationPlayer");
         _string = GetNode<Node3D>("String");
+        _mould = GetNode<Node3D>("Mould");
+        _mouldMetal = _mould.GetNode<Node3D>("Metal");
+        _mouldArrow = _mould.GetNode<Node3D>("Arrow");
         _stringLength = _string.GetNodeOrNull<MeshInstance3D>("Mesh")?.GetAabb().Size.Z ?? 0f;
         Clear();
         SetProcess(false);
@@ -194,7 +225,7 @@ public partial class HandworkBody : Node3D
         _tongs.Visible = pose is HandworkPose.Pour or HandworkPose.Hammer or HandworkPose.Rivet or HandworkPose.Quench or HandworkPose.Grind;
         _pestle.Visible = pose == HandworkPose.Pestle;
         _ladle.Visible = pose == HandworkPose.Stir;
-        _bellows.Visible = pose == HandworkPose.Stir;
+        _bellows.Visible = false; // SNZ-377: il fuoco del calderone si tiene da sé, il soffietto non serve più
         _bottle = pose == HandworkPose.Cork ? 2 : 0;
         for (var fill = 0; fill < _bottles.Length; fill++)
         {
@@ -254,16 +285,6 @@ public partial class HandworkBody : Node3D
         var tint = ModelTint.Read(color, BrewTint.Of(color)).Value;
         HandworkTools.Tint(_bottles[1], tint);
         HandworkTools.Tint(_bottles[2], tint);
-    }
-
-    /// <summary>Il soffietto si chiude e si riapre (la spinta della sinistra sul calderone).</summary>
-    public void Puff()
-    {
-        if (_bellows.GetNodeOrNull<AnimationPlayer>("AnimationPlayer") is { } player)
-        {
-            player.Stop();
-            player.Play(PuffClip);
-        }
     }
 
     /// <summary>
@@ -332,10 +353,34 @@ public partial class HandworkBody : Node3D
         }
     }
 
+    /// <summary>
+    /// Lo stampo della colata (SNZ-377: «dove verso?»), acceso proprio dove arriva il getto del crogiolo, con la freccia sopra e la tacca;
+    /// <paramref name="fill"/> è il metallo dentro, 1 alla tacca. Con <paramref name="shown"/> falso non si vede.
+    /// </summary>
+    public void Mould(bool shown, float fill)
+    {
+        var wasShown = _mould.Visible;
+        _mould.Visible = shown && Visible;
+        if (!_mould.Visible)
+        {
+            return;
+        }
+
+        // Segue il becco morbido, senza tremare col crogiolo che si inclina.
+        var share = wasShown && MouldFollowSeconds > 0f ? 1f - Mathf.Exp(-(float)GetProcessDeltaTime() / MouldFollowSeconds) : 1f;
+        _mould.GlobalPosition = _mould.GlobalPosition.Lerp(StreamEnd, share);
+        var level = Mathf.Clamp(fill * MouldMark, 0.01f, 1f);
+        _mouldMetal.Scale = new Vector3(1f, level, 1f);
+        _mouldMetal.Position = new Vector3(0f, -MouldDepth * (1f - (level / 2f)), 0f);
+        var bob = MouldArrow.Z > 0f ? Mathf.Sin(Mathf.Tau * Time.GetTicksMsec() / 1000f / MouldArrow.Z) : 0f;
+        _mouldArrow.Position = new Vector3(0f, MouldArrow.X + (MouldArrow.Y * bob), 0f);
+    }
+
     /// <summary>Niente in mano e niente effetti.</summary>
     public void Clear()
     {
         Visible = false;
+        _mould.Visible = false;
         _sparks.Visible = false;
         _steam.Visible = false;
         _string.Visible = false;

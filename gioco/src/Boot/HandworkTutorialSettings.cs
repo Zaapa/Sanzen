@@ -1,32 +1,29 @@
-using System;
 using Godot;
 using Sanzen.Core.Save;
 
 namespace Sanzen.Boot;
 
 /// <summary>
-/// I minigiochi del lavoro a mano di cui non si mostra più la spiegazione (SNZ-377), nelle impostazioni locali di questo PC
-/// (<c>hiddenTutorials</c> di <see cref="LocalSettings"/>, versione 7): si leggono a ogni inizio di lavoro e si scrivono quando si spunta
-/// «Non mostrare più». Un file delle impostazioni che non si legge non si sovrascrive: allora la spiegazione si vede ancora.
+/// I minigiochi del lavoro a mano di cui non si mostra più la spiegazione (SNZ-377), in <c>tutorials.json</c> nella cartella dei
+/// salvataggi di questo PC (<see cref="HiddenTutorialsStore"/>, fuori da <c>settings.json</c>): si leggono a ogni inizio di lavoro e si
+/// scrivono quando si spunta «Non mostrare più». Un file che non si legge non si sovrascrive: allora la spiegazione si vede ancora.
 /// </summary>
 public static class HandworkTutorialSettings
 {
     /// <summary>Vero se la spiegazione della struttura <paramref name="structure"/> non si mostra più.</summary>
     public static bool Hides(string structure)
     {
-        var settings = new SettingsStore(SaveLocation.OpenStorage()).LoadOrCreate(Guid.NewGuid);
-        return settings.IsSuccess && settings.Value.HidesTutorial(structure);
+        var loaded = new HiddenTutorialsStore(SaveLocation.OpenStorage()).Load();
+        return loaded.IsSuccess && loaded.Value.Hides(structure);
     }
 
-    /// <summary>Non mostra più la spiegazione della struttura <paramref name="structure"/>.</summary>
-    public static void Hide(string structure)
+    /// <summary>Nasconde o mostra di nuovo la spiegazione della struttura <paramref name="structure"/>.</summary>
+    public static void Set(string structure, bool hidden)
     {
-        var store = new SettingsStore(SaveLocation.OpenStorage());
-        var settings = store.LoadOrCreate(Guid.NewGuid);
-        var saved = settings.IsSuccess ? store.Save(settings.Value.WithTutorialHidden(structure, true)) : settings;
+        var saved = new HiddenTutorialsStore(SaveLocation.OpenStorage()).Set(structure, hidden);
         if (!saved.IsSuccess)
         {
-            GD.PrintErr($"[Sanzen] spiegazione del lavoro a mano non nascosta: {saved.Errors[0]}");
+            GD.PrintErr($"[Sanzen] spiegazione del lavoro a mano non salvata: {saved.Errors[0]}");
         }
     }
 }

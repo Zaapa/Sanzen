@@ -6,7 +6,9 @@ using Godot;
 using Sanzen.Boot;
 using Sanzen.Core.Data.Registries;
 using Sanzen.Core.Rules.Crafting;
+using Sanzen.Core.Models;
 using Sanzen.Core.Save;
+using Sanzen.Gameplay;
 using Sanzen.UI;
 using Sanzen.World;
 
@@ -32,13 +34,12 @@ public static partial class HandworkCheck
 
     private static readonly StringName HideName = "interact";
 
-    /// <summary>Le impostazioni come quelle di chi gioca la prima volta: ogni spiegazione si vede.</summary>
+    /// <summary>Come chi gioca la prima volta: ogni spiegazione si vede (tutorials.json, nella cartella dei salvataggi della prova).</summary>
     private static void ShowEveryTutorial()
     {
-        var store = new SettingsStore(SaveLocation.OpenStorage());
-        if (store.LoadOrCreate(Guid.NewGuid) is { IsSuccess: true } settings)
+        foreach (var structure in new[] { Forge.Value, Laboratory.Value })
         {
-            store.Save(settings.Value with { HiddenTutorials = null });
+            HandworkTutorialSettings.Set(structure, false);
         }
     }
 
@@ -65,20 +66,28 @@ public static partial class HandworkCheck
             failures.Add($"{where}: la spiegazione ha le fasi {string.Join(", ", rows.Select(row => row.Phase))}, e non {string.Join(", ", expected)}");
         }
 
-        foreach (var (phase, doing, quality) in rows)
+        foreach (var (phase, keys, doing, quality) in rows)
         {
             if (doing.Length < 12 || quality.Length < 12 || doing.Contains('{', StringComparison.Ordinal) || quality.Contains('{', StringComparison.Ordinal) || doing.StartsWith("handwork.", StringComparison.Ordinal))
             {
                 failures.Add($"{where}: nella spiegazione «{phase}» dice «{doing}» e «{quality}»");
             }
+
+            // SNZ-377, la persona: i tasti si vedono come negli inviti del gioco, il riquadro col simbolo del tasto della periferica in uso, e
+            // non si scrivono «questo o quello».
+            if (keys.Count == 0 || keys.Any(key => key.ThemeTypeVariation != "InviteKey" || key.Text.Length == 0))
+            {
+                failures.Add($"{where}: nella spiegazione «{phase}» i tasti non sono riquadri come negli inviti ({string.Join(", ", keys.Select(key => $"{key.ThemeTypeVariation} «{key.Text}»"))})");
+            }
         }
 
-        // I tasti della tastiera e del controller (Lavora: il clic sinistro e RT).
-        var first = rows.Count > 0 ? rows[0].Do : string.Empty;
-        if (!first.Contains("Clic sinistro", StringComparison.Ordinal) || !first.Contains("RT", StringComparison.Ordinal) || !handwork.TutorialStart.Text.Contains("RT", StringComparison.Ordinal)
-            || handwork.TutorialHide.Text.Length == 0)
+        // Con la tastiera e il mouse (la periferica della prova): Lavora è il clic sinistro, e il controller (RT) non c'è.
+        var first = rows.Count > 0 ? rows[0].Keys : [];
+        var all = string.Join(" ", rows.Select(row => $"{string.Join(" ", row.Keys.Select(key => key.Text))} {row.Do} {row.Quality}")) + $" {handwork.TutorialStart.Text} {handwork.TutorialHide.Text}";
+        if (first.Count != 1 || first[0].Text != "Clic sinistro" || handwork.TutorialStartKey.Text != "Clic sinistro" || handwork.TutorialStartKey.ThemeTypeVariation != "InviteKey"
+            || handwork.TutorialHideKey.Text.Length == 0 || handwork.TutorialHide.Text.Length == 0 || all.Contains("RT", StringComparison.Ordinal) || all.Contains("Clic sinistro o", StringComparison.Ordinal))
         {
-            failures.Add($"{where}: la spiegazione non dice i tasti della tastiera e del controller («{first}», «{handwork.TutorialStart.Text}», «{handwork.TutorialHide.Text}»)");
+            failures.Add($"{where}: la spiegazione non mostra il tasto della periferica in uso («{string.Join(", ", first.Select(key => key.Text))}», «{handwork.TutorialStartKey.Text}» {handwork.TutorialStart.Text}, «{handwork.TutorialHideKey.Text}» {handwork.TutorialHide.Text}): {all}");
         }
 
         if (play.Player.GlobalPosition.DistanceTo(body) > 0.01f || handwork.Play?.State != HandworkPlayState.Ready)
@@ -104,10 +113,15 @@ public static partial class HandworkCheck
             failures.Add($"{where}: Lavora non chiude la spiegazione (si vede {handwork.TutorialPanel.Visible}, si va alla postazione {handwork.IsMoving})");
         }
 
-        var settings = new SettingsStore(SaveLocation.OpenStorage()).LoadOrCreate(Guid.NewGuid);
-        if (!settings.IsSuccess || settings.Value.HidesTutorial(structure) != hide)
+        // Fuori dalle impostazioni, che restano alla loro versione (tutorials.json).
+        if (HandworkTutorialSettings.Hides(structure) != hide)
         {
-            failures.Add($"{where}: dopo la spiegazione le impostazioni dicono «non mostrare più» {settings.IsSuccess && settings.Value.HidesTutorial(structure)}, e non {hide}");
+            failures.Add($"{where}: dopo la spiegazione tutorials.json dice «non mostrare più» {HandworkTutorialSettings.Hides(structure)}, e non {hide}");
+        }
+
+        if (new SettingsStore(SaveLocation.OpenStorage()).LoadOrCreate(Guid.NewGuid) is not { IsSuccess: true, Value.SchemaVersion: SettingsSchema.CurrentVersion })
+        {
+            failures.Add($"{where}: le impostazioni non sono alla loro versione {SettingsSchema.CurrentVersion}");
         }
 
         return failures;
@@ -235,6 +249,43 @@ public static partial class HandworkCheck
             if (!_armsFree)
             {
                 yield return $"{where}: camminando fra le postazioni le braccia restano nella posa del lavoro";
+            }
+        }
+    }
+
+    // SNZ-377: quanti comandi la prova ha dato fin qui (Push), per sapere se un gesto dello strumento ne segue uno.
+    private static int _pushed;
+
+    /// <summary>
+    /// Lo strumento in mano si muove solo col comando del giocatore (SNZ-377): una clip del lavoro a mano che parte (o riparte) senza un
+    /// comando dato dalla prova da quando si è guardato l'ultima volta è uno strumento che va da solo. Alzare il pezzo dall'acqua a fine tempra
+    /// è la fine della fase, non un gesto.
+    /// </summary>
+    private sealed class StillToolWatch(CharacterAnimator animator, string where)
+    {
+        private readonly List<string> _alone = [];
+        private string? _clip;
+        private float _time;
+        private int _pushedSeen;
+
+        public void See(HandworkPlay work)
+        {
+            var (clip, time) = (animator.ForgeGesture, animator.ForgeTime);
+            var started = clip is not null && clip != CharacterMotion.ForgeQuenchLift
+                && ((clip != _clip && time > 0f) || (clip == _clip && (time < _time - 0.001f || (_time <= 0f && time > 0f))));
+            if (started && _pushed == _pushedSeen && _alone.Count < 5)
+            {
+                _alone.Add($"{clip} in {work.Phase?.TypeName} {work.Moment} a {time:0.00} s");
+            }
+
+            (_clip, _time, _pushedSeen) = (clip, time, _pushed);
+        }
+
+        public IEnumerable<string> Failures()
+        {
+            if (_alone.Count > 0)
+            {
+                yield return $"{where}: lo strumento in mano si muove senza un comando: {string.Join("; ", _alone)}";
             }
         }
     }

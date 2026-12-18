@@ -189,7 +189,7 @@ public sealed class SettingsStoreTests
         var read = SettingsStore.Read(text);
 
         Assert.True(read.IsSuccess, string.Join("; ", read.Errors));
-        Assert.True(SettingsSchema.CurrentVersion >= 6);
+        Assert.Equal(6, SettingsSchema.CurrentVersion);
         Assert.True(read.Value.DamageNumbers);
     }
 
@@ -204,41 +204,5 @@ public sealed class SettingsStoreTests
 
         Assert.False(new SettingsStore(saves.Storage).LoadOrCreate(() => Guid.NewGuid()).Value.DamageNumbers);
         Assert.Contains("\"damageNumbers\": false", saves.Read(SettingsStore.SettingsFile), StringComparison.Ordinal);
-    }
-
-    // SNZ-377: i minigiochi di cui non si mostra più la spiegazione (versione 7, facoltativo); chi viene dalla 6 le vede tutte.
-    [Fact]
-    public void Version6Settings_AreMigratedWithEveryTutorialShown()
-    {
-        var text = $$"""
-            { "schemaVersion": 6, "memberId": "{{Member}}", "displayName": "Aiko", "language": "it", "groupKey": null,
-              "camera": { "mouseSensitivity": 1, "stickSensitivity": 1, "invertY": false, "shoulder": "right" },
-              "graphics": { "level": null, "custom": false, "screenMode": "windowed", "vSync": null, "maxFps": null, "renderScale": null,
-                "shadows": null, "antialiasing": null, "viewDistance": null, "showPerformance": false }, "damageNumbers": true }
-            """;
-
-        var read = SettingsStore.Read(text);
-
-        Assert.True(read.IsSuccess, string.Join("; ", read.Errors));
-        Assert.Equal(7, read.Value.SchemaVersion);
-        Assert.Null(read.Value.HiddenTutorials);
-        Assert.False(read.Value.HidesTutorial("forge"));
-    }
-
-    [Fact]
-    public void AHiddenTutorial_IsSavedAndReloaded_AndCanBeShownAgain()
-    {
-        using var saves = new TestSaveDirectory();
-        var store = new SettingsStore(saves.Storage);
-        var settings = store.LoadOrCreate(() => Member).Value;
-        Assert.False(settings.HidesTutorial("forge"));
-
-        Assert.True(store.Save(settings.WithTutorialHidden("laboratory", true).WithTutorialHidden("forge", true).WithTutorialHidden("forge", true)).IsSuccess);
-
-        var again = new SettingsStore(saves.Storage).LoadOrCreate(() => Guid.NewGuid()).Value;
-        Assert.Equal(["forge", "laboratory"], again.HiddenTutorials);
-        Assert.True(again.HidesTutorial("forge"));
-        Assert.Equal(["laboratory"], again.WithTutorialHidden("forge", false).HiddenTutorials);
-        Assert.Null(again.WithTutorialHidden("forge", false).WithTutorialHidden("laboratory", false).HiddenTutorials);
     }
 }

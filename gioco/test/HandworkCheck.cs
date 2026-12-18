@@ -269,6 +269,8 @@ public static partial class HandworkCheck
         var level = play.Places!.Level!;
         var walking = new WalkWatch(play, handwork, play.Player.Parameters!.MoveSpeed, Where);
         var steps = new StepsWatch(handwork, Where);
+        var (pourChecked, pourWhere) = (false, new List<string>());
+        var toolStill = new StillToolWatch(play.Player.Animator, Where);
         // SNZ-338: gli inviti visti mentre si lavora; le fasi e la colata con l'avviso; i comandi premuti nel passaggio che hanno contato;
         // il clic del mantice tenuto oltre la sua fine, e quanto la vista è lontana dal crogiolo alla fine dell'avviso della colata.
         var invites = new List<string>();
@@ -290,6 +292,7 @@ public static partial class HandworkCheck
             }
 
             walking.See();
+            toolStill.See(work);
             if (handwork.IsPlaying)
             {
                 steps.See(work);
@@ -409,6 +412,23 @@ public static partial class HandworkCheck
 
                 lastMoment = work.Moment;
                 watch.See(handwork, work, level);
+
+                // SNZ-377, la persona: «non si capisce dove devo versare»: alla colata lo stampo acceso sta dove arriva il getto, e si vede.
+                if (work.Moment == HandworkMoment.Pour)
+                {
+                    var body = HandworkBody.Attach(play.Player.GetNode<Node3D>("Body"));
+                    var eye = host.GetViewport().GetCamera3D();
+                    var mould = body.PourMould;
+                    pourChecked = true;
+
+                    // A colata ferma (il crogiolo inclinato, la clip finita) il getto cade dentro lo stampo.
+                    var steady = work.IsHolding && play.Player.Animator.IsForgeDone;
+                    var gap = new Vector2(mould.GlobalPosition.X - body.StreamEnd.X, mould.GlobalPosition.Z - body.StreamEnd.Z).Length();
+                    if (!mould.IsVisibleInTree() || (steady && gap > 0.06f) || eye is null || !eye.IsPositionInFrustum(mould.GlobalPosition))
+                    {
+                        pourWhere.Add($"stampo visibile {mould.IsVisibleInTree()}, a {gap:0.00} m dal getto a colata ferma {steady}, inquadrato {eye?.IsPositionInFrustum(mould.GlobalPosition)}");
+                    }
+                }
                 settled = settled || camera.IsFirstPerson;
                 phases.Add(work.PhaseIndex);
                 if (handwork.Gauge.IsVisibleInTree())
@@ -511,6 +531,11 @@ public static partial class HandworkCheck
         failures.AddRange(watch.Failures());
         failures.AddRange(walking.Failures());
         failures.AddRange(steps.Failures());
+        if (!pourChecked || pourWhere.Count > 0)
+        {
+            failures.Add($"{Where}: alla colata non si vede dove versare ({(pourChecked ? string.Join("; ", pourWhere.Distinct().Take(3)) : "colata non vista")})");
+        }
+        failures.AddRange(toolStill.Failures());
         if (crossed.Count > 0)
         {
             failures.Add($"{Where}: fra due postazioni il corpo passa dentro ciò che ferma in {crossed.Count} fotogrammi ({string.Join("; ", crossed.Distinct().Take(3))})");
@@ -918,6 +943,7 @@ public static partial class HandworkCheck
 
     private static async Task Push(Node host, InputEvent @event)
     {
+        _pushed++;
         host.GetViewport().PushInput(@event);
         await Frames(host, 1);
     }

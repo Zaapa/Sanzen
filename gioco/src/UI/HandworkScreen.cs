@@ -61,6 +61,7 @@ public partial class HandworkScreen : Control
     private static readonly StringName[] SignActions = ["craft_up", "craft_right", "craft_down", "craft_left"];
     private static readonly StringName StirAction = "craft_stir";
     private static readonly StringName HideAction = "interact";
+    private static readonly StringName KeyCapType = "InviteKey";
     private static readonly StringName GaugeType = "HandworkGauge";
     private static readonly StringName PanelStyle = "panel";
 
@@ -94,6 +95,7 @@ public partial class HandworkScreen : Control
     private float _lookPitch;
     private double _resultSeconds;
     private bool _isPouringShown;
+    private float _sinceGesture = float.MaxValue;
     private HandworkPose? _bodyPose;
     private HandworkPose? _clipPose;
     private HandworkMoment _shownComing = HandworkMoment.None;
@@ -116,7 +118,6 @@ public partial class HandworkScreen : Control
     private float? _stickHeading;
     private int _shownStage = -1;
     private bool _shownBottled;
-    private double _lastBeatLeft = 1;
     private int _shownSteps = -1;
     private int _shownStepAt = -1;
     private int _shownScores = -1;
@@ -211,10 +212,6 @@ public partial class HandworkScreen : Control
     [Export]
     public Vector3 StirMouse { get; set; }
 
-    /// <summary>Quanto prima del battito il pestello comincia a scendere: la clip <c>alch_grind</c> batte a questo punto.</summary>
-    [Export]
-    public float BeatHitSeconds { get; set; }
-
     /// <summary>Il lavoro a mano in corso, per le prove; <c>null</c> fuori dal lavoro.</summary>
     public HandworkPlay? Play => _play;
 
@@ -294,9 +291,15 @@ public partial class HandworkScreen : Control
 
     public Label TutorialTitle => GetNode<Label>("Tutorial/Box/Title");
 
-    /// <summary>Le fasi spiegate: per ognuna il nome, che cosa fare e che cosa conta per la qualità.</summary>
-    public IReadOnlyList<(string Phase, string Do, string Quality)> TutorialRows => [.. TutorialPhases.GetChildren().OfType<VBoxContainer>()
-        .Select(row => (row.GetChild<Label>(0).Text, row.GetChild<Label>(1).Text, row.GetChild<Label>(2).Text))];
+    /// <summary>Le fasi spiegate: per ognuna il nome, i tasti (i riquadri come negli inviti), che cosa fare e che cosa conta per la qualità.</summary>
+    public IReadOnlyList<(string Phase, IReadOnlyList<Label> Keys, string Do, string Quality)> TutorialRows => [.. TutorialPhases.GetChildren().OfType<VBoxContainer>()
+        .Select(row => (row.GetChild<Label>(0).Text, (IReadOnlyList<Label>)[.. row.GetChild(1).GetNode("Keys").GetChildren().OfType<Label>().Where(key => key.Visible)],
+            row.GetChild(1).GetChild<Label>(1).Text, row.GetChild<Label>(2).Text))];
+
+    /// <summary>Il riquadro del tasto che comincia, e quello che spunta «Non mostrare più».</summary>
+    public Label TutorialStartKey => GetNode<Label>("Tutorial/Box/Foot/StartKey");
+
+    public Label TutorialHideKey => GetNode<Label>("Tutorial/Box/Foot/HideKey");
 
     /// <summary>«Non mostrare più», per la struttura.</summary>
     public CheckBox TutorialHide => GetNode<CheckBox>("Tutorial/Box/Foot/Hide");
@@ -487,10 +490,8 @@ public partial class HandworkScreen : Control
         var play = _play!;
         var numbers = _rules!.Parameters.Handwork;
         const double step = 0.05;
-        var sinceBellows = 0.0;
         for (var at = 0.0; at < seconds; at += step)
         {
-            sinceBellows += step;
             switch (play.Moment)
             {
                 case HandworkMoment.Beat when play.BeatLeft * numbers.Grind.BeatSeconds <= step:
@@ -498,15 +499,7 @@ public partial class HandworkScreen : Control
                     play.Release();
                     break;
                 case HandworkMoment.Brew:
-                    var band = numbers.Brew.Bands.Of((BrewHeat)(int)play.StageHeat);
-                    if (play.Heat < (band[0] + band[1]) / 2 && sinceBellows > 0.15)
-                    {
-                        sinceBellows = 0;
-                        play.Press();
-                        play.Release();
-                    }
-
-                    play.Stir((numbers.Brew.StirTurnsPerSecond[0] + numbers.Brew.StirTurnsPerSecond[1]) / 2 * step);
+                    play.Stir((play.StirBand[0] + play.StirBand[1]) / 2 * step);
                     break;
                 case HandworkMoment.Drip when (!play.IsBottled && play.Drops == DistillDrops.Heart) || (play.IsBottled && play.Drops == DistillDrops.Tail):
                     play.Press();
@@ -703,7 +696,9 @@ public partial class HandworkScreen : Control
         Look(seconds);
         if (_tools is not null && IsInstanceValid(_tools))
         {
-            _tools.Work(_play.Pose, _step == HandworkStep.Playing, (float)_play.Heat, seconds);
+            // SNZ-377: la mola gira solo dopo un gesto del giocatore, come la vede chi guarda.
+            _sinceGesture += (float)seconds;
+            _tools.Work(_play.Pose, _step == HandworkStep.Playing && _sinceGesture < _tools.WatchSeconds, (float)_play.Heat, seconds);
         }
 
         Refresh();
@@ -818,13 +813,26 @@ public partial class HandworkScreen : Control
 
         foreach (var phase in HandworkTutorial.PhasesOf(recipe, _content!.Recipes.All))
         {
+            // Il nome della fase; i tasti come negli inviti del gioco (il riquadro col simbolo del tasto della periferica in uso) e che cosa
+            // fare; che cosa conta per la qualità.
             var row = new VBoxContainer { Name = HandworkTutorial.KindOf(phase), SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore };
-            row.AddThemeConstantOverride("separation", 2);
-            foreach (var look in TutorialLooks)
+            row.AddThemeConstantOverride("separation", 4);
+            row.AddChild(new Label { ThemeTypeVariation = TutorialLooks[0], AutoTranslateMode = AutoTranslateModeEnum.Disabled });
+            var line = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+            line.AddThemeConstantOverride("separation", 10);
+            var keys = new HBoxContainer { Name = "Keys", MouseFilter = MouseFilterEnum.Ignore };
+            keys.AddThemeConstantOverride("separation", 6);
+            line.AddChild(keys);
+            line.AddChild(new Label
             {
-                row.AddChild(new Label { ThemeTypeVariation = look, AutowrapMode = TextServer.AutowrapMode.WordSmart, AutoTranslateMode = AutoTranslateModeEnum.Disabled });
-            }
-
+                ThemeTypeVariation = TutorialLooks[1],
+                AutowrapMode = TextServer.AutowrapMode.WordSmart,
+                AutoTranslateMode = AutoTranslateModeEnum.Disabled,
+                SizeFlagsHorizontal = SizeFlags.ExpandFill,
+                VerticalAlignment = VerticalAlignment.Center,
+            });
+            row.AddChild(line);
+            row.AddChild(new Label { ThemeTypeVariation = TutorialLooks[2], AutowrapMode = TextServer.AutowrapMode.WordSmart, AutoTranslateMode = AutoTranslateModeEnum.Disabled });
             TutorialPhases.AddChild(row);
         }
 
@@ -833,39 +841,58 @@ public partial class HandworkScreen : Control
         TutorialPanel.Visible = true;
     }
 
-    // I testi della spiegazione, coi tasti della tastiera e del controller: rifatti anche se cambia la lingua.
+    // I testi della spiegazione, coi tasti della periferica in uso come negli inviti del gioco: rifatti se cambia la lingua o la periferica.
     private void FillTutorial()
     {
+        UpdateGlyphs();
         var recipe = _content!.Recipes.Get(_recipe);
         TutorialTitle.Text = Fill("handwork.tutorial.title", ("structure", Tr(ContentTextKeys.NameKey(StructureType, _structure.Value))));
         var phases = HandworkTutorial.PhasesOf(recipe, _content.Recipes.All);
-        var keys = Both(ActAction);
-        var stir = Fill("handwork.tutorial.both", ("keyboard", Tr("handwork.stir.keyboard")), ("gamepad", Tr("handwork.stir.gamepad")));
-        var signs = Fill("handwork.tutorial.both",
-            ("keyboard", string.Join(" ", SignActions.Select(action => Glyph(action, ControlDevice.KeyboardMouse)))),
-            ("gamepad", string.Join(" ", SignActions.Select(action => Glyph(action, ControlDevice.Gamepad)))));
+        var device = _glyphDevice ?? ControlDevice.KeyboardMouse;
         var rows = TutorialPhases.GetChildren().OfType<VBoxContainer>().ToList();
         for (var index = 0; index < rows.Count && index < phases.Count; index++)
         {
             var kind = HandworkTutorial.KindOf(phases[index]);
             rows[index].GetChild<Label>(0).Text = Tr(PhaseKey(phases[index]));
-            rows[index].GetChild<Label>(1).Text = Fill($"handwork.tutorial.do.{kind}", ("key", keys), ("stir", stir), ("signs", signs));
+            var line = rows[index].GetChild<HBoxContainer>(1);
+            string[] keys = phases[index] switch
+            {
+                BrewPhaseDef => [Tr(device == ControlDevice.Gamepad ? "handwork.tutorial.stir.gamepad" : "handwork.tutorial.stir.keyboard")],
+                SequencePhaseDef => _signGlyphs,
+                _ => [_actGlyph],
+            };
+            ShowKeys(line.GetNode<HBoxContainer>("Keys"), keys);
+            line.GetChild<Label>(1).Text = Tr($"handwork.tutorial.do.{kind}");
             rows[index].GetChild<Label>(2).Text = Fill("handwork.tutorial.quality", ("text", Tr($"handwork.tutorial.quality.{kind}")));
         }
 
-        TutorialStart.Text = Fill("handwork.tutorial.start", ("key", keys));
-        TutorialHide.Text = Fill("handwork.tutorial.hide", ("key", Both(HideAction)));
+        TutorialStartKey.Text = _actGlyph;
+        TutorialStart.Text = Tr("handwork.tutorial.start");
+        TutorialHideKey.Text = Glyph(HideAction, device);
+        TutorialHide.Text = Tr("handwork.tutorial.hide");
     }
 
-    // Il simbolo di un comando sulla tastiera e sul controller.
-    private string Both(StringName action) =>
-        Fill("handwork.tutorial.both", ("keyboard", Glyph(action, ControlDevice.KeyboardMouse)), ("gamepad", Glyph(action, ControlDevice.Gamepad)));
+    // I riquadri dei tasti, quanti ne servono, ognuno col suo simbolo.
+    private static void ShowKeys(HBoxContainer box, IReadOnlyList<string> keys)
+    {
+        while (box.GetChildCount() < keys.Count)
+        {
+            box.AddChild(new Label { ThemeTypeVariation = KeyCapType, AutoTranslateMode = AutoTranslateModeEnum.Disabled, VerticalAlignment = VerticalAlignment.Center });
+        }
+
+        for (var index = 0; index < box.GetChildCount(); index++)
+        {
+            var key = box.GetChild<Label>(index);
+            key.Visible = index < keys.Count;
+            key.Text = index < keys.Count ? keys[index] : string.Empty;
+        }
+    }
 
     private void CloseTutorial()
     {
         if (TutorialHide.ButtonPressed)
         {
-            HandworkTutorialSettings.Hide(_structure.Value);
+            HandworkTutorialSettings.Set(_structure.Value, true);
         }
 
         TutorialPanel.Visible = false;
@@ -1082,21 +1109,6 @@ public partial class HandworkScreen : Control
             ShowLiquid(_shownStage);
         }
 
-        if (play.Moment == HandworkMoment.Beat)
-        {
-            var hitShare = BeatHitSeconds / _rules!.Parameters.Handwork.Grind.BeatSeconds;
-            if (_lastBeatLeft > hitShare && play.BeatLeft <= hitShare)
-            {
-                _player!.Animator.PlayForge(CharacterMotion.AlchGrind);
-            }
-
-            _lastBeatLeft = play.BeatLeft;
-        }
-        else
-        {
-            _lastBeatLeft = 1;
-        }
-
         if (_tools is { } tools && IsInstanceValid(tools))
         {
             tools.Herbs(phase is GrindPhaseDef && play.Moment != HandworkMoment.Tip ? play.HerbStage : -1);
@@ -1129,6 +1141,7 @@ public partial class HandworkScreen : Control
     {
         var play = _play!;
         var report = play.Report!;
+        _body?.Mould(false, 0f);
         if (play.Pose == HandworkPose.Quench)
         {
             _player!.Animator.PlayForge(CharacterMotion.ForgeQuenchLift);
@@ -1160,6 +1173,7 @@ public partial class HandworkScreen : Control
         var play = _play!;
         while (play.TryTakeGesture(out var gesture, out var hit))
         {
+            _sinceGesture = 0f;
             _work!.ShowGesture(gesture, hit);
             if (gesture == HandworkGesture.Bellows)
             {
@@ -1187,6 +1201,10 @@ public partial class HandworkScreen : Control
         }
 
         ShowBody(play.Pose, play.Piece, play.Moment == HandworkMoment.Pour && play.IsHolding);
+
+        // SNZ-377: dove si versa, lo stampo acceso sotto il becco, col metallo che sale verso la tacca (1 al centro della colata perfetta).
+        var perfect = _rules!.Parameters.Handwork.Smelt.PourPerfect;
+        _body?.Mould(play.Pose == HandworkPose.Pour && _step == HandworkStep.Playing, (float)(play.PourLevel / ((perfect[0] + perfect[1]) / 2)));
     }
 
     // Gli attrezzi in mano cambiano solo quando cambia la posa, il pezzo o la colata.
@@ -1201,10 +1219,11 @@ public partial class HandworkScreen : Control
         _body.Show(pose, piece, pouring);
     }
 
+    // SNZ-377: alla postazione lo strumento è in mano, fermo sulla prima posa del gesto; si muove solo col comando del giocatore.
     private void PlayPose(HandworkPose pose)
     {
         _clipPose = pose;
-        _player!.Animator.PlayForge(HandworkLook.RestClip(pose));
+        _player!.Animator.HoldForge(HandworkLook.RestClip(pose));
         ShowBody(pose, _play!.Piece, false);
     }
 

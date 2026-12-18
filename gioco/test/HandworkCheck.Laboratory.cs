@@ -166,7 +166,8 @@ public static partial class HandworkCheck
         var (lastAt, lastYaw, lastPitch, lastBody) = (camera.GlobalPosition, camera.LookYaw, camera.LookPitch, play.Player.GlobalPosition);
         var settled = false;
         var holding = false;
-        var lastBellows = -1.0;
+        var actTried = false;
+        var stirLeast = double.MaxValue;
         var clock = 0.0;
         var lastDelta = 0.0;
         var keyed = 0;
@@ -177,6 +178,7 @@ public static partial class HandworkCheck
         var mouseRate = 0.0;
         var walking = new WalkWatch(play, handwork, play.Player.Parameters!.MoveSpeed, LaboratoryWhere);
         var steps = new StepsWatch(handwork, LaboratoryWhere);
+        var toolStill = new StillToolWatch(play.Player.Animator, LaboratoryWhere);
         var frames = 0;
         while (handwork.IsWorking && !handwork.IsResultShown && frames++ < 60 * 150)
         {
@@ -188,6 +190,7 @@ public static partial class HandworkCheck
             }
 
             walking.See();
+            toolStill.See(work);
             if (handwork.IsPlaying)
             {
                 steps.See(work);
@@ -264,13 +267,20 @@ public static partial class HandworkCheck
                     await Push(host, Act(false));
                     continue;
                 case HandworkMoment.Brew:
-                    var band = numbers.Brew.Bands.Of((BrewHeat)(int)work.StageHeat);
-                    if (work.Heat < (band[0] + band[1]) / 2 && clock - lastBellows > 0.1)
+                    // SNZ-377, un gesto solo: Lavora al calderone non fa niente, il fuoco si tiene da sé.
+                    if (!actTried)
                     {
-                        lastBellows = clock;
+                        actTried = true;
+                        var before = work.Heat;
                         await Push(host, Act(true));
                         await Push(host, Act(false));
+                        if (work.Heat != before || work.HeatState != BellowsHeat.Right)
+                        {
+                            failures.Add($"{LaboratoryWhere}: al calderone Lavora cambia il fuoco ({before:0.00} → {work.Heat:0.00}, {work.HeatState})");
+                        }
                     }
+
+                    stirLeast = Math.Min(stirLeast, work.StirBand[0]);
 
                     // Prima coi tasti in giro (un tasto ogni due fotogrammi), poi col mouse in cerchio alla velocità giusta.
                     if (keyed < 8)
@@ -283,7 +293,7 @@ public static partial class HandworkCheck
                     else
                     {
                         // Il giro va col tempo vero del gioco (ogni comando spinto è un fotogramma): l'angolo dal tempo passato.
-                        var speed = (numbers.Brew.StirTurnsPerSecond[0] + numbers.Brew.StirTurnsPerSecond[1]) / 2;
+                        var speed = (work.StirBand[0] + work.StirBand[1]) / 2;
                         stirStart ??= Time.GetTicksUsec();
                         stirAngle = (float)(speed * Mathf.Tau * (Time.GetTicksUsec() - stirStart.Value) / 1e6);
                         var step = new Vector2(Mathf.Cos(stirAngle), Mathf.Sin(stirAngle)) * 20f;
@@ -316,9 +326,9 @@ public static partial class HandworkCheck
             failures.Add($"{LaboratoryWhere}: giocate le fasi {string.Join(", ", phases.Order())} con gli indicatori {string.Join(", ", gauges)}; finito {handwork.IsResultShown}");
         }
 
-        if (keyRate <= 0 || mouseRate < numbers.Brew.StirTurnsPerSecond[0] * 0.8 || lookedInBrew > 0.001f)
+        if (keyRate <= 0 || mouseRate < stirLeast * 0.8 || lookedInBrew > 0.001f)
         {
-            failures.Add($"{LaboratoryWhere}: al calderone la mescolata coi tasti va a {keyRate:0.00} giri al secondo, col mouse a {mouseRate:0.00} (la fascia da {numbers.Brew.StirTurnsPerSecond[0]}); lo sguardo si sposta di {Mathf.RadToDeg(lookedInBrew):0}°");
+            failures.Add($"{LaboratoryWhere}: al calderone la mescolata coi tasti va a {keyRate:0.00} giri al secondo, col mouse a {mouseRate:0.00} (la fascia da {stirLeast:0.00}); lo sguardo si sposta di {Mathf.RadToDeg(lookedInBrew):0}°");
         }
 
         if (liquids.Count < 2)
@@ -355,6 +365,7 @@ public static partial class HandworkCheck
 
         failures.AddRange(walking.Failures());
         failures.AddRange(steps.Failures());
+        failures.AddRange(toolStill.Failures());
         if (crossed.Count > 0)
         {
             failures.Add($"{LaboratoryWhere}: fra due postazioni il corpo passa dentro ciò che ferma ({string.Join("; ", crossed.Distinct().Take(3))})");

@@ -1576,6 +1576,40 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
         Assert.True(Between(motion.Rotations[arm], plain.Rotations[arm]) < 0.5f, "smesso il lavoro, il braccio non torna");
     }
 
+    // SNZ-377 (nota del revisore): chi cammina fra le postazioni ha le braccia del passo, anche visto da un altro PC, dove la velocità viene
+    // dalle posizioni e il minigioco non c'è: camminando la posa del lavoro esce sfumando; fermi alla postazione un gesto la riporta.
+    [Fact]
+    public void Walking_TakesTheArmsOutOfTheWorkPose_AndAGestureAtTheStationBringsItBack()
+    {
+        var withForge = Create(Clips().Concat(ForgeClips()));
+        Assert.True(withForge.IsSuccess, string.Join('\n', withForge.Errors));
+        var (motion, plain) = (withForge.Value, Create());
+        foreach (var one in new[] { motion, plain })
+        {
+            (one.WalkSpeed, one.RunSpeed, one.SlideSeconds, one.DashSeconds) = (Speed, RunSpeed, SlideSeconds, DashSeconds);
+            (one.TakeOffSpeed, one.FlightSeconds) = (TakeOff, 2f * TakeOff / 15f);
+        }
+
+        var arm = Rig.Find("upper_arm_r");
+        motion.PlayForge(CharacterMotion.ForgeHammer);
+        Run(motion, 1f, 0f, 0f, () => { });
+        Assert.Equal(1f, motion.ForgeWeight);
+
+        Run(motion, 1f, 0f, Speed / 2, () => { });
+        Run(plain, 1f, 0f, 0f, () => { });
+        Run(plain, 1f, 0f, Speed / 2, () => { });
+        Assert.Null(motion.ForgeGesture);
+        Assert.Equal(0f, motion.ForgeWeight);
+        Assert.True(Between(motion.Rotations[arm], plain.Rotations[arm]) < 0.5f, "camminando il braccio resta nella posa del lavoro");
+
+        // Arrivando, mentre il passo rallenta, la posa della postazione resta; un passo piccolo, come quelli di chi lavora fermo visto da
+        // fuori, non la toglie.
+        motion.HoldForge(CharacterMotion.ForgeHammer);
+        Run(motion, 0.2f, 0f, Speed / 2, () => { });
+        Run(motion, 1f, 0f, 0.1f, () => { });
+        Assert.Equal((CharacterMotion.ForgeHammer, 1f), (motion.ForgeGesture, motion.ForgeWeight));
+    }
+
     // SNZ-243: ripensandoci a metà, il gesto contrario riparte dalla stessa posa (map_stow è map_draw al contrario), non dall'inizio.
     [Fact]
     public void IsHoldingMap_ChangedHalfway_TurnsBackFromTheSamePose()
@@ -1717,7 +1751,7 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
     // SNZ-284: nel Laboratorio (base_laboratorio, SNZ-285) il pestello e il mestolo girano in ciclo, e il soffietto della sinistra va una volta
     // sopra il mestolo: la destra resta dov'è, la sinistra si muove, poi torna quella del mestolo.
     [Fact]
-    public void TheLaboratoryClips_LoopThePestleAndTheLadle_AndTheBellowsGoOverTheLadleWithTheLeftArmOnly()
+    public void TheLaboratoryClips_GoOncePerGesture_AndTheBellowsGoOverTheLadleWithTheLeftArmOnly()
     {
         var created = Create(Clips().Concat(LaboratoryClips()));
         Assert.True(created.IsSuccess, string.Join('\n', created.Errors));
@@ -1727,16 +1761,18 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
         var grind = LaboratoryClips().Single(clip => clip.Name == CharacterMotion.AlchGrind);
         Assert.True(grind.Loops);
 
+        // SNZ-377: anche una clip in ciclo fa un giro solo per gesto, e si ferma lì finché il giocatore non dà un altro colpo.
         motion.PlayForge(CharacterMotion.AlchGrind);
+        Assert.False(motion.IsForgeDone);
         Run(motion, grind.Length + 0.2f, 0f, 0f, () => { });
         Assert.Equal(CharacterMotion.AlchGrind, motion.ForgeGesture);
-        Assert.InRange(motion.ForgeTime, 0.1f, 0.3f);
+        Assert.Equal(grind.Length, motion.ForgeTime, 3);
+        Assert.True(motion.IsForgeDone);
 
         var (left, right) = (Rig.Find("upper_arm_l"), Rig.Find("upper_arm_r"));
+        var stir = LaboratoryClips().Single(clip => clip.Name == CharacterMotion.AlchStir);
         motion.PlayForge(CharacterMotion.AlchStir);
-        Run(motion, 0.5f, 0f, 0f, () => { });
-        var stirred = (Left: motion.Rotations[left], Right: motion.Rotations[right]);
-        Run(motion, 0.5f, 0f, 0f, () => { });
+        Run(motion, 0.2f, 0f, 0f, () => { });
         motion.PlayForgeOver(CharacterMotion.AlchBlow);
         Run(motion, 0.1f, 0f, 0f, () => { });
         Assert.Equal((CharacterMotion.AlchStir, CharacterMotion.AlchBlow), (motion.ForgeGesture, motion.ForgeOver));
@@ -1744,8 +1780,34 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
         Assert.True(Between(motion.Rotations[left], blow.Rotation(left, 0.1f) ?? Quaternion.Identity) < 1f, "il soffietto non muove la sinistra");
         Run(motion, 0.4f, 0f, 0f, () => { });
         Assert.Null(motion.ForgeOver);
-        Assert.True(Between(motion.Rotations[right], stirred.Right) < 2f, "finito il soffietto la destra non mescola più");
-        Assert.True(Between(motion.Rotations[left], stirred.Left) < 2f, "finito il soffietto la sinistra non torna al mestolo");
+        Assert.True(Between(motion.Rotations[right], stir.Rotation(right, motion.ForgeTime) ?? Quaternion.Identity) < 2f, "finito il soffietto la destra non mescola più");
+        Assert.True(Between(motion.Rotations[left], stir.Rotation(left, motion.ForgeTime) ?? Quaternion.Identity) < 2f, "finito il soffietto la sinistra non torna al mestolo");
+    }
+
+    // SNZ-377: arrivati alla postazione lo strumento è in mano nella prima posa del gesto, fermo: si muove solo col comando del giocatore.
+    [Fact]
+    public void HoldForge_ShowsTheFirstPoseOfTheGesture_AndStaysStillUntilAGesture()
+    {
+        var created = Create(Clips().Concat(ForgeClips()).Concat(LaboratoryClips().Where(clip => clip.Name.StartsWith("alch_", StringComparison.Ordinal))));
+        Assert.True(created.IsSuccess, string.Join('\n', created.Errors));
+        var motion = created.Value;
+        (motion.WalkSpeed, motion.RunSpeed, motion.SlideSeconds, motion.DashSeconds) = (Speed, RunSpeed, SlideSeconds, DashSeconds);
+        (motion.TakeOffSpeed, motion.FlightSeconds) = (TakeOff, 2f * TakeOff / 15f);
+        foreach (var clip in new[] { CharacterMotion.ForgeHammer, CharacterMotion.ForgeBellows, CharacterMotion.AlchGrind, CharacterMotion.AlchStir })
+        {
+            motion.HoldForge(clip);
+            Run(motion, 1.5f, 0f, 0f, () => { });
+            Assert.Equal((clip, 0f, 1f), (motion.ForgeGesture, motion.ForgeTime, motion.ForgeWeight));
+            Assert.True(motion.IsForgeDone, $"{clip} tenuta conta come un gesto in corso");
+
+            motion.PlayForge(clip);
+            Run(motion, 0.1f, 0f, 0f, () => { });
+            Assert.InRange(motion.ForgeTime, 0.05f, 0.15f);
+            Assert.False(motion.IsForgeDone);
+        }
+
+        motion.HoldForge("forge_nothing");
+        Assert.Equal(CharacterMotion.AlchStir, motion.ForgeGesture);
     }
 
     // Le pose del lavoro a mano nel Laboratorio (SNZ-285), con lo stesso scheletro.

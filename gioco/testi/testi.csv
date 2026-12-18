@@ -437,7 +437,7 @@ handwork.phase.brew,Calderone,Cauldron
 handwork.phase.distill,Alambicco,Alembic
 handwork.title,"{phase} · {index} di {count}","{phase} · {index} of {count}"
 handwork.do.bellows,"{key} a ritmo: il termometro nella fascia","{key} in rhythm: keep the gauge in the band"
-handwork.do.pour,"Tieni {key}, lascia alla tacca","Hold {key}, let go at the mark"
+handwork.do.pour,"Tieni {key} sopra lo stampo acceso, lascia alla tacca","Hold {key} over the glowing mould, let go at the mark"
 handwork.do.ring,"{key} quando l'anello tocca il segno","{key} when the ring meets the mark"
 handwork.do.cool,"{key} quando è giallo paglia","{key} when it turns straw yellow"
 handwork.do.steam,"Tieni {key} finché c'è vapore","Hold {key} while it steams"
@@ -446,19 +446,19 @@ handwork.do.wait,Un attimo…,One moment…
 handwork.do.notice,"Aspetta: fra un attimo tocca a te","Wait: your turn in a moment"
 handwork.do.beat,"{key} a ogni battito, quando l'anello tocca il segno","{key} on every beat, when the ring meets the mark"
 handwork.do.tip,Le erbe vanno nel calderone…,The herbs go into the cauldron…
-handwork.do.brew,"{key} a ritmo per il fuoco, {stir} per mescolare: tutti e due nella fascia","{key} in rhythm for the fire, {stir} to stir: keep both in the band"
+handwork.do.brew,"Gira {stir}: piano col fuoco dolce, svelto col forte, nella fascia","Turn {stir}: slow with a gentle fire, fast with a strong one, in the band"
 handwork.do.drip,"{key} quando le gocce diventano limpide","{key} when the drops run clear"
 handwork.do.drip_end,"{key} quando le gocce tornano torbide","{key} when the drops turn cloudy again"
 handwork.do.fill,"Tieni {key}, lascia alla linea della boccetta","Hold {key}, let go at the line on the flask"
 handwork.stir.keyboard,"il mouse in cerchio (o W D S A in giro)","the mouse in circles (or W D S A round)"
 handwork.stir.gamepad,la levetta destra in cerchio,the right stick in circles
 handwork.notice.bellows,"{phase}: fra un attimo {key} a ritmo, per tenere il termometro nella fascia","{phase}: in a moment, {key} in rhythm to keep the gauge in the band"
-handwork.notice.pour,"Il metallo è fuso: ora la colata! Fra un attimo premi di nuovo {key} e tienilo, poi lascia alla tacca","The metal is molten: now the pour! In a moment press {key} again and hold it, then let go at the mark"
+handwork.notice.pour,"Il metallo è fuso: ora la colata nello stampo acceso! Fra un attimo premi di nuovo {key} e tienilo, poi lascia alla tacca","The metal is molten: now pour into the glowing mould! In a moment press {key} again and hold it, then let go at the mark"
 handwork.notice.ring,"{phase}: fra un attimo {key} quando l'anello tocca il segno","{phase}: in a moment, {key} when the ring meets the mark"
 handwork.notice.cool,"{phase}: fra un attimo {key} quando il pezzo è giallo paglia","{phase}: in a moment, {key} when the piece turns straw yellow"
 handwork.notice.prompt,"{phase}: fra un attimo premi il segno che compare, prima che la barra si vuoti","{phase}: in a moment, press the sign shown before the bar runs out"
 handwork.notice.beat,"{phase}: fra un attimo {key} a ogni battito, quando l'anello tocca il segno","{phase}: in a moment, {key} on every beat, when the ring meets the mark"
-handwork.notice.brew,"{phase}: fra un attimo {key} a ritmo per il fuoco e {stir} per mescolare","{phase}: in a moment, {key} in rhythm for the fire and {stir} to stir"
+handwork.notice.brew,"{phase}: fra un attimo {stir} per mescolare: il fuoco va da sé, la mescolata lo segue","{phase}: in a moment, {stir} to stir: the fire keeps itself, the stirring follows it"
 handwork.notice.drip,"{phase}: fra un attimo {key} quando le gocce diventano limpide, e di nuovo quando tornano torbide","{phase}: in a moment, {key} when the drops run clear, and again when they turn cloudy"
 handwork.notice.fill,"Ora la boccetta! Fra un attimo premi di nuovo {key} e tienilo, poi lascia alla linea","Now the flask! In a moment press {key} again and hold it, then let go at the line"
 handwork.hit.perfect,Perfetto!,Perfect!
@@ -494,27 +494,28 @@ handwork.ended,Il lavoro a mano si è chiuso,The handwork has ended
 handwork.quality,Qualità {value}%,Quality {value}%
 handwork.quality.none,Qualità —,Quality —
 handwork.tutorial.title,Come si lavora: {structure},How it works: {structure}
-handwork.tutorial.both,{keyboard} o {gamepad},{keyboard} or {gamepad}
-handwork.tutorial.start,{key} Comincia,{key} Start
-handwork.tutorial.hide,{key} Non mostrare più,{key} Do not show again
+handwork.tutorial.start,Comincia,Start
+handwork.tutorial.hide,Non mostrare più,Do not show again
+handwork.tutorial.stir.keyboard,Mouse in cerchio,Mouse in circles
+handwork.tutorial.stir.gamepad,Levetta destra in cerchio,Right stick in circles
 handwork.tutorial.quality,Per la qualità: {text},For quality: {text}
-handwork.tutorial.do.smelt,"{key} a ritmo per tenere il termometro nella fascia; poi tieni {key} per colare e lascia alla tacca dello stampo.","{key} in rhythm to keep the gauge in the band; then hold {key} to pour and let go at the mark on the mould."
+handwork.tutorial.do.smelt,"A ritmo per tenere il termometro nella fascia; poi tienilo premuto per colare nello stampo acceso, e lascia alla tacca.","In rhythm to keep the gauge in the band; then hold it to pour into the glowing mould, and let go at the mark."
 handwork.tutorial.quality.smelt,"il tempo col termometro nella fascia, e la colata vicino alla tacca.","the time with the gauge in the band, and a pour close to the mark."
-handwork.tutorial.do.hammer,"{key} quando l'anello si stringe sul segno: un colpo per segno.","{key} when the ring closes on the mark: one blow per mark."
+handwork.tutorial.do.hammer,"Quando l'anello si stringe sul segno: un colpo per segno.","When the ring closes on the mark: one blow per mark."
 handwork.tutorial.quality.hammer,"i colpi a tempo: sul segno è perfetto, vicino è buono.","blows on time: on the mark is perfect, close is good."
-handwork.tutorial.do.quench,"{key} quando il pezzo diventa giallo paglia, poi tieni {key} finché c'è vapore.","{key} when the piece turns straw yellow, then hold {key} while it steams."
+handwork.tutorial.do.quench,"Quando il pezzo diventa giallo paglia, poi tienilo premuto finché c'è vapore.","When the piece turns straw yellow, then hold it while it steams."
 handwork.tutorial.quality.quench,"il momento dell'immersione e il tempo tenuto nell'acqua.","when you dip it and how long you hold it in the water."
-handwork.tutorial.do.grindstone,"Premi il segno che compare ({signs}) prima che la barra si vuoti.","Press the sign shown ({signs}) before the bar runs out."
+handwork.tutorial.do.grindstone,"Premi il segno che compare prima che la barra si vuoti.","Press the sign shown before the bar runs out."
 handwork.tutorial.quality.grindstone,"segni giusti e svelti: uno sbagliato o in ritardo è fuori.","right and quick signs: a wrong or late one is off."
-handwork.tutorial.do.rivets,"Premi il segno che compare ({signs}) prima che la barra si vuoti.","Press the sign shown ({signs}) before the bar runs out."
+handwork.tutorial.do.rivets,"Premi il segno che compare prima che la barra si vuoti.","Press the sign shown before the bar runs out."
 handwork.tutorial.quality.rivets,"segni giusti e svelti: uno sbagliato o in ritardo è fuori.","right and quick signs: a wrong or late one is off."
-handwork.tutorial.do.string,"Premi il segno che compare ({signs}) prima che la barra si vuoti.","Press the sign shown ({signs}) before the bar runs out."
+handwork.tutorial.do.string,"Premi il segno che compare prima che la barra si vuoti.","Press the sign shown before the bar runs out."
 handwork.tutorial.quality.string,"segni giusti e svelti: uno sbagliato o in ritardo è fuori.","right and quick signs: a wrong or late one is off."
-handwork.tutorial.do.grind,"{key} a ogni battito, quando l'anello tocca il segno: le erbe diventano polvere.","{key} on every beat, when the ring meets the mark: the herbs turn to powder."
+handwork.tutorial.do.grind,"A ogni battito, quando l'anello tocca il segno: un colpo di pestello per pressione.","On every beat, when the ring meets the mark: one stroke of the pestle per press."
 handwork.tutorial.quality.grind,"i battiti a tempo: sul segno è perfetto, vicino è buono.","beats on time: on the mark is perfect, close is good."
-handwork.tutorial.do.brew,"{key} a ritmo per il fuoco e {stir} per mescolare.","{key} in rhythm for the fire and {stir} to stir."
-handwork.tutorial.quality.brew,"il tempo col fuoco nella fascia di ogni stadio e la mescolata alla velocità giusta.","the time with the fire in each stage's band and stirring at the right speed."
-handwork.tutorial.do.distill,"{key} quando le gocce diventano limpide e di nuovo quando tornano torbide; poi tieni {key} e lascia alla linea della boccetta.","{key} when the drops run clear and again when they turn cloudy; then hold {key} and let go at the line on the flask."
+handwork.tutorial.do.brew,"Gira e basta: il fuoco va da sé. Piano col fuoco dolce, svelto col forte: la lancetta nella fascia.","Just turn: the fire keeps itself. Slow with a gentle fire, fast with a strong one: the needle in the band."
+handwork.tutorial.quality.brew,"il tempo con la mescolata nella fascia del fuoco di ogni stadio.","the time stirring in the band of each stage's fire."
+handwork.tutorial.do.distill,"Quando le gocce diventano limpide e di nuovo quando tornano torbide; poi tienilo premuto e lascia alla linea della boccetta.","When the drops run clear and again when they turn cloudy; then hold it and let go at the flask's line."
 handwork.tutorial.quality.distill,"i due tagli a tempo e la boccetta piena fino alla linea.","both cuts on time and the flask filled up to the line."
 building.title,Costruisci sul lotto,Build on the plot
 building.job,Per chi fa il {job},For the {job}
