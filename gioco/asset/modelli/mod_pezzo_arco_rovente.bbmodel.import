@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bfemhf4ov3h3m"
+path="res://.godot/imported/mod_pezzo_arco_rovente.bbmodel-78f8c67aaf2b616d3f23bc409cc60412.scn"
+
+[deps]
+
+source_file="res://asset/modelli/mod_pezzo_arco_rovente.bbmodel"
+dest_files=["res://.godot/imported/mod_pezzo_arco_rovente.bbmodel-78f8c67aaf2b616d3f23bc409cc60412.scn"]
+
+[params]
+

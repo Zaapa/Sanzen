@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bwr8hkyqugole"
+path="res://.godot/imported/mod_pezzo_corazza_temprato.bbmodel-7b698255274612098bfe3825150a2118.scn"
+
+[deps]
+
+source_file="res://asset/modelli/mod_pezzo_corazza_temprato.bbmodel"
+dest_files=["res://.godot/imported/mod_pezzo_corazza_temprato.bbmodel-7b698255274612098bfe3825150a2118.scn"]
+
+[params]
+

@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://1tokb8fchx10"
+path="res://.godot/imported/mod_getto_colata.bbmodel-65bdfe4ce3e47528a5014c9663ffe2a5.scn"
+
+[deps]
+
+source_file="res://asset/modelli/mod_getto_colata.bbmodel"
+dest_files=["res://.godot/imported/mod_getto_colata.bbmodel-65bdfe4ce3e47528a5014c9663ffe2a5.scn"]
+
+[params]
+
