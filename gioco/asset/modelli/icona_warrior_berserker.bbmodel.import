@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bkx4wlwtchy54"
+path="res://.godot/imported/icona_warrior_berserker.bbmodel-2476a56c6ae30f391273a9f261cd6ea5.scn"
+
+[deps]
+
+source_file="res://asset/modelli/icona_warrior_berserker.bbmodel"
+dest_files=["res://.godot/imported/icona_warrior_berserker.bbmodel-2476a56c6ae30f391273a9f261cd6ea5.scn"]
+
+[params]
+

@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bu6cvx32nwcmo"
+path="res://.godot/imported/icona_warrior_tough.bbmodel-8edd0572fb71665715de4e20db9cabcf.scn"
+
+[deps]
+
+source_file="res://asset/modelli/icona_warrior_tough.bbmodel"
+dest_files=["res://.godot/imported/icona_warrior_tough.bbmodel-8edd0572fb71665715de4e20db9cabcf.scn"]
+
+[params]
+

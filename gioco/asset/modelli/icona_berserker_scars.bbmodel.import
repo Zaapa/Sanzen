@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://c1oqsvivgogrk"
+path="res://.godot/imported/icona_berserker_scars.bbmodel-a91227415ebc78b91569e3a6f0249298.scn"
+
+[deps]
+
+source_file="res://asset/modelli/icona_berserker_scars.bbmodel"
+dest_files=["res://.godot/imported/icona_berserker_scars.bbmodel-a91227415ebc78b91569e3a6f0249298.scn"]
+
+[params]
+

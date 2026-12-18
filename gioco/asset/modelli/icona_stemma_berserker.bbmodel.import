@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://cbuarfxj18uom"
+path="res://.godot/imported/icona_stemma_berserker.bbmodel-b420c565442217dca99bdbddb0662366.scn"
+
+[deps]
+
+source_file="res://asset/modelli/icona_stemma_berserker.bbmodel"
+dest_files=["res://.godot/imported/icona_stemma_berserker.bbmodel-b420c565442217dca99bdbddb0662366.scn"]
+
+[params]
+

@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://b64tak8i3lf1k"
+path="res://.godot/imported/icona_stemma_archer.bbmodel-eebdf91bf464b7ec60a3c3814c23267b.scn"
+
+[deps]
+
+source_file="res://asset/modelli/icona_stemma_archer.bbmodel"
+dest_files=["res://.godot/imported/icona_stemma_archer.bbmodel-eebdf91bf464b7ec60a3c3814c23267b.scn"]
+
+[params]
+
