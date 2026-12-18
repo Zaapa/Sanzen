@@ -161,5 +161,12 @@
     "bossFreezeSeconds": 1.0,
     "bossTemperedSeconds": 15.0,
     "bossTauntShare": 0.5
+  },
+  "aggiornamenti": {
+    "maxManifestBytes": 1048576,
+    "maxFiles": 4096,
+    "maxFileBytes": 1073741824,
+    "maxTotalBytes": 2147483648,
+    "freeSpaceFactor": 2
   }
 }

@@ -647,6 +647,41 @@ public class GameParametersTests
         Assert.Equal((Parameters, field, code), (error.File, error.Field, error.Code));
     }
 
+    // SNZ-340 (ARCHITETTURA §12.4, M-4): i tetti degli aggiornamenti.
+    [Fact]
+    public void Load_ReadsTheUpdateLimits()
+    {
+        var updates = LoadParameters(TestParameters.Valid).Updates;
+
+        Assert.Equal(new UpdateParameters(524_288, 100, 1_000_000, 3_000_000_000, 3), updates);
+    }
+
+    [Fact]
+    public void Load_RealRepositoryUpdateLimits_AreThoseOfArchitecture124()
+    {
+        var result = ContentLoader.Load(new DirectoryContentSource(RepositoryPaths.GameData));
+
+        Assert.True(result.IsSuccess, string.Join("\n", result.Errors));
+        Assert.Equal(new UpdateParameters(1_048_576, 4096, 1_073_741_824, 2_147_483_648, 2), result.Value.Parameters.Updates);
+    }
+
+    [Theory]
+    [InlineData("\"maxManifestBytes\": 524288", "\"maxManifestBytes\": 0", "aggiornamenti.maxManifestBytes")]
+    [InlineData("\"maxFiles\": 100", "\"maxFiles\": -1", "aggiornamenti.maxFiles")]
+    [InlineData("\"maxFileBytes\": 1000000", "\"maxFileBytes\": 0", "aggiornamenti.maxFileBytes")]
+    [InlineData("\"maxFileBytes\": 1000000", "\"maxFileBytes\": 3000000001", "aggiornamenti.maxFileBytes")]
+    [InlineData("\"maxTotalBytes\": 3000000000", "\"maxTotalBytes\": 0", "aggiornamenti.maxTotalBytes")]
+    [InlineData("\"freeSpaceFactor\": 3", "\"freeSpaceFactor\": 0", "aggiornamenti.freeSpaceFactor")]
+    public void Load_UpdateLimitNotValid_IsAnErrorNamingItsPath(string valid, string wrong, string field)
+    {
+        var text = TestParameters.Valid.Replace(valid, wrong, StringComparison.Ordinal);
+        Assert.NotEqual(TestParameters.Valid, text);
+
+        var error = Assert.Single(LoadErrors(text));
+
+        Assert.Equal((Parameters, field, ContentErrorCodes.OutOfRange), (error.File, error.Field, error.Code));
+    }
+
     // SNZ-92: la portata in più della mischia per chi non è l'ospite, provvisoria a mezzo metro.
     [Fact]
     public void Load_ReadsTheRemoteReachTolerance()

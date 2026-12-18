@@ -108,6 +108,9 @@ public static partial class ModuleBoundaries
             ModuleKind.NetProtocol => to.Kind is ModuleKind.Common || IsDataIds(targetNamespace),
             ModuleKind.Models => to.Kind is ModuleKind.Common,
 
+            // Gli aggiornamenti del gioco (ARCHITETTURA §12.4, A-47).
+            ModuleKind.Update => to.Kind is ModuleKind.Common,
+
             // I pezzi e gli errori dei dati (ARCHITETTURA A-39).
             ModuleKind.Levels => to.Kind is ModuleKind.Common or ModuleKind.Data,
 
@@ -164,6 +167,7 @@ public static partial class ModuleBoundaries
             case "Save": return new Module(ModuleKind.Save, "Save");
             case "Levels": return new Module(ModuleKind.Levels, "Levels");
             case "Models": return new Module(ModuleKind.Models, "Models");
+            case "Update": return new Module(ModuleKind.Update, "Update");
             case "Net" when segments.Length > 1 && segments[1] == "Protocol":
                 return new Module(ModuleKind.NetProtocol, "Net/Protocol");
             case "Net" when segments.Length > 1 && segments[1] == "Relay":
@@ -206,6 +210,7 @@ public static partial class ModuleBoundaries
         NetRelay,
         Levels,
         Models,
+        Update,
     }
 
     private sealed record Module(ModuleKind Kind, string Name);
