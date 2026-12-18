@@ -246,7 +246,7 @@ sotto il fiocco ci sono da 1 a 3 puntini.
 
 ## 7. L'HUD
 
-- **Due icone delle abilità** accanto alla barra della stamina, col simbolo del tasto (`ControlScheme.Glyph`: R e F,
+- **Due icone delle abilità** in una riga subito sopra la barra della vita e della stamina, allineata a sinistra con lei (SNZ-379), col simbolo del tasto (`ControlScheme.Glyph`: R e F,
   o LB+X e LB+Y). In ricarica: l'icona si scurisce dal basso e mostra i secondi che mancano. Non usabile (stamina
   finita, nessun compagno per il balzo con la regola di D2 spenta): grigia.
 - **Freccia incoccata**: l'icona ha il bordo acceso del suo colore (arancio o azzurro).
