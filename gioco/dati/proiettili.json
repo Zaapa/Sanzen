@@ -1,5 +1,7 @@
 {
   "entries": [
-    { "id": "arrow", "visual": "arrow", "minSpeed": 26, "maxSpeed": 80, "gravity": 9.8, "length": 1.1, "impact": "stick", "bite": 0.1, "flightSeconds": 12, "stuckSeconds": 10 }
+    { "id": "arrow", "visual": "arrow", "minSpeed": 26, "maxSpeed": 80, "gravity": 9.8, "length": 1.1, "impact": "stick", "bite": 0.1, "flightSeconds": 12, "stuckSeconds": 10 },
+    { "id": "fire_arrow", "visual": "fire_arrow", "standIn": "arrow", "minSpeed": 26, "maxSpeed": 80, "gravity": 9.8, "length": 1.1, "impact": "stick", "bite": 0.1, "flightSeconds": 12, "stuckSeconds": 10 },
+    { "id": "frost_arrow", "visual": "frost_arrow", "standIn": "arrow", "minSpeed": 26, "maxSpeed": 80, "gravity": 9.8, "length": 1.1, "impact": "stick", "bite": 0.1, "flightSeconds": 12, "stuckSeconds": 10 }
   ]
 }

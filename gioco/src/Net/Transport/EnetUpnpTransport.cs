@@ -41,7 +41,7 @@ public sealed class EnetUpnpTransport(System.Func<IPortOpener> createPortOpener)
         return error;
     }
 
-    public IRelayHost? OpenRelay(MultiplayerPeer hostPeer, RelayParameters relay, byte[] groupKey, string bindAddress) => null;
+    public IRelayHost? OpenRelay(MultiplayerPeer hostPeer, RelayParameters relay, byte[] key, string bindAddress, uint fixedMatch = 0) => null;
 
     public void Poll()
     {

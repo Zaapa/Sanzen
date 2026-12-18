@@ -100,13 +100,14 @@ public partial class InventoryFigure : VBoxContainer
         Avatar.GuiInput += Turn;
     }
 
-    /// <summary>Le icone di ciò che è indossato.</summary>
+    /// <summary>Le icone di ciò che è indossato, con la cornice del suo grado (SNZ-272).</summary>
     public void ShowWorn(CharacterEquipment equipment)
     {
         ArgumentNullException.ThrowIfNull(equipment);
         foreach (var (slot, button) in _worn)
         {
             button.Icon = equipment[slot] is { } pile ? ItemIcon.Of(pile.ItemId) : null;
+            ItemGradeFrame.Of(button)!.ThemeTypeVariation = ItemGradeFrame.VariationOf(equipment[slot]?.Grade ?? ItemGrade.Common);
             _wornText[slot] = equipment[slot] is { } worn ? ItemText.Of(worn) : string.Empty;
         }
     }
@@ -167,6 +168,7 @@ public partial class InventoryFigure : VBoxContainer
             button.GuiInput += input => MouseOnSlot(slot, button, input);
             button.FocusEntered += () => SlotPointed?.Invoke(slot, button);
             button.MouseEntered += () => SlotPointed?.Invoke(slot, button);
+            button.AddChild(ItemGradeFrame.New(ItemGrade.Common));
             _worn[slot] = button;
             cell.AddChild(button);
             cell.AddChild(new Label { Text = CaptionKeyPrefix + name, ThemeTypeVariation = "SmallLabel", HorizontalAlignment = HorizontalAlignment.Center });

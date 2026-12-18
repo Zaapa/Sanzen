@@ -8,4 +8,10 @@ public enum CloseReason
     HostLeft,
     Reopened,
     Shutdown,
+
+    /// <summary>La partita fissa ripresa da un <c>CLAIM</c> valido (SNZ-295).</summary>
+    TakenOver,
+
+    /// <summary>La partita fissa senza un <c>RENEW</c> valido fino alla scadenza dell'affitto (SNZ-295).</summary>
+    LeaseExpired,
 }

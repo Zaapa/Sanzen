@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using Sanzen.Core.Common;
+using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Net.Protocol;
 using Sanzen.Core.Rules.Building;
@@ -528,9 +529,9 @@ public sealed partial class MatchItems(MatchSync match, ItemRules rules, Func<Ca
     /// <summary>
     /// Il comando di prova «dai» (SNZ-213): <paramref name="quantity"/> oggetti nuovi nell'inventario del peer, a pile piene, ognuna messa
     /// con <see cref="ItemRules.Apply"/> come la metterà il client; si salva una volta, e poi il client lo sa una pila alla volta. Quanti
-    /// ne sono entrati, o il codice del no.
+    /// ne sono entrati, o il codice del no. Sono del grado <paramref name="grade"/> (SNZ-272): lo decide l'ospite, e viaggia con la pila.
     /// </summary>
-    public Result<int> DecideGift(int peer, ItemId item, int quantity)
+    public Result<int> DecideGift(int peer, ItemId item, int quantity, ItemGrade grade = ItemGrade.Common)
     {
         if (PartyOf(peer) is not { } to)
         {
@@ -541,7 +542,7 @@ public sealed partial class MatchItems(MatchSync match, ItemRules rules, Func<Ca
         var most = rules.MaxStackOf(item);
         for (var left = quantity; left > 0; left -= most)
         {
-            var pile = new ItemPile(Guid.NewGuid(), item, Math.Min(left, most));
+            var pile = new ItemPile(Guid.NewGuid(), item, Math.Min(left, most), grade);
             var refused = rules.Apply(new InventoryChange(0, null, pile), to.Inventory);
             var placed = refused.IsSuccess ? pile.Quantity - refused.Value : 0;
             if (placed > 0)
@@ -561,7 +562,7 @@ public sealed partial class MatchItems(MatchSync match, ItemRules rules, Func<Ca
             return Result<int>.Failure([new CoreError(InventoryErrorCodes.InventoryFull, item.Value)]);
         }
 
-        GD.Print($"{Tag} comando di prova: al peer {peer} {item.Value} ×{given}");
+        GD.Print($"{Tag} comando di prova: al peer {peer} {item.Value} ×{given} {ItemGrades.Name(grade)}");
         SettleTaken(to, piles, given < quantity ? InventoryErrorCodes.InventoryFull : null);
         return Result<int>.Success(given);
     }
@@ -613,6 +614,14 @@ public sealed partial class MatchItems(MatchSync match, ItemRules rules, Func<Ca
             return;
         }
 
+        // SNZ-275: mentre qualcuno ci lavora a mano la struttura è sua.
+        if (Crafting.RecipeOf(recipe) is { } busy && _works.ContainsKey(busy.StructureId))
+        {
+            match.LogRefusal(peer, $"{Tag} il peer {peer} non lavora {recipe.Value}: {busy.StructureId.Value} è occupata");
+            Answer(peer, CraftingErrorCodes.StructureBusy);
+            return;
+        }
+
         // SNZ-230: la struttura deve essere costruita e chi chiede vicino al suo lotto; lo giudica l'ospite, non la schermata.
         if (Crafting.RecipeOf(recipe) is { } where && Unreachable(peer, where.StructureId) is { } far)
         {
@@ -624,7 +633,9 @@ public sealed partial class MatchItems(MatchSync match, ItemRules rules, Func<Ca
         // SNZ-254: ciò che manca nello zaino si prende dalla grande cassa del luogo, se c'è.
         var reserveLook = match.PositionOf(peer) is { } at ? GroupChestAt(at) : null;
         var reserve = reserveLook is null ? null : Chests?.Of(reserveLook.Key);
-        var crafted = Crafting.Craft(recipe, job, from.Inventory, store ?? from.Inventory, reserve?.Items);
+        // SNZ-273: chi lavora è nominato, così l'esperienza del job va a lui (le regole stanno in CharacterProgression).
+        var crafter = from.Member is { } who ? match.Session?.Characters?.CharacterOf(who.Seat.MemberId)?.CharacterId : carried()?.CharacterId;
+        var crafted = Crafting.Craft(recipe, job, from.Inventory, store ?? from.Inventory, reserve?.Items, crafter);
         if (!crafted.IsSuccess)
         {
             match.LogRefusal(peer, $"{Tag} il peer {peer} non lavora {recipe.Value} ({crafted.Errors[0]})");
@@ -683,6 +694,14 @@ public sealed partial class MatchItems(MatchSync match, ItemRules rules, Func<Ca
             return;
         }
 
+        // SNZ-275: mentre qualcuno ci lavora a mano, il deposito è suo.
+        if (_works.ContainsKey(structure))
+        {
+            match.LogRefusal(peer, $"{Tag} il peer {peer} non prende dal deposito di {take.StructureId}: è occupato");
+            Answer(peer, CraftingErrorCodes.StructureBusy);
+            return;
+        }
+
         if (Unreachable(peer, structure) is { } far)
         {
             match.LogRefusal(peer, $"{Tag} il peer {peer} non prende dal deposito di {take.StructureId}: non raggiungibile ({far})");
@@ -699,6 +718,9 @@ public sealed partial class MatchItems(MatchSync match, ItemRules rules, Func<Ca
         }
 
         var added = to.Member?.Ledger.Added(taken.Value);
+
+        // SNZ-275: un Comune di un lavoro salvato che aspettava un posto entra ora, e si salva insieme.
+        DeliverWaiting(structure);
         var notSaved = to.Member is { } member ? match.Session!.Characters!.Store([member]) : SaveOwn();
         GD.Print($"{Tag} il peer {peer} prende dal deposito di {take.StructureId}: {taken.Value.ItemId.Value} ×{taken.Value.Quantity}");
         AnnounceStore(structure);

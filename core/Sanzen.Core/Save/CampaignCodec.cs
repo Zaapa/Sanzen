@@ -33,6 +33,7 @@ public static class CampaignCodec
             StructureStores = stores.Where(store => !built.Contains(store.StructureId)).ToList(),
             DungeonMaps = campaign.DungeonMaps ?? [],
             Chests = campaign.Chests ?? [],
+            OpenHandwork = campaign.OpenHandwork ?? [],
         });
     }
 
@@ -136,6 +137,8 @@ public static class CampaignCodec
             }
         }
 
+        // SNZ-275: i lavori a mano aperti dopo la colata.
+        RequireNoNull(read.Value.OpenHandwork ?? [], "openHandwork", missing);
         RequireNoNull(Corpses.Of(read.Value), "corpses", missing);
         foreach (var (corpse, index) in Corpses.Of(read.Value).Select((corpse, index) => (corpse, index)).Where(pair => pair.corpse is not null))
         {
@@ -164,6 +167,11 @@ public static class CampaignCodec
             if (character.Experience < 0)
             {
                 unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{field}.experience: {character.Experience.ToString(CultureInfo.InvariantCulture)} ∉ [0, ∞)"));
+            }
+
+            if (character.JobExperience < 0)
+            {
+                unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{field}.jobExperience: {character.JobExperience.ToString(CultureInfo.InvariantCulture)} ∉ [0, ∞)"));
             }
 
             Check(content, character.Race, $"{field}.race", unknown);
@@ -221,6 +229,13 @@ public static class CampaignCodec
             }
         }
 
+        var open = read.Value.OpenHandwork ?? [];
+        for (var index = 0; index < open.Count; index++)
+        {
+            Check(content, open[index].StructureId, $"openHandwork[{index}].structureId", unknown);
+            Check(content, open[index].RecipeId, $"openHandwork[{index}].recipeId", unknown);
+        }
+
         CheckBaseCamp(content, read.Value.BaseCamp ?? CampaignBaseCamp.Empty, unknown);
         if (unknown.Count > 0)
         {
@@ -246,6 +261,7 @@ public static class CampaignCodec
             BaseCampGround = leftOver,
             BaseCamp = read.Value.BaseCamp is { } baseCamp ? baseCamp with { Plots = baseCamp.Plots.Select(plot => plot with { Store = null }).ToList() } : CampaignBaseCamp.Empty,
             DungeonMaps = [.. (read.Value.DungeonMaps ?? []).Select(map => map with { Floors = [.. (map.Floors ?? []).Select(floor => floor with { Areas = floor.Areas ?? [] })] })],
+            OpenHandwork = open,
         });
     }
 

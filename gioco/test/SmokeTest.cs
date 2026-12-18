@@ -64,6 +64,7 @@ public partial class SmokeTest : Node
         failures.AddRange(await InventoryCheck.Run(this, scene));
         failures.AddRange(await InventoryScreenCheck.Run(this, scene));
         failures.AddRange(await CraftingScreenCheck.Run(this, scene));
+        failures.AddRange(await HandworkCheck.Run(this, scene));
         failures.AddRange(await CombatCheck.Run(this, scene));
         failures.AddRange(await ShotCheck.Run(this, scene));
         failures.AddRange(await StrikeCheck.Run(this, scene));
@@ -87,6 +88,11 @@ public partial class SmokeTest : Node
         failures.AddRange(await HeldAttackCheck.Run(this, scene));
         failures.AddRange(await LockOnCheck.Run(this, scene));
         failures.AddRange(await StaminaCheck.Run(this, scene));
+        failures.AddRange(await AbilityKeysCheck.Run(this, scene));
+        failures.AddRange(await StatusCheck.Run(this, scene));
+        failures.AddRange(await WhirlwindCheck.Run(this, scene));
+        failures.AddRange(await LeapCheck.Run(this, scene));
+        failures.AddRange(await NockCheck.Run(this, scene));
         failures.AddRange(await LoftCheck.Run(this, scene));
         failures.AddRange(await RunCheck.RunAll(this, scene));
         failures.AddRange(await CrouchCheck.RunAll(this, scene));

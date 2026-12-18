@@ -15,4 +15,10 @@ public sealed record CombatantDamaged(Guid TargetId, Guid SourceId, int Amount, 
     /// <see cref="Common.GuardOutcome.Parried"/> se è stata una parata perfetta, senza danno.
     /// </summary>
     public Common.GuardOutcome Guard { get; init; }
+
+    /// <summary>
+    /// Se è un colpo della bruciatura (SNZ-298, <see cref="Rules.Combat.CombatStatuses"/>): danno e basta, che non si para, non si schiva e non ferma
+    /// nessuno; il suo numero è quello della bruciatura.
+    /// </summary>
+    public bool Burn { get; init; }
 }

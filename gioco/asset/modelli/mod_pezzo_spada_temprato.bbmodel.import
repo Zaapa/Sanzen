@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://cnitnm7unash3"
+path="res://.godot/imported/mod_pezzo_spada_temprato.bbmodel-5ab16a83b573a9ec7697e45df10ce475.scn"
+
+[deps]
+
+source_file="res://asset/modelli/mod_pezzo_spada_temprato.bbmodel"
+dest_files=["res://.godot/imported/mod_pezzo_spada_temprato.bbmodel-5ab16a83b573a9ec7697e45df10ce475.scn"]
+
+[params]
+

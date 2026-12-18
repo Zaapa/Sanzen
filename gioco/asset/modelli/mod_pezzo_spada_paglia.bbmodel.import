@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://b5067arrugcfs"
+path="res://.godot/imported/mod_pezzo_spada_paglia.bbmodel-8ab434a78ede79880437566c8008d131.scn"
+
+[deps]
+
+source_file="res://asset/modelli/mod_pezzo_spada_paglia.bbmodel"
+dest_files=["res://.godot/imported/mod_pezzo_spada_paglia.bbmodel-8ab434a78ede79880437566c8008d131.scn"]
+
+[params]
+

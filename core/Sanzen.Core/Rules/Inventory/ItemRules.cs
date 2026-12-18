@@ -9,7 +9,8 @@ namespace Sanzen.Core.Rules.Inventory;
 
 /// <summary>
 /// Le regole dei posti e delle pile (T-015), uguali per ogni <see cref="IItemContainer"/>: oggetti uguali e
-/// impilabili stanno in un posto solo fino al <c>maxStack</c> dell'oggetto (SNZ-198), gli altri uno per posto. Spostare
+/// impilabili stanno in un posto solo fino al <c>maxStack</c> dell'oggetto (SNZ-198), gli altri uno per posto; uguali vuol dire anche dello
+/// stesso grado (SNZ-272), che una pila tiene dovunque vada. Spostare
 /// (lasciare a terra, raccogliere, dare) mette quanto entra nel contenitore di arrivo, prima nelle pile
 /// uguali e poi nel primo posto dove l'oggetto entra (nella griglia dell'inventario, il primo in ordine di lettura con tutte le sue
 /// celle libere: <see cref="IItemContainer.Fits"/>), e lascia il resto dov'era; se non entra niente l'esito è
@@ -17,7 +18,7 @@ namespace Sanzen.Core.Rules.Inventory;
 /// <c>tags</c> della classe: nessun ramo sulla classe né sull'oggetto.
 /// </summary>
 /// <param name="items">Il registro degli oggetti, per sapere se un oggetto si impila e che cosa porta.</param>
-/// <param name="parameters">I parametri dell'inventario: la griglia e le distanze per dare e raccogliere.</param>
+/// <param name="parameters">I parametri dell'inventario: la griglia, le distanze per dare e raccogliere e i bonus dei gradi.</param>
 /// <param name="newInstanceId">Le identità delle pile nuove nate da una divisione (Core non le inventa da sé).</param>
 public sealed class ItemRules(Registry<ItemId, ItemDef> items, InventoryParameters parameters, Func<Guid> newInstanceId)
 {
@@ -36,9 +37,10 @@ public sealed class ItemRules(Registry<ItemId, ItemDef> items, InventoryParamete
 
     /// <summary>
     /// Aggiunge <paramref name="quantity"/> oggetti nuovi (una raccolta, un acquisto); l'esito dice quanti sono
-    /// entrati: il resto non entra, e se non entra niente l'esito è <see cref="InventoryErrorCodes.InventoryFull"/>.
+    /// entrati: il resto non entra, e se non entra niente l'esito è <see cref="InventoryErrorCodes.InventoryFull"/>. Sono del grado
+    /// <paramref name="grade"/> (SNZ-272), Comuni se non se ne dice un altro.
     /// </summary>
-    public Result<int> Add(IItemContainer to, ItemId itemId, int quantity)
+    public Result<int> Add(IItemContainer to, ItemId itemId, int quantity, ItemGrade grade = ItemGrade.Common)
     {
         ArgumentNullException.ThrowIfNull(to);
         if (quantity < 1)
@@ -46,7 +48,7 @@ public sealed class ItemRules(Registry<ItemId, ItemDef> items, InventoryParamete
             return Failure<int>(InventoryErrorCodes.InvalidQuantity, $"quantità {quantity}");
         }
 
-        var placed = Place(to, itemId, quantity, keepIdentity: null);
+        var placed = Place(to, itemId, grade, quantity, keepIdentity: null);
         return placed == 0 ? Full<int>(itemId) : Result<int>.Success(placed);
     }
 
@@ -67,7 +69,7 @@ public sealed class ItemRules(Registry<ItemId, ItemDef> items, InventoryParamete
         }
 
         from.Set(slot, source with { Quantity = source.Quantity - quantity });
-        return Result<ItemPile>.Success(new ItemPile(_newInstanceId(), source.ItemId, quantity));
+        return Result<ItemPile>.Success(new ItemPile(_newInstanceId(), source.ItemId, quantity, source.Grade));
     }
 
     /// <summary>
@@ -91,7 +93,7 @@ public sealed class ItemRules(Registry<ItemId, ItemDef> items, InventoryParamete
             return Result<int>.Failure([refused!]);
         }
 
-        var placed = Place(to, source.ItemId, quantity, keepIdentity: quantity == source.Quantity ? source.ItemInstanceId : null);
+        var placed = Place(to, source.ItemId, source.Grade, quantity, keepIdentity: quantity == source.Quantity ? source.ItemInstanceId : null);
         if (placed == 0)
         {
             return Full<int>(source.ItemId);
@@ -103,7 +105,7 @@ public sealed class ItemRules(Registry<ItemId, ItemDef> items, InventoryParamete
 
     /// <summary>
     /// Sposta <paramref name="quantity"/> oggetti dal posto <paramref name="slot"/> al posto <paramref name="to"/> dello stesso
-    /// contenitore (SNZ-198): sopra una pila dello stesso oggetto se ne aggiungono fino al suo massimo e il resto resta dov'era; altrove
+    /// contenitore (SNZ-198): sopra una pila dello stesso oggetto e dello stesso grado se ne aggiungono fino al suo massimo e il resto resta dov'era; altrove
     /// l'oggetto va solo se tutte le sue celle sono libere (senza contare quelle che lascia, se si sposta tutta la pila), con la sua
     /// identità se si sposta tutta. L'esito dice quanti; se non si sposta niente è <see cref="InventoryErrorCodes.DoesNotFit"/> e
     /// niente cambia.
@@ -123,7 +125,7 @@ public sealed class ItemRules(Registry<ItemId, ItemDef> items, InventoryParamete
         }
 
         int moved;
-        if (inventory.Slots[to] is { } there && there.ItemId == source.ItemId)
+        if (inventory.Slots[to] is { } there && there.Matches(source.ItemId, source.Grade))
         {
             moved = Math.Min(quantity, MaxStackOf(source.ItemId) - there.Quantity);
             if (moved <= 0)
@@ -149,7 +151,7 @@ public sealed class ItemRules(Registry<ItemId, ItemDef> items, InventoryParamete
                 return Result<int>.Success(moved);
             }
 
-            inventory.Set(to, new ItemPile(_newInstanceId(), source.ItemId, quantity));
+            inventory.Set(to, new ItemPile(_newInstanceId(), source.ItemId, quantity, source.Grade));
         }
 
         inventory.Set(slot, moved == source.Quantity ? null : source with { Quantity = source.Quantity - moved });
@@ -186,7 +188,7 @@ public sealed class ItemRules(Registry<ItemId, ItemDef> items, InventoryParamete
         ArgumentNullException.ThrowIfNull(inventory);
         if (change.TakenFrom is not { } slot)
         {
-            return Result<int>.Success(change.Pile.Quantity - Place(inventory, change.Pile.ItemId, change.Pile.Quantity, change.Pile.ItemInstanceId));
+            return Result<int>.Success(change.Pile.Quantity - Place(inventory, change.Pile.ItemId, change.Pile.Grade, change.Pile.Quantity, change.Pile.ItemInstanceId));
         }
 
         if (!Holds(inventory, slot, change.Pile.ItemId))
@@ -305,7 +307,7 @@ public sealed class ItemRules(Registry<ItemId, ItemDef> items, InventoryParamete
         }
 
         // La pila indossata è da uno (CharacterEquipment): o entra tutta o non entra niente.
-        if (Place(to, worn.ItemId, worn.Quantity, keepIdentity: worn.ItemInstanceId) < worn.Quantity)
+        if (Place(to, worn.ItemId, worn.Grade, worn.Quantity, keepIdentity: worn.ItemInstanceId) < worn.Quantity)
         {
             return Full<ItemPile>(worn.ItemId);
         }
@@ -314,7 +316,10 @@ public sealed class ItemRules(Registry<ItemId, ItemDef> items, InventoryParamete
         return Result<ItemPile>.Success(worn);
     }
 
-    /// <summary>Ciò che l'equipaggiamento indossato aggiunge al danno e toglie a quello subito: la somma di tutti i pezzi, dalle definizioni (SNZ-209).</summary>
+    /// <summary>
+    /// Ciò che l'equipaggiamento indossato aggiunge al danno e toglie a quello subito: la somma di tutti i pezzi, dalle definizioni (SNZ-209),
+    /// ognuno col bonus del suo grado (SNZ-272, <c>inventory.grades</c>).
+    /// </summary>
     public EquipmentBonus BonusOf(CharacterEquipment equipment)
     {
         ArgumentNullException.ThrowIfNull(equipment);
@@ -326,7 +331,7 @@ public sealed class ItemRules(Registry<ItemId, ItemDef> items, InventoryParamete
             if (equipment[slot] is { } worn)
             {
                 var piece = _items.Get(worn.ItemId);
-                (damage, reduction) = (damage + piece.Damage, reduction + piece.DamageReduction);
+                (damage, reduction) = (damage + _parameters.Grades.Damage(piece, worn.Grade), reduction + _parameters.Grades.DamageReduction(piece, worn.Grade));
             }
         }
 
@@ -341,17 +346,17 @@ public sealed class ItemRules(Registry<ItemId, ItemDef> items, InventoryParamete
     }
 
     /// <summary>
-    /// Mette fino a <paramref name="quantity"/> oggetti in <paramref name="to"/>: prima nelle pile uguali che
+    /// Mette fino a <paramref name="quantity"/> oggetti di grado <paramref name="grade"/> in <paramref name="to"/>: prima nelle pile uguali, dello stesso grado, che
     /// hanno spazio, poi nei posti vuoti, in ordine. Se tutto finisce in un posto vuoto solo, la pila prende
     /// <paramref name="keepIdentity"/> (la stessa pila che si sposta); le altre pile nuove un'identità nuova.
     /// </summary>
-    private int Place(IItemContainer to, ItemId itemId, int quantity, Guid? keepIdentity)
+    private int Place(IItemContainer to, ItemId itemId, ItemGrade grade, int quantity, Guid? keepIdentity)
     {
         var maxStack = MaxStackOf(itemId);
         var placed = 0;
         for (var index = 0; index < to.Slots.Count && placed < quantity && maxStack > 1; index++)
         {
-            if (to.Slots[index] is { } pile && pile.ItemId == itemId && pile.Quantity < maxStack)
+            if (to.Slots[index] is { } pile && pile.Matches(itemId, grade) && pile.Quantity < maxStack)
             {
                 var added = Math.Min(quantity - placed, maxStack - pile.Quantity);
                 to.Set(index, pile with { Quantity = pile.Quantity + added });
@@ -363,7 +368,7 @@ public sealed class ItemRules(Registry<ItemId, ItemDef> items, InventoryParamete
         {
             var added = Math.Min(quantity - placed, maxStack);
             var identity = placed == 0 && added == quantity && keepIdentity is { } kept ? kept : _newInstanceId();
-            to.Set(empty, new ItemPile(identity, itemId, added));
+            to.Set(empty, new ItemPile(identity, itemId, added, grade));
             placed += added;
         }
 

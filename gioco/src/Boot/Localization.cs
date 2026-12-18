@@ -3,6 +3,7 @@ using Godot;
 using Sanzen.Core.Common;
 using Sanzen.Core.Data.Localization;
 using Sanzen.Core.Save;
+using Sanzen.Net;
 using CoreError = Sanzen.Core.Common.Error;
 
 namespace Sanzen.Boot;
@@ -65,6 +66,14 @@ public partial class Localization : Node
     /// </summary>
     public static void ReloadSettings()
     {
+        if (ServerOptions.IsRequested(OS.GetCmdlineUserArgs()))
+        {
+            // Il server dedicato non scrive settings.json (ARCHITETTURA §8.2, SNZ-292): la lingua del sistema.
+            SettingsError = null;
+            Apply(Languages.Resolve(null, OS.GetLocale()));
+            return;
+        }
+
         var settings = LoadSettings();
         SettingsError = settings.IsSuccess ? null : settings.Errors[0];
         Apply(Languages.Resolve(settings.IsSuccess ? settings.Value.Language : null, OS.GetLocale()));

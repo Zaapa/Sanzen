@@ -115,6 +115,7 @@ public partial class CombatProbe : Node
             }
 
             _main = GD.Load<PackedScene>(MainScene).Instantiate<Main>();
+            _main.ContentSource = ContentWithTestAbilities(leaps: _role is "ospite-nemici" or "dario" or "enea"); // SNZ-297: le stesse per ogni processo della partita
             _main.StartsInTestScene = true;
             _main.Places = _main.Places with { IsDungeon = _ => _dungeon };
             AddChild(_main);
@@ -216,6 +217,7 @@ public partial class CombatProbe : Node
         _immortal = true;
         Step("mira");
         await StaminaOfAldo(aldo);
+        await AbilitiesOfAldo(aldo);
         foreach (var (asked, moved, place) in new[] { ("aldo-muro", "dietro-il-muro", BehindTheWall), ("aldo-stipite", "dietro-lo-stipite", BehindTheJamb), ("aldo-muri-fatti", "al-suo-posto", DummyAt) })
         {
             await WaitStep(asked);
@@ -770,6 +772,9 @@ public partial class CombatProbe : Node
         // 2d. La stamina con la rete lenta (SNZ-246): la finisce, va avanti più piano, aspetta la barra piena e riattacca; e un rifiuto la restituisce.
         await StaminaUnderTheNet(refused);
 
+        // 2e. Le abilità dei posti della classe (SNZ-297): le chiede Aldo, le decide l'ospite.
+        await ClassAbilitiesUnderTheNet(refused);
+
         // 3. Vicinissimo, con la vista girata di lato: gli stessi bersagli di chi gioca da solo.
         await NearStrikes();
 
@@ -1287,7 +1292,7 @@ public partial class CombatProbe : Node
             // Una classe che colpisce in mischia (SNZ-20: il tiro lo provano ShotCheck e test-membri); senza l'arma in mano (SNZ-5) se c'è, così
             // si vedono i pugni. Carla invece ce l'ha: un colpo la estrae.
             var classes = _main.Simulation!.Content.Classes.All.ToList();
-            screen.ClassButtons[classes.IndexOf(name == Carla ? WithWeapon : BareHanded)].ButtonPressed = true;
+            screen.ClassButtons[classes.IndexOf(name == Carla ? WithWeapon : name == Enea ? Shooter : BareHanded)].ButtonPressed = true;
             screen.CreateButton.EmitSignal(BaseButton.SignalName.Pressed);
         }
 
@@ -1301,6 +1306,9 @@ public partial class CombatProbe : Node
     private ClassDef BareHanded => Melee.OrderBy(definition => definition.ShowsWeapon).First();
 
     private ClassDef WithWeapon => Melee.OrderByDescending(definition => definition.ShowsWeapon).First();
+
+    // La classe di Enea (SNZ-301): quella che tira, con le frecce da incoccare.
+    private ClassDef Shooter => _main.Simulation!.Content.Classes.All.First(definition => !CombatCheck.IsMelee(_main.Simulation.Content, definition));
 
     private IEnumerable<ClassDef> Melee => _main.Simulation!.Content.Classes.All.Where(definition => CombatCheck.IsMelee(_main.Simulation.Content, definition));
 

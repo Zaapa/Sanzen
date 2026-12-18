@@ -4,9 +4,11 @@ using System.Linq;
 using Godot;
 using Sanzen.Boot;
 using Sanzen.Core.Common;
+using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Net.Protocol;
 using Sanzen.Core.Rules.Characters;
+using Sanzen.Core.Rules.Combat;
 using Sanzen.Gameplay;
 
 namespace Sanzen.Net;
@@ -54,6 +56,10 @@ public partial class MatchSync : Node
     private readonly Dictionary<int, MoveAuthority> _moves = [];
     private readonly Dictionary<int, Vector3> _lastPositions = [];
     private readonly Dictionary<int, Vector3> _summons = [];
+    private readonly Dictionary<int, PendingLeap> _leaps = [];
+
+    // Quanto, oltre al volo, l'ospite aspetta l'arrivo di un balzo di un client (SNZ-300): l'andata del messaggio e il ritardo dei pacchetti.
+    private const long LeapGraceMsec = 1500;
     private readonly EntityLedger _ledger = new();
     private readonly RefusalLog _refusals = new();
     private Node3D _playerRoot = null!;
@@ -372,9 +378,9 @@ public partial class MatchSync : Node
     private void SendOwnState()
     {
         var now = (long)_ownClockMsec;
-        if (!_placed || _localPlayer is null || now <= _lastOwnState)
+        if (!_placed || _localPlayer is null || now <= _lastOwnState || _localPlayer.IsLeaping)
         {
-            return;
+            return; // in volo nel balzo (SNZ-300) si manda solo l'arrivo
         }
 
         _lastOwnState = now;
@@ -635,6 +641,98 @@ public partial class MatchSync : Node
         }
     }
 
+    /// <summary>Il giocatore di questo PC comincia il lavoro a mano (SNZ-275); decide l'ospite.</summary>
+    public void RequestHandworkStart(HandworkStart request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (_decides)
+        {
+            Items?.DecideHandworkStart(HostPeer, request);
+        }
+        else if (IsClient && _hostInWorld)
+        {
+            RpcId(HostPeer, MethodName.StartHandwork, request.ToBytes());
+        }
+    }
+
+    /// <summary>Il giocatore di questo PC finisce la prima fase del lavoro a mano, la colata (SNZ-275); decide l'ospite.</summary>
+    public void RequestHandworkPour(HandworkPour pour)
+    {
+        ArgumentNullException.ThrowIfNull(pour);
+        if (_decides)
+        {
+            Items?.DecideHandworkPour(HostPeer, pour);
+        }
+        else if (IsClient && _hostInWorld)
+        {
+            RpcId(HostPeer, MethodName.PourHandwork, pour.ToBytes());
+        }
+    }
+
+    /// <summary>Il giocatore di questo PC finisce le fasi del lavoro a mano dopo la colata (SNZ-275); decide l'ospite.</summary>
+    public void RequestHandworkFinish(HandworkFinish finish)
+    {
+        ArgumentNullException.ThrowIfNull(finish);
+        if (_decides)
+        {
+            Items?.DecideHandworkFinish(HostPeer, finish);
+        }
+        else if (IsClient && _hostInWorld)
+        {
+            RpcId(HostPeer, MethodName.FinishHandwork, finish.ToBytes());
+        }
+    }
+
+    /// <summary>Il giocatore di questo PC smette il lavoro a mano (SNZ-275); decide l'ospite.</summary>
+    public void RequestHandworkAbort(HandworkAbort abort)
+    {
+        ArgumentNullException.ThrowIfNull(abort);
+        if (_decides)
+        {
+            Items?.DecideHandworkAbort(HostPeer, abort);
+        }
+        else if (IsClient && _hostInWorld)
+        {
+            RpcId(HostPeer, MethodName.AbortHandwork, abort.ToBytes());
+        }
+    }
+
+    /// <summary>Un gesto del lavoro a mano del giocatore di questo PC, per gli altri nello stesso luogo (SNZ-275): due numeri, senza risposta.</summary>
+    public void RequestHandworkGesture(int gesture, int hit)
+    {
+        if (_decides)
+        {
+            Items?.DecideGesture(HostPeer, gesture, hit);
+        }
+        else if (IsClient && _hostInWorld)
+        {
+            RpcId(HostPeer, MethodName.ShowHandworkGesture, gesture, hit);
+        }
+    }
+
+    /// <summary>Sull'ospite: la risposta a una richiesta del lavoro a mano del client <paramref name="peer"/> (SNZ-275).</summary>
+    public void SendHandworkAnswer(int peer, HandworkAnswer answer)
+    {
+        ArgumentNullException.ThrowIfNull(answer);
+        Send(peer, MethodName.AnswerHandwork, answer.ToBytes());
+    }
+
+    /// <summary>Sull'ospite: chi lavora a mano a una struttura, al client <paramref name="peer"/> (SNZ-275).</summary>
+    public void SendHandworkBusy(int peer, HandworkBusy busy)
+    {
+        ArgumentNullException.ThrowIfNull(busy);
+        Send(peer, MethodName.ShowHandworkBusy, busy.ToBytes());
+    }
+
+    /// <summary>Sull'ospite: il gesto del peer <paramref name="worker"/> che lavora a mano, al client <paramref name="peer"/> nello stesso luogo (SNZ-275).</summary>
+    public void SendHandworkGesture(int peer, int worker, int gesture, int hit)
+    {
+        if (IsHost && IsInWorld(peer))
+        {
+            RpcId(peer, MethodName.SeeHandworkGesture, worker, gesture, hit);
+        }
+    }
+
     /// <summary>Le strutture che hanno un deposito (SNZ-216): l'ospite li dice tutti a chi entra. Lo mette <c>Main</c> coi dati.</summary>
     public IReadOnlyList<StructureId> StoreStructures { get; set; } = [];
 
@@ -814,6 +912,41 @@ public partial class MatchSync : Node
     /// <summary>Sull'ospite: il client <paramref name="peer"/> ha colpito, e finché il colpo dura non può correre (SNZ-111).</summary>
     public void Strike(int peer) => _moves.GetValueOrDefault(peer)?.Strike();
 
+    /// <summary>
+    /// Sull'ospite: il client <paramref name="peer"/> ha cominciato il balzo <paramref name="leap"/> (SNZ-300), che lo porta più lontano di quanto si
+    /// corre, fino a <paramref name="landing"/>, l'arrivo che ha deciso l'ospite (coi compagni, i nemici e i muri che vede lui). Finché dura il volo, e
+    /// per un po' dopo, la sua posizione si accetta solo se sta sul volo verso quell'arrivo (<see cref="GuardianLeap.OnTheWay"/>, col margine della
+    /// rete <paramref name="slack"/>); arrivato lì, la finestra si chiude. Il resto lo giudica il controllo di sempre, che lo riporta indietro. Nessun
+    /// messaggio nuovo.
+    /// </summary>
+    public void ExpectLeap(int peer, AbilityDef leap, Vector3 landing, double slack)
+    {
+        ArgumentNullException.ThrowIfNull(leap);
+        if (IsHost && _moves.TryGetValue(peer, out var authority))
+        {
+            var start = authority.LastGood;
+            _leaps[peer] = new PendingLeap(new System.Numerics.Vector3(start.X, start.Y, start.Z), new System.Numerics.Vector3(landing.X, landing.Y, landing.Z),
+                ReplicatedBody.Now + (long)(leap.DurationSeconds * 1000) + LeapGraceMsec, leap.Targeting.ArcHeight, slack);
+        }
+    }
+
+    /// <summary>
+    /// Sull'ospite: il balzo del client <paramref name="peer"/> è atterrato in <paramref name="at"/>, come l'ha deciso l'ospite (SNZ-300). Finché
+    /// aspetta il suo arrivo, l'ospite lo mette lì: gli altri lo vedono arrivare, e le regole (la protezione, la distanza dal compagno) contano da lì.
+    /// Lo stato che arriva dopo dal client, se è un arrivo possibile, vale come sempre.
+    /// </summary>
+    public void Land(int peer, Vector3 at)
+    {
+        if (IsHost && _leaps.ContainsKey(peer) && _moves.TryGetValue(peer, out var authority) && _avatars.TryGetValue(peer, out var avatar))
+        {
+            authority.Arrive(authority.LastGood with { X = at.X, Y = at.Y, Z = at.Z }, ReplicatedBody.Now);
+            Put(peer, avatar, authority.LastGood);
+        }
+    }
+
+    // Un balzo di un client che l'ospite aspetta (SNZ-300): da dove, fin quando (sull'orologio dell'ospite), coi numeri del balzo e il margine.
+    private readonly record struct PendingLeap(System.Numerics.Vector3 From, System.Numerics.Vector3 Landing, long Until, double ArcHeight, double Slack);
+
     /// <summary>Sull'ospite: il no a una richiesta del client <paramref name="peer"/>.</summary>
     public void SendRefusal(int peer, AbilityRefusal refusal)
     {
@@ -826,6 +959,13 @@ public partial class MatchSync : Node
     {
         ArgumentNullException.ThrowIfNull(update);
         Send(peer, MethodName.ShowHealth, update.ToBytes());
+    }
+
+    /// <summary>Sull'ospite: gli stati di qualcuno (SNZ-298), al client <paramref name="peer"/>.</summary>
+    public void SendStatus(int peer, StatusUpdate update)
+    {
+        ArgumentNullException.ThrowIfNull(update);
+        Send(peer, MethodName.ShowStatus, update.ToBytes());
     }
 
     /// <summary>Sull'ospite: il gesto di un altro giocatore, al client <paramref name="peer"/>.</summary>
@@ -922,8 +1062,10 @@ public partial class MatchSync : Node
 
         _moves.Remove((int)id);
         _summons.Remove((int)id);
+        _leaps.Remove((int)id);
         Faces?.Forget((int)id);
         Items?.ForgetArrival((int)id);
+        Items?.ForgetHandwork((int)id);
         if (_avatars.Remove((int)id, out var avatar))
         {
             avatar.QueueFree();
@@ -993,6 +1135,7 @@ public partial class MatchSync : Node
             DungeonMap?.Welcome(peer);
             Items?.WelcomeStores(peer, StoreStructures);
             Items?.WelcomeChests(peer);
+            Items?.WelcomeHandwork(peer);
         }
     }
 
@@ -1026,10 +1169,18 @@ public partial class MatchSync : Node
         return root;
     }
 
-    // La pedina e l'elenco dei presenti arrivano in qualunque ordine: si veste a tutti e due. Chi non ha ancora un personaggio resta nudo.
+    // La pedina e l'elenco dei presenti arrivano in qualunque ordine: si veste a tutti e due. Chi non ha ancora un personaggio resta nudo;
+    // l'ospite senza personaggio non si vede.
     private void Dress(int peer)
     {
-        if (Present.FirstOrDefault(character => character.Peer == peer) is { } character)
+        var character = Present.FirstOrDefault(each => each.Peer == peer);
+        if (IsClient && peer == HostPeer)
+        {
+            // L'ospite senza personaggio (il server dedicato, SNZ-291) ha la pedina, che dice ai client che è nella scena, ma non si vede.
+            _avatars[peer].Visible = character is not null;
+        }
+
+        if (character is not null)
         {
             var body = _avatars[peer].GetNode<ModularRig>("Body");
             Wardrobe?.Dress(body, character.Appearance);
@@ -1082,6 +1233,26 @@ public partial class MatchSync : Node
             Put(peer, avatar, authority.LastGood);
             GD.Print($"{Tag} il peer {peer} è arrivato col gruppo in {_gathering}");
             return;
+        }
+
+        if (_leaps.TryGetValue(peer, out var leap))
+        {
+            if (ReplicatedBody.Now > leap.Until)
+            {
+                _leaps.Remove(peer);
+            }
+            else if (reported.IsFinite && !IsDead(peer) && new System.Numerics.Vector3(x, y, z) is var at && GuardianLeap.OnTheWay(leap.From, leap.Landing, at, leap.ArcHeight, leap.Slack))
+            {
+                // In volo verso l'arrivo deciso qui, o appena atterrato lì (SNZ-300): l'ospite lo prende dov'è; arrivato, il movimento si controlla come sempre.
+                authority.Arrive(reported with { IsGuarding = Combat?.Guard(peer, isGuarding, yaw) ?? false }, ReplicatedBody.Now);
+                Put(peer, avatar, authority.LastGood);
+                if (GuardianLeap.Arrived(leap.Landing, at, leap.Slack))
+                {
+                    _leaps.Remove(peer);
+                }
+
+                return;
+            }
         }
 
         if (Places is { } places && !IsDead(peer) && IsTravel(places, last, reported))
@@ -1262,6 +1433,84 @@ public partial class MatchSync : Node
     }
 
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void StartHandwork(byte[] data)
+    {
+        var peer = Multiplayer.GetRemoteSenderId();
+        if (IsHost && Session!.IsInWorld(peer))
+        {
+            Items?.DecideHandworkStart(peer, HandworkStart.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void PourHandwork(byte[] data)
+    {
+        var peer = Multiplayer.GetRemoteSenderId();
+        if (IsHost && Session!.IsInWorld(peer))
+        {
+            Items?.DecideHandworkPour(peer, HandworkPour.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void FinishHandwork(byte[] data)
+    {
+        var peer = Multiplayer.GetRemoteSenderId();
+        if (IsHost && Session!.IsInWorld(peer))
+        {
+            Items?.DecideHandworkFinish(peer, HandworkFinish.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void AbortHandwork(byte[] data)
+    {
+        var peer = Multiplayer.GetRemoteSenderId();
+        if (IsHost && Session!.IsInWorld(peer))
+        {
+            Items?.DecideHandworkAbort(peer, HandworkAbort.FromBytes(data));
+        }
+    }
+
+    // I gesti sono leggeri: uno perso non cambia niente, quindi senza conferma.
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.UnreliableOrdered)]
+    private void ShowHandworkGesture(int gesture, int hit)
+    {
+        var peer = Multiplayer.GetRemoteSenderId();
+        if (IsHost && Session!.IsInWorld(peer))
+        {
+            Items?.DecideGesture(peer, gesture, hit);
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void AnswerHandwork(byte[] data)
+    {
+        if (IsClient)
+        {
+            Items?.Receive(HandworkAnswer.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ShowHandworkBusy(byte[] data)
+    {
+        if (IsClient)
+        {
+            Items?.Receive(HandworkBusy.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.UnreliableOrdered)]
+    private void SeeHandworkGesture(int worker, int gesture, int hit)
+    {
+        if (IsClient)
+        {
+            Items?.SeeGesture(worker, gesture, hit);
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     private void TakeFromStore(byte[] data)
     {
         var peer = Multiplayer.GetRemoteSenderId();
@@ -1401,6 +1650,15 @@ public partial class MatchSync : Node
         if (IsClient)
         {
             Combat?.Receive(HealthUpdate.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ShowStatus(byte[] data)
+    {
+        if (IsClient)
+        {
+            Combat?.Receive(StatusUpdate.FromBytes(data));
         }
     }
 

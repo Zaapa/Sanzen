@@ -32,6 +32,59 @@ public sealed record AbilityDef(AbilityId Id, TargetingDef Targeting, double Coo
     /// </summary>
     public double StaminaCost { get; init; }
 
+    /// <summary>
+    /// Un'abilità a colpi (SNZ-299, il turbine): quanto dura, in secondi, da quando parte. 0 se colpisce una volta sola, quando parte; con
+    /// <see cref="Pulses"/>, maggiore di 0 e al più <see cref="MostDurationSeconds"/>.
+    /// </summary>
+    public double DurationSeconds { get; init; }
+
+    /// <summary>
+    /// Un'abilità a colpi (SNZ-299): gli istanti dei colpi, in secondi da quando parte, in ordine e dentro <see cref="DurationSeconds"/>. A ogni colpo
+    /// la forma si cerca di nuovo e gli effetti si applicano a chi c'è (<see cref="Rules.Combat.AbilityService.Pulse"/>); <c>null</c> se colpisce
+    /// quando parte. Non con un proiettile.
+    /// </summary>
+    public IReadOnlyList<double>? Pulses { get; init; }
+
+    /// <summary>Un'abilità a colpi (SNZ-299): a che parte dell'andatura va chi la usa finché dura, in (0, 1]; 1 se manca.</summary>
+    public double PaceShare { get; init; } = 1;
+
+    /// <summary>
+    /// Il gesto con cui si vede, il nome di un'animazione dei personaggi (SNZ-299, <c>asset/ELENCO.md</c>): chi non la ha mostra il colpo di
+    /// sempre. <c>null</c> se l'abilità non ha un gesto suo.
+    /// </summary>
+    public string? Gesture { get; init; }
+
+    /// <summary>
+    /// Una freccia da incoccare (SNZ-301, docs/ABILITA_CLASSE.md §6): il comando del suo posto non la usa ma la mette sull'arco
+    /// (<see cref="Rules.Combat.ArrowNock"/>), e parte col tiro seguente al posto dell'attacco base, per un tiro solo (la persona, 18/12, D3). La ricarica
+    /// e la stamina partono col tiro. Solo con la forma <c>projectile</c>.
+    /// </summary>
+    public bool Nocks { get; init; }
+
+    /// <summary>Vero se colpisce a istanti suoi (<see cref="Pulses"/>) invece che quando parte.</summary>
+    public bool IsPulsed => Pulses is { Count: > 0 };
+
+    /// <summary>
+    /// Fin dove arrivano gli effetti attorno al punto in cui si cercano i bersagli (SNZ-300, la forma <c>ally</c>: dall'atterraggio), in metri: il più
+    /// lontano fra quelli dei suoi effetti (<see cref="EffectDef.Reach"/>); 0 se nessuno arriva attorno.
+    /// </summary>
+    public double Reach
+    {
+        get
+        {
+            var most = 0.0;
+            for (var index = 0; index < Effects.Count; index++)
+            {
+                most = Math.Max(most, Effects[index]?.Reach ?? 0);
+            }
+
+            return most;
+        }
+    }
+
+    /// <summary>Oltre, non è più un colpo ma uno stato.</summary>
+    public const double MostDurationSeconds = 10;
+
     public void Validate(ValidationScope scope)
     {
         ArgumentNullException.ThrowIfNull(scope);
@@ -59,6 +112,17 @@ public sealed record AbilityDef(AbilityId Id, TargetingDef Targeting, double Coo
             scope.Report("cooldownSeconds", ContentErrorCodes.OutOfRange, $"{CooldownSeconds.ToString(CultureInfo.InvariantCulture)} ∉ [0, ∞)");
         }
 
+        ValidatePulses(scope);
+        if (Nocks && Targeting.Shape != TargetShape.Projectile)
+        {
+            scope.Report("nocks", ContentErrorCodes.InvalidValue, "si incocca solo una freccia: vuole la forma projectile");
+        }
+
+        if (Gesture is { } gesture && string.IsNullOrWhiteSpace(gesture))
+        {
+            scope.Report("gesture", ContentErrorCodes.InvalidValue, "il gesto vuoto: manca il nome dell'animazione");
+        }
+
         if (Effects.Count == 0)
         {
             scope.Report("effects", ContentErrorCodes.OutOfRange, "[] : serve almeno un effetto");
@@ -77,4 +141,59 @@ public sealed record AbilityDef(AbilityId Id, TargetingDef Targeting, double Coo
             }
         }
     }
+
+    private void ValidatePulses(ValidationScope scope)
+    {
+        if (!(PaceShare is > 0 and <= 1))
+        {
+            scope.Report("paceShare", ContentErrorCodes.OutOfRange, $"{Format(PaceShare)} ∉ (0, 1]");
+        }
+
+        if (Pulses is null)
+        {
+            if (Targeting.IsLeap)
+            {
+                scope.Report("pulses", ContentErrorCodes.MissingField, "ally vuole il colpo dell'atterraggio: durationSeconds e pulses");
+            }
+
+            if (DurationSeconds != 0 || PaceShare != 1)
+            {
+                scope.Report("pulses", ContentErrorCodes.MissingField, "durationSeconds e paceShare valgono solo con pulses");
+            }
+
+            return;
+        }
+
+        if (!(DurationSeconds is > 0 and <= MostDurationSeconds))
+        {
+            scope.Report("durationSeconds", ContentErrorCodes.OutOfRange, $"{Format(DurationSeconds)} ∉ (0, {Format(MostDurationSeconds)}]");
+            return; // senza durata i colpi non hanno dove stare
+        }
+
+        if (Pulses.Count == 0)
+        {
+            scope.Report("pulses", ContentErrorCodes.OutOfRange, "[] : serve almeno un colpo");
+        }
+
+        if (Targeting.Shape == TargetShape.Projectile)
+        {
+            scope.Report("pulses", ContentErrorCodes.InvalidValue, "un proiettile colpisce quando arriva, non a colpi");
+        }
+
+        var previous = 0.0;
+        for (var index = 0; index < Pulses.Count; index++)
+        {
+            var pulse = Pulses[index];
+            if (!(pulse >= previous && pulse <= DurationSeconds && double.IsFinite(pulse)) || (index > 0 && pulse == previous))
+            {
+                scope.Report($"pulses[{index.ToString(CultureInfo.InvariantCulture)}]", ContentErrorCodes.OutOfRange,
+                    $"{Format(pulse)} ∉ ({Format(previous)}, {Format(DurationSeconds)}]: i colpi vanno in ordine, dentro la durata");
+                return;
+            }
+
+            previous = pulse;
+        }
+    }
+
+    private static string Format(double value) => value.ToString(CultureInfo.InvariantCulture);
 }

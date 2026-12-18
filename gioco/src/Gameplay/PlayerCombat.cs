@@ -7,6 +7,7 @@ using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Data.Parameters;
 using Sanzen.Core.Events;
+using Sanzen.Core.Rules.Characters;
 using Sanzen.Core.Rules.Combat;
 using Sanzen.Core.Rules.Inventory;
 using Sanzen.Core.Save;
@@ -32,9 +33,19 @@ namespace Sanzen.Gameplay;
 /// <para>Tenendo premuto l'attacco di mischia i colpi proseguono da soli, al ritmo di <c>combat.heldAttackSeconds</c> (SNZ-221, <see cref="HeldAttack"/>):
 /// ognuno è chiesto a chi decide come un clic, quindi su un client è la stessa richiesta all'ospite di sempre. Rilasciando, alzando lo scudo, scattando,
 /// o quando il comando passa all'interfaccia, la sequenza finisce; il colpo in corso resta.</para>
+/// <para>Le abilità dei due posti della classe (SNZ-297, <c>abilities</c> in <c>classi.json</c>) le usano <c>ability_1</c> e <c>ability_2</c>: R e F, e sul
+/// controller X e Y solo tenendo il dorsale del cambio di spalla (<see cref="AbilityChord"/>), che toccato da solo cambia spalla al rilascio. Si chiedono a
+/// chi decide come l'attacco base, verso la mira; quella rifiutata per la stamina ha il suo segno (<see cref="AbilityRefused"/>). Che cosa fanno lo dicono
+/// i dati e i gestori degli effetti: qui nessuna abilità per nome. Un'abilità col suo gesto (SNZ-299, <c>gesture</c>) lo mostra; finché dura un'abilità a
+/// colpi (il turbine) si va al suo passo, senza correre e con lo scudo giù.</para>
+/// <para>Una freccia da incoccare (SNZ-301, <c>nocks</c>: le frecce di fuoco e di ghiaccio dell'arciere) il comando del suo posto non la chiede: la mette
+/// sull'arco (<see cref="ArrowNock"/>), e il tiro seguente chiede lei al posto dell'attacco base, per un tiro solo (D3). Ripremendo torna la freccia
+/// normale; riponendo l'arco, da KO, da morti o con la stamina finita torna nella faretra. La carica resta com'è.</para>
 /// </summary>
 public partial class PlayerCombat : Node
 {
+    // Il percorso si legge a ogni passo di fisica: da una stringa ne nascerebbe uno nuovo ogni volta (SNZ-296).
+    private static readonly NodePath CasterPath = "../AbilityCaster";
     private static readonly StringName AttackAction = "attack";
 
     /// <summary>Le azioni del rombo, nell'ordine dei posti di <see cref="QuickSlot"/>.</summary>
@@ -42,9 +53,15 @@ public partial class PlayerCombat : Node
 
     private static readonly StringName DrawAction = "draw_weapon";
     private static readonly StringName ShieldAction = "shield";
+    /// <summary>Il dorsale del cambio di spalla: tenuto col controller, X e Y sono le abilità (SNZ-297); il suo simbolo è nell'HUD (SNZ-302).</summary>
+    public static readonly StringName ShoulderAction = "camera_swap_shoulder";
+
+    /// <summary>Le azioni dei posti abilità della classe (SNZ-297), nell'ordine dei posti.</summary>
+    public static readonly StringName[] AbilityActions = ["ability_1", "ability_2"];
 
     private BowAim? _bow;
     private ShotCharge? _charge;
+    private readonly ArrowNock _nock = new();
     private bool _wasAiming;
 
     /// <summary>Se l'attacco base della classe è un tiro: lo dice la sua forma, nei dati.</summary>
@@ -60,6 +77,18 @@ public partial class PlayerCombat : Node
     private HeldAttack? _held;
     private GameEvents? _events;
 
+    /// <summary>Il dorsale del cambio di spalla e i pulsanti delle abilità sul controller (SNZ-297).</summary>
+    public AbilityChord Chord { get; } = new();
+
+    /// <summary>
+    /// Chi mostra il segno di un'abilità dei posti che non è partita, col codice del perché (SNZ-297: senza stamina sufficiente,
+    /// <see cref="CombatErrorCodes.NotEnoughStamina"/>). Lo mette chi lega il personaggio.
+    /// </summary>
+    public Action<string>? AbilityRefused { get; set; }
+
+    /// <summary>Quante abilità dei posti sono partite da qui (<see cref="UseAbility"/> riuscito).</summary>
+    public int AbilityUses { get; private set; }
+
     /// <summary>Il combattente del personaggio; <c>null</c> finché non entra in partita.</summary>
     public Combatant? Combatant { get; private set; }
 
@@ -72,7 +101,7 @@ public partial class PlayerCombat : Node
     // Da morto o da KO non si combatte.
     private bool IsHelpless => IsDead || IsDown;
 
-    public AbilityCaster Caster => GetNode<AbilityCaster>("../AbilityCaster");
+    public AbilityCaster Caster => GetNode<AbilityCaster>(CasterPath);
 
     /// <summary>Se adesso si può bere una pozione: ce n'è una, la vita non è piena, nessuna schermata ha il focus e l'ospite non sta decidendo sull'inventario.</summary>
     public bool CanDrinkPotion => !UiHasFocus && !InventoryHeld && Combatant is not null && _potions is not null && _inventory is not null && _potions.CanDrink(Combatant, _inventory);
@@ -142,7 +171,10 @@ public partial class PlayerCombat : Node
     public float CrawlShare { get; set; } = 1f;
 
     /// <summary>A che parte dell'andatura si cammina adesso: da KO si striscia (SNZ-203), con lo scudo alzato quella della classe (SNZ-190), se no tutta.</summary>
-    public float PaceShare => IsDown ? CrawlShare : Combatant?.Guard?.PaceShare ?? 1f;
+    public float PaceShare => IsDown ? CrawlShare : (Combatant?.Guard?.PaceShare ?? 1f) * (Combatant?.Pulses.PaceShare ?? 1f);
+
+    /// <summary>Vero mentre dura un'abilità a colpi (SNZ-299, il turbine): si va al suo passo, e non si corre.</summary>
+    public bool IsPulsing => Combatant?.Pulses.IsOn ?? false;
 
     /// <summary>Quanti colpi sono partiti da qui (<see cref="Attack"/> riuscito), dal clic o tenendo premuto (SNZ-221).</summary>
     public int Strikes { get; private set; }
@@ -153,8 +185,17 @@ public partial class PlayerCombat : Node
     /// </summary>
     public bool WantsLockOn { get; private set; }
 
+    /// <summary>Vero finché c'è un nemico agganciato (lo dice <see cref="LockOnKeeper"/>): fermata da uno scudo o da uno scatto, la sequenza dei colpi tenuti riprende da sola.</summary>
+    public bool IsLockedOn { get; set; }
+
+    // Lo scudo o lo scatto hanno fermato la sequenza mentre si era agganciati e il tasto è ancora tenuto (SNZ-267).
+    private bool _resumes;
+
     /// <summary>Vero finché tenendo premuto l'attacco i colpi proseguono da soli (SNZ-221).</summary>
     public bool IsHoldingAttack => _held?.IsOn ?? false;
+
+    /// <summary>La freccia speciale incoccata (SNZ-301); <c>null</c> se sull'arco c'è quella normale.</summary>
+    public AbilityId? Nocked => _nock.Nocked;
 
     /// <summary>La carica del tiro che si sta tendendo, da 0 a 1 (<see cref="ShotCharge"/>).</summary>
     public double Charge => _charge?.Value ?? 0;
@@ -177,6 +218,7 @@ public partial class PlayerCombat : Node
 
     public override void _PhysicsProcess(double delta)
     {
+        KeepChord();
         // Questo nodo gira anche col gioco fermo, per i comandi: il tempo no.
         if (_weapon is null || GetTree().Paused)
         {
@@ -193,6 +235,11 @@ public partial class PlayerCombat : Node
         {
             _bow = new BowAim { Nocked = NockedLook() };
             GetParent().AddChild(_bow);
+        }
+
+        if (Combatant is not null && _nock.Keep(Combatant))
+        {
+            ShowNocked(); // la stamina è finita, o è a terra: la freccia speciale torna nella faretra (SNZ-301)
         }
 
         if (_wasAiming && !IsAiming && !holds && !IsHelpless && !UiHasFocus)
@@ -222,7 +269,7 @@ public partial class PlayerCombat : Node
         var animator = GetParent<PlayerController>().Animator;
         if (Combatant?.Guard is { } guard)
         {
-            guard.Hold(!IsHelpless && !UiHasFocus && Input.IsActionPressed(ShieldAction));
+            Combatant.HoldGuard(!IsHelpless && !UiHasFocus && Input.IsActionPressed(ShieldAction)); // durante il turbine resta giù (SNZ-299)
             if (guard.IsRaised)
             {
                 _weapon.Guard();
@@ -232,9 +279,30 @@ public partial class PlayerCombat : Node
         }
 
         // Tenendo premuto l'attacco (SNZ-221): il prossimo colpo, quando è dovuto.
-        if (_held is not null && _held.Step(delta, holds, !shoots && !IsHelpless && !UiHasFocus && !IsGuarding && !GetParent<PlayerController>().IsDashing))
+        if (_held is not null)
         {
-            StrikeHeld();
+            var wasOn = _held.IsOn;
+            var free = !shoots && !IsHelpless && !UiHasFocus && !IsGuarding && !GetParent<PlayerController>().IsDashing;
+            if (_held.Step(delta, holds, free))
+            {
+                StrikeHeld();
+            }
+            else if (!holds)
+            {
+                _resumes = false;
+            }
+            else if (wasOn && !_held.IsOn && !free && IsLockedOn)
+            {
+                _resumes = true; // fermata da uno scudo o da uno scatto, agganciati
+            }
+            else if (_resumes && free && IsLockedOn)
+            {
+                // Finita la parata o lo scatto, col tasto ancora tenuto e il nemico agganciato, la sequenza riprende da sola (SNZ-267).
+                // Se il colpo non è pronto (la ricarica, la stamina finita) si riprova a ogni passo, finché parte o si rilascia.
+                var before = Strikes;
+                PressAttack();
+                _resumes = Strikes == before;
+            }
         }
 
         // Da KO le armi si ripongono (SNZ-203): a terra, in mano entrerebbero nel pavimento. Da morti restano dove sono.
@@ -244,7 +312,8 @@ public partial class PlayerCombat : Node
 
     private void OnDamaged(CombatantDamaged damaged)
     {
-        if (damaged.TargetId == Combatant?.Id)
+        // Il colpo preso al suo posto da chi lo protegge (SNZ-298) non l'ha toccato.
+        if (damaged.TargetId == Combatant?.Id && damaged.Guard != GuardOutcome.Covered)
         {
             _weapon?.Hurt();
         }
@@ -260,6 +329,12 @@ public partial class PlayerCombat : Node
 
     public override void _UnhandledInput(InputEvent @event)
     {
+        if (Chorded(@event))
+        {
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+
         if (Combatant is null)
         {
             return;
@@ -301,7 +376,145 @@ public partial class PlayerCombat : Node
         else if (@event.IsActionPressed(DrawAction) && !IsHelpless && !GetTree().Paused)
         {
             _weapon?.Toggle();
+            if (_weapon is { IsDrawn: false } && _nock.Nocked is not null)
+            {
+                _nock.Drop(); // riponendo l'arco la freccia speciale torna nella faretra (SNZ-301)
+                ShowNocked();
+            }
+
             GetViewport().SetInputAsHandled();
+        }
+    }
+
+    // I comandi delle abilità (SNZ-297): vero se l'evento era loro. Il dorsale del cambio di spalla, sul controller, lo tiene AbilityChord: la
+    // camera cambia spalla al suo rilascio, se nel frattempo non è partita un'abilità. Un tasto della tastiera usa la sua abilità e basta; X e Y
+    // solo col dorsale tenuto, se no restano a interagire e alle armi.
+    private bool Chorded(InputEvent @event)
+    {
+        if (@event is InputEventJoypadButton && @event.IsAction(ShoulderAction))
+        {
+            if (@event.IsPressed() && !UiHasFocus)
+            {
+                Chord.Press();
+            }
+            else if (!@event.IsPressed() && Chord.Release() && GetViewport().GetCamera3D() is World.ThirdPersonCamera camera)
+            {
+                camera.SwapShoulder();
+            }
+
+            return true;
+        }
+
+        for (var slot = 0; slot < AbilityActions.Length; slot++)
+        {
+            if (!@event.IsAction(AbilityActions[slot]))
+            {
+                continue;
+            }
+
+            if (!@event.IsPressed() || @event.IsEcho())
+            {
+                Chord.ReleaseFace(slot);
+                return false;
+            }
+
+            if (@event is InputEventJoypadButton && !Chord.PressFace(slot))
+            {
+                return false;
+            }
+
+            UseAbility(slot);
+            return true;
+        }
+
+        return false;
+    }
+
+    // Un rilascio che non arriva (l'ha preso l'interfaccia) non lascia il dorsale tenuto né un pulsante alle abilità.
+    private void KeepChord()
+    {
+        if (Chord.IsHeld && !Input.IsActionPressed(ShoulderAction))
+        {
+            Chord.Cancel();
+        }
+
+        for (var slot = 0; slot < AbilityActions.Length; slot++)
+        {
+            if (!Input.IsActionPressed(AbilityActions[slot]))
+            {
+                Chord.ReleaseFace(slot);
+            }
+        }
+    }
+
+    /// <summary>
+    /// L'abilità del posto <paramref name="slot"/> della classe verso la mira, chiesta a chi decide (SNZ-297); <c>null</c> se il posto è vuoto o adesso
+    /// non si può: da KO, da morti, col gioco fermo, con una schermata aperta o con la mappa in mano, scattando. Partita, ferma l'attacco tenuto; non
+    /// partita per la stamina, lo dice <see cref="AbilityRefused"/>.
+    /// </summary>
+    public Result<AbilityUse>? UseAbility(int slot)
+    {
+        if (Combatant?.Abilities.InSlot(slot) is not { } ability || IsHelpless || UiHasFocus || GetTree().Paused
+            || GetParent<PlayerController>().FaceAim() is not { } aim)
+        {
+            return null;
+        }
+
+        if (Caster.NocksOf(ability))
+        {
+            Nock(ability);
+            return null;
+        }
+
+        var leap = Caster.LeapOf(ability) is not null ? Caster.PlanLeap(ability, aim) : null; // dove porta il balzo, visto da qui prima di partire (SNZ-300)
+        var use = _authority?.Use(Caster, ability, aim);
+        if (use is { IsSuccess: true })
+        {
+            _held?.Stop();
+            AbilityUses++;
+            ShowGesture(ability);
+            if (leap is { } plan && Caster.LeapOf(ability) is { } flight)
+            {
+                GetParent<PlayerController>().Leap(new Vector3(plan.Landing.X, plan.Landing.Y, plan.Landing.Z), flight.DurationSeconds, flight.Targeting.ArcHeight);
+            }
+        }
+        else if (use is { IsSuccess: false } refused)
+        {
+            AbilityRefused?.Invoke(refused.Errors[0].Code);
+        }
+
+        return use;
+    }
+
+    // Il comando di una freccia da incoccare (SNZ-301): sull'arco, o di nuovo nella faretra; se adesso non si potrebbe tirare resta quella di prima, e
+    // senza la stamina che costa lo dice il segno di sempre.
+    private void Nock(AbilityId ability)
+    {
+        var why = Caster.WhyNot(ability);
+        var pressed = _nock.Press(ability, why);
+        if (pressed == NockPress.Refused)
+        {
+            AbilityRefused?.Invoke(why!);
+            return;
+        }
+
+        ShowNocked();
+        if (pressed == NockPress.Nocked)
+        {
+            _bow?.Nock();
+        }
+    }
+
+    // La freccia in cocca prende l'aspetto di quella che partirà.
+    private void ShowNocked() => _bow?.Nocked = NockedLook();
+
+    // Il gesto dell'abilità, se i dati gliene danno uno (SNZ-299): le armi escono e parte la sua animazione, o il colpo di sempre per chi non la ha.
+    private void ShowGesture(AbilityId ability)
+    {
+        if (Caster.GestureOf(ability) is { } gesture)
+        {
+            _weapon?.Strike();
+            GetParent<PlayerController>().Animator.PlayAttack(gesture);
         }
     }
 
@@ -354,8 +567,23 @@ public partial class PlayerCombat : Node
     {
         var charge = _charge?.Release();
         var player = GetParent<PlayerController>();
-        if (charge is not { } draw || _bow is not { IsHeld: true, HasBow: true } || _class?.BasicAttack is not { } basicAttack
-            || Caster.TargetingOf(basicAttack) is not { } targeting || player.FaceAim((float)targeting.LaunchHeight) is not { } aim)
+        if (charge is not { } draw || _bow is not { IsHeld: true, HasBow: true } || _class?.BasicAttack is not { } basicAttack)
+        {
+            LastShot = null;
+            return;
+        }
+
+        // La freccia incoccata parte se si può ancora tirare (SNZ-301); se no torna nella faretra, col segno, e parte quella normale.
+        var nocked = _nock.Nocked;
+        var why = nocked is { } special ? Caster.WhyNot(special) : null;
+        var shot = _nock.Choose(basicAttack, why);
+        if (why is not null)
+        {
+            AbilityRefused?.Invoke(why);
+            ShowNocked();
+        }
+
+        if (Caster.TargetingOf(shot) is not { } targeting || player.FaceAim((float)targeting.LaunchHeight) is not { } aim)
         {
             LastShot = null;
             return;
@@ -363,24 +591,26 @@ public partial class PlayerCombat : Node
 
         var launched = Caster.Launched;
         Caster.Draw = (float)draw;
-        LastShot = _authority?.Use(Caster, basicAttack, aim);
+        LastShot = _authority?.Use(Caster, shot, aim);
         Caster.Draw = 1f;
         if (LastShot is { IsSuccess: true })
         {
             if (Caster.Launched == launched)
             {
-                Caster.Show(basicAttack, aim, (float)draw);
+                Caster.Show(shot, aim, (float)draw);
             }
 
+            _nock.Shot(shot); // un tiro solo (D3): poi l'arco torna normale
+            ShowNocked();
             _weapon?.Strike();
             _bow.Loose((float)draw);
         }
     }
 
-    // La freccia in cocca ha l'aspetto del proiettile dell'attacco base.
+    // La freccia in cocca ha l'aspetto del proiettile che partirà: quello della freccia incoccata (SNZ-301), o dell'attacco base.
     private PackedScene? NockedLook() =>
-        _class?.BasicAttack is { } basicAttack && Caster.TargetingOf(basicAttack)?.Projectile is { } projectile && Caster.ProjectileOf(projectile) is { } definition
-        && ResourceLoader.Exists(ProjectileShot.VisualPath(definition.Visual)) ? GD.Load<PackedScene>(ProjectileShot.VisualPath(definition.Visual)) : null;
+        (_nock.Nocked ?? _class?.BasicAttack) is { } ability && Caster.TargetingOf(ability)?.Projectile is { } projectile && Caster.ProjectileOf(projectile) is { } definition
+        && ProjectileShot.LookPath(definition) is { } path ? GD.Load<PackedScene>(path) : null;
 
     /// <summary>Beve la prima pozione dell'inventario; senza pozioni non succede niente.</summary>
     public Result<ItemId>? DrinkPotion() => Combatant is null || InventoryHeld || NextPotion is not { } potion ? null : _authority?.Drink(Combatant, potion);

@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://dq5vl7eksqdyu"
+path="res://.godot/imported/mod_pinza_fabbro.bbmodel-fb125de5a49b6a0eedff813ba0114621.scn"
+
+[deps]
+
+source_file="res://asset/modelli/mod_pinza_fabbro.bbmodel"
+dest_files=["res://.godot/imported/mod_pinza_fabbro.bbmodel-fb125de5a49b6a0eedff813ba0114621.scn"]
+
+[params]
+

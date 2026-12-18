@@ -25,6 +25,7 @@ public sealed class CharacterProgression
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(progress.Level, 1, nameof(progress));
         ArgumentOutOfRangeException.ThrowIfNegative(progress.Experience, nameof(progress));
+        ArgumentOutOfRangeException.ThrowIfNegative(progress.JobExperience, nameof(progress));
         if (!_progress.ContainsKey(characterId))
         {
             _order.Add(characterId);
@@ -58,6 +59,26 @@ public sealed class CharacterProgression
         _progress.TryGetValue(characterId, out var progress)
             ? progress
             : throw new KeyNotFoundException($"Il personaggio {characterId:D} non è in partita.");
+
+    /// <summary>
+    /// Un lavoro riuscito (<see cref="ItemCrafted"/>, SNZ-273) dà a chi l'ha fatto l'esperienza del suo job. Il lavoro col clic dà sempre quella
+    /// di <see cref="CraftingParameters.QuickCraftExperience"/>, alla Fucina come al Laboratorio; il lavoro a mano quella che dice l'evento
+    /// (<see cref="ItemCrafted.Experience"/>, SNZ-275). Un lavoro senza nome di chi l'ha fatto, o di
+    /// chi non è in partita, non dà niente.
+    /// </summary>
+    public void OnItemCrafted(ItemCrafted crafted, CraftingParameters parameters)
+    {
+        ArgumentNullException.ThrowIfNull(crafted);
+        ArgumentNullException.ThrowIfNull(parameters);
+        if (crafted.CrafterId is not { } crafterId || !_progress.TryGetValue(crafterId, out var before))
+        {
+            return;
+        }
+
+        var gained = Math.Max(0, crafted.Experience ?? parameters.QuickCraftExperience);
+        var experience = (int)Math.Min((long)before.JobExperience + gained, int.MaxValue);
+        _progress[crafterId] = before with { JobExperience = experience };
+    }
 
     /// <summary>L'esperienza di <paramref name="kill"/> ai personaggi vicini; un <see cref="CharacterLeveledUp"/> per chi sale.</summary>
     public void OnEnemyKilled(EnemyKilled kill, ProgressionParameters parameters, Action<IDomainEvent> publish)

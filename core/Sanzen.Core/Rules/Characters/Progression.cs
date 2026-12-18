@@ -41,7 +41,7 @@ public static class Progression
 
         // L'esperienza non supera il massimo di un int: oltre, resta lì (il livello massimo è già raggiunto).
         var experience = (int)Math.Min((long)progress.Experience + amount, int.MaxValue);
-        return new CharacterProgress(Math.Max(progress.Level, LevelFor(experience, parameters)), experience);
+        return progress with { Level = Math.Max(progress.Level, LevelFor(experience, parameters)), Experience = experience };
     }
 
     /// <summary>Ciò che il livello <paramref name="level"/> aggiunge: i valori per livello, per ogni livello oltre il primo.</summary>

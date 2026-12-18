@@ -1,6 +1,7 @@
 keys,it,en
 boot.content_errors.title,Errori nei dati di gioco: la partita non può partire,Errors in the game data: the game cannot start
 error.content.missing_file,File mancante,File missing
+error.combat_not_enough_stamina,Stamina insufficiente,Not enough stamina
 error.content.invalid_json,JSON non valido,Invalid JSON
 error.content.invalid_shape,Forma del file non valida,Invalid file shape
 error.content.id_not_first,L'ID non è il primo campo,The id is not the first field
@@ -33,6 +34,7 @@ error.join.version_mismatch,Versione diversa,Different version
 error.join.content_mismatch,Dati di gioco diversi,Different game data
 error.join.session_full,Partita piena,Game full
 error.join.member_in_game,"Questo membro è già in partita: con la stessa identità si entra una volta sola","This member is already in the game: the same identity can only be in once"
+error.join.closed_to_new,Questa partita non accoglie nuovi giocatori,This game does not accept new players
 error.join.unreachable,"L'ospite non risponde: controlla il codice o l'indirizzo, e che la partita sia ancora aperta","The host does not answer: check the code or the address, and that the game is still open"
 error.join.address_empty,Scrivi il codice d'invito o l'indirizzo dell'ospite,Write the invite code or the host's address
 error.join.invite_invalid,"Codice d'invito non valido: copialo di nuovo per intero, da SNZ- in poi","Invalid invite code: copy it again in full, from SNZ- onwards"
@@ -64,6 +66,7 @@ menu.main.quit,Esci,Quit
 menu.main.settings_warning,"{reason}: si usano le impostazioni predefinite, e la lingua scelta vale fino all'uscita senza salvarsi finché il file settings.json non si sistema.","{reason}: the default settings are in use, and the chosen language lasts until you quit without being saved until the settings.json file is fixed."
 menu.main.load_failed,La partita non si è aperta,The game could not be opened
 menu.main.host_left,L'ospite ha lasciato la partita,The host left the game
+menu.main.server_stopped,Il server si è fermato,The server has stopped
 menu.common.back,Indietro,Back
 menu.continue.title,Continua una partita,Continue a game
 menu.continue.entry,{name} · giorno {day},{name} · day {day}
@@ -362,7 +365,7 @@ crafting.ingredient,{item} {have}/{need},{item} {have}/{need}
 crafting.craft,Lavora,Craft
 crafting.close,Chiudi,Close
 crafting.crafted,Pronto: {item} è nel deposito,Done: {item} is in the store
-crafting.hint,"Scegli una ricetta e premi Lavora (Invio o A) · LB/RB o Q/E: schede · dal deposito trascina nello zaino, o scegli e premi Nello zaino · Esc o B: chiudi","Pick a recipe and press Craft (Enter or A) · LB/RB or Q/E: tabs · drag from the store into the bag, or pick and press Into the bag · Esc or B: close"
+crafting.hint,"Scegli una ricetta e premi Lavora (Invio o A) o Lavora a mano (Y) · LB/RB o Q/E: schede · dal deposito trascina nello zaino, o scegli e premi Nello zaino · Esc o B: chiudi","Pick a recipe and press Craft (Enter or A) or Work by hand (Y) · LB/RB or Q/E: tabs · drag from the store into the bag, or pick and press Into the bag · Esc or B: close"
 crafting.recipes,Ricette,Recipes
 crafting.category.all,Tutto,All
 crafting.needs,Servono,Needs
@@ -375,6 +378,46 @@ crafting.stat.defense,Difesa {value},Defence {value}
 crafting.stat.heal,Cura {value},Heals {value}
 crafting.compare.worn,"{stat} · indossi {worn} ({difference})","{stat} · you wear {worn} ({difference})"
 crafting.compare.nothing,"{stat} · non indossi niente","{stat} · nothing worn"
+crafting.handwork,Lavora a mano,Work by hand
+handwork.phase.smelt,Fusione,Smelting
+handwork.phase.hammer,Martellatura,Hammering
+handwork.phase.quench,Tempra,Quenching
+handwork.phase.grindstone,Affilatura,Sharpening
+handwork.phase.rivets,Rivettatura,Riveting
+handwork.phase.string,Incordatura,Stringing
+handwork.title,"{phase} · {index} di {count}","{phase} · {index} of {count}"
+handwork.do.bellows,"{key} a ritmo: il termometro nella fascia","{key} in rhythm: keep the gauge in the band"
+handwork.do.pour,"Tieni {key}, lascia alla tacca","Hold {key}, let go at the mark"
+handwork.do.ring,"{key} quando l'anello tocca il segno","{key} when the ring meets the mark"
+handwork.do.cool,"{key} quando è giallo paglia","{key} when it turns straw yellow"
+handwork.do.steam,"Tieni {key} finché c'è vapore","Hold {key} while it steams"
+handwork.do.prompt,"Premi il segno prima che la barra si vuoti","Press the sign before the bar runs out"
+handwork.do.wait,Un attimo…,One moment…
+handwork.hit.perfect,Perfetto!,Perfect!
+handwork.hit.good,Buono,Good
+handwork.hit.miss,Fuori,Off
+handwork.heat.cold,Freddo,Cold
+handwork.heat.right,Giusto,Right
+handwork.heat.hot,Troppo caldo,Too hot
+handwork.stop,{key} Smetti,{key} Stop
+handwork.stop.before,"Smetti? Non hai ancora colato: i materiali restano tuoi.","Stop? You have not poured yet: you keep the materials."
+handwork.stop.after,"Smetti? Il metallo è colato: il pezzo esce Comune.","Stop? The metal is poured: the piece comes out Common."
+handwork.stop.yes,Smetti,Stop
+handwork.stop.no,Continua,Keep working
+handwork.grade.common,Comune,Common
+handwork.grade.good,Buono,Good
+handwork.grade.fine,Fine,Fine
+handwork.grade.masterwork,Capolavoro,Masterwork
+handwork.result.title,{item} · {grade},{item} · {grade}
+handwork.result.score,Punteggio {score} su 100,Score {score} out of 100
+handwork.result.saved,Risparmiati: {items},Saved: {items}
+handwork.result.saved_none,Nessun materiale risparmiato,No materials saved
+handwork.result.experience,+{value} esperienza da {job},+{value} {job} experience
+handwork.result.store,È nel deposito della {structure},It is in the {structure} store
+handwork.result.close,{key} Chiudi,{key} Close
+handwork.stopped.before,"Hai smesso: i materiali sono ancora tuoi","You stopped: the materials are still yours"
+handwork.stopped.after,"Hai smesso: {item} esce Comune ed è nel deposito","You stopped: {item} comes out Common and is in the store"
+handwork.ended,Il lavoro a mano si è chiuso,The handwork has ended
 building.title,Costruisci sul lotto,Build on the plot
 building.job,Per chi fa il {job},For the {job}
 building.cost_item,{item} {have}/{need},{item} {have}/{need}
@@ -396,12 +439,17 @@ inventory.slot.weapon,Arma,Weapon
 inventory.slot.offhand,Secondaria,Off-hand
 inventory.slot_empty,—,—
 inventory.pile,{item} ×{quantity},{item} ×{quantity}
+inventory.grade.common,{item},{item}
+inventory.grade.good,{item} · Buono,{item} · Good
+inventory.grade.fine,{item} · Fine,{item} · Fine
+inventory.grade.masterwork,{item} · Capolavoro,{item} · Masterwork
 inventory.equip,Indossa,Equip
 inventory.drop,Lascia a terra,Drop
 inventory.give,Dai a un compagno vicino,Give to a nearby companion
 inventory.level,Liv. {level},Lv. {level}
 inventory.experience,Esp. {experience}/{next},XP {experience}/{next}
 inventory.experience_max,Esp. {experience} (max),XP {experience} (max)
+inventory.job_experience,{job} · Esp. {experience},{job} · XP {experience}
 inventory.max_health,Vita {value},Health {value}
 inventory.damage,Danno {value},Damage {value}
 inventory.defense,Difesa {value},Defence {value}
@@ -451,6 +499,10 @@ error.crafting_store_changed,"Nel deposito non c'è più","It is no longer in th
 error.building_structure_not_built,"La struttura non è ancora costruita","The structure is not built yet"
 error.building_structure_too_far,"Sei troppo lontano dalla struttura","You are too far from the structure"
 error.crafting_taken,Nello zaino,In the bag
+error.crafting_no_handwork,Questa ricetta non si lavora a mano,This recipe cannot be worked by hand
+error.crafting_structure_busy,"Occupata: qualcuno ci sta lavorando","Busy: someone is working here"
+error.crafting_handwork_rejected,"Il lavoro non torna: riprova o smetti","The work does not add up: try again or stop"
+error.crafting_handwork_not_open,Non c'è un lavoro in corso,There is no work in progress
 error.chest_changed,"Nel baule non c'è più","It is no longer in the chest"
 error.chest_full,Il baule è pieno,The chest is full
 error.chest_unreachable,Il baule è troppo lontano,The chest is too far away
@@ -465,6 +517,14 @@ ability.basic_strike.name,Colpo,Strike
 ability.basic_strike.desc,L'attacco base: un colpo davanti a sé nella direzione dello sguardo.,The basic attack: a blow in front of you in the direction you face.
 ability.arrow_shot.name,Tiro con l'arco,Bow shot
 ability.arrow_shot.desc,"L'attacco base a distanza: tieni premuto per tendere la corda, rilascia per tirare la freccia verso il mirino.","The basic ranged attack: hold to draw the string, release to shoot the arrow towards the crosshair."
+ability.whirlwind.name,Turbine,Whirlwind
+ability.whirlwind.desc,"Il guerriero ruota con la spada tesa e colpisce due volte tutti i nemici attorno; il secondo colpo li spinge via. Mentre gira si muove a metà passo.","The warrior spins with the sword held out and strikes every enemy around twice; the second blow pushes them away. While spinning the warrior moves at half pace."
+ability.guardian_leap.name,Balzo del protettore,Guardian leap
+ability.guardian_leap.desc,"Il guerriero balza verso il compagno più vicino al mirino, provoca i nemici attorno e per qualche secondo prende lui i colpi diretti al compagno. Senza compagni a portata balza in avanti, provoca lo stesso e si ripara dietro lo scudo.","The warrior leaps to the ally nearest the crosshair, taunts the enemies around and for a few seconds takes the blows aimed at that ally. With no ally in reach the warrior leaps forward, taunts all the same and stays behind the shield."
+ability.fire_arrow.name,Freccia di fuoco,Fire arrow
+ability.fire_arrow.desc,"Incocca una freccia di fuoco per il tiro seguente: colpisce come una freccia normale e il nemico brucia per qualche secondo. Il fuoco scioglie il ghiaccio. Ripremi per tornare alla freccia normale.","Nocks a fire arrow for the next shot: it hits like a normal arrow and the enemy burns for a few seconds. Fire melts ice. Press again to go back to a normal arrow."
+ability.frost_arrow.name,Freccia di ghiaccio,Frost arrow
+ability.frost_arrow.desc,"Incocca una freccia di ghiaccio per il tiro seguente: il nemico colpito resta congelato per qualche secondo, poi per un po' il ghiaccio lo rallenta soltanto. Un boss non si congela: rallenta, e alla terza freccia si ferma un attimo. Ripremi per tornare alla freccia normale.","Nocks a frost arrow for the next shot: the enemy hit stays frozen for a few seconds, then for a while frost only slows it. A boss does not freeze: it slows down, and at the third arrow it stops for a moment. Press again to go back to a normal arrow."
 ability.goblin_slash.name,Fendente del goblin,Goblin slash
 ability.goblin_slash.desc,"Il goblin alza la lama e la cala su chi ha davanti.","The goblin raises its blade and brings it down on whoever stands before it."
 ability.goblin_cleave.name,Squarcio del veterano,Veteran cleave
@@ -488,6 +548,8 @@ controls.action.quick_right,Scorciatoia a destra (rombo),Right quick slot (diamo
 controls.action.quick_down,Scorciatoia in basso (rombo),Bottom quick slot (diamond)
 controls.action.quick_left,Scorciatoia a sinistra (rombo),Left quick slot (diamond)
 controls.action.draw_weapon,Estrai e riponi l'arma,Draw and sheathe the weapon
+controls.action.ability_1,Abilità 1 (al controller: LB tenuto + X),Ability 1 (on the controller: hold LB + X)
+controls.action.ability_2,Abilità 2 (al controller: LB tenuto + Y),Ability 2 (on the controller: hold LB + Y)
 hud.health,{current}/{max},{current}/{max}
 hud.companion_away,{name} · {distance} m,{name} · {distance} m
 hud.knockout.time,KO · ancora {seconds} s,Knocked out · {seconds} s left
@@ -497,7 +559,21 @@ hud.knockout.reviving,Ti rianima {name},{name} is reviving you
 hud.damage.heal,+{amount},+{amount}
 hud.damage.parry,Parata!,Parried!
 hud.damage.dodge,Schivata,Dodged
-controls.action.camera_swap_shoulder,Cambia spalla,Swap shoulder
+hud.damage.covered,Protetto,Protected
+hud.status.taunted.name,Provocato,Taunted
+hud.status.taunted.desc,Attacca solo il guerriero che l'ha provocato.,Attacks only the warrior who taunted it.
+hud.status.burning.name,In fiamme,Burning
+hud.status.burning.desc,"Perde vita ogni secondo; il ghiaccio spegne il fuoco.","Loses health every second; frost puts the fire out."
+hud.status.frozen.name,Congelato,Frozen
+hud.status.frozen.desc,"Fermo: non si muove, non attacca e non schiva. Il fuoco lo scongela.","Stuck: it does not move, attack or dodge. Fire thaws it."
+hud.status.chilled.name,Gelo,Chill
+hud.status.chilled.desc,"Il boss rallenta a ogni freccia di ghiaccio; alla terza si ferma un attimo.","The boss slows down with every frost arrow; at the third it stops for a moment."
+hud.status.tempered.name,Temprato,Tempered
+hud.status.tempered.desc,"Appena scongelato: un'altra freccia di ghiaccio lo rallenta soltanto.","Just thawed: another frost arrow only slows it down."
+hud.status.sheltered.name,Protetto,Protected
+hud.status.sheltered.desc,Un guerriero vicino prende al tuo posto i colpi diretti a te.,A warrior nearby takes the blows aimed at you.
+hud.ability.chord,{shoulder}+{button},{shoulder}+{button}
+controls.action.camera_swap_shoulder,Cambia spalla (LB: toccato e rilasciato),Swap shoulder (LB: tap and release)
 controls.action.camera_front_view,Vista frontale (tieni premuto),Front view (hold)
 debug.performance,{fps} fotogrammi/s · {calls} chiamate di disegno · {primitives} primitive,{fps} frames/s · {calls} draw calls · {primitives} primitives
 debug.samples.host_decides,In gruppo i luoghi di prova li sceglie chi ospita,In a group the host chooses the test places
@@ -582,13 +658,19 @@ controls.action.interact_previous,Scelta prima nell'elenco degli inviti,Previous
 controls.action.interact_next,Scelta dopo nell'elenco degli inviti,Next choice in the interaction list
 controls.action.menu_tab_previous,Scheda prima (nei menu),Previous tab (in menus)
 controls.action.menu_tab_next,Scheda dopo (nei menu),Next tab (in menus)
+controls.action.craft_handwork,Lavora a mano (alla Fucina),Work by hand (at the Forge)
+controls.action.craft_act,Lavora a mano: il gesto,Work by hand: the gesture
+controls.action.craft_up,Lavora a mano: il segno in alto,Work by hand: the top sign
+controls.action.craft_right,Lavora a mano: il segno a destra,Work by hand: the right sign
+controls.action.craft_down,Lavora a mano: il segno in basso,Work by hand: the bottom sign
+controls.action.craft_left,Lavora a mano: il segno a sinistra,Work by hand: the left sign
 debug.console.prompt,"Scrivi un comando: «aiuto» li elenca, Tab completa i nomi","Type a command: «aiuto» lists them, Tab completes names"
 debug.console.help,Comandi:{commands},Commands:{commands}
 debug.console.help_line,{usage} — {help},{usage} — {help}
 debug.console.about.go,"porta nel luogo, nella stanza o nell'edificio; in gruppo porta tutti","takes you to the place, room or building; in a group it takes everyone"
 debug.console.about.floor,"porta all'ingresso del piano del dungeon; in gruppo porta tutti","takes you to the entrance of the dungeon floor; in a group it takes everyone"
 debug.console.about.enemy,fa nascere nemici della specie davanti a te,spawns enemies of the species in front of you
-debug.console.about.give,mette oggetti nel tuo inventario,puts items in your inventory
+debug.console.about.give,"mette oggetti nel tuo inventario, del grado che dici (common, good, fine, masterwork; se non lo dici, common)","puts items in your inventory, of the grade you say (common, good, fine, masterwork; common if you do not say)"
 debug.console.about.clock,porta l'ora del giorno,sets the time of day
 debug.console.about.day,porta il giorno della partita,sets the day of the game
 debug.console.about.heal,ti rende tutta la vita,restores all your health
@@ -598,6 +680,7 @@ debug.console.arg.floor,piano,floor
 debug.console.arg.species,specie,species
 debug.console.arg.item,oggetto,item
 debug.console.arg.count,quanti,how many
+debug.console.arg.grade,grado,grade
 debug.console.arg.clock,hh:mm,hh:mm
 debug.console.arg.day,n,n
 debug.console.done.go,Si va in {place},Going to {place}
@@ -619,6 +702,7 @@ error.console.too_long,Riga troppo lunga,Line too long
 error.console.unknown_place,Luogo sconosciuto: {value},Unknown place: {value}
 error.console.unknown_species,Specie sconosciuta: {value},Unknown species: {value}
 error.console.unknown_item,Oggetto sconosciuto: {value},Unknown item: {value}
+error.console.unknown_grade,"Grado sconosciuto: {value} (common, good, fine, masterwork)","Unknown grade: {value} (common, good, fine, masterwork)"
 error.console.bad_count,"Quanti: da 1 a 99, non {value}","How many: from 1 to 99, not {value}"
 error.console.bad_clock,"L'ora si scrive hh:mm, come 22:30: non {value}","Write the time as hh:mm, like 22:30: not {value}"
 error.console.bad_day,"Il giorno è un numero da 1, non {value}","The day is a number from 1, not {value}"

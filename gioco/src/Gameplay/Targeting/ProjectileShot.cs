@@ -67,7 +67,7 @@ public partial class ProjectileShot : Node3D
         world.AddChild(shot);
         shot.GlobalPosition = from;
         shot.Face(FromCore(shot._motion.Velocity));
-        if (ResourceLoader.Exists(VisualPath(projectile.Visual)) && GD.Load<PackedScene>(VisualPath(projectile.Visual)).Instantiate() is Node3D look)
+        if (LookPath(projectile) is { } path && GD.Load<PackedScene>(path).Instantiate() is Node3D look)
         {
             shot._look = look;
             shot.AddChild(look);
@@ -78,6 +78,19 @@ public partial class ProjectileShot : Node3D
 
     /// <summary>La scena dell'aspetto di un proiettile (ARCHITETTURA §11.2).</summary>
     public static string VisualPath(string visual) => $"res://scenes/visual/{visual}.tscn";
+
+    /// <summary>
+    /// La scena con cui si vede <paramref name="projectile"/>: la sua, o finché non c'è quella di ripiego (SNZ-301, <see cref="ProjectileDef.StandIn"/>: le
+    /// frecce speciali, che si vedono come la freccia di sempre finché non arrivano i loro modelli); <c>null</c> se non c'è nessuna delle due.
+    /// </summary>
+    public static string? LookPath(ProjectileDef projectile)
+    {
+        ArgumentNullException.ThrowIfNull(projectile);
+        var own = VisualPath(projectile.Visual);
+        return ResourceLoader.Exists(own) ? own
+            : projectile.StandIn is { } standIn && ResourceLoader.Exists(VisualPath(standIn)) ? VisualPath(standIn)
+            : null;
+    }
 
     public override void _PhysicsProcess(double delta)
     {

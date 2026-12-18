@@ -97,6 +97,13 @@ public partial class MembersProbe : Node
             var session = _main.Session;
             session.Settings = NetworkSettings.Loopback(_options.RequireInt("port"), _options.GetInt("local-port", 0));
             session.Transport = new EnetUpnpTransport(() => new FakePortOpener(false, string.Empty));
+            var received = _options.Get("received-file", string.Empty);
+            if (received.Length > 0)
+            {
+                // SNZ-306: tutto ciò che arriva a questo client, dove lo script cerca i memberId degli altri.
+                session.Transport = new RecordingTransport(session.Transport, received);
+            }
+
             var memberId = _options.Get("member-id", string.Empty);
             if (memberId.Length > 0)
             {

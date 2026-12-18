@@ -523,6 +523,7 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - A ogni salvataggio automatico, ogni membro collegato riceve la copia aggiornata della partita, che compare nel suo "Continua".
   - Dopo una sessione ospitata da A con B presente, B può ospitare la stessa partita dal suo PC e A vi si unisce ritrovando tutto com'era.
   - Se un membro si unisce con una copia più recente (giorno di gioco più avanti) di quella dell'ospite, entrambi vedono un avviso che lo dice prima che l'ingresso sia completato.
+  - La copia che arriva a un client non contiene il `memberId` degli altri giocatori (né in `members` né in `characters`; decisione della persona del 18/12/2026 su SNZ-305, D-1, e SNZ-306): li tengono solo l'ospite e il server. La guardia di `test-membri` resta verde.
 - **Area**: Rete · **MVP**: Sì · **Priorità**: Media · **Dipendenze**: T-011 · **Stato**: Da fare
 
 ## Personaggio

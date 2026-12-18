@@ -23,6 +23,8 @@ public static class DamageNumbersCheck
         [DamageNumberKind.Heal] = "DamageHealLabel",
         [DamageNumberKind.Parry] = "DamageParryLabel",
         [DamageNumberKind.Dodge] = "DamageDodgeLabel",
+        [DamageNumberKind.Burn] = "DamageBurnLabel",
+        [DamageNumberKind.Covered] = "DamageCoveredLabel",
     };
 
     /// <summary>Toglie i numeri a schermo, prima di un colpo da guardare.</summary>

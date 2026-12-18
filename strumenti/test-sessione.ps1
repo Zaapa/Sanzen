@@ -14,7 +14,8 @@
 # L'ospite controlla giocatori, rifiuti e salvataggio invariato e chiude la partita; ogni client
 # controlla di essere entrato (e di vedere l'ospite andarsene) o di essere rimasto nel menu col
 # messaggio. Lo script controlla poi che i memberId di settings.json dei client siano arrivati
-# all'ospite e che l'impronta dei dati della copia coi testi cambiati sia quella dell'ospite.
+# all'ospite, che il registro del gioco dell'ospite non li scriva interi (SNZ-292, SV-2) e che l'impronta dei dati della
+# copia coi testi cambiati sia quella dell'ospite.
 # Esce con 0 se ogni processo chiude con 0, senza righe d'errore del motore, e i controlli passano.
 #
 # Parametri:
@@ -151,6 +152,18 @@ foreach ($nome in 'c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7') {
     if ($trovato -and -not $altrove) { Write-Host "OK $($nome): l'ospite ha ricevuto il memberId $membro di settings.json ($atteso)" }
     else { Write-Host "FALLITO $($nome): il memberId $membro di settings.json non e' fra i '$atteso' dell'ospite"; $codice = 1 }
 }
+
+# SNZ-292 (SV-2, L-1): il registro del gioco dell'ospite non scrive mai un memberId intero (le righe della prova si', nel suo esito).
+$logOspite = Join-Path $script:Log 'test-sessione-ospite.log'
+$righeGioco = if (Test-Path -LiteralPath $logOspite) { @(Get-Content -LiteralPath $logOspite | Where-Object { $_ -match '^\[Sanzen\]' }) } else { @() }
+$interi = @(foreach ($nome in 'c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7') {
+    $impostazioni = Join-Path (Get-Salvataggi $nome) 'settings.json'
+    if (-not (Test-Path -LiteralPath $impostazioni)) { continue }
+    $membro = (Get-Content -LiteralPath $impostazioni -Raw | ConvertFrom-Json).memberId
+    if (@($righeGioco | Where-Object { $_.ToLowerInvariant().Contains($membro.ToLowerInvariant()) }).Count -gt 0) { $nome }
+})
+if ($righeGioco.Count -gt 0 -and $interi.Count -eq 0) { Write-Host "OK nel registro del gioco dell'ospite ($($righeGioco.Count) righe) nessun memberId intero dei client" }
+else { Write-Host "FALLITO nel registro del gioco dell'ospite ($($righeGioco.Count) righe) ci sono i memberId interi di: $($interi -join ', ')"; $codice = 1 }
 
 # L'impronta dei dati: uguale per la copia coi soli testi cambiati, diversa per quella col valore cambiato.
 function Get-Impronta([string]$Nome) {

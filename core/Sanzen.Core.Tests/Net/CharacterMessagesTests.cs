@@ -18,16 +18,17 @@ public sealed class CharacterMessagesTests
         "blacksmith",
         3,
         260,
-        [new NetPlacedItem(0, 0, new NetItem(Guid.Parse("a1b2c3d4-e5f6-4789-8abc-def012345678"), "iron_sword", 1))],
-        [new NetWornItem("chest", new NetItem(Guid.Parse("b2c3d4e5-f6a7-4890-9bcd-ef0123456789"), "leather_armor", 1)),
-         new NetWornItem("offhand", new NetItem(Guid.Parse("c3d4e5f6-a7b8-4901-8cde-f01234567890"), "wooden_shield", 1))]);
+        [new NetPlacedItem(0, 0, new NetItem(Guid.Parse("a1b2c3d4-e5f6-4789-8abc-def012345678"), "iron_sword", 1, "common"))],
+        [new NetWornItem("chest", new NetItem(Guid.Parse("b2c3d4e5-f6a7-4890-9bcd-ef0123456789"), "leather_armor", 1, "common")),
+         new NetWornItem("offhand", new NetItem(Guid.Parse("c3d4e5f6-a7b8-4901-8cde-f01234567890"), "wooden_shield", 1, "common"))]);
 
     [Fact]
-    public void TheProtocolVersion_IsThirtySix_AndAClientOfThirtyFiveIsRefused()
+    public void TheProtocolVersion_IsFortyTwo_AndAClientOfFortyOneIsRefused()
     {
-        Assert.Equal(37, NetProtocol.Version);
+        // SNZ-292 porta la 40, il lavoro a mano (SNZ-275) la 41, gli stati delle abilità (SNZ-298) la 42.
+        Assert.Equal(42, NetProtocol.Version);
         var host = new HostIdentity("0.1.0", NetProtocol.Version, "impronta");
-        var before = new JoinRequest("0.1.0", 36, "impronta", Character.MemberId, "Aiko");
+        var before = new JoinRequest("0.1.0", 41, "impronta", Character.MemberId, "Aiko");
 
         Assert.Equal(JoinRejection.VersionMismatch, JoinPolicy.Check(before, host, playersInSession: 1));
         Assert.Null(JoinPolicy.Check(before with { ProtocolVersion = NetProtocol.Version }, host, playersInSession: 1));
@@ -97,7 +98,7 @@ public sealed class CharacterMessagesTests
         var refusal = new AbilityRefusal(7, "ability_not_ready");
         var hit = new HealthUpdate(Guid.NewGuid(), 12, 30, Character.CharacterId, 5);
         var healed = new HealthUpdate(Character.CharacterId, 80, 110, null, 0);
-        var progress = new ProgressUpdate(Character.CharacterId, 2, 125);
+        var progress = new ProgressUpdate(Character.CharacterId, 2, 125, 45); // SNZ-273: anche l'esperienza del job
         var used = new AbilityUsed(Character.CharacterId, "arrow_shot", 1.2345678f, -0.3f, 0.45f); // SNZ-20: la mira e la carica, per la freccia degli altri
 
         Assert.Equal(request, AbilityRequest.FromBytes(request.ToBytes()));
@@ -113,6 +114,8 @@ public sealed class CharacterMessagesTests
         Assert.Equal(parried, HealthUpdate.FromBytes(parried.ToBytes()));
         Assert.Null(HealthUpdate.FromBytes((hit with { Guard = (GuardOutcome)7 }).ToBytes()));
         Assert.Equal(progress, ProgressUpdate.FromBytes(progress.ToBytes()));
+        Assert.Equal(45, ProgressUpdate.FromBytes(progress.ToBytes())!.JobExperience);
+        Assert.Equal(0, ProgressUpdate.FromBytes(new ProgressUpdate(Character.CharacterId, 2, 125).ToBytes())!.JobExperience);
         Assert.Equal(used, AbilityUsed.FromBytes(used.ToBytes()));
         Assert.True(used.IsFinite);
         Assert.Null(AbilityRequest.FromBytes(refusal.ToBytes()));
@@ -159,7 +162,7 @@ public sealed class CharacterMessagesTests
     public void TheStoreMessagesGoAndComeBack()
     {
         var take = new StoreTake("forge", 7, "iron_helmet", 1);
-        var contents = new StoreContents("forge", [new NetPlacedItem(1, 0, new NetItem(Guid.Parse("b2c3d4e5-f6a7-4890-9bcd-ef0123456789"), "iron_helmet", 1))]);
+        var contents = new StoreContents("forge", [new NetPlacedItem(1, 0, new NetItem(Guid.Parse("b2c3d4e5-f6a7-4890-9bcd-ef0123456789"), "iron_helmet", 1, "common"))]);
 
         Assert.Equal((26, 27), (StoreTake.TypeId, StoreContents.TypeId));
         Assert.Equal(take, StoreTake.FromBytes(take.ToBytes()));
@@ -178,7 +181,7 @@ public sealed class CharacterMessagesTests
     {
         var open = new ChestRequest("campo_base/Breakable/19/1/72", ChestAct.Open, 0, string.Empty, 0);
         var put = new ChestRequest("campo_base/Breakable/19/1/72", ChestAct.Put, 3, "coin", 12);
-        var contents = new ChestContents("campo_base/Breakable/19/1/72", "crate", 6, 4, [new NetPlacedItem(2, 1, new NetItem(Guid.Parse("b2c3d4e5-f6a7-4890-9bcd-ef0123456789"), "coin", 12))]);
+        var contents = new ChestContents("campo_base/Breakable/19/1/72", "crate", 6, 4, [new NetPlacedItem(2, 1, new NetItem(Guid.Parse("b2c3d4e5-f6a7-4890-9bcd-ef0123456789"), "coin", 12, "common"))]);
 
         Assert.Equal((29, 30), (ChestRequest.TypeId, ChestContents.TypeId));
         Assert.Equal(open, ChestRequest.FromBytes(open.ToBytes()));
@@ -192,6 +195,28 @@ public sealed class CharacterMessagesTests
         Assert.Null(ChestRequest.FromBytes((put with { Act = (ChestAct)9 }).ToBytes()));
         Assert.Null(ChestContents.FromBytes((contents with { Width = 0 }).ToBytes()));
         Assert.Null(ChestContents.FromBytes([ChestContents.TypeId, .. System.Text.Encoding.UTF8.GetBytes("{\"key\":\"a\",\"gatheringId\":\"crate\",\"width\":1,\"height\":1,\"items\":null}")]));
+    }
+
+    // SNZ-298: gli stati vanno e tornano col loro numero di tipo, e il colpo della bruciatura con la vita; tempi non numerici, negativi o troppo lunghi,
+    // cariche fuori misura, o chi protegge senza la protezione non si leggono.
+    [Fact]
+    public void TheStatusesGoAndComeBack_AndTheBurnTravelsWithTheHealth()
+    {
+        var protector = Guid.NewGuid();
+        var update = new StatusUpdate(Guid.NewGuid(), 2.5, 4, 0, 6, 1.5, 2, 3.5, 4, protector);
+
+        Assert.Equal(38, StatusUpdate.TypeId);
+        Assert.Equal(update, StatusUpdate.FromBytes(update.ToBytes()));
+        Assert.Null(StatusUpdate.FromBytes((update with { Burn = -1 }).ToBytes()));
+        Assert.Null(StatusUpdate.FromBytes((update with { Frozen = 1e9 }).ToBytes()));
+        Assert.Null(StatusUpdate.FromBytes((update with { Chill = -1 }).ToBytes()));
+        Assert.Null(StatusUpdate.FromBytes((update with { Sheltered = 0 }).ToBytes()));
+        Assert.Null(StatusUpdate.FromBytes(new HealthUpdate(Guid.NewGuid(), 1, 2, null, 0).ToBytes()));
+
+        var burn = new HealthUpdate(Guid.NewGuid(), 18, 30, protector, 2, Burn: true);
+        Assert.Equal(burn, HealthUpdate.FromBytes(burn.ToBytes()));
+        var covered = new HealthUpdate(Guid.NewGuid(), 30, 30, protector, 0, Guard: GuardOutcome.Covered);
+        Assert.Equal(covered, HealthUpdate.FromBytes(covered.ToBytes()));
     }
 
     // SNZ-254: l'avviso della grande cassa va e torna col suo numero di tipo; senza cassa, vuoto, o con un oggetto senza nome o senza
@@ -291,7 +316,7 @@ public sealed class CharacterMessagesTests
     {
         var give = new ItemOffer(2, "iron_ore", 5, Character.CharacterId);
         var drop = new ItemOffer(0, "iron_sword", 1, null);
-        var taken = new InventoryUpdate(4, 2, new NetItem(Guid.NewGuid(), "iron_ore", 3), true, "companion_full");
+        var taken = new InventoryUpdate(4, 2, new NetItem(Guid.NewGuid(), "iron_ore", 3, "common"), true, "companion_full");
         var refused = new InventoryUpdate(0, null, null, true, "give_too_far");
         var present = new PresentCharacters(
         [
@@ -307,6 +332,19 @@ public sealed class CharacterMessagesTests
         Assert.Null(ItemOffer.FromBytes(taken.ToBytes()));
     }
 
+    // SNZ-272: il grado viaggia con la pila, come testo; un messaggio con una pila senza grado non si legge.
+    [Fact]
+    public void TheGradeTravelsWithThePile_AndAPileWithoutItIsNotRead()
+    {
+        var update = new InventoryUpdate(5, null, new NetItem(Guid.Parse("a1b2c3d4-e5f6-4789-8abc-def012345678"), "forged_sword", 1, "masterwork"), true, null);
+        var bytes = update.ToBytes();
+        var json = System.Text.Encoding.UTF8.GetString(bytes, 1, bytes.Length - 1);
+
+        Assert.Equal(update, InventoryUpdate.FromBytes(bytes));
+        Assert.Contains("\"grade\":\"masterwork\"", json, StringComparison.Ordinal);
+        Assert.Null(InventoryUpdate.FromBytes([InventoryUpdate.TypeId, .. System.Text.Encoding.UTF8.GetBytes(json.Replace(",\"grade\":\"masterwork\"", string.Empty, StringComparison.Ordinal))]));
+    }
+
     [Fact]
     public void ThePresentCharacters_CarryThePiecesTheyWear()
     {
@@ -320,7 +358,7 @@ public sealed class CharacterMessagesTests
     [Fact]
     public void AFullInventory_FitsInAMessage()
     {
-        var full = Character with { Inventory = [.. Enumerable.Range(0, 60).Select(cell => new NetPlacedItem(cell % 10, cell / 10, new NetItem(Guid.NewGuid(), "healing_herb", 99)))] };
+        var full = Character with { Inventory = [.. Enumerable.Range(0, 60).Select(cell => new NetPlacedItem(cell % 10, cell / 10, new NetItem(Guid.NewGuid(), "healing_herb", 99, "common")))] };
 
         Assert.NotNull(CharacterReport.FromBytes(new CharacterReport(full, 0, []).ToBytes()));
     }

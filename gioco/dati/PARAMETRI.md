@@ -39,6 +39,7 @@ percorso (`sezione.campo`).
 | `combat.lockOnRange` | Fin dove si aggancia il guerriero (chi colpisce da vicino) tenendo premuto l'attacco: il nemico vivo più vicino davanti, entro questa distanza dai piedi ai piedi; la camera lo segue e il personaggio si gira verso di lui | metri | > 0 | 7.0 | SNZ-267 (l'aggancio) |
 | `combat.lockOnKeepRange` | Fin dove l'aggancio tiene: oltre si scioglie, e col tasto ancora tenuto non si riaggancia (si rilascia e si ripreme) | metri | almeno `lockOnRange` | 10.0 | SNZ-267 |
 | `combat.lockOnArcDegrees` | Quanto è largo il «davanti» in cui si cerca il nemico da agganciare, attorno allo sguardo; agganciato, lo si tiene anche se passa alle spalle | gradi | in (0, 360] | 120.0 | SNZ-267 |
+| `combat.lockOnMaxDownDegrees` | Quanto, al più, la camera agganciata guarda in basso: il nemico è inquadrato all'altezza del busto e l'orizzonte resta in vista | gradi | in [0, 60] | 4.0 | SNZ-267 |
 | `progression.shareRadius` | Distanza entro la quale un personaggio, nello stesso luogo, riceve l'esperienza di un nemico ucciso | metri | numero > 0 | 15.0 | T-014 (esperienza e livello) |
 | `progression.experiencePerKill` | Esperienza di base di un nemico ucciso: oggi vale per ogni nemico (vedi sotto) | punti esperienza | intero > 0 | 25 | T-014 |
 | `progression.levelThresholds` | Esperienza **totale** per raggiungere il livello 2, 3, 4…; il livello massimo è il numero delle soglie più 1 | punti esperienza | almeno una; interi > 0, ognuno maggiore del precedente | 100, 250, 450, 700, 1000, 1350, 1750, 2200, 2700 (livello massimo 10) | T-014 |
@@ -48,6 +49,41 @@ percorso (`sezione.campo`).
 | `inventory.maxStack` | Quanti oggetti uguali e impilabili (materiali, pozioni) stanno in un posto | oggetti | intero > 0 | 20 | T-015 (inventario) |
 | `inventory.giveDistance` | Entro quale distanza si dà un oggetto a un compagno | metri del mondo | numero > 0 | 3.0 | T-015 (dare a un compagno vicino) |
 | `inventory.pickUpDistance` | Entro quale distanza si raccoglie un oggetto da terra | metri del mondo | numero > 0 | 2.5 | T-010, T-015 (oggetti a terra) |
+| `inventory.grades.weaponDamage` | Quanto danno aggiunge a un'arma il suo grado: Comune, Buono, Fine, Capolavoro | danno | 4 interi ≥ 0, mai sotto il grado prima | [0, 1, 2, 4] | SNZ-272 (MINIGIOCO_FABBRO §4.1) |
+| `inventory.grades.armorDamageReduction` | Quanta riduzione del danno subito aggiunge a un'armatura il suo grado: Comune, Buono, Fine, Capolavoro | riduzione | 4 interi ≥ 0, mai sotto il grado prima | [0, 1, 2, 3] | SNZ-272 (MINIGIOCO_FABBRO §4.1) |
+| `crafting.gradeExperience` | Quanta esperienza del job dà il lavoro a mano di un oggetto: Comune, Buono, Fine, Capolavoro | esperienza | 4 interi ≥ 0, mai sotto il grado prima | [10, 15, 20, 30] | SNZ-273 (MINIGIOCO_FABBRO §4.3; li usa il lavoro a mano, SNZ-274) |
+| `crafting.quickCraftExperience` | Quanta esperienza del job dà una ricetta lavorata col clic («Forgia», «Prepara»), alla Fucina come al Laboratorio, e un lavoro a mano smesso dopo la colata (esce Comune) | esperienza | intero > 0 | 10 | SNZ-273 (MINIGIOCO_FABBRO §4.3) |
+| `crafting.gradeMinScores` | Il punteggio del lavoro a mano da cui comincia ogni grado: Comune, Buono, Fine, Capolavoro | punteggio (0-100) | 4 interi: il primo 0 (il Comune è il pavimento), poi sempre più alti, fino a 100 | [0, 50, 75, 92] | SNZ-274 (MINIGIOCO_FABBRO §4.1) |
+| `crafting.smeltSavings` | I gradini del risparmio di minerale della fusione: da `minScore` in su si risparmia `share` di ogni ingrediente, arrotondato per eccesso e mai sotto 1 | punteggio, parte | gradini con `minScore` da 1 a 100 e `share` in (0, 0.30], gli uni e le altre sempre più alti | [75 → 0.15, 95 → 0.30] | SNZ-274 (MINIGIOCO_FABBRO §4.2) |
+| `crafting.handwork.stepSeconds` | Il passaggio della camera da una postazione all'altra | secondi | numero > 0 | 1.0 | SNZ-274 (MINIGIOCO_FABBRO §3, §5.3) |
+| `crafting.handwork.resultSeconds` | Il riquadro dell'esito alla fine del lavoro | secondi | numero > 0 | 2.0 | SNZ-274 (MINIGIOCO_FABBRO §3, §5.3) |
+| `crafting.handwork.goodScore` | Quanto vale un gesto «buono» (il perfetto 100, il fuori 0) | punteggio | intero da 1 a 99 | 60 | SNZ-274 (MINIGIOCO_FABBRO §3, §5.3) |
+| `crafting.handwork.smelt.bellowsSeconds` | Quanto dura il mantice della fusione | secondi | numero > 0 | 8.0 | SNZ-274 (MINIGIOCO_FABBRO §3, §5.3) |
+| `crafting.handwork.smelt.heatPerPress` | Quanto sale il termometro a ogni pressione del mantice | parte della scala | numero in (0, 1] | 0.12 | SNZ-274 (MINIGIOCO_FABBRO §3, §5.3) |
+| `crafting.handwork.smelt.heatLossPerSecond` | Quanto scende da solo il termometro | parte della scala al secondo | numero > 0 | 0.18 | SNZ-274 (MINIGIOCO_FABBRO §3, §5.3) |
+| `crafting.handwork.smelt.band` | La fascia giusta del termometro | parte della scala | [da, a] dentro [0, 1], da < a | [0.55, 0.75] | SNZ-274 (MINIGIOCO_FABBRO §3, §5.3) |
+| `crafting.handwork.smelt.pourSeconds` | Quanto si può tenere la colata, al più | secondi | numero > 0 | 3.0 | SNZ-274 (MINIGIOCO_FABBRO §3, §5.3) |
+| `crafting.handwork.smelt.pourPerSecond` | Quanto si riempie lo stampo (1 è la tacca) | parte al secondo | numero > 0 | 0.40 | SNZ-274 (MINIGIOCO_FABBRO §3, §5.3) |
+| `crafting.handwork.smelt.pourGood` | Dove lasciare la colata per una colata buona | parte dello stampo | [da, a], 0 ≤ da < a | [0.85, 1.0] | SNZ-274 (MINIGIOCO_FABBRO §3, §5.3) |
+| `crafting.handwork.smelt.pourPerfect` | Dove lasciare la colata per una colata perfetta | parte dello stampo | [da, a] dentro `pourGood` | [0.92, 1.0] | SNZ-274 (MINIGIOCO_FABBRO §3, §5.3) |
+| `crafting.handwork.smelt.bandShare` | Quanto pesa nel punteggio della fusione il tempo nella fascia (il resto è la colata) | parte | numero in [0, 1] | 0.7 | SNZ-274 (MINIGIOCO_FABBRO §3, §5.3) |
+| `crafting.handwork.smelt.weight` | Il peso della fusione nel punteggio del lavoro | peso | intero > 0 | 1 | SNZ-274 (MINIGIOCO_FABBRO §3, §5.3) |
+| `crafting.handwork.hammer.ringSeconds` | Quanto ci mette l'anello a stringersi sul segno | secondi | numero > 0 | 1.0 | SNZ-274 (MINIGIOCO_FABBRO §3, §5.3) |
+| `crafting.handwork.hammer.pauseSeconds` | La pausa fra due segni della martellatura | secondi | numero > 0 | 0.5 | SNZ-274 (MINIGIOCO_FABBRO §3, §5.3) |
+| `crafting.handwork.hammer.perfect` | Lo scarto di un colpo perfetto, prima o dopo | secondi | numero > 0 | 0.08 | SNZ-274 (MINIGIOCO_FABBRO §3, §5.3) |
+| `crafting.handwork.hammer.good` | Lo scarto di un colpo buono | secondi | numero in (`perfect`, `ringSeconds`] | 0.18 | SNZ-274 (MINIGIOCO_FABBRO §3, §5.3) |
+| `crafting.handwork.hammer.weight` | Il peso della martellatura nel punteggio del lavoro | peso | intero > 0 | 2 | SNZ-274 (MINIGIOCO_FABBRO §3, §5.3) |
+| `crafting.handwork.quench.coolSeconds` | Quanto ci mette il pezzo a raffreddarsi dal rosso al grigio | secondi | numero > 0 | 4.0 | SNZ-274 (MINIGIOCO_FABBRO §3, §5.3) |
+| `crafting.handwork.quench.strawSeconds` | Il centro della finestra paglia, dall'inizio del raffreddamento | secondi | numero in (0, `coolSeconds`) | 2.5 | SNZ-274 (MINIGIOCO_FABBRO §3, §5.3) |
+| `crafting.handwork.quench.perfectSeconds` | La finestra perfetta dell'immersione, intera, attorno al centro | secondi | numero > 0 | 0.4 | SNZ-274 (MINIGIOCO_FABBRO §3, §5.3) |
+| `crafting.handwork.quench.goodSeconds` | La finestra buona, in più da ogni lato della perfetta | secondi | numero > 0 | 0.5 | SNZ-274 (MINIGIOCO_FABBRO §3, §5.3) |
+| `crafting.handwork.quench.holdSeconds` | Quanto tenere giù il pezzo finché il vapore si ferma (prima, la parte del tenere si dimezza) | secondi | numero > 0 | 1.5 | SNZ-274 (MINIGIOCO_FABBRO §3, §5.3) |
+| `crafting.handwork.quench.timingShare` | Quanto pesa nel punteggio della tempra il momento (il resto è il tenere) | parte | numero in [0, 1] | 0.7 | SNZ-274 (MINIGIOCO_FABBRO §3, §5.3) |
+| `crafting.handwork.quench.weight` | Il peso della tempra nel punteggio del lavoro | peso | intero > 0 | 1 | SNZ-274 (MINIGIOCO_FABBRO §3, §5.3) |
+| `crafting.handwork.sequence.promptSeconds` | Quanto dura la barra di un segno della sequenza | secondi | numero > 0 | 1.0 | SNZ-274 (MINIGIOCO_FABBRO §3, §5.3) |
+| `crafting.handwork.sequence.pauseSeconds` | La pausa fra due segni della sequenza | secondi | numero > 0 | 0.3 | SNZ-274 (MINIGIOCO_FABBRO §3, §5.3) |
+| `crafting.handwork.sequence.perfectShare` | La parte della barra, dall'inizio, in cui il segno è perfetto (dopo è buono) | parte | numero in (0, 1) | 0.5 | SNZ-274 (MINIGIOCO_FABBRO §3, §5.3) |
+| `crafting.handwork.sequence.weight` | Il peso della sequenza nel punteggio del lavoro | peso | intero > 0 | 1 | SNZ-274 (MINIGIOCO_FABBRO §3, §5.3) |
 | `interaction.reach` | Entro quale distanza dal corpo del personaggio compare l'invito di un'interazione (parlare con un mercante; poi il baule, il letto, il portale): basta oltre un bancone | metri del mondo | numero > 0 | 3.0 | SNZ-30 (T-030, la città) |
 | `interaction.workReach` | Entro quale distanza dal bordo del lotto si usa una struttura costruita (lavorarci, prendere dal suo deposito): lo controlla l'ospite, non la schermata | metri del mondo | numero > 0 | 4.0 | SNZ-230 |
 | `relay.address` | IPv4 del relay delle partite fra case (A-27); vuoto finché il relay non c'è, e allora «Ospita» non lo prova | indirizzo | IPv4 (non 0.0.0.0) o vuoto | vuoto (l'indirizzo lo dà la persona prima di R-6) | R-3 (Ospita via relay) |
@@ -88,6 +124,15 @@ percorso (`sezione.campo`).
 | `toasts.seconds` | Quanto resta a schermo un avviso piccolo prima di svanire | secondi | numero > 0 | 4.0 | SNZ-269 |
 | `toasts.fadeSeconds` | Quanto dura la dissolvenza alla fine | secondi | da 0 a `toasts.seconds` | 0.6 | SNZ-269 |
 | `toasts.staggerSeconds` | Il ritardo fra un avviso e il successivo di uno stesso gruppo: compaiono uno dopo l'altro | secondi | numero ≥ 0 | 0.25 | SNZ-269 |
+| `status.temperedSeconds` | Dopo un congelamento, per quanto il nemico è temprato: un'altra freccia di ghiaccio lo rallenta soltanto | secondi | numero > 0 | 6.0 | SNZ-298 (gli stati, docs/ABILITA_CLASSE.md §1.3) |
+| `status.temperedSlow` | Quanto toglie al passo e al ritmo d'attacco una freccia di ghiaccio su un temprato | parte | da 0 (escluso) a 1 | 0.4 | SNZ-298 |
+| `status.temperedSlowSeconds` | Per quanto dura quel rallentamento | secondi | numero > 0 | 3.0 | SNZ-298 |
+| `status.chillSlowPerStack` | Il gelo sul boss (D5): quanto toglie al passo e al ritmo ogni carica; le cariche insieme non oltre 1 | parte | da 0 (escluso) a 1 | 0.2 | SNZ-298 |
+| `status.chillMaxStacks` | Le cariche del gelo: all'ultima il boss si congela per `bossFreezeSeconds`, e le cariche ripartono | cariche | intero ≥ 1 | 3 | SNZ-298 |
+| `status.chillSeconds` | Quanto dura il gelo, rinnovato da ogni freccia; finito, le cariche tornano a zero | secondi | numero > 0 | 4.0 | SNZ-298 |
+| `status.bossFreezeSeconds` | Per quanto si ferma il boss all'ultima carica del gelo | secondi | numero > 0 | 1.0 | SNZ-298 |
+| `status.bossTemperedSeconds` | Per quanto il boss resta temprato dopo: il ghiaccio gli dà solo le cariche del gelo, senza fermarlo | secondi | numero > 0 | 15.0 | SNZ-298 |
+| `status.bossTauntShare` | La parte della provocazione che vale su un boss | parte | da 0 (escluso) a 1 | 0.5 | SNZ-298 |
 
 Un parametro nuovo lo porta la card che lo usa: un campo nel record della sua sezione
 (`core/Sanzen.Core/Data/Parameters/`), il valore qui sopra e una riga in questa tabella, con unità,
@@ -101,7 +146,7 @@ suo tipo, in `proiettili.json`, e l'altezza da cui parte è dell'abilità, in `a
 **La grafica non sta qui** (SNZ-96, `docs/ARCHITETTURA.md` §7.6): i valori di Bassa, Media e Alta e le misure di ombre e
 nebbia stanno in `gioco/dati/grafica.json`, che non cambia le regole e non entra nell'impronta dei dati.
 
-**La luce del giorno non sta qui** (SNZ-23, `docs/ARCHITETTURA.md` §7.6): come cambiano con l'ora il sole, il cielo e la luce
+**La luce del giorno non sta qui** (SNZ-23, `docs/ARCHITETTURA.md` §7.6): come cambiano con l'ora il sole, il cielo (coi colori, le stelle e le nuvole dipinte, SNZ-271) e la luce
 d'ambiente sta in `gioco/dati/luce.json`, anche lui fuori dall'impronta dei dati.
 
 ### La crescita del personaggio (`progression`, T-014)
@@ -285,6 +330,7 @@ Le abilità stanno in `abilita.json`: `targeting` (`shape` `self`, o `melee_arc`
 | `abilita.json` | `basic_strike`, `arrow_shot` | `staminaCost` 20 il colpo, 25 la freccia (SNZ-246): la stamina che costa usarla a chi ne ha; 0 se manca, al più 10000 |
 | `classi.json` | `warrior`, `archer` | `stamina`: `max` 100, `perSecond` 20 (SNZ-246). A zero è finita finché non torna piena: gli attacchi partono più piano (`combat.spentSlowdown`) e non spendono, lo scudo si alza in `guard.raiseSeconds` (0,15) per `combat.spentSlowdown`; torna di `perSecond` al secondo, non a scudo alzato. Lo scudo del guerriero (`guard.staminaPerBlock` 25) spende la stessa |
 | `classi.json` | `warrior`, `archer` | `basicAttack`: `basic_strike` (l'arciere avrà il suo proiettile con T-020) |
+| `classi.json` | `warrior`, `archer` | `abilities` (SNZ-297): le abilità dei due posti della classe, in ordine di comando (`ability_1`: R, o LB tenuto + X; `ability_2`: F, o LB tenuto + Y), al più 2 e diverse, dal livello 1. Vuote finché non arrivano le abilità vere (docs/ABILITA_CLASSE.md §9, card C, D, E). Ognuna ha in `abilita.json` il suo `staminaCost` e il suo `cooldownSeconds`; senza la stamina che costa, o con la stamina finita, non parte (la persona, 18/12, D4), e lo dice un avviso |
 | `classi.json` | `warrior`, `archer` | `visual`: la scena coi pezzi addosso; `showsWeapon` `true` per il guerriero, `false` per l'arciere finché colpisce da vicino (SNZ-5) |
 | `oggetti.json` | `healing_potion` | `heal` 30: la cura della pozione, applicata con l'effetto `heal` |
 

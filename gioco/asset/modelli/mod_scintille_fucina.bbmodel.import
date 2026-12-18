@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://cabmk0uoinktm"
+path="res://.godot/imported/mod_scintille_fucina.bbmodel-1bfd925a5a3895953971659db92ac080.scn"
+
+[deps]
+
+source_file="res://asset/modelli/mod_scintille_fucina.bbmodel"
+dest_files=["res://.godot/imported/mod_scintille_fucina.bbmodel-1bfd925a5a3895953971659db92ac080.scn"]
+
+[params]
+

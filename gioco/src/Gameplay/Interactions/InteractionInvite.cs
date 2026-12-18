@@ -141,7 +141,9 @@ public partial class InteractionInvite : CanvasLayer
             return;
         }
 
-        var isPressed = Input.IsActionPressed(ActionName);
+        // Col dorsale tenuto X è un'abilità (SNZ-297), e resta sua finché non si rilascia: non interagisce.
+        var chorded = Player is PlayerController { Combat.Chord: var chord } && chord.Claims(0);
+        var isPressed = !chorded && Input.IsActionPressed(ActionName);
         if (_held is { } held && (held != Chosen || !isPressed))
         {
             _held = null;
@@ -159,7 +161,7 @@ public partial class InteractionInvite : CanvasLayer
                 holding(true, delta);
             }
         }
-        else if (Chosen is { } chosen && Input.IsActionJustPressed(ActionName))
+        else if (Chosen is { } chosen && !chorded && Input.IsActionJustPressed(ActionName))
         {
             chosen.Use();
         }

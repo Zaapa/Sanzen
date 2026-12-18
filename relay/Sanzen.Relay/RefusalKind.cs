@@ -15,4 +15,8 @@ public enum RefusalKind
     BandwidthDropped,
     UnknownSender,
     AskBadSecret,
+    ClaimBadKey,
+    RenewBadKey,
+    ClaimClockSkew,
+    ClaimReplayed,
 }

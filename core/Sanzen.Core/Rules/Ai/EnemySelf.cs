@@ -27,4 +27,7 @@ public sealed record EnemySelf(Vector3 Position, float Yaw, Vector3 Home, IReadO
 
     /// <summary>Se il suo attacco è carico (SNZ-223): se no, combattendo, gira attorno al bersaglio.</summary>
     public bool IsAttackReady { get; init; } = true;
+
+    /// <summary>Chi l'ha provocato (SNZ-300, lo stato «provocato»): insegue e attacca solo lui, finché dura; <c>null</c> se non è provocato.</summary>
+    public Guid? TauntedBy { get; init; }
 }

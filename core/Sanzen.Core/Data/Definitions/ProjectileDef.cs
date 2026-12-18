@@ -50,12 +50,23 @@ public sealed record ProjectileDef(ProjectileId Id, string Visual, double MinSpe
     /// <summary>Attorno a quale asse del suo aspetto gira.</summary>
     public ProjectileSpinAxis SpinAxis { get; init; } = ProjectileSpinAxis.Forward;
 
+    /// <summary>
+    /// L'aspetto che si mostra finché la scena di <see cref="Visual"/> non c'è (SNZ-301: le frecce speciali, prima dei loro modelli), con lo stesso
+    /// percorso; <c>null</c> se non ne ha uno, e allora senza la scena non si vede.
+    /// </summary>
+    public string? StandIn { get; init; }
+
     public void Validate(ValidationScope scope)
     {
         ArgumentNullException.ThrowIfNull(scope);
         if (string.IsNullOrEmpty(Visual))
         {
             scope.Report("visual", ContentErrorCodes.InvalidValue, "\"\"");
+        }
+
+        if (StandIn is { } standIn && string.IsNullOrWhiteSpace(standIn))
+        {
+            scope.Report("standIn", ContentErrorCodes.InvalidValue, "l'aspetto di ripiego vuoto: manca il nome della scena");
         }
 
         Require(scope, "minSpeed", MinSpeed, MinSpeed is > 0 and <= MostSpeed, $"(0, {Format(MostSpeed)}]");

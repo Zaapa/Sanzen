@@ -17,4 +17,10 @@ public enum DamageNumberKind
 
     /// <summary>Una schivata: il segno, senza numero.</summary>
     Dodge,
+
+    /// <summary>Un colpo della bruciatura (SNZ-298): un numero più piccolo, arancione, a ogni colpo.</summary>
+    Burn,
+
+    /// <summary>Un colpo preso al suo posto da chi lo protegge (SNZ-298): la parola «Protetto», senza numero.</summary>
+    Covered,
 }

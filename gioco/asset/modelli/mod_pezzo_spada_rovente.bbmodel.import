@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://d17xjv1pio0bu"
+path="res://.godot/imported/mod_pezzo_spada_rovente.bbmodel-5aedc5217d060cfad6b0dcb845a364a8.scn"
+
+[deps]
+
+source_file="res://asset/modelli/mod_pezzo_spada_rovente.bbmodel"
+dest_files=["res://.godot/imported/mod_pezzo_spada_rovente.bbmodel-5aedc5217d060cfad6b0dcb845a364a8.scn"]
+
+[params]
+

@@ -32,8 +32,11 @@ public interface ITransportFactory
     /// Sull'ospite, dopo <see cref="CreateHost"/>: apre la partita sul relay col peer <paramref name="hostPeer"/>
     /// (i <c>BIND</c> partono dal suo socket), dal canale di controllo legato a <paramref name="bindAddress"/>.
     /// <c>null</c> se questo trasporto non ha il relay. L'esito arriva dal passo per fotogramma (<see cref="Poll"/>).
+    /// Con <paramref name="fixedMatch"/> diverso da 0 (il server dedicato, SNZ-295) la chiave è quella del server e la partita è la
+    /// partita fissa di quel numero: <c>CLAIM</c> invece di <c>OPEN</c>, rinnovo ogni ora e tentativi senza fine; con 0, <c>OPEN</c> con la
+    /// chiave del gruppo, come l'ospite di oggi.
     /// </summary>
-    IRelayHost? OpenRelay(MultiplayerPeer hostPeer, RelayParameters relay, byte[] groupKey, string bindAddress);
+    IRelayHost? OpenRelay(MultiplayerPeer hostPeer, RelayParameters relay, byte[] key, string bindAddress, uint fixedMatch = 0);
 
     /// <summary>
     /// Il passo per fotogramma (indicazione della prova R-1): sull'ospite il canale di controllo del relay

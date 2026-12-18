@@ -155,6 +155,16 @@ public static class DebugConsoleCheck
         Expect(Held() == before + 3, $"«dai {item.Id.Value} 3»: nell'inventario ce ne sono {Held()}, prima {before}");
         Expect(console.Lines.LastOrDefault() == Filled(DebugCommands.GiveKey, ("count", "3"), ("item", item.Id.Value)), $"dopo «dai» la console dice «{console.Lines.LastOrDefault()}»");
 
+        // SNZ-272: «dai» col grado, dopo quanti: la pila nuova è di quel grado; un grado che non c'è ha il suo errore.
+        var weapon = content.Items.All.First(definition => definition.Kind == Sanzen.Core.Data.Definitions.ItemKind.Weapon);
+        console.Enter($"dai {weapon.Id.Value} 1 fine");
+        await Frames(host, 2);
+        var fine = carried.Inventory.Slots.Count(pile => pile?.ItemId == weapon.Id && pile.Grade == Sanzen.Core.Data.Definitions.ItemGrade.Fine);
+        Expect(fine == 1, $"«dai {weapon.Id.Value} 1 fine»: nell'inventario ci sono {fine} pile Fine di {weapon.Id.Value}; la console dice «{console.Lines.LastOrDefault()}»");
+        console.Enter($"dai {weapon.Id.Value} 1 leggendario");
+        await Frames(host, 1);
+        Expect(console.Lines.LastOrDefault() == "Grado sconosciuto: leggendario (common, good, fine, masterwork)", $"«dai … leggendario» dice «{console.Lines.LastOrDefault()}»");
+
         // «ora»: l'orologio della partita.
         console.Enter("ora 22:30");
         await Frames(host, 1);

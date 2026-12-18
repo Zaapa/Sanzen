@@ -16,7 +16,7 @@ namespace Sanzen.Core.Sim;
 /// </summary>
 public static class PlayerCombatants
 {
-    /// <summary>Il combattente del personaggio <paramref name="characterId"/>, con l'attacco base della classe, la sua stamina se ne ha (SNZ-246), il suo scudo se para (SNZ-190) e la vita piena.</summary>
+    /// <summary>Il combattente del personaggio <paramref name="characterId"/>, con l'attacco base della classe, le abilità dei suoi posti (SNZ-297), la sua stamina se ne ha (SNZ-246), il suo scudo se para (SNZ-190) e la vita piena.</summary>
     public static Combatant Create(Guid characterId, ClassDef characterClass, int level, EquipmentBonus equipment, GameParameters parameters)
     {
         ArgumentNullException.ThrowIfNull(characterClass);
@@ -34,6 +34,11 @@ public static class PlayerCombatants
             Stamina = stamina,
             Guard = characterClass.Guard is { } guard && stamina is not null ? new ShieldGuard(guard, stamina) : null,
         };
+        foreach (var ability in characterClass.Abilities)
+        {
+            combatant.Abilities.Slot(ability);
+        }
+
         Refresh(combatant, level, equipment, parameters.Progression);
         combatant.Health.Restore(combatant.Health.Max);
         return combatant;

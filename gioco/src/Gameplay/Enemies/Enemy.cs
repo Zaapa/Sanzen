@@ -5,6 +5,7 @@ using Sanzen.Boot;
 using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Data.Parameters;
+using Sanzen.Core.Events;
 using Sanzen.Core.Rules.Ai;
 using Sanzen.Core.Rules.Characters;
 using Sanzen.Core.Rules.Combat;
@@ -80,6 +81,10 @@ public partial class Enemy : CharacterBody3D, IShownGestures, IShownMark
     private Vector3 _dodgeWay;
     private double _dodgeLeft;
 
+    // La spinta di un colpo (SNZ-299): la velocità in piano e per quanto ancora.
+    private Vector3 _pushVelocity;
+    private double _pushLeft;
+
     /// <summary>Quanto in fretta si gira, in gradi al secondo.</summary>
     [Export]
     public float TurnDegreesPerSecond { get; set; }
@@ -122,6 +127,9 @@ public partial class Enemy : CharacterBody3D, IShownGestures, IShownMark
     /// arriva con lo stato del nemico, nel byte di <see cref="Mark"/> (SNZ-234). La mostra <see cref="UI.AwarenessMarks"/>.
     /// </summary>
     public Awareness Awareness { get; set; }
+
+    /// <summary>Le icone dei suoi stati, con l'arco che si svuota (SNZ-302): le legge <see cref="UI.AwarenessMarks"/>, una per nemico e riusata.</summary>
+    public StatusDial StatusDial { get; } = new();
 
     /// <summary>L'icona in un byte (<see cref="IShownMark"/>, <see cref="Core.Rules.Ai.Awareness.Pack"/>): così la porta la rete.</summary>
     public byte Mark
@@ -257,6 +265,7 @@ public partial class Enemy : CharacterBody3D, IShownGestures, IShownMark
         {
             _caster.Bind(_simulation, Combatant);
             Combatant.Evade = Evade;
+            _events.CombatantKnockedBack += OnKnockedBack;
         }
 
         _home ??= GlobalPosition;
@@ -269,6 +278,7 @@ public partial class Enemy : CharacterBody3D, IShownGestures, IShownMark
 
     public override void _ExitTree()
     {
+        _events.CombatantKnockedBack -= OnKnockedBack;
         _simulation.State.Combat.Remove(Combatant.Id);
         _pack?.Leave(this);
     }
@@ -290,6 +300,7 @@ public partial class Enemy : CharacterBody3D, IShownGestures, IShownMark
             Chance = Roll(),
             HealthShare = Combatant.Health.Max > 0 ? (double)Combatant.Health.Current / Combatant.Health.Max : 0,
             IsAttackReady = Combatant.Abilities.IsReady(Stage.Abilities[0]),
+            TauntedBy = Combatant.Statuses.TauntedBy, // provocato dal balzo del protettore (SNZ-300)
         };
         var intent = Brain.Decide(perception, self);
         (Memory, Intent, Awareness) = (intent.Memory, intent, Awareness.Of(intent.Memory, _parameters));
@@ -312,15 +323,27 @@ public partial class Enemy : CharacterBody3D, IShownGestures, IShownMark
     private void Execute(AiIntent intent, AiPerception perception, double delta)
     {
         var seconds = (float)delta;
-        if (Combatant.IsStaggered)
+        if (_pushLeft > 0)
         {
-            // Barcolla (SNZ-190): l'attacco è finito, e sta dov'è.
+            // Spinto via da un colpo (SNZ-299): l'attacco in preparazione è perso, e va dove lo porta la spinta.
+            (_attackClock, _attack) = (-1, null);
+            _pushLeft -= delta;
+            Velocity = _pushVelocity with { Y = IsOnFloor() ? 0f : Velocity.Y - (Gravity * seconds) };
+            MoveAndSlide();
+            return;
+        }
+
+        if (Combatant.IsStaggered || Combatant.Statuses.IsFrozen)
+        {
+            // Barcolla (SNZ-190), o è congelato (SNZ-298): l'attacco è finito, e sta dov'è.
             (_attackClock, _attack) = (-1, null);
             Velocity = Vector3.Zero with { Y = IsOnFloor() ? 0f : Velocity.Y - (Gravity * seconds) };
             MoveAndSlide();
             return;
         }
 
+        // Rallentato o col gelo (SNZ-298): il passo e il ritmo dell'attacco perdono la loro parte.
+        var pace = Combatant.Statuses.PaceShare;
         var velocity = Vector3.Zero;
         Vector3? face = intent.LookAt is { } look ? FromCore(look) : intent.Destination is { } to ? FromCore(to) : null;
         if (_dodgeLeft > 0 && Tactics is { } tactics)
@@ -331,7 +354,7 @@ public partial class Enemy : CharacterBody3D, IShownGestures, IShownMark
         }
         else if (_attackClock >= 0 && _attack is { } attack)
         {
-            velocity = Attacking(attack, perception, delta);
+            velocity = Attacking(attack, perception, delta * pace) * (float)pace;
             face = attack.Lunge is { } lunge && _attackClock >= lunge.TakeoffSeconds ? GlobalPosition + _lungeWay : _targetAt;
         }
         else if (intent.Attack is { } target && Combatant.Abilities.IsReady(Stage.Abilities[0]))
@@ -342,7 +365,7 @@ public partial class Enemy : CharacterBody3D, IShownGestures, IShownMark
         else if (intent.Destination is { } destination && intent.Pace != AiPace.Stand)
         {
             var way = (FromCore(destination) - GlobalPosition) with { Y = 0f };
-            var speed = (float)(Stage.BaseStats.MoveSpeed * (intent.Pace == AiPace.Run ? 1 : _parameters.WalkShare));
+            var speed = (float)(Stage.BaseStats.MoveSpeed * (intent.Pace == AiPace.Run ? 1 : _parameters.WalkShare) * pace);
             velocity = way.LengthSquared() > 1e-6f ? way.Normalized() * speed : Vector3.Zero;
         }
 
@@ -358,6 +381,23 @@ public partial class Enemy : CharacterBody3D, IShownGestures, IShownMark
         MoveAndSlide();
     }
 
+    /// <summary>Quante volte è stato spinto via da un colpo (SNZ-299), su chi decide.</summary>
+    public int KnockedBack { get; private set; }
+
+    // Su chi decide: un colpo lo spinge via (SNZ-299), in piano, lontano da dove è partito; dritto all'indietro se è partito da dove sta lui.
+    private void OnKnockedBack(CombatantKnockedBack knocked)
+    {
+        if (knocked.TargetId != Combatant.Id || IsDying)
+        {
+            return;
+        }
+
+        var away = (GlobalPosition - FromCore(knocked.From)) with { Y = 0f };
+        away = away.LengthSquared() > 1e-6f ? away.Normalized() : GlobalBasis.Z;
+        (_pushVelocity, _pushLeft) = (away * (float)(knocked.Metres / knocked.Seconds), knocked.Seconds);
+        KnockedBack++;
+    }
+
     // Su chi decide, quando un colpo di attacker sta per prenderlo (Combatant.Evade): se lo vede arrivare e il caso vuole, lo schiva. I secondi
     // in cui i colpi non lo toccano; 0 se non schiva.
     private double Evade(Combatant attacker)
@@ -367,7 +407,7 @@ public partial class Enemy : CharacterBody3D, IShownGestures, IShownMark
             return 0;
         }
 
-        var isBusy = _attackClock >= 0 || _dodgeLeft > 0 || Combatant.IsStaggered;
+        var isBusy = _attackClock >= 0 || _dodgeLeft > 0 || Combatant.IsStaggered || Combatant.Statuses.IsFrozen;
         if (_reflex.TryDodge(Stage.Senses, ToCore(GlobalPosition), GlobalRotation.Y, attacker.Position, isBusy, Roll(), Roll()) is not { } way)
         {
             return 0;

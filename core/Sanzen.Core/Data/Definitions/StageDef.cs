@@ -27,6 +27,12 @@ public sealed record StageDef(StageId Id, string Visual, string Brain, StageStat
     /// <summary>Come combatte (SNZ-223): schivate e riposizionamento; <c>null</c> combatte da fermo, come prima.</summary>
     public EnemyTactics? Tactics { get; init; }
 
+    /// <summary>Il rango (SNZ-298): un boss prende gli stati a modo suo (<see cref="StageRank.Boss"/>); <see cref="StageRank.Normal"/> se manca.</summary>
+    public StageRank Rank { get; init; }
+
+    /// <summary>Quanto resiste agli stati (SNZ-298); <c>null</c> non resiste a niente.</summary>
+    public StatusResistDef? StatusResist { get; init; }
+
     internal void Validate(ValidationScope scope, string field)
     {
         if (string.IsNullOrEmpty(Visual))
@@ -53,6 +59,7 @@ public sealed record StageDef(StageId Id, string Visual, string Brain, StageStat
         Senses.Validate(scope, $"{field}.senses");
         Body?.Validate(scope, $"{field}.body");
         Tactics?.Validate(scope, $"{field}.tactics");
+        StatusResist?.Validate(scope, $"{field}.statusResist");
         for (var index = 0; index < Loot.Count; index++)
         {
             Loot[index].Validate(scope, $"{field}.loot[{index.ToString(CultureInfo.InvariantCulture)}]");

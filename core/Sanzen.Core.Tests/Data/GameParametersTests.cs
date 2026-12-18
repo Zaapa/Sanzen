@@ -238,6 +238,8 @@ public class GameParametersTests
     [InlineData("\"lockOnKeepRange\": 10.0", "\"lockOnKeepRange\": 6.0", "combat.lockOnKeepRange", ContentErrorCodes.OutOfRange)]
     [InlineData("\"lockOnArcDegrees\": 120.0", "\"lockOnArcDegrees\": 0", "combat.lockOnArcDegrees", ContentErrorCodes.OutOfRange)]
     [InlineData("\"lockOnArcDegrees\": 120.0", "\"lockOnArcDegrees\": 400", "combat.lockOnArcDegrees", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"lockOnMaxDownDegrees\": 4.0", "\"lockOnMaxDownDegrees\": -1", "combat.lockOnMaxDownDegrees", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"lockOnMaxDownDegrees\": 4.0", "\"lockOnMaxDownDegrees\": 61", "combat.lockOnMaxDownDegrees", ContentErrorCodes.OutOfRange)]
     [InlineData("\"lowHealthShare\": 0.25", "\"lowHealthShare\": 25", "face.lowHealthShare", ContentErrorCodes.OutOfRange)]
     [InlineData("[\"neutral\", \"ajar\", \"open\"]", "[\"open\"]", "face.talkMouths", ContentErrorCodes.InvalidValue)]
     [InlineData("\"walkShare\": 0.5", "\"walkShare\": 0", "enemies.walkShare", ContentErrorCodes.OutOfRange)]
@@ -313,6 +315,120 @@ public class GameParametersTests
     [InlineData("\"giveDistance\": 2.5", "\"giveDistance\": 0", "inventory.giveDistance")]
     [InlineData("\"pickUpDistance\": 1.5", "\"pickUpDistance\": 0", "inventory.pickUpDistance")]
     public void Load_InventoryParameterNotPositive_IsOutOfRangeNamingItsPath(string valid, string wrong, string field)
+    {
+        var text = TestParameters.Valid.Replace(valid, wrong, StringComparison.Ordinal);
+        Assert.NotEqual(TestParameters.Valid, text);
+
+        var error = Assert.Single(LoadErrors(text));
+
+        Assert.Equal((Parameters, field, ContentErrorCodes.OutOfRange), (error.File, error.Field, error.Code));
+    }
+
+    // SNZ-272: i bonus dei gradi, uno per grado per le armi e per le armature.
+    [Fact]
+    public void Load_ReadsTheGradeBonuses()
+    {
+        var grades = LoadParameters(TestParameters.Valid).Inventory.Grades;
+
+        Assert.Equal([0, 1, 2, 4], grades.WeaponDamage);
+        Assert.Equal([0, 1, 2, 3], grades.ArmorDamageReduction);
+    }
+
+    [Theory]
+    [InlineData("\"weaponDamage\": [0, 1, 2, 4]", "\"weaponDamage\": [0, 1, 2]", "inventory.grades.weaponDamage")]
+    [InlineData("\"weaponDamage\": [0, 1, 2, 4]", "\"weaponDamage\": [0, 1, 2, 4, 6]", "inventory.grades.weaponDamage")]
+    [InlineData("\"weaponDamage\": [0, 1, 2, 4]", "\"weaponDamage\": [-1, 1, 2, 4]", "inventory.grades.weaponDamage[0]")]
+    [InlineData("\"armorDamageReduction\": [0, 1, 2, 3]", "\"armorDamageReduction\": [0, 2, 1, 3]", "inventory.grades.armorDamageReduction[2]")]
+    public void Load_GradeBonusesNotOnePerGradeOrDecreasing_AreOutOfRangeNamingTheirPath(string valid, string wrong, string field)
+    {
+        var text = TestParameters.Valid.Replace(valid, wrong, StringComparison.Ordinal);
+        Assert.NotEqual(TestParameters.Valid, text);
+
+        var error = Assert.Single(LoadErrors(text));
+
+        Assert.Equal((Parameters, field, ContentErrorCodes.OutOfRange), (error.File, error.Field, error.Code));
+    }
+
+    // SNZ-273: l'esperienza del job, uno per grado per il lavoro a mano e uno per il lavoro col clic.
+    [Fact]
+    public void Load_ReadsTheCraftingExperience()
+    {
+        var crafting = LoadParameters(TestParameters.Valid).Crafting;
+
+        Assert.Equal([10, 15, 20, 30], crafting.GradeExperience);
+        Assert.Equal(10, crafting.QuickCraftExperience);
+        Assert.Equal(20, crafting.ExperienceOf(Sanzen.Core.Data.Definitions.ItemGrade.Fine));
+    }
+
+    [Fact]
+    public void Load_RealRepositoryCrafting_HasTheNumbersOfTheDesign()
+    {
+        var result = ContentLoader.Load(new DirectoryContentSource(RepositoryPaths.GameData));
+
+        Assert.True(result.IsSuccess, string.Join("\n", result.Errors));
+        Assert.Equal([10, 15, 20, 30], result.Value.Parameters.Crafting.GradeExperience);
+        Assert.Equal(10, result.Value.Parameters.Crafting.QuickCraftExperience);
+    }
+
+    [Theory]
+    [InlineData("\"gradeExperience\": [10, 15, 20, 30]", "\"gradeExperience\": [10, 15, 20]", "crafting.gradeExperience")]
+    [InlineData("\"gradeExperience\": [10, 15, 20, 30]", "\"gradeExperience\": [-1, 15, 20, 30]", "crafting.gradeExperience[0]")]
+    [InlineData("\"gradeExperience\": [10, 15, 20, 30]", "\"gradeExperience\": [10, 15, 12, 30]", "crafting.gradeExperience[2]")]
+    [InlineData("\"quickCraftExperience\": 10", "\"quickCraftExperience\": 0", "crafting.quickCraftExperience")]
+    public void Load_CraftingExperienceNotValid_IsOutOfRangeNamingItsPath(string valid, string wrong, string field)
+    {
+        var text = TestParameters.Valid.Replace(valid, wrong, StringComparison.Ordinal);
+        Assert.NotEqual(TestParameters.Valid, text);
+
+        var error = Assert.Single(LoadErrors(text));
+
+        Assert.Equal((Parameters, field, ContentErrorCodes.OutOfRange), (error.File, error.Field, error.Code));
+    }
+
+    // SNZ-274: i numeri del lavoro a mano (MINIGIOCO_FABBRO §3, §4, §5.3).
+    [Fact]
+    public void Load_RealRepositoryCrafting_HasTheHandworkNumbersOfTheDesign()
+    {
+        var result = ContentLoader.Load(new DirectoryContentSource(RepositoryPaths.GameData));
+
+        Assert.True(result.IsSuccess, string.Join("\n", result.Errors));
+        var crafting = result.Value.Parameters.Crafting;
+        Assert.Equal([0, 50, 75, 92], crafting.GradeMinScores);
+        Assert.Equal([new SmeltSavingParameters(75, 0.15), new SmeltSavingParameters(95, 0.30)], crafting.SmeltSavings);
+        var handwork = crafting.Handwork;
+        Assert.Equal((1.0, 2.0, 60), (handwork.StepSeconds, handwork.ResultSeconds, handwork.GoodScore));
+        Assert.Equal((8.0, 0.12, 0.18, 0.40, 0.7, 1), (handwork.Smelt.BellowsSeconds, handwork.Smelt.HeatPerPress, handwork.Smelt.HeatLossPerSecond, handwork.Smelt.PourPerSecond, handwork.Smelt.BandShare, handwork.Smelt.Weight));
+        Assert.Equal([0.55, 0.75], handwork.Smelt.Band);
+        Assert.Equal([0.85, 1.0], handwork.Smelt.PourGood);
+        Assert.Equal([0.92, 1.0], handwork.Smelt.PourPerfect);
+        Assert.Equal(new HandworkHammerParameters(1.0, 0.5, 0.08, 0.18, 2), handwork.Hammer);
+        Assert.Equal((4.0, 0.4, 0.5, 1.5, 0.7, 1), (handwork.Quench.CoolSeconds, handwork.Quench.PerfectSeconds, handwork.Quench.GoodSeconds, handwork.Quench.HoldSeconds, handwork.Quench.TimingShare, handwork.Quench.Weight));
+        Assert.Equal(new HandworkSequenceParameters(1.0, 0.3, 0.5, 1), handwork.Sequence);
+    }
+
+    [Theory]
+    [InlineData("\"gradeMinScores\": [0, 50, 75, 92]", "\"gradeMinScores\": [0, 50, 75]", "crafting.gradeMinScores")]
+    [InlineData("\"gradeMinScores\": [0, 50, 75, 92]", "\"gradeMinScores\": [10, 50, 75, 92]", "crafting.gradeMinScores[0]")]
+    [InlineData("\"gradeMinScores\": [0, 50, 75, 92]", "\"gradeMinScores\": [0, 50, 50, 92]", "crafting.gradeMinScores[2]")]
+    [InlineData("\"gradeMinScores\": [0, 50, 75, 92]", "\"gradeMinScores\": [0, 50, 75, 101]", "crafting.gradeMinScores[3]")]
+    [InlineData("{ \"minScore\": 95, \"share\": 0.30 }", "{ \"minScore\": 95, \"share\": 0.35 }", "crafting.smeltSavings[1].share")]
+    [InlineData("{ \"minScore\": 95, \"share\": 0.30 }", "{ \"minScore\": 95, \"share\": 0.10 }", "crafting.smeltSavings[1].share")]
+    [InlineData("{ \"minScore\": 95, \"share\": 0.30 }", "{ \"minScore\": 70, \"share\": 0.30 }", "crafting.smeltSavings[1].minScore")]
+    [InlineData("{ \"minScore\": 75, \"share\": 0.15 }", "{ \"minScore\": 0, \"share\": 0.15 }", "crafting.smeltSavings[0].minScore")]
+    [InlineData("\"goodScore\": 60", "\"goodScore\": 100", "crafting.handwork.goodScore")]
+    [InlineData("\"stepSeconds\": 1.0", "\"stepSeconds\": 0", "crafting.handwork.stepSeconds")]
+    [InlineData("\"band\": [0.55, 0.8]", "\"band\": [0.8, 0.55]", "crafting.handwork.smelt.band")]
+    [InlineData("\"band\": [0.55, 0.8]", "\"band\": [0.55, 1.2]", "crafting.handwork.smelt.band")]
+    [InlineData("\"heatPerPress\": 0.12", "\"heatPerPress\": 0", "crafting.handwork.smelt.heatPerPress")]
+    [InlineData("\"pourPerfect\": [0.92, 1.0]", "\"pourPerfect\": [0.80, 1.0]", "crafting.handwork.smelt.pourPerfect")]
+    [InlineData("\"pourGood\": [0.85, 1.0]", "\"pourGood\": [0.85]", "crafting.handwork.smelt.pourGood")]
+    [InlineData("\"bandShare\": 0.7", "\"bandShare\": 1.5", "crafting.handwork.smelt.bandShare")]
+    [InlineData("\"weight\": 2", "\"weight\": 0", "crafting.handwork.hammer.weight")]
+    [InlineData("\"good\": 0.18", "\"good\": 0.05", "crafting.handwork.hammer.good")]
+    [InlineData("\"strawSeconds\": 2.5", "\"strawSeconds\": 4.0", "crafting.handwork.quench.strawSeconds")]
+    [InlineData("\"timingShare\": 0.7", "\"timingShare\": -0.1", "crafting.handwork.quench.timingShare")]
+    [InlineData("\"perfectShare\": 0.5", "\"perfectShare\": 1.0", "crafting.handwork.sequence.perfectShare")]
+    public void Load_HandworkNumbersNotValid_AreOutOfRangeNamingTheirPath(string valid, string wrong, string field)
     {
         var text = TestParameters.Valid.Replace(valid, wrong, StringComparison.Ordinal);
         Assert.NotEqual(TestParameters.Valid, text);
@@ -449,6 +565,37 @@ public class GameParametersTests
         var root = JsonNode.Parse(json)!.AsObject();
         change(root);
         return root.ToJsonString();
+    }
+
+    // SNZ-298: il gruppo degli stati (docs/ABILITA_CLASSE.md §8), con i valori proposti nei dati veri.
+    [Fact]
+    public void Load_ReadsTheStatusParameters_AndTheRealOnesAreTheProposedOnes()
+    {
+        Assert.Equal(new StatusParameters(6, 0.4, 3, 0.2, 3, 4, 1, 15, 0.5), LoadParameters(TestParameters.Valid).Status);
+
+        var real = ContentLoader.Load(new DirectoryContentSource(RepositoryPaths.GameData));
+        Assert.True(real.IsSuccess, string.Join("\n", real.Errors));
+        Assert.Equal(new StatusParameters(6, 0.4, 3, 0.2, 3, 4, 1, 15, 0.5), real.Value.Parameters.Status);
+    }
+
+    [Theory]
+    [InlineData("temperedSeconds", "0", "status.temperedSeconds")]
+    [InlineData("temperedSlow", "1.5", "status.temperedSlow")]
+    [InlineData("temperedSlowSeconds", "-1", "status.temperedSlowSeconds")]
+    [InlineData("chillSlowPerStack", "0", "status.chillSlowPerStack")]
+    [InlineData("chillSlowPerStack", "0.5", "status.chillSlowPerStack")]
+    [InlineData("chillMaxStacks", "0", "status.chillMaxStacks")]
+    [InlineData("chillSeconds", "0", "status.chillSeconds")]
+    [InlineData("bossFreezeSeconds", "0", "status.bossFreezeSeconds")]
+    [InlineData("bossTemperedSeconds", "0", "status.bossTemperedSeconds")]
+    [InlineData("bossTauntShare", "0", "status.bossTauntShare")]
+    public void Load_AStatusParameterOutOfRange_IsAnErrorNamingIt(string name, string value, string field)
+    {
+        var text = Edit(TestParameters.Valid, root => root["status"]![name] = JsonNode.Parse(value));
+
+        var error = Assert.Single(LoadErrors(text));
+
+        Assert.Equal((field, ContentErrorCodes.OutOfRange), (error.Field, error.Code));
     }
 
     // R-3: il relay (indirizzo vuoto finché non c'è, porte, tempi di Ospita e Unisciti).

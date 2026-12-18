@@ -70,6 +70,10 @@ public partial class CharacterAnimator : Node
     [Export]
     public PackedScene? Animations { get; set; }
 
+    /// <summary>Le pose del lavoro a mano (SNZ-276, <c>base_fucina.bbmodel</c> di SNZ-277): lo stesso scheletro, in un file a sé.</summary>
+    [Export]
+    public PackedScene? ForgeAnimations { get; set; }
+
     /// <inheritdoc cref="MotionSettings" path="/param[@name='TurnFromSpeed']"/>
     [Export]
     public float TurnFromSpeed { get; set; }
@@ -509,6 +513,15 @@ public partial class CharacterAnimator : Node
     /// Mostra un colpo, con l'arma o un pugno secondo <see cref="IsArmed"/> e l'arma della classe (SNZ-5), che se è riposta esce tagliando; i tre colpi con l'arma si seguono, e i pugni si alternano da sé. Per il personaggio di questo PC lo chiama <see cref="PlayerCombat"/>; per gli altri la loro
     /// pedina, <see cref="PlayerAvatar"/>.
     /// </summary>
+    /// <summary>
+    /// Un gesto del lavoro a mano (SNZ-276): la clip <paramref name="clip"/> di <see cref="ForgeAnimations"/> riparte dall'inizio sul busto e sulle
+    /// braccia (<see cref="CharacterMotion.PlayForge"/>). Per il personaggio di questo PC lo chiama il minigioco, per gli altri i loro gesti.
+    /// </summary>
+    public void PlayForge(string clip) => Motion?.PlayForge(clip);
+
+    /// <summary>Smesso il lavoro a mano, la posa della Fucina esce sfumando.</summary>
+    public void StopForge() => Motion?.StopForge();
+
     public void PlayAttack()
     {
         _face?.Actions?.Attack();
@@ -519,11 +532,32 @@ public partial class CharacterAnimator : Node
         }
     }
 
+    /// <summary>
+    /// Mostra il gesto di un'abilità (SNZ-299), l'animazione <paramref name="gesture"/> dei dati, con l'arma; chi non la ha mostra il colpo di sempre
+    /// (<see cref="PlayAttack()"/>).
+    /// </summary>
+    public void PlayAttack(string gesture)
+    {
+        _face?.Actions?.Attack();
+        if (Motion is not null)
+        {
+            Motion.IsArmed = true;
+            Motion.PlayGesture(gesture);
+        }
+    }
+
     // Gli scarti dal riposo dello scheletro delle animazioni, sulle ossa di questo corpo che hanno lo stesso nome.
     private List<PoseClip> ReadClips(PoseRig rig)
     {
         var clips = new List<PoseClip>();
-        var source = Animations?.Instantiate<Node3D>();
+        ReadClips(Animations, rig, clips);
+        ReadClips(ForgeAnimations, rig, clips);
+        return clips;
+    }
+
+    private static void ReadClips(PackedScene? scene, PoseRig rig, List<PoseClip> clips)
+    {
+        var source = scene?.Instantiate<Node3D>();
         if (source?.GetNodeOrNull<Skeleton3D>("Skeleton3D") is { } skeleton && source.GetNodeOrNull<AnimationPlayer>("AnimationPlayer") is { } player)
         {
             foreach (var name in player.GetAnimationList())
@@ -533,7 +567,6 @@ public partial class CharacterAnimator : Node
         }
 
         source?.Free();
-        return clips;
     }
 
     private static PoseClip ReadClip(string name, Animation animation, Skeleton3D skeleton, PoseRig rig)

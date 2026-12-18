@@ -9,7 +9,8 @@ namespace Sanzen.Gameplay;
 /// secondo la carica, che tiene <see cref="PlayerCombat"/>; rilasciando, scocca (<see cref="Loose"/>). Il tiro vero, la freccia che vola e che
 /// colpisce, è l'abilità (<see cref="Targeting.ProjectileShot"/>). Dalla vita in su la posa viene dalle clip bow_, applicate qui sopra quella
 /// dell'animatore; bacino e gambe li gira il passo (Stance). Le misure sono in metri, nello spazio dello scheletro: avanti è -Z. Sono di aspetto:
-/// le misure del gioco stanno in <c>parametri.json</c> e <c>proiettili.json</c>.
+/// le misure del gioco stanno in <c>parametri.json</c> e <c>proiettili.json</c>. Incoccando una freccia speciale (SNZ-301) la freccia in cocca prende il suo
+/// aspetto e, in posa, la mano va alla faretra e la rimette sulla corda (la clip <c>bow_nock</c>, se l'aspetto la ha).
 /// </summary>
 public partial class BowAim : Node
 {
@@ -58,8 +59,37 @@ public partial class BowAim : Node
     /// <summary>Vero mentre la camera sta accanto al busto: mirando, e un attimo dopo il tiro.</summary>
     public bool IsClose => IsHeld || _follow > 0f;
 
-    /// <summary>L'aspetto della freccia in cocca: quello del proiettile dell'abilità (<c>proiettili.json</c>).</summary>
-    public PackedScene? Nocked { get; set; }
+    /// <summary>
+    /// L'aspetto della freccia in cocca: quello del proiettile dell'abilità che partirà (<c>proiettili.json</c>). Cambiato dopo l'ingresso nella scena
+    /// (SNZ-301, la freccia speciale incoccata), la freccia in cocca si rifà: una volta per cambio, non a ogni fotogramma.
+    /// </summary>
+    public PackedScene? Nocked
+    {
+        get => _nocked;
+        set
+        {
+            if (value == _nocked)
+            {
+                return;
+            }
+
+            _nocked = value;
+            if (IsNodeReady())
+            {
+                var old = _arrow;
+                _arrow = Arrow();
+                old.QueueFree();
+            }
+        }
+    }
+
+    private PackedScene? _nocked;
+
+    // Da quanto si è incoccata una freccia speciale (SNZ-301): finché dura la clip bow_nock, in posa, la si vede incoccare.
+    private double _nocking = 99;
+
+    /// <summary>Si incocca una freccia speciale (SNZ-301): la mano va alla faretra e la rimette sulla corda, se l'aspetto ha la clip.</summary>
+    public void Nock() => _nocking = 0;
 
     private bool _hasBow;
 
@@ -75,7 +105,6 @@ public partial class BowAim : Node
         ProcessPriority = 112; // dopo l'animatore e ciò che lo segue
         _player = GetParent<PlayerController>();
         _skeleton = _player.GetNode<Skeleton3D>("Body/Model/Skeleton3D");
-        _arrow = Nocked?.Instantiate() as Node3D ?? new Node3D();
 
         (_lowString, _highString) = (Stick(0.012f, new Color("d8ccb0")), Stick(0.012f, new Color("d8ccb0")));
         // Le animazioni disegnate del tiro (SNZ-163), lette dalla stessa scena da cui le prende l'animatore.
@@ -83,7 +112,7 @@ public partial class BowAim : Node
         {
             if (source.GetNodeOrNull<AnimationPlayer>("AnimationPlayer") is { } player)
             {
-                foreach (var name in new[] { "bow_ready", "bow_draw", "bow_hold", "bow_release" })
+                foreach (var name in new[] { "bow_ready", "bow_draw", "bow_hold", "bow_release", "bow_nock" })
                 {
                     if (player.HasAnimation(name))
                     {
@@ -95,17 +124,29 @@ public partial class BowAim : Node
             source.Free();
         }
 
-        foreach (var node in new[] { _arrow, _lowString, _highString })
+        foreach (var node in new[] { _lowString, _highString })
         {
             node.TopLevel = true;
             node.Visible = false;
             AddChild(node);
         }
+
+        _arrow = Arrow();
+    }
+
+    // La freccia in cocca, con l'aspetto di adesso: fuori dall'albero dell'arco, nascosta finché non si mira.
+    private Node3D Arrow()
+    {
+        var arrow = _nocked?.Instantiate() as Node3D ?? new Node3D();
+        arrow.TopLevel = true;
+        arrow.Visible = false;
+        AddChild(arrow);
+        return arrow;
     }
 
     public override void _Process(double delta)
     {
-        (_released, _breath) = (_released + delta, _breath + delta);
+        (_released, _breath, _nocking) = (_released + delta, _breath + delta, _nocking + delta);
         var seconds = (float)delta;
         var outfit = (_player.GetNode("Body") as ModularRig)?.Outfit;
         var bow = outfit is { IsDrawn: true, IsTravelling: false, Weapons.Count: > 0 } ? outfit.Weapons[0].Piece : null;
@@ -139,6 +180,7 @@ public partial class BowAim : Node
         // La clip del momento: mettersi in posa, tendere secondo la carica, tenere, e dopo il tiro scoccare.
         var (clip, time) = _released < 0.7 ? ("bow_release", _released)
             : _pose < 1f ? ("bow_ready", _pose * PoseSeconds)
+            : _clips.TryGetValue("bow_nock", out var nock) && _nocking < nock.Length ? ("bow_nock", _nocking)
             : Charge < 1f ? ("bow_draw", Charge * DrawClipSeconds)
             : ("bow_hold", _breath % 2.4);
         if (_clips.TryGetValue(clip, out var animation))

@@ -66,7 +66,14 @@ public static class RelayApp
             return 2;
         }
 
-        using var server = new RelayServer(options, key, time, new CryptoRelayRandom(), log);
+        var fixedMatches = RelayConfig.LoadFixedMatches(options, key, out error);
+        if (fixedMatches is null)
+        {
+            log.Write($"partita fissa non valida: {error}");
+            return 2;
+        }
+
+        using var server = new RelayServer(options, key, time, new CryptoRelayRandom(), log, fixedMatches);
         try
         {
             await server.RunAsync(stop).ConfigureAwait(false);

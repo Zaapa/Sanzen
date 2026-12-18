@@ -52,9 +52,18 @@ public static class NetProtocol
     /// quella della mappa del dungeon (SNZ-243: <see cref="DungeonMapUpdate"/>, 28, e <see cref="BodyState.IsReadingMap"/>, la pergamena in
     /// mano, negli stati del proprio personaggio e in quelli delle pedine), 34; quella delle casse che si aprono (SNZ-241: <see cref="ChestRequest"/>,
     /// 29, e <see cref="ChestContents"/>, 30, e le RPC che li portano), 35; le due insieme, 36;
-    /// quella della grande cassa del gruppo (SNZ-254: <see cref="DepositNotice"/>, 31, e la RPC che lo porta), 37.
+    /// quella della grande cassa del gruppo (SNZ-254: <see cref="DepositNotice"/>, 31, e la RPC che lo porta), 37;
+    /// quella del grado degli oggetti (SNZ-272: <see cref="NetItem.Grade"/>, in ogni pila che viaggia), 38;
+    /// quella dell'esperienza del job (SNZ-273: <see cref="NetCharacter.JobExperience"/> e <see cref="ProgressUpdate.JobExperience"/>), 39;
+    /// quella del server dedicato (SNZ-292: il rifiuto <see cref="JoinRejection.ClosedToNewMembers"/>, il codice d'invito di formato 2 con
+    /// <c>0.0.0.0:0</c> e la RPC con cui il server dice ai client che si ferma), 40;
+    /// quella del lavoro a mano (SNZ-275: <see cref="HandworkStart"/>, 32, <see cref="HandworkPour"/>, 33, <see cref="HandworkFinish"/>, 34,
+    /// <see cref="HandworkAbort"/>, 35, <see cref="HandworkAnswer"/>, 36, <see cref="HandworkBusy"/>, 37, e le RPC dei gesti che vedono gli
+    /// altri, due numeri: il gesto e il suo esito), 41;
+    /// quella degli stati sul combattente (SNZ-298: <see cref="StatusUpdate"/>, 38, e la RPC che lo porta, e il colpo della bruciatura in
+    /// <see cref="HealthUpdate.Burn"/>), 42.
     /// </summary>
-    public const int Version = 37;
+    public const int Version = 42;
 
     /// <summary>La porta UDP di default su cui l'ospite ascolta e che apre sul router.</summary>
     public const int DefaultPort = 27450;
