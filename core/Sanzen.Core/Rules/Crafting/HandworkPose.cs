@@ -25,4 +25,16 @@ public enum HandworkPose
 
     /// <summary>L'incordatura al banco.</summary>
     String,
+
+    /// <summary>Il pestello nel mortaio (SNZ-284, le clip <c>alch_</c> di SNZ-285).</summary>
+    Pestle,
+
+    /// <summary>Il mestolo nel calderone, col soffietto nella sinistra.</summary>
+    Stir,
+
+    /// <summary>La boccetta all'alambicco.</summary>
+    Distill,
+
+    /// <summary>La boccetta piena, tappata davanti agli occhi.</summary>
+    Cork,
 }

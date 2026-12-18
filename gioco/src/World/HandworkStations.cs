@@ -77,12 +77,14 @@ public static class HandworkStations
     /// <summary>
     /// Dove mettersi e dove guardare (lo yaw, come quello del corpo) per lavorare al pezzo <paramref name="piece"/>: in piedi sul pavimento del
     /// pezzo al punto <paramref name="stand"/> e rivolti al punto <paramref name="target"/>, tutti e due nella misura del pezzo (in metri, prima
-    /// del suo giro), quindi dallo stesso lato del pezzo qualunque sia il giro suo e quello dell'edificio.
+    /// del suo giro), quindi dallo stesso lato del pezzo qualunque sia il giro suo e quello dell'edificio. Un pezzo tondo, che non ha un davanti
+    /// (<paramref name="frontless"/>: il mortaio, il calderone, SNZ-284), è girato solo per gioco: i due punti girano con l'edificio, non con lui.
     /// </summary>
-    public static (Vector3 At, float Yaw) Station(LevelPlace level, PlacedPiece piece, Vector3 stand, Vector3 target)
+    public static (Vector3 At, float Yaw) Station(LevelPlace level, PlacedPiece piece, Vector3 stand, Vector3 target, bool frontless = false)
     {
         ArgumentNullException.ThrowIfNull(level);
-        var placed = level.GlobalTransform * LevelPlace.TransformOf(piece);
+        var own = LevelPlace.TransformOf(piece);
+        var placed = level.GlobalTransform * (frontless ? new Transform3D(Basis.Identity.Scaled(Vector3.One * piece.Scale), own.Origin) : own);
         var at = placed * new Vector3(stand.X, 0f, stand.Z);
         var facing = Flat(placed * target - at);
         if (facing.LengthSquared() < 0.0001f)

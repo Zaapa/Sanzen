@@ -650,6 +650,41 @@ public static class ForgeThemeCheck
             }
         }
 
+        // SNZ-284, il Laboratorio: il mortaio, il calderone mescolato, l'alambicco con le gocce limpide e la boccetta che si riempie, l'esito
+        // con le boccette, «Smetti» prima del versamento.
+        var potion = new Sanzen.Core.Data.Ids.RecipeId("greater_healing_potion");
+        var notice = numbers.NoticeSeconds;
+        (int Phase, double Seconds, string Name, string What, HandworkGaugeKind Gauge)[] laboratory =
+        [
+            (0, -0.4, "laboratorio-avviso-mortaio", "l'avviso del mortaio", HandworkGaugeKind.Ring),
+            (0, 3.05, "laboratorio-mortaio", "il mortaio", HandworkGaugeKind.Ring),
+            (1, -0.4, "laboratorio-avviso-calderone", "l'avviso del calderone", HandworkGaugeKind.Brew),
+            (1, 4.0, "laboratorio-calderone", "il calderone", HandworkGaugeKind.Brew),
+            (2, 0.9, "laboratorio-alambicco-torbide", "l'alambicco con le gocce torbide", HandworkGaugeKind.Distill),
+            (2, numbers.Distill.HeadSeconds[1] + 0.5, "laboratorio-alambicco-limpide", "l'alambicco con le gocce limpide", HandworkGaugeKind.Distill),
+            (2, numbers.Distill.HeadSeconds[1] + numbers.Distill.HeartSeconds + notice + 0.5, "laboratorio-boccetta", "la boccetta che si riempie", HandworkGaugeKind.Distill),
+        ];
+        foreach (var (phase, seconds, name, what, gauge) in laboratory)
+        {
+            handwork.ShowSample(potion, phase, seconds, 0, wellPlayed: true);
+            failures.AddRange(await Look(host, shots, main, handwork, name, what));
+            if (!handwork.Gauge.IsVisibleInTree() || handwork.Gauge.Kind != gauge || handwork.HintLabel.Text.Length == 0 || handwork.TitleLabel.Text.Length == 0)
+            {
+                failures.Add($"forgia: nel Laboratorio, {what} con l'indicatore {handwork.Gauge.Kind} e non {gauge}, «{handwork.TitleLabel.Text}», «{handwork.HintLabel.Text}»");
+            }
+        }
+
+        handwork.ShowSample(potion, 0, 1.0, 0, wellPlayed: true);
+        handwork.ShowSampleStop();
+        failures.AddRange(await Look(host, shots, main, handwork, "laboratorio-smetti", "la conferma di «Smetti» al mortaio"));
+        handwork.ShowSampleResult(Sanzen.Core.Data.Definitions.ItemGrade.Masterwork, 96, 30, 1);
+        failures.AddRange(await Look(host, shots, main, handwork, "laboratorio-esito", "l'esito della pozione"));
+        if (!handwork.ResultLines.Any(line => line.Text.Contains("2 boccette", StringComparison.Ordinal)))
+        {
+            failures.Add($"forgia: l'esito della pozione non dice le due boccette ({string.Join(" | ", handwork.ResultLines.Select(line => line.Text))})");
+        }
+
+        handwork.ShowSample(helmet, 3, 0.35, 0);
         handwork.ShowSampleStop();
         failures.AddRange(await Look(host, shots, main, handwork, "lavoro-smetti", "la conferma di «Smetti»", "11-rivetti-occhi-1-pronto"));
         failures.AddRange(await ControllerFocusIsEmber(host, handwork.StopButton, handwork, "la conferma di «Smetti»"));

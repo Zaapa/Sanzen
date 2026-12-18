@@ -13,31 +13,40 @@ grow_vertical = 2
 focus_mode = 2
 mouse_filter = 2
 script = ExtResource("1_screen")
-StationPieces = PackedStringArray("mantice", "incudine", "vasca,secchio", "mola", "banco_lavoro")
+StationPieces = PackedStringArray("mantice", "incudine", "vasca,secchio", "mola", "banco_lavoro", "mortaio", "calderone", "alambicco")
 PieceStands = Dictionary[String, Vector3]({
+"alambicco": Vector3(1.046, 0, -0.7),
 "banco_lavoro": Vector3(0.5, 0, -0.75),
+"calderone": Vector3(0, 0, -0.75),
 "incudine": Vector3(0, 0, -0.75),
 "mantice": Vector3(-1.18, 0, 0),
 "mola": Vector3(-0.6, 0, -0.14),
+"mortaio": Vector3(0.05, 0, -0.59),
 "secchio": Vector3(0, 0, -0.6),
 "vasca": Vector3(0.5, 0, -0.75)
 })
 PieceTargets = Dictionary[String, Vector3]({
+"alambicco": Vector3(1.046, 0.97, 0),
 "banco_lavoro": Vector3(0.5, 0.94, 0),
+"calderone": Vector3(0, 0.97, 0),
 "incudine": Vector3(0, 0.94, 0),
 "mantice": Vector3(-0.69, 1.24, 0),
 "mola": Vector3(0, 1.13, -0.14),
+"mortaio": Vector3(0.05, 0.3125, 0),
 "secchio": Vector3(0, 0.5, 0),
 "vasca": Vector3(0.5, 0.5, 0)
 })
 ForgePieces = "forgia"
 PathSize = Vector4(0.25, 0.3, 1.6, 4)
 StationReach = 14.0
-PosePitchDegrees = PackedFloat32Array(-66, -62, -66, -69, -60, -67, -60)
-PoseYawDegrees = PackedFloat32Array(-2, -10, 3, 11, 21, -12, 56)
+PosePitchDegrees = PackedFloat32Array(-66, -62, -66, -69, -60, -67, -60, -51, -60, -74, -61)
+PoseYawDegrees = PackedFloat32Array(-2, -10, 3, 11, 21, -12, 56, 16, -15, 32, 2)
 GlideMetersPerSecond = 6.0
 LookSeconds = 0.25
 LookAroundDegrees = PackedFloat32Array(70, 45, 20, 0.12, 120)
+FrontlessPieces = "mortaio,calderone"
+StirMouse = Vector3(6, 100, 0.5)
+BeatHitSeconds = 0.4
 
 [node name="Top" type="PanelContainer" parent="."]
 layout_mode = 1
@@ -216,6 +225,11 @@ theme_type_variation = &"SubheaderLabel"
 autowrap_mode = 3
 
 [node name="Stat" type="Label" parent="Result/Box"]
+layout_mode = 2
+auto_translate_mode = 2
+theme_type_variation = &"ValueLabel"
+
+[node name="Bottles" type="Label" parent="Result/Box"]
 layout_mode = 2
 auto_translate_mode = 2
 theme_type_variation = &"ValueLabel"

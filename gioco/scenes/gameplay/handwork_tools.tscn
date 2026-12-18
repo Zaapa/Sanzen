@@ -1,7 +1,17 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=30 format=3]
 
 [ext_resource type="Script" path="res://src/Gameplay/HandworkTools.cs" id="1_tools"]
 [ext_resource type="Script" path="res://src/Gameplay/HandworkPart.cs" id="2_part"]
+[ext_resource type="Script" path="res://src/Gameplay/HandworkProp.cs" id="3_prop"]
+[ext_resource type="PackedScene" path="res://asset/modelli/mod_erbe_mortaio_foglie.bbmodel" id="4_leaves"]
+[ext_resource type="PackedScene" path="res://asset/modelli/mod_erbe_mortaio_poltiglia.bbmodel" id="5_mash"]
+[ext_resource type="PackedScene" path="res://asset/modelli/mod_erbe_mortaio_polvere.bbmodel" id="6_powder"]
+[ext_resource type="PackedScene" path="res://asset/modelli/mod_liquido_calderone.bbmodel" id="7_liquid"]
+[ext_resource type="PackedScene" path="res://asset/modelli/mod_bolle_calderone.bbmodel" id="8_bubbles"]
+[ext_resource type="PackedScene" path="res://asset/modelli/mod_vapore_calderone.bbmodel" id="9_steam"]
+[ext_resource type="PackedScene" path="res://asset/modelli/mod_becco_alambicco.bbmodel" id="10_spout"]
+[ext_resource type="PackedScene" path="res://asset/modelli/mod_gocce_torbide.bbmodel" id="11_turbid"]
+[ext_resource type="PackedScene" path="res://asset/modelli/mod_gocce_limpide.bbmodel" id="12_clear"]
 
 [sub_resource type="Resource" id="Part_incudine"]
 script = ExtResource("2_part")
@@ -58,12 +68,112 @@ Amount = 0.012
 Seconds = 1.2
 Period = 0.4
 
+[sub_resource type="Resource" id="Part_mortaio"]
+script = ExtResource("2_part")
+Piece = "mortaio"
+Box = AABB(-0.1, 0.25, -0.0375, 0.2625, 0.38125, 0.075)
+Motion = 0
+Pivot = Vector3(0, 0, 0)
+Axis = Vector3(0, 1, 0)
+Amount = 0.0
+Seconds = 0.0
+Period = 0.0
+
+[sub_resource type="Resource" id="Part_calderone"]
+script = ExtResource("2_part")
+Piece = "calderone"
+Box = AABB(-0.40625, 0.75, -0.40625, 0.8125, 0.84375, 0.8125)
+Motion = 0
+Pivot = Vector3(0, 0, 0)
+Axis = Vector3(0, 1, 0)
+Amount = 0.0
+Seconds = 0.0
+Period = 0.0
+
+[sub_resource type="Resource" id="Part_alambicco"]
+script = ExtResource("2_part")
+Piece = "alambicco"
+Box = AABB(0.64375, 0.43125, -0.2625, 0.525, 0.64375, 0.525)
+Motion = 0
+Pivot = Vector3(0, 0, 0)
+Axis = Vector3(0, 1, 0)
+Amount = 0.0
+Seconds = 0.0
+Period = 0.0
+
+[sub_resource type="Resource" id="Prop_foglie"]
+script = ExtResource("3_prop")
+Piece = "mortaio"
+Model = ExtResource("4_leaves")
+Role = 0
+Position = Vector3(0, 0.3125, 0)
+
+[sub_resource type="Resource" id="Prop_poltiglia"]
+script = ExtResource("3_prop")
+Piece = "mortaio"
+Model = ExtResource("5_mash")
+Role = 1
+Position = Vector3(0, 0.3125, 0)
+
+[sub_resource type="Resource" id="Prop_polvere"]
+script = ExtResource("3_prop")
+Piece = "mortaio"
+Model = ExtResource("6_powder")
+Role = 2
+Position = Vector3(0, 0.3125, 0)
+
+[sub_resource type="Resource" id="Prop_liquido"]
+script = ExtResource("3_prop")
+Piece = "calderone"
+Model = ExtResource("7_liquid")
+Role = 3
+Position = Vector3(0, 0.96875, 0)
+
+[sub_resource type="Resource" id="Prop_bolle"]
+script = ExtResource("3_prop")
+Piece = "calderone"
+Model = ExtResource("8_bubbles")
+Role = 4
+Position = Vector3(0, 0.96875, 0)
+
+[sub_resource type="Resource" id="Prop_vapore"]
+script = ExtResource("3_prop")
+Piece = "calderone"
+Model = ExtResource("9_steam")
+Role = 5
+Position = Vector3(0, 0.96875, 0)
+
+[sub_resource type="Resource" id="Prop_becco"]
+script = ExtResource("3_prop")
+Piece = "alambicco"
+Model = ExtResource("10_spout")
+Role = 6
+Position = Vector3(0.90625, 0.96875, 0)
+
+[sub_resource type="Resource" id="Prop_torbide"]
+script = ExtResource("3_prop")
+Piece = "alambicco"
+Model = ExtResource("11_turbid")
+Role = 7
+Position = Vector3(0, 0, 0)
+
+[sub_resource type="Resource" id="Prop_limpide"]
+script = ExtResource("3_prop")
+Piece = "alambicco"
+Model = ExtResource("12_clear")
+Role = 8
+Position = Vector3(0, 0, 0)
+
 [node name="HandworkTools" type="Node3D"]
 script = ExtResource("1_tools")
-Parts = Array[Resource]([SubResource("Part_incudine"), SubResource("Part_mola"), SubResource("Part_mantice"), SubResource("Part_vasca"), SubResource("Part_secchio")])
+Parts = Array[Resource]([SubResource("Part_incudine"), SubResource("Part_mola"), SubResource("Part_mantice"), SubResource("Part_vasca"), SubResource("Part_secchio"), SubResource("Part_mortaio"), SubResource("Part_calderone"), SubResource("Part_alambicco")])
 FireNodes = PackedStringArray("Fire", "FireSmall", "FireLow")
 FireHeatGrow = 0.5
 FirePumpGrow = 0.25
 FireSeconds = 0.35
 WatchSeconds = 1.5
 WatchHeat = 0.65
+Props = Array[Resource]([SubResource("Prop_foglie"), SubResource("Prop_poltiglia"), SubResource("Prop_polvere"), SubResource("Prop_liquido"), SubResource("Prop_bolle"), SubResource("Prop_vapore"), SubResource("Prop_becco"), SubResource("Prop_torbide"), SubResource("Prop_limpide")])
+PropScale = 0.75
+DropSocket = "socket_goccia"
+PropClips = PackedStringArray("swirl", "boil", "boil_strong", "steam", "drip")

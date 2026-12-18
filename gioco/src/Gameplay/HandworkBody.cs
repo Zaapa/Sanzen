@@ -2,6 +2,7 @@ using System;
 using Godot;
 using Sanzen.Boot;
 using Sanzen.Core.Data.Ids;
+using Sanzen.Core.Models;
 using Sanzen.Core.Rules.Crafting;
 
 namespace Sanzen.Gameplay;
@@ -12,6 +13,9 @@ namespace Sanzen.Gameplay;
 /// nel suo stadio (<see cref="HandworkPiece"/>, i modelli <c>mod_pezzo_&lt;nome&gt;_&lt;stadio&gt;</c>), il crogiolo e il getto della colata, le
 /// scintille della martellata e il vapore della tempra. Che cosa si vede dipende dalla posa (<see cref="Show"/>): nel mantice e alla mola niente
 /// martello, nell'incordatura l'arco in mano. Le misure, i modelli e il nome del pezzo di ogni prodotto stanno in <c>handwork_body.tscn</c>.
+/// <para>SNZ-284, il Laboratorio (i modelli di SNZ-285): il pestello nella destra al mortaio; al calderone il mestolo nella destra e il
+/// soffietto nella sinistra (<see cref="Puff"/>); all'alambicco la boccetta nella destra, vuota, mezza o piena (<see cref="Bottle"/>), che si
+/// tappa (<see cref="Cork"/>).</para>
 /// </summary>
 public partial class HandworkBody : Node3D
 {
@@ -25,6 +29,8 @@ public partial class HandworkBody : Node3D
     private static readonly StringName SmallBurstClip = "burst_small";
     private static readonly StringName StreamClip = "stream";
     private static readonly StringName SteamClip = "steam";
+    private static readonly StringName PuffClip = "puff";
+    private static readonly StringName CorkClip = "cork";
 
     private readonly Node3D?[] _pieces = new Node3D?[4];
     private Node3D _hammer = null!;
@@ -34,6 +40,11 @@ public partial class HandworkBody : Node3D
     private Node3D _sparks = null!;
     private Node3D _steam = null!;
     private Node3D _string = null!;
+    private Node3D _pestle = null!;
+    private Node3D _ladle = null!;
+    private Node3D _bellows = null!;
+    private readonly Node3D[] _bottles = new Node3D[3];
+    private int _bottle;
     private Node3D? _held;
     private float _stringLength;
     private bool _isStringing;
@@ -177,6 +188,15 @@ public partial class HandworkBody : Node3D
         Visible = true;
         _hammer.Visible = pose is HandworkPose.Hammer or HandworkPose.Rivet or HandworkPose.Quench;
         _tongs.Visible = pose is HandworkPose.Pour or HandworkPose.Hammer or HandworkPose.Rivet or HandworkPose.Quench or HandworkPose.Grind;
+        _pestle.Visible = pose == HandworkPose.Pestle;
+        _ladle.Visible = pose == HandworkPose.Stir;
+        _bellows.Visible = pose == HandworkPose.Stir;
+        _bottle = pose == HandworkPose.Cork ? 2 : 0;
+        for (var fill = 0; fill < _bottles.Length; fill++)
+        {
+            _bottles[fill].Visible = pose is HandworkPose.Distill or HandworkPose.Cork && fill == _bottle;
+        }
+
         _crucible.Visible = pose == HandworkPose.Pour;
         _stream.Visible = pose == HandworkPose.Pour && pouring;
         var shown = pose is HandworkPose.Bellows or HandworkPose.Pour ? -1 : (int)piece - 1;
@@ -205,6 +225,51 @@ public partial class HandworkBody : Node3D
         {
             Stretch();
             SetProcess(true);
+        }
+    }
+
+    /// <summary>La boccetta in mano all'alambicco: 0 vuota, 1 mezza (si riempie), 2 piena e tappata.</summary>
+    public void Bottle(int fill)
+    {
+        var shown = Math.Clamp(fill, 0, _bottles.Length - 1);
+        if (shown == _bottle || !(_bottles[0].Visible || _bottles[1].Visible || _bottles[2].Visible))
+        {
+            return;
+        }
+
+        _bottle = shown;
+        for (var each = 0; each < _bottles.Length; each++)
+        {
+            _bottles[each].Visible = each == shown;
+        }
+    }
+
+    /// <summary>Il colore della pozione nella boccetta mezza e piena, <c>#rrggbb</c>: i toni «tinta» del liquido (<see cref="BrewTint"/>).</summary>
+    public void Liquid(string color)
+    {
+        var tint = ModelTint.Read(color, BrewTint.Of(color)).Value;
+        HandworkTools.Tint(_bottles[1], tint);
+        HandworkTools.Tint(_bottles[2], tint);
+    }
+
+    /// <summary>Il soffietto si chiude e si riapre (la spinta della sinistra sul calderone).</summary>
+    public void Puff()
+    {
+        if (_bellows.GetNodeOrNull<AnimationPlayer>("AnimationPlayer") is { } player)
+        {
+            player.Stop();
+            player.Play(PuffClip);
+        }
+    }
+
+    /// <summary>La boccetta piena si tappa.</summary>
+    public void Cork()
+    {
+        Bottle(2);
+        if (_bottles[2].GetNodeOrNull<AnimationPlayer>("AnimationPlayer") is { } player)
+        {
+            player.Stop();
+            player.Play(CorkClip);
         }
     }
 
@@ -273,7 +338,13 @@ public partial class HandworkBody : Node3D
             GD.PushError($"[lavoro a mano] la pinza non ha {PieceSocket} o il martello non ha {FaceSocket}");
         }
 
-        foreach (var tool in new[] { _hammer, _tongs, _crucible, _stream })
+        _pestle = Move(GetNode<Node3D>("Pestle"), right);
+        _ladle = Move(GetNode<Node3D>("Ladle"), right);
+        _bellows = Move(GetNode<Node3D>("Bellows"), left);
+        _bottles[0] = Move(GetNode<Node3D>("BottleEmpty"), right);
+        _bottles[1] = Move(GetNode<Node3D>("BottleHalf"), right);
+        _bottles[2] = Move(GetNode<Node3D>("BottleFull"), right);
+        foreach (var tool in new[] { _hammer, _tongs, _crucible, _stream, _pestle, _ladle, _bellows, _bottles[0], _bottles[1], _bottles[2] })
         {
             tool.Visible = false;
         }

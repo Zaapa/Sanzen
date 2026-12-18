@@ -19,6 +19,12 @@ public static class ControlScheme
     public const string GamepadButtonKeyPrefix = "controls.gamepad.button_";
     public const string GamepadAxisKeyPrefix = "controls.gamepad.axis_";
 
+    /// <summary>
+    /// La chiave di una levetta in tutti e quattro i versi, cioè in cerchio (SNZ-284, la mescolata): <c>controls.gamepad.stick_‹levetta›_round</c>,
+    /// con la levetta 0 (gli assi 0 e 1) o 1 (gli assi 2 e 3).
+    /// </summary>
+    public const string GamepadStickKeyPrefix = "controls.gamepad.stick_";
+
     /// <summary>Le chiavi dei nomi corti dei pulsanti e delle levette, per il simbolo del tasto negli inviti (SNZ-217).</summary>
     public const string MouseGlyphKeyPrefix = "controls.glyph.mouse.button_";
     public const string GamepadButtonGlyphKeyPrefix = "controls.glyph.gamepad.button_";
@@ -71,8 +77,28 @@ public static class ControlScheme
         _ => null,
     };
 
-    private static List<BindingLabel> Labels(IEnumerable<InputBinding> bindings) =>
-        [.. bindings.Select(LabelOf).OfType<BindingLabel>().Distinct()];
+    // Una levetta coi suoi quattro versi è una voce sola, al posto del primo.
+    private static List<BindingLabel> Labels(IEnumerable<InputBinding> bindings)
+    {
+        var all = bindings.ToList();
+        var labels = new List<BindingLabel>();
+        foreach (var binding in all)
+        {
+            var label = binding.Kind == InputBindingKind.GamepadAxis && binding.Code is >= 0 and <= 3 && IsRound(all, binding.Code / 2)
+                ? BindingLabel.Text($"{GamepadStickKeyPrefix}{binding.Code / 2}_round")
+                : LabelOf(binding);
+            if (label is not null && !labels.Contains(label))
+            {
+                labels.Add(label);
+            }
+        }
+
+        return labels;
+    }
+
+    private static bool IsRound(List<InputBinding> bindings, int stick) =>
+        new[] { (stick * 2, -1), (stick * 2, 1), ((stick * 2) + 1, -1), ((stick * 2) + 1, 1) }
+            .All(way => bindings.Any(binding => binding.Kind == InputBindingKind.GamepadAxis && binding.Code == way.Item1 && binding.Direction == way.Item2));
 
     private static BindingLabel? LabelOf(InputBinding binding) => binding.Kind switch
     {

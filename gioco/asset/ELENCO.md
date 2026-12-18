@@ -268,11 +268,13 @@ dall'inquadratura in alto, e rientra col colpo.
 Da `docs/MINIGIOCO_ALCHIMISTA.md` §10 riga 5. Li scrive `prova/genera_alchimia.py`, modelli e clip insieme, con i conti di
 `prova/genera_fucina.py`; `--misure` stampa prese, pieghe, dove batte il pestello, dove gira il mestolo, dove sta la bocca della boccetta e che
 cosa vede la prima persona, senza scrivere. `prova/guarda_alchimia.py` monta le pose ferme in `build/da-guardare/laboratorio/`, coi toni «tinta»
-già colorati per guardarli. Misure nelle unità del corpo, a scala 0,75. Nessuno di questi modelli è ancora usato dal gioco: li monta la card
-dell'interfaccia del lavoro a mano.
+già colorati per guardarli. Misure nelle unità del corpo, a scala 0,75. Li monta il lavoro a mano del Laboratorio (SNZ-284): gli attrezzi in
+mano in `scenes/gameplay/handwork_body.tscn`, le erbe, il liquido, le bolle, il vapore, il becco e le gocce sulle postazioni in
+`scenes/gameplay/handwork_tools.tscn` (`HandworkProp`, a scala 0,75), le pose in `character_animator.tscn`.
 
 Il liquido del calderone, le bolle, le gocce limpide e il liquido della boccetta sono dipinti coi quattro toni **tinta** (`#a0a0aa`,
-`#babac2`, `#d2d2d8`, `#e8e8ec`): il gioco li cambia col colore della pozione (`brewColors`), come fa coi vestiti.
+`#babac2`, `#d2d2d8`, `#e8e8ec`): il gioco li cambia col colore della pozione (`brewColors`), come fa coi vestiti (`BrewTint`: il più chiaro
+diventa il colore dello stadio, gli altri lo scuriscono quanto sono più scuri).
 
 | File | Uso |
 |---|---|

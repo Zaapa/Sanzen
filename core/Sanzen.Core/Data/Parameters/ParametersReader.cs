@@ -484,6 +484,7 @@ internal static class ParametersReader
                 $"{brew.StirTurnsPerSecond[0].ToString(CultureInfo.InvariantCulture)} ≤ 0: la mescolata giusta comincia sopra 0");
         }
 
+        RequirePositive(brew.StirSmoothSeconds, Field(Brew, nameof(HandworkBrewParameters.StirSmoothSeconds)), report);
         Share(brew.HeatShare, Field(Brew, nameof(HandworkBrewParameters.HeatShare)), open: false);
         if (brew.Colors.Count != BrewPhaseDef.MostStages || !brew.Colors.All(Daylight.IsColor))
         {

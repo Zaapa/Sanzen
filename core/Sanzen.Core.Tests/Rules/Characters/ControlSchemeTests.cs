@@ -55,6 +55,24 @@ public class ControlSchemeTests
         Assert.Equal([BindingLabel.Text("controls.gamepad.axis_0_minus"), BindingLabel.Text("controls.gamepad.button_0")], row.Gamepad);
     }
 
+    // SNZ-284: la mescolata va con la levetta in cerchio; i suoi quattro versi in una voce sola, se no la colonna esce dalle Opzioni.
+    [Fact]
+    public void AStickInEveryDirection_IsOneLabel_TheStickRound()
+    {
+        var row = Assert.Single(ControlScheme.Build(
+        [
+            new ActionBindings("craft_stir",
+            [
+                InputBinding.Key("W"), InputBinding.GamepadAxis(3, -1f), InputBinding.GamepadAxis(2, 1f), InputBinding.GamepadAxis(3, 1f),
+                InputBinding.GamepadAxis(2, -1f), InputBinding.GamepadAxis(1, 1f), InputBinding.GamepadButton(0),
+            ]),
+        ]));
+
+        Assert.Equal(
+            [BindingLabel.Text("controls.gamepad.stick_1_round"), BindingLabel.Text("controls.gamepad.axis_1_plus"), BindingLabel.Text("controls.gamepad.button_0")],
+            row.Gamepad);
+    }
+
     [Theory]
     [InlineData(0, -1f, "controls.gamepad.axis_0_minus")]
     [InlineData(1, 1f, "controls.gamepad.axis_1_plus")]

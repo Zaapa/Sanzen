@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Godot;
 using Sanzen.Boot;
 using Sanzen.Core.Levels;
+using Sanzen.Core.Models;
 using Sanzen.Core.Rules.Crafting;
 using Sanzen.World;
 
@@ -15,6 +16,10 @@ namespace Sanzen.Gameplay;
 /// schiaccia a ogni pressione, l'acqua ondeggia quando il pezzo ci entra. Il fuoco della forgia cresce col calore e a ogni pressione del
 /// mantice. Finito il lavoro (<see cref="Release"/>) le copie del luogo tornano come erano. A ogni fotogramma si cambiano solo trasformazioni:
 /// niente si alloca. Le parti e le misure stanno in <c>handwork_tools.tscn</c>.
+/// <para>SNZ-284, il Laboratorio: sulle postazioni vanno i modelli del lavoro (<see cref="HandworkProp"/>, di SNZ-285) al posto delle parti del
+/// luogo che rimpiazzano (il pestello del mortaio, il brodo, le bolle e il mestolo del calderone, le bocce dell'alambicco): le erbe nei tre
+/// stadi (<see cref="Herbs"/>), il liquido del colore dello stadio con le bolle e il vapore (<see cref="Brew"/>, <see cref="Liquid"/>), il
+/// becco con le gocce torbide o limpide (<see cref="Drip"/>). Il colore cambia solo quando cambia lo stadio.</para>
 /// </summary>
 public partial class HandworkTools : Node3D
 {
@@ -26,6 +31,14 @@ public partial class HandworkTools : Node3D
 
     private readonly List<Taken> _taken = [];
     private readonly List<(Node3D Node, Transform3D Still)> _fires = [];
+    private readonly List<(PlacedPiece Placed, HandworkProp Prop, Node3D Node)> _props = [];
+    private static readonly TintCache Tints = new();
+    private int _herbs = -2;
+    private int _boil = -2;
+    private bool _stirring;
+    private bool _brewing;
+    private DistillDrops _drops = (DistillDrops)(-1);
+    private Color? _liquid;
     private float _heat;
     private float _pumpLeft;
     private float _spinSpeed;
@@ -59,6 +72,37 @@ public partial class HandworkTools : Node3D
     /// <summary>Da fuori il calore non si sa: quello che si mostra nella fusione, da 0 a 1.</summary>
     [Export]
     public float WatchHeat { get; set; }
+
+    /// <summary>I modelli del lavoro sulle postazioni (<see cref="HandworkProp"/>), SNZ-284.</summary>
+    [Export]
+    public Godot.Collections.Array<Resource> Props { get; set; } = [];
+
+    /// <summary>La scala dei modelli del lavoro rispetto ai pezzi d'arredo: quella del corpo.</summary>
+    [Export]
+    public float PropScale { get; set; } = 1f;
+
+    /// <summary>Il marcatore del becco da cui cadono le gocce.</summary>
+    [Export]
+    public string DropSocket { get; set; } = string.Empty;
+
+    /// <summary>Le clip dei modelli del Laboratorio: il gorgo del liquido, le bolle piano e forti, il vapore, le gocce.</summary>
+    [Export]
+    public string[] PropClips { get; set; } = [];
+
+    /// <summary>Per le prove: i modelli del lavoro messi sulle postazioni, col loro compito.</summary>
+    public IEnumerable<(HandworkPropRole Role, Node3D Node)> PropNodes
+    {
+        get
+        {
+            foreach (var (_, prop, node) in _props)
+            {
+                yield return (prop.Role, node);
+            }
+        }
+    }
+
+    /// <summary>Per le prove: il colore del liquido, se c'è.</summary>
+    public Color? LiquidColor => _liquid;
 
     /// <summary>Per le prove: le copie messe al posto di quelle del luogo, col pezzo, la parte e il nodo che si muove (<c>null</c> se la parte si nasconde).</summary>
     public IEnumerable<(PlacedPiece Placed, HandworkPart Part, MeshInstance3D Still, Node3D? Moving)> Copies
@@ -97,6 +141,7 @@ public partial class HandworkTools : Node3D
     public void Take(LevelPlace level, PlacedPiece placed)
     {
         ArgumentNullException.ThrowIfNull(level);
+        AddProps(placed);
         if (PartOf(placed.Piece.Id.Value) is not { } part || _taken.Exists(taken => taken.Placed == placed) || PieceLook.Of(placed.Piece) is not { Mesh: { } mesh })
         {
             return;
@@ -155,6 +200,8 @@ public partial class HandworkTools : Node3D
     public void Watch(HandworkPose pose, HandworkGesture gesture)
     {
         (_watched, _sinceGesture) = (pose, 0f);
+        Brew(pose == HandworkPose.Stir, pose == HandworkPose.Stir, pose == HandworkPose.Stir ? 1 : 0);
+        Herbs(pose == HandworkPose.Pestle && gesture != HandworkGesture.Pour ? 1 : -1);
         if (gesture == HandworkGesture.Bellows)
         {
             Pump();
@@ -273,6 +320,16 @@ public partial class HandworkTools : Node3D
         }
 
         _fires.Clear();
+        foreach (var (_, _, node) in _props)
+        {
+            if (IsInstanceValid(node))
+            {
+                node.QueueFree();
+            }
+        }
+
+        _props.Clear();
+        (_herbs, _boil, _stirring, _brewing, _drops, _liquid) = (-2, -2, false, false, (DistillDrops)(-1), null);
         (_heat, _pumpLeft, _spinSpeed, _watched) = (0f, 0f, 0f, null);
         SetProcess(false);
     }
@@ -282,6 +339,186 @@ public partial class HandworkTools : Node3D
         if (_taken.Count > 0 || _fires.Count > 0)
         {
             Release();
+        }
+    }
+
+    /// <summary>Le erbe nel mortaio allo stadio <paramref name="stage"/> (0 foglie, 1 poltiglia, 2 polvere); con −1 il mortaio è vuoto.</summary>
+    public void Herbs(int stage)
+    {
+        if (stage == _herbs)
+        {
+            return;
+        }
+
+        _herbs = stage;
+        foreach (var (_, prop, node) in _props)
+        {
+            if (prop.Role is HandworkPropRole.Leaves or HandworkPropRole.Mash or HandworkPropRole.Powder)
+            {
+                node.Visible = (int)prop.Role == stage;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Il calderone: con <paramref name="brewing"/> il liquido c'è e il vapore sale, gira se <paramref name="stirring"/>; le bolle secondo il
+    /// calore (<paramref name="boil"/>: 0 niente, 1 piano, 2 forti). Senza, il calderone resta com'è nel luogo, senza il suo brodo.
+    /// </summary>
+    public void Brew(bool brewing, bool stirring, int boil)
+    {
+        if (brewing == _brewing && stirring == _stirring && boil == _boil)
+        {
+            return;
+        }
+
+        (_brewing, _stirring, _boil) = (brewing, stirring, boil);
+        foreach (var (_, prop, node) in _props)
+        {
+            switch (prop.Role)
+            {
+                case HandworkPropRole.Liquid:
+                    Play(node, brewing && stirring ? Clip(0) : null);
+                    break;
+                case HandworkPropRole.Bubbles:
+                    node.Visible = brewing && boil > 0;
+                    Play(node, brewing && boil > 0 ? Clip(boil >= 2 ? 2 : 1) : null);
+                    break;
+                case HandworkPropRole.Steam:
+                    node.Visible = brewing;
+                    Play(node, brewing ? Clip(3) : null);
+                    break;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Il colore del liquido del calderone, delle bolle e delle gocce limpide, <c>#rrggbb</c>: quello dello stadio, sui quattro toni «tinta»
+    /// (<see cref="BrewTint"/>). I materiali tinti si fanno una volta per colore.
+    /// </summary>
+    public void Liquid(string color)
+    {
+        var shown = Color.FromHtml(color);
+        if (_liquid == shown)
+        {
+            return;
+        }
+
+        _liquid = shown;
+        var tint = ModelTint.Read(color, BrewTint.Of(color)).Value;
+        foreach (var (_, prop, node) in _props)
+        {
+            if (prop.Role is HandworkPropRole.Liquid or HandworkPropRole.Bubbles or HandworkPropRole.ClearDrops)
+            {
+                Tint(node, tint);
+            }
+        }
+    }
+
+    /// <summary>Le superfici di <paramref name="node"/> e dei suoi figli coi toni «tinta» cambiati da <paramref name="tint"/>.</summary>
+    public static void Tint(Node node, ModelTint tint)
+    {
+        ArgumentNullException.ThrowIfNull(node);
+        ArgumentNullException.ThrowIfNull(tint);
+        foreach (var child in node.FindChildren("*", nameof(MeshInstance3D), true, false))
+        {
+            if (child is not MeshInstance3D { Mesh: { } mesh } instance)
+            {
+                continue;
+            }
+
+            for (var surface = 0; surface < mesh.GetSurfaceCount(); surface++)
+            {
+                if (mesh.SurfaceGetMaterial(surface) is StandardMaterial3D { AlbedoTexture: not null } source)
+                {
+                    instance.SetSurfaceOverrideMaterial(surface, Tints.Get(source, tint));
+                }
+            }
+        }
+    }
+
+    /// <summary>Le gocce dell'alambicco: torbide nella testa e nella coda, limpide nel cuore, nessuna fuori dalla distillazione.</summary>
+    public void Drip(DistillDrops drops)
+    {
+        if (drops == _drops)
+        {
+            return;
+        }
+
+        _drops = drops;
+        foreach (var (_, prop, node) in _props)
+        {
+            var shown = prop.Role switch
+            {
+                HandworkPropRole.TurbidDrops => drops is DistillDrops.Head or DistillDrops.Tail,
+                HandworkPropRole.ClearDrops => drops == DistillDrops.Heart,
+                _ => (bool?)null,
+            };
+            if (shown is { } visible)
+            {
+                node.Visible = visible;
+                Play(node, visible ? Clip(4) : null);
+            }
+        }
+    }
+
+    // I modelli del lavoro sul pezzo, una volta per copia, nascosti (il becco no: c'è per tutto il lavoro).
+    private void AddProps(PlacedPiece placed)
+    {
+        if (_props.Exists(one => one.Placed == placed))
+        {
+            return;
+        }
+
+        Node3D? root = null;
+        Node3D? spout = null;
+        foreach (var resource in Props)
+        {
+            if (resource is not HandworkProp { Model: { } model } prop || prop.Piece != placed.Piece.Id.Value)
+            {
+                continue;
+            }
+
+            root ??= new Node3D { Name = $"{placed.Piece.Id.Value}_modelli", Transform = LevelPlace.TransformOf(placed) };
+            if (root.GetParent() is null)
+            {
+                AddChild(root);
+            }
+
+            var node = model.Instantiate<Node3D>();
+            var drop = prop.Role is HandworkPropRole.TurbidDrops or HandworkPropRole.ClearDrops;
+            if (drop && spout?.FindChild(DropSocket, true, false) is Node3D socket)
+            {
+                socket.AddChild(node);
+            }
+            else
+            {
+                node.Position = prop.Position;
+                node.Scale = Vector3.One * PropScale;
+                root.AddChild(node);
+            }
+
+            node.Visible = prop.Role is HandworkPropRole.Spout or HandworkPropRole.Liquid;
+            spout = prop.Role == HandworkPropRole.Spout ? node : spout;
+            _props.Add((placed, prop, node));
+        }
+    }
+
+    private string? Clip(int index) => index < PropClips.Length ? PropClips[index] : null;
+
+    private static void Play(Node3D node, string? clip)
+    {
+        if (node.GetNodeOrNull<AnimationPlayer>("AnimationPlayer") is not { } player)
+        {
+            return;
+        }
+
+        if (clip is null)
+        {
+            player.Stop();
+        }
+        else if (player.CurrentAnimation != clip && player.HasAnimation(clip))
+        {
+            player.Play(clip);
         }
     }
 
