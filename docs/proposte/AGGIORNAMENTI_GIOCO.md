@@ -1,7 +1,7 @@
 # Proposta — Il gioco nuovo arriva agli amici senza passare il file a mano
 
 Stato: **revisione 3, approvata dalla persona il 18/12/2026 (strada T, commento 2666)**; resta come allegato: ciò che
-si costruisce lo decide `docs/ARCHITETTURA.md` §12 (A-47), che vale dove i due testi differiscono. Data: 18/12/2026. Autore:
+si costruisce lo decide `docs/ARCHITETTURA.md` §12 (A-47; in REQUISITI D-94 e RF-126), che vale dove i due testi differiscono. Data: 18/12/2026. Autore:
 Architetto. Card: SNZ-336. Card sorella: SNZ-335 (lo script che aggiorna il server).
 
 **Le decisioni della persona (18/12/2026)**, che questa revisione applica:

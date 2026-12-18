@@ -288,7 +288,7 @@
 > (strada T). Nuova **§12 Aggiornamenti del gioco**: le release del repository privato con un token per amico, la firma
 > ECDSA P-256 in DER (K-1), il manifesto e l'ordine dei controlli, le chiamate a GitHub, la sostituzione su Windows, i rischi
 > accettati (verifica in due passi spenta). Decisione **A-47**; `JoinReply` porta `serverGameVersion` (§6.5, §12.2); modulo
-> `Core/Update` in §11.4. La proposta resta come allegato.
+> `Core/Update` in §11.4. In REQUISITI: D-94, RF-126. La proposta resta come allegato.
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -3311,7 +3311,7 @@ ferma»; «Una nuova»; «Sempre col relay». Sostituisce A-03.
 
 Dalla versione 1.65 (18/12/2026, card SNZ-339, AG-0), **approvata**: fonte, la decisione della persona del 18/12/2026
 sulla proposta `docs/proposte/AGGIORNAMENTI_GIOCO.md` revisione 3 (SNZ-336, commento 2666: «Sì, approvo»; consegna del
-token «Di persona o chat cifrata»; verifica in due passi «No»), coi pareri di sicurezza 2652, 2658 e 2664.
+token «Di persona o chat cifrata»; verifica in due passi «No»), coi pareri di sicurezza 2652, 2658 e 2664; in REQUISITI è D-94.
 
 | # | Decisione | Motivo |
 |---|---|---|
