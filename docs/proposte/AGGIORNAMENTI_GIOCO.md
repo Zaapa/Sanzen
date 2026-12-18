@@ -1,6 +1,7 @@
 # Proposta — Il gioco nuovo arriva agli amici senza passare il file a mano
 
-Stato: **revisione 3, da approvare** (nessun codice prima dell'approvazione). Data: 18/12/2026. Autore:
+Stato: **revisione 3, approvata dalla persona il 18/12/2026 (strada T, commento 2666)**; resta come allegato: ciò che
+si costruisce lo decide `docs/ARCHITETTURA.md` §12 (A-47), che vale dove i due testi differiscono. Data: 18/12/2026. Autore:
 Architetto. Card: SNZ-336. Card sorella: SNZ-335 (lo script che aggiorna il server).
 
 **Le decisioni della persona (18/12/2026)**, che questa revisione applica:
@@ -15,7 +16,8 @@ Architetto. Card: SNZ-336. Card sorella: SNZ-335 (lo script che aggiorna il serv
   controllo della storia, con fork, issue, wiki e Actions chiusi); nessuna revisione degli accessi di oggi.
 
 Pareri di sicurezza: commento **2652** (revisione 1) e commento **2658** (revisione 2, G-1…G-7, Z-1). Le
-condizioni che valgono ancora sono in §7. **Il parere su questa revisione (§3, §7.3) è ancora da dare.**
+condizioni che valgono ancora sono in §7. Il parere su questa revisione è il commento **2664** (G-8…G-13; G-13 non
+adottata dalla persona, 2666).
 
 ## 0. In breve
 
