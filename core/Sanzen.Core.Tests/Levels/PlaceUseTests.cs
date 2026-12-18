@@ -62,7 +62,7 @@ public class PlaceUseTests
         Assert.False(PlaceUse.Breaks(LevelKind.Region, wall));
     }
 
-    // La città vera (SNZ-30): il portale verso la regione, in fondo alla strada, e lo spazio libero per l'orologio (SNZ-135).
+    // La città vera (SNZ-30; babilonese da SNZ-363): il portale del dungeon sull'altare, e lo spazio libero per l'orologio (SNZ-135), sulla piazza della fontana.
     [Fact]
     public void TheRealTown_HasThePortal_AndLeavesTheClockSpaceFree()
     {
@@ -71,11 +71,11 @@ public class PlaceUseTests
         var portal = Assert.Single(town.Markers, marker => marker.Kind == LevelMarkerKind.Portal);
         Assert.Contains(town.Pieces, placed => placed.Piece.Id.Value == "portale" && MathF.Abs(placed.X - portal.X) <= 2f && placed.Z < portal.Z);
         Assert.True(PlaceUse.Offers(town.Level.Kind, LevelMarkerKind.Portal));
-        Assert.DoesNotContain(town.Boxes, box => (box.Walk || box.Camera) && box.X1 > 33f && box.X0 < 37f && box.Z1 > 21f && box.Z0 < 25f && box.Y1 > 0f);
-        Assert.DoesNotContain(town.Pieces, placed => placed.Piece.BlocksWalk && placed.X > 33f && placed.X < 37f && placed.Z > 21f && placed.Z < 25f);
+        Assert.DoesNotContain(town.Boxes, box => (box.Walk || box.Camera) && box.X1 > 52f && box.X0 < 56f && box.Z1 > 108f && box.Z0 < 112f && box.Y1 > 0f);
+        Assert.DoesNotContain(town.Pieces, placed => placed.Piece.BlocksWalk && placed.X > 52f && placed.X < 56f && placed.Z > 108f && placed.Z < 112f);
     }
 
-    // La città vera: la bottega del fabbro ci porta i suoi barili e il suo baule. Restano e fermano, ma non si rompono né si aprono.
+    // La città vera: i barili del mercato e il baule del deposito della gilda (SNZ-363). Restano e fermano, ma non si rompono né si aprono.
     [Fact]
     public void TheRealTown_KeepsTheSmithsBarrelsAndChest_ButNothingBreaksOrOpens()
     {
