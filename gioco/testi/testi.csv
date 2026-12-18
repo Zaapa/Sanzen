@@ -234,16 +234,48 @@ race.human.name,Umano,Human
 race.human.desc,"Versatile e tenace: si adatta a ogni mestiere e a ogni arma.","Versatile and tenacious: adapts to any trade and any weapon."
 class.warrior.name,Guerriero,Warrior
 class.warrior.desc,"Combatte da vicino con spada e scudo, e regge i colpi in prima fila.","Fights up close with sword and shield, and takes the hits on the front line."
-class.warrior.node.tough_skin.name,Pelle dura,Tough skin
-class.warrior.node.tough_skin.desc,+10 vita massima nelle run da Guerriero.,+10 maximum health in Warrior runs.
-class.warrior.node.leap_drill.name,Balzo del protettore,Guardian leap
-class.warrior.node.leap_drill.desc,Sblocca il Balzo del protettore.,Unlocks Guardian leap.
+class.warrior.node.warrior_leap.name,Balzo del protettore,Guardian leap
+class.warrior.node.warrior_leap.desc,Sblocca il Balzo del protettore.,Unlocks Guardian leap.
+class.warrior.node.warrior_tough.name,Tempra,Toughness
+class.warrior.node.warrior_tough.desc,+20 vita massima nelle run da Guerriero e da Berserkr.,+20 maximum health in Warrior and Berserker runs.
+class.warrior.node.warrior_edge.name,Filo della lama,Keen edge
+class.warrior.node.warrior_edge.desc,+10 % di danno nelle run da Guerriero e da Berserkr.,+10% damage in Warrior and Berserker runs.
+class.warrior.node.warrior_hide.name,Pelle d'acciaio,Steel skin
+class.warrior.node.warrior_hide.desc,+1 riduzione del danno nelle run da Guerriero e da Berserkr.,+1 damage reduction in Warrior and Berserker runs.
+class.warrior.node.warrior_tough2.name,Tempra del veterano,Veteran's toughness
+class.warrior.node.warrior_tough2.desc,+20 vita massima nelle run da Guerriero e da Berserkr.,+20 maximum health in Warrior and Berserker runs.
+class.warrior.node.warrior_berserker.name,Berserkr,Berserker
+class.warrior.node.warrior_berserker.desc,Sblocca il Berserkr: il guerriero che lascia lo scudo per colpire più forte.,Unlocks the Berserker: the warrior who leaves the shield behind to strike harder.
 class.archer.name,Arciere,Archer
 class.archer.desc,"Colpisce da lontano con l'arco, e tiene il nemico a distanza.","Strikes from afar with the bow, and keeps the enemy at a distance."
-class.archer.node.steady_aim.name,Mira ferma,Steady aim
-class.archer.node.steady_aim.desc,+1 danno nelle run da Arciere.,+1 damage in Archer runs.
-class.archer.node.frost_drill.name,Freccia di ghiaccio,Frost arrow
-class.archer.node.frost_drill.desc,Sblocca la Freccia di ghiaccio.,Unlocks Frost arrow.
+class.archer.node.archer_frost.name,Freccia di ghiaccio,Frost arrow
+class.archer.node.archer_frost.desc,Sblocca la Freccia di ghiaccio.,Unlocks Frost arrow.
+class.archer.node.archer_vigor.name,Vigore,Vigor
+class.archer.node.archer_vigor.desc,+15 vita massima nelle run da Arciere e da Cacciatore.,+15 maximum health in Archer and Hunter runs.
+class.archer.node.archer_eye.name,Occhio fermo,Steady eye
+class.archer.node.archer_eye.desc,+10 % di danno nelle run da Arciere e da Cacciatore.,+10% damage in Archer and Hunter runs.
+class.archer.node.archer_leather.name,Cuoio conciato,Tanned leather
+class.archer.node.archer_leather.desc,+1 riduzione del danno nelle run da Arciere e da Cacciatore.,+1 damage reduction in Archer and Hunter runs.
+class.archer.node.archer_eye2.name,Occhio del falco,Hawk's eye
+class.archer.node.archer_eye2.desc,+10 % di danno nelle run da Arciere e da Cacciatore.,+10% damage in Archer and Hunter runs.
+class.archer.node.archer_hunter.name,Cacciatore,Hunter
+class.archer.node.archer_hunter.desc,Sblocca il Cacciatore: l'arciere del tiro preciso e della vita nei boschi.,Unlocks the Hunter: the archer of the precise shot and of life in the woods.
+class.berserker.name,Berserkr,Berserker
+class.berserker.desc,"Il guerriero che lascia lo scudo: colpi larghi che spingono via, più danno e meno difesa.","The warrior who leaves the shield behind: wide blows that push enemies away, more damage and less defence."
+class.berserker.node.berserker_rage.name,Furia,Rage
+class.berserker.node.berserker_rage.desc,Sblocca la Furia.,Unlocks Rage.
+class.berserker.node.berserker_thirst.name,Sete di battaglia,Battle thirst
+class.berserker.node.berserker_thirst.desc,+10 % di danno nelle run da Berserkr.,+10% damage in Berserker runs.
+class.berserker.node.berserker_scars.name,Cicatrici,Scars
+class.berserker.node.berserker_scars.desc,+20 vita massima nelle run da Berserkr.,+20 maximum health in Berserker runs.
+class.hunter.name,Cacciatore,Hunter
+class.hunter.desc,"L'arciere che lascia la magia degli elementi per il tiro preciso: un colpo pesante mirato con calma, e sa cavarsela da solo.","The archer who leaves elemental magic behind for the precise shot: a heavy blow aimed with patience, and able to get by alone."
+class.hunter.node.hunter_breath.name,Respiro del cacciatore,Hunter's breath
+class.hunter.node.hunter_breath.desc,Sblocca il Respiro del cacciatore.,Unlocks Hunter's breath.
+class.hunter.node.hunter_hand.name,Mano ferma,Steady hand
+class.hunter.node.hunter_hand.desc,+10 % di danno nelle run da Cacciatore.,+10% damage in Hunter runs.
+class.hunter.node.hunter_stride.name,Passo leggero,Light step
+class.hunter.node.hunter_stride.desc,+15 vita massima nelle run da Cacciatore.,+15 maximum health in Hunter runs.
 job.blacksmith.name,Fabbro,Blacksmith
 job.blacksmith.desc,"Lavora alla Fucina: forgia armi e armature migliori di quelle in vendita in città.","Works at the Forge: makes weapons and armour better than those sold in town."
 job.alchemist.name,Alchimista,Alchemist
@@ -551,6 +583,14 @@ ability.fire_arrow.name,Freccia di fuoco,Fire arrow
 ability.fire_arrow.desc,"Incocca una freccia di fuoco per il tiro seguente: colpisce come una freccia normale e il nemico brucia per qualche secondo. Il fuoco scioglie il ghiaccio. Ripremi per tornare alla freccia normale.","Nocks a fire arrow for the next shot: it hits like a normal arrow and the enemy burns for a few seconds. Fire melts ice. Press again to go back to a normal arrow."
 ability.frost_arrow.name,Freccia di ghiaccio,Frost arrow
 ability.frost_arrow.desc,"Incocca una freccia di ghiaccio per il tiro seguente: il nemico colpito resta congelato per qualche secondo, poi per un po' il ghiaccio lo rallenta soltanto. Un boss non si congela: rallenta, e alla terza freccia si ferma un attimo. Ripremi per tornare alla freccia normale.","Nocks a frost arrow for the next shot: the enemy hit stays frozen for a few seconds, then for a while frost only slows it. A boss does not freeze: it slows down, and at the third arrow it stops for a moment. Press again to go back to a normal arrow."
+ability.cleave.name,Fendente devastante,Cleave
+ability.cleave.desc,"Un colpo largo davanti, il doppio di un colpo normale, che spinge via tutti i nemici che prende.","A wide blow in front, twice a normal blow, that pushes away every enemy it catches."
+ability.rage.name,Furia,Rage
+ability.rage.desc,"Per 8 secondi il danno sale della metà, ma la difesa cala e si prendono colpi più duri.","For 8 seconds damage rises by half, but defence drops and the blows taken hit harder."
+ability.aimed_shot.name,Tiro mirato,Aimed shot
+ability.aimed_shot.desc,"Incocca una freccia mirata per il tiro seguente: colpisce due volte e mezzo una freccia normale e spinge indietro il nemico. Ripremi per tornare alla freccia normale.","Nocks an aimed arrow for the next shot: it hits two and a half times as hard as a normal arrow and pushes the enemy back. Press again to go back to a normal arrow."
+ability.hunter_breath.name,Respiro del cacciatore,Hunter's breath
+ability.hunter_breath.desc,"Un respiro lungo: rende 20 di vita e per 6 secondi il danno sale di un terzo.","A long breath: restores 20 health and for 6 seconds damage rises by a third."
 ability.goblin_slash.name,Fendente del goblin,Goblin slash
 ability.goblin_slash.desc,"Il goblin alza la lama e la cala su chi ha davanti.","The goblin raises its blade and brings it down on whoever stands before it."
 ability.goblin_cleave.name,Squarcio del veterano,Veteran cleave

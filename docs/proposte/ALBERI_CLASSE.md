@@ -1,7 +1,7 @@
 # Gli alberi di Guerriero e Arciere — proposta per la persona (SNZ-346)
 
-Stato: **proposta**, da approvare dalla persona. Niente qui è ancora nei dati: i blocchi sono la forma proposta per la
-seconda metà della card (i dati), che parte solo dopo l'approvazione. La pagina da leggere, con gli alberi disegnati, è
+Stato: **approvata** dalla persona il 18/12/2026 (commento 2688), con D5 cambiata (§8); **nei dati** dalla seconda metà
+della card, nel formato di SNZ-345 (§8). La pagina da leggere, con gli alberi disegnati, è
 `mockups/proposte/snz-346.html`.
 
 Fonti: ND-06 di `docs/NUOVA_DIREZIONE.md` (ramo `docs/snz-307`); D-90 e D-91 di `docs/REQUISITI.md` (stesso ramo); le
@@ -224,3 +224,20 @@ potenziamenti più cari, non per la sottoclasse.
 | D3 | La sottoclasse dell'Arciere: **Cacciatore** con l'arco di oggi o **Balestriere** con una balestra nuova (modello, animazione e ricarica nuovi: una card in più)? | **Cacciatore**: non serve niente di nuovo oltre ai gesti |
 | D4 | Il ritmo: la sottoclasse in **5-7 run** per chi comincia (costo 12, 18 punti in tutto)? | **Sì**; si ritocca giocando |
 | D5 | I potenziamenti della classe madre valgono **anche con la sottoclasse**? | **No**, come dice ND-03: ogni classe ha il suo albero; la sottoclasse si fa crescere in 1-2 run |
+
+## 8. Come è entrata nei dati (seconda metà, 18/12/2026)
+
+- **Le risposte**: D1 Turbine e Freccia di fuoco già sbloccate; D2 Berserkr; D3 Cacciatore; D4 sì; **D5 cambiata**: i
+  potenziamenti sbloccati nell'albero della classe madre valgono anche nelle run con la sottoclasse (`parent` in
+  `classi.json`, SNZ-345). Le descrizioni dei potenziamenti di Guerriero e Arciere lo dicono («nelle run da Guerriero e da
+  Berserkr»). I valori restano quelli approvati.
+- **La prima abilità non è un nodo.** Il formato di SNZ-345 vuole `cost` da 1: l'abilità già sbloccata è il primo posto di
+  `abilities` e nessun nodo la sblocca; un'abilità di `abilities` è bloccata finché il nodo che la nomina non è sbloccato
+  (regola per chi scrive il codice, ND-05). Così gli alberi hanno **6 nodi** (Guerriero, Arciere, 27 punti ciascuno) e
+  **3 nodi** (Berserkr, Cacciatore, 8 punti ciascuno); i nodi senza prerequisiti sono quelli che richiedevano la prima
+  abilità.
+- **Nei dati**: `classi.json` (alberi, `berserker` e `hunter` con `parent`), `abilita.json` (`cleave`, `rage`,
+  `aimed_shot`, `hunter_breath`), `proiettili.json` (`aimed_arrow`, con `standIn` `arrow`), `testi.csv` (IT ed EN).
+- **Non ancora nei dati, perché lo schema non li ha** (campi sconosciuti fermano l'avvio): l'arma e l'armatura base delle
+  classi (§2.5, ND-08 / SNZ-349) e il gruppo `classPoints` di `parametri.json` (§3, SNZ-347). I valori sono quelli di §2.5 e
+  §3.
