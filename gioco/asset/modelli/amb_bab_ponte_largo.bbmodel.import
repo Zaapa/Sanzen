@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://wfanbxigbxdk"
+path="res://.godot/imported/amb_bab_ponte_largo.bbmodel-b216128998522b6ea6c81d407be2cd17.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bab_ponte_largo.bbmodel"
+dest_files=["res://.godot/imported/amb_bab_ponte_largo.bbmodel-b216128998522b6ea6c81d407be2cd17.scn"]
+
+[params]
+

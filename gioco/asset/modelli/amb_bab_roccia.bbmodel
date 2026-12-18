@@ -1,0 +1,410 @@
+{
+	"ai_agents": "claude-code",
+	"ai_used": true,
+	"elements": [
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						56,
+						96,
+						72,
+						112
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						56,
+						96,
+						72,
+						112
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						56,
+						96,
+						72,
+						112
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						130,
+						2,
+						146,
+						18
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						56,
+						96,
+						72,
+						112
+					]
+				}
+			},
+			"from": [
+				-8,
+				0,
+				-8
+			],
+			"locked": false,
+			"name": "cella",
+			"origin": [
+				0.0,
+				8.0,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				8,
+				16,
+				8
+			],
+			"type": "cube",
+			"uuid": "5039cb4d-131b-54c1-855b-f9f9a718f6ea"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						196,
+						0,
+						205,
+						2
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						72,
+						103,
+						74,
+						109
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						61,
+						103,
+						70,
+						109
+					]
+				},
+				"south": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						132,
+						0,
+						141,
+						2
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						54,
+						103,
+						56,
+						109
+					]
+				}
+			},
+			"from": [
+				-6,
+				3,
+				-10
+			],
+			"locked": false,
+			"name": "balza_nord",
+			"origin": [
+				-1.5,
+				6.0,
+				-9.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				3,
+				9,
+				-8
+			],
+			"type": "cube",
+			"uuid": "8377835d-734f-58ca-bba6-bba8d2c38b07"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						202,
+						1,
+						209,
+						2
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						72,
+						97,
+						73,
+						102
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						57,
+						97,
+						64,
+						102
+					]
+				},
+				"south": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						138,
+						1,
+						145,
+						2
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						55,
+						97,
+						56,
+						102
+					]
+				}
+			},
+			"from": [
+				0,
+				10,
+				-9
+			],
+			"locked": false,
+			"name": "balza_nord_alta",
+			"origin": [
+				3.5,
+				12.5,
+				-8.5
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				7,
+				15,
+				-8
+			],
+			"type": "cube",
+			"uuid": "aebe5025-a9ba-5984-b2aa-e9b5cac96e18"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						192,
+						7,
+						194,
+						16
+					]
+				},
+				"east": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						72,
+						99,
+						74,
+						105
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						54,
+						99,
+						56,
+						105
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						128,
+						7,
+						130,
+						16
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						61,
+						99,
+						70,
+						105
+					]
+				}
+			},
+			"from": [
+				-10,
+				7,
+				-3
+			],
+			"locked": false,
+			"name": "balza_ovest",
+			"origin": [
+				-9.0,
+				10.0,
+				1.5
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				-8,
+				13,
+				6
+			],
+			"type": "cube",
+			"uuid": "c0b5cec7-54c0-5b12-8d53-e46d8ebf4883"
+		}
+	],
+	"groups": [
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"name": "pezzo",
+			"origin": [
+				0,
+				0,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"uuid": "698dd564-0f74-52c5-a59d-a9b19f48fe59",
+			"visibility": true
+		}
+	],
+	"meta": {
+		"box_uv": false,
+		"format_version": "5.0",
+		"model_format": "free"
+	},
+	"name": "amb_bab_roccia",
+	"outliner": [
+		{
+			"children": [
+				"5039cb4d-131b-54c1-855b-f9f9a718f6ea",
+				"8377835d-734f-58ca-bba6-bba8d2c38b07",
+				"aebe5025-a9ba-5984-b2aa-e9b5cac96e18",
+				"c0b5cec7-54c0-5b12-8d53-e46d8ebf4883"
+			],
+			"uuid": "698dd564-0f74-52c5-a59d-a9b19f48fe59"
+		}
+	],
+	"resolution": {
+		"height": 256,
+		"width": 256
+	},
+	"textures": [
+		{
+			"folder": "",
+			"height": 256,
+			"id": "0",
+			"internal": true,
+			"name": "amb_babilonia_roccia.png",
+			"relative_path": "amb_babilonia_roccia.png",
+			"render_mode": "default",
+			"saved": true,
+			"uuid": "165e3eff-7007-56a4-8fa7-5f1b9d28c0f1",
+			"uv_height": 256,
+			"uv_width": 256,
+			"visible": true,
+			"width": 256,
+			"wrap_mode": "limited"
+		}
+	]
+}

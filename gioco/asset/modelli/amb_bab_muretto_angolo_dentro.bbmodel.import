@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://c1lw21jpqohmv"
+path="res://.godot/imported/amb_bab_muretto_angolo_dentro.bbmodel-1248c0a35c97d3240d7dad2ea7a2907a.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bab_muretto_angolo_dentro.bbmodel"
+dest_files=["res://.godot/imported/amb_bab_muretto_angolo_dentro.bbmodel-1248c0a35c97d3240d7dad2ea7a2907a.scn"]
+
+[params]
+
