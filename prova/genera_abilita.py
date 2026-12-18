@@ -96,10 +96,10 @@ def balzo():
         guardia(30, 'dolce', (0, -0.5, 0, 0, 0, 0), pari)]  # torna alla guardia da cui è partito
 
 
-# Il turbine: la spada tesa a destra, il filo in avanti (verso dove va girando a sinistra), lo scudo stretto al petto.
-TESA = (14.5, 22.5, -3.0), unitario((1.0, 0.05, -0.32))
-CARICA_T = (13.5, 23.5, 2.5), unitario((0.85, 0.15, 0.5))
-CHIUSA = (8.0, 18.0, -6.0), unitario((-0.1, 0.25, -1.0))
+# Il turbine (pugni bassi e larghi: lo spallaccio destro resta fuori dalla testa): la spada tesa a destra, il filo in avanti (verso dove va girando a sinistra), lo scudo stretto al petto.
+TESA = (15.0, 21.0, -3.0), unitario((1.0, 0.05, -0.32))
+CARICA_T = (14.5, 22.5, 2.5), unitario((0.85, 0.15, 0.5))
+CHIUSA = (9.0, 16.0, -6.0), unitario((-0.1, 0.25, -1.0))
 GIRI = ((0, 0.0), (3, -32.0), (6, 40.0), (24, 680.0), (27, 712.0), (30, 720.0))     # campione, gradi del bacino attorno a Y
 
 
