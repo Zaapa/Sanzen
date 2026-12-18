@@ -114,7 +114,7 @@ def celle(colonne):
         if tipo == 'roccia':
             pieno[(x, 0, z)] = 'C'
             for s in range(1, alto + 1):
-                pieno[(x, s, z)] = 'B' if alto == BORDO else ('C' if s < alto else 'K')
+                pieno[(x, s, z)] = 'B' if alto == BORDO else 'C'
         elif tipo == 'ponte':
             for s in range(0, CENGIA):
                 pieno[(x, s, z)] = 'C'
@@ -217,20 +217,21 @@ def copie(colonne):
 def zone():
     """Le scritte della pianta: x, z, testo."""
     return [
-        (31, 95, 'accesso all\'hub (sul bordo sud)'),
+        (31, 99, 'accesso all\'hub, a sud'),
         (31, 90, 'piazza e fontana'),
-        (35, 93, 'orologio, 4 × 4 m libero'),
-        (25, 91, 'mercante casuale (posto libero)'),
-        (12, 88, 'lago, cascata e pescatore (posto libero)'),
-        (54, 88, 'locanda (SNZ-325, posto)'),
+        (36, 93, 'orologio (4 × 4 m)'),
+        (25, 96, 'mercante casuale (posto)'),
+        (12, 90, 'lago e cascata'),
+        (54, 86, 'locanda (SNZ-325)'),
         (23, 60, 'fabbro'),
         (51, 60, 'erborista'),
-        (31, 38, 'gilda degli avventurieri'),
-        (15, 38, 'chef (posto libero)'),
-        (8, 21, 'biblioteca (posto libero)'),
+        (31, 36, 'gilda'),
+        (15, 42, 'chef (posto)'),
+        (9, 21, 'biblioteca (posto libero)'),
         (27, 22, 'ponte'),
         (27, 16, 'crepaccio'),
         (52, 25, 'case'),
+        (12, 77, 'pescatore (posto)'),
         (29, 7, 'altare e portale (SNZ-312)'),
     ]
 
