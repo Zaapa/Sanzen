@@ -77,6 +77,19 @@ public sealed class StaminaPool
     public double SlowdownWithin(double earlySeconds) =>
         IsSpent && !(_shortfall < Definition.PerSecond * earlySeconds) ? SpentSlowdown : 1;
 
+    /// <summary>
+    /// Se un'abilità di un posto della classe che costa <paramref name="cost"/> può partire (SNZ-297): la stamina non è finita e ne basta per il costo.
+    /// Col margine della rete <paramref name="earlySeconds"/> (sull'ospite, per la richiesta di un client) conta anche quella che torna nel frattempo, come
+    /// per <see cref="Anticipate"/>. Non cambia niente.
+    /// </summary>
+    public bool Affords(double cost, double earlySeconds = 0)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(cost);
+        ArgumentOutOfRangeException.ThrowIfNegative(earlySeconds);
+        var within = Current + (Definition.PerSecond * earlySeconds);
+        return (!IsSpent || within >= Definition.Max) && within >= cost;
+    }
+
     /// <summary>Restituisce ciò che <paramref name="spent"/> aveva tolto.</summary>
     public void Refund(StaminaSpent spent)
     {

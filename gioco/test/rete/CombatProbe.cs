@@ -115,6 +115,7 @@ public partial class CombatProbe : Node
             }
 
             _main = GD.Load<PackedScene>(MainScene).Instantiate<Main>();
+            _main.ContentSource = ContentWithTestAbilities(); // SNZ-297: le stesse per ogni processo
             _main.StartsInTestScene = true;
             _main.Places = _main.Places with { IsDungeon = _ => _dungeon };
             AddChild(_main);
@@ -216,6 +217,7 @@ public partial class CombatProbe : Node
         _immortal = true;
         Step("mira");
         await StaminaOfAldo(aldo);
+        await AbilitiesOfAldo(aldo);
         foreach (var (asked, moved, place) in new[] { ("aldo-muro", "dietro-il-muro", BehindTheWall), ("aldo-stipite", "dietro-lo-stipite", BehindTheJamb), ("aldo-muri-fatti", "al-suo-posto", DummyAt) })
         {
             await WaitStep(asked);
@@ -769,6 +771,9 @@ public partial class CombatProbe : Node
 
         // 2d. La stamina con la rete lenta (SNZ-246): la finisce, va avanti più piano, aspetta la barra piena e riattacca; e un rifiuto la restituisce.
         await StaminaUnderTheNet(refused);
+
+        // 2e. Le abilità dei posti della classe (SNZ-297): le chiede Aldo, le decide l'ospite.
+        await ClassAbilitiesUnderTheNet(refused);
 
         // 3. Vicinissimo, con la vista girata di lato: gli stessi bersagli di chi gioca da solo.
         await NearStrikes();

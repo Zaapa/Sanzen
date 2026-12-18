@@ -1,6 +1,7 @@
 keys,it,en
 boot.content_errors.title,Errori nei dati di gioco: la partita non può partire,Errors in the game data: the game cannot start
 error.content.missing_file,File mancante,File missing
+error.combat_not_enough_stamina,Stamina insufficiente,Not enough stamina
 error.content.invalid_json,JSON non valido,Invalid JSON
 error.content.invalid_shape,Forma del file non valida,Invalid file shape
 error.content.id_not_first,L'ID non è il primo campo,The id is not the first field
@@ -493,6 +494,8 @@ controls.action.quick_right,Scorciatoia a destra (rombo),Right quick slot (diamo
 controls.action.quick_down,Scorciatoia in basso (rombo),Bottom quick slot (diamond)
 controls.action.quick_left,Scorciatoia a sinistra (rombo),Left quick slot (diamond)
 controls.action.draw_weapon,Estrai e riponi l'arma,Draw and sheathe the weapon
+controls.action.ability_1,Abilità 1 (al controller: LB tenuto + X),Ability 1 (on the controller: hold LB + X)
+controls.action.ability_2,Abilità 2 (al controller: LB tenuto + Y),Ability 2 (on the controller: hold LB + Y)
 hud.health,{current}/{max},{current}/{max}
 hud.companion_away,{name} · {distance} m,{name} · {distance} m
 hud.knockout.time,KO · ancora {seconds} s,Knocked out · {seconds} s left
@@ -502,7 +505,7 @@ hud.knockout.reviving,Ti rianima {name},{name} is reviving you
 hud.damage.heal,+{amount},+{amount}
 hud.damage.parry,Parata!,Parried!
 hud.damage.dodge,Schivata,Dodged
-controls.action.camera_swap_shoulder,Cambia spalla,Swap shoulder
+controls.action.camera_swap_shoulder,Cambia spalla (LB: toccato e rilasciato),Swap shoulder (LB: tap and release)
 controls.action.camera_front_view,Vista frontale (tieni premuto),Front view (hold)
 debug.performance,{fps} fotogrammi/s · {calls} chiamate di disegno · {primitives} primitive,{fps} frames/s · {calls} draw calls · {primitives} primitives
 debug.samples.host_decides,In gruppo i luoghi di prova li sceglie chi ospita,In a group the host chooses the test places

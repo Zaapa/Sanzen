@@ -252,13 +252,19 @@ public sealed class CameraCheck
     {
         await Look(0f, 0f);
         float Side() => _player.ToLocal(_camera.GlobalPosition).X;
-        foreach (var (change, to) in new (InputEvent, float)[]
+        // Sul controller il dorsale toccato cambia spalla al rilascio (SNZ-297: tenuto, è delle abilità).
+        foreach (var (change, release, to) in new (InputEvent, InputEvent?, float)[]
                  {
-                     (new InputEventKey { PhysicalKeycode = Key.Tab, Keycode = Key.Tab, Pressed = true }, -0.55f),
-                     (new InputEventJoypadButton { ButtonIndex = JoyButton.LeftShoulder, Pressed = true }, 0.55f),
+                     (new InputEventKey { PhysicalKeycode = Key.Tab, Keycode = Key.Tab, Pressed = true }, null, -0.55f),
+                     (new InputEventJoypadButton { ButtonIndex = JoyButton.LeftShoulder, Pressed = true }, new InputEventJoypadButton { ButtonIndex = JoyButton.LeftShoulder, Pressed = false }, 0.55f),
                  })
         {
             Push(change);
+            if (release is not null)
+            {
+                Push(release);
+            }
+
             _camera._Process(0.15);
             var half = Side();
             _camera._Process(0.15);

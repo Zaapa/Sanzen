@@ -1,3 +1,4 @@
+using System.Globalization;
 using Sanzen.Core.Common;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Data.Validation;
@@ -20,6 +21,17 @@ public sealed record ClassDef(ClassId Id) : IContentDef<ClassId>
 
     /// <summary>L'abilità dell'attacco base (clic sinistro, T-018); senza, la classe non ha attacco base.</summary>
     public AbilityId? BasicAttack { get; init; }
+
+    /// <summary>
+    /// I posti abilità di una classe (SNZ-297, docs/ABILITA_CLASSE.md §1): quanti comandi delle abilità ci sono, <c>ability_1</c> e <c>ability_2</c>.
+    /// </summary>
+    public const int AbilitySlotCount = 2;
+
+    /// <summary>
+    /// Le abilità della classe, in ordine di posto (SNZ-297): la prima va col comando <c>ability_1</c>, la seconda con <c>ability_2</c>; al più
+    /// <see cref="AbilitySlotCount"/>, tutte diverse. Le ha ogni personaggio della classe dal livello 1. Vuoto se non ne ha.
+    /// </summary>
+    public IReadOnlyList<AbilityId> Abilities { get; init; } = [];
 
     /// <summary>
     /// La scena <c>gioco/scenes/visual/&lt;visual&gt;.tscn</c> coi pezzi che la classe ha addosso (SNZ-5, ARCHITETTURA §7.4); senza, non si
@@ -59,6 +71,7 @@ public sealed record ClassDef(ClassId Id) : IContentDef<ClassId>
             scope.RequireReference(basicAttack, "basicAttack");
         }
 
+        ValidateAbilities(scope);
         for (var index = 0; index < Modifiers.Count; index++)
         {
             Modifiers[index].Validate(scope, $"modifiers[{index}]");
@@ -71,6 +84,28 @@ public sealed record ClassDef(ClassId Id) : IContentDef<ClassId>
             if (Stamina is null)
             {
                 scope.Report("stamina", ContentErrorCodes.MissingField, "lo scudo spende la stamina della classe");
+            }
+        }
+    }
+
+    private void ValidateAbilities(ValidationScope scope)
+    {
+        if (Abilities.Count > AbilitySlotCount)
+        {
+            scope.Report("abilities", ContentErrorCodes.OutOfRange, $"{Abilities.Count} abilità, ma i posti sono {AbilitySlotCount}");
+            return;
+        }
+
+        for (var index = 0; index < Abilities.Count; index++)
+        {
+            var field = $"abilities[{index.ToString(CultureInfo.InvariantCulture)}]";
+            if (Abilities.Take(index).Contains(Abilities[index]))
+            {
+                scope.Report(field, ContentErrorCodes.InvalidValue, $"'{Abilities[index].Value}' è già in un altro posto");
+            }
+            else
+            {
+                scope.RequireReference(Abilities[index], field);
             }
         }
     }
