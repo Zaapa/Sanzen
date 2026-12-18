@@ -1,12 +1,13 @@
 """La bozza della città babilonese sulla parete della montagna (SNZ-355): mockups/proposte/snz-355/citta_babilonese.livello.
 
 È la pianta da approvare, non il livello finale (quello è la card 3, dopo l'approvazione): sei terrazze a quote di 3 m, dal fondo (0) alla
-terrazza dell'altare (+15), collegate da scalinate larghe 10 m; il ruscello scende sul lato est dalla cascata in cima al lago in fondo, e due
-ponti lo attraversano. Gli edifici sono solo i loro volumi (`muro_pietra_chiara`), gli speroni di roccia sono `montagna_corta`, i pezzi sono
-quelli del catalogo di oggi al posto di quelli babilonesi (SNZ-357): l'elenco di ciò che serve è nelle righe `// serve`.
+terrazza dell'altare (+15), collegate da scalinate larghe 10 m che si alternano ai due lati del ruscello. Il ruscello scende in mezzo alla
+città, dalla cascata in cima al fiume largo che chiude il fondo a valle e non si attraversa; un ponte lo scavalca a ogni terrazza. Gli
+edifici sono solo i loro volumi (`muro_pietra_chiara`), gli speroni di roccia sono `montagna_corta`, i pezzi sono quelli del catalogo di
+oggi al posto di quelli babilonesi (SNZ-357): l'elenco di ciò che serve è nelle righe `// serve`.
 
-Il file sta fuori da gioco/livelli finché è una bozza: il gioco non lo carica. Le righe `// zona`, `// serve`, `// domanda` e `// sezione` sono
-commenti, che il gioco ignora; le legge prova/anteprima_quote.py per scrivere la pianta della proposta.
+Il file sta fuori da gioco/livelli finché è una bozza: il gioco non lo carica. Le righe `// zona`, `// serve`, `// deciso`, `// domanda` e
+`// sezione` sono commenti, che il gioco ignora; le legge prova/anteprima_quote.py per scrivere la pianta della proposta.
 
     python prova/genera_citta_babilonese.py
 """
@@ -15,82 +16,89 @@ import os
 QUI = os.path.dirname(os.path.abspath(__file__))
 USCITA = os.path.join(QUI, '..', 'mockups', 'proposte', 'snz-355', 'citta_babilonese.livello')
 
-LARGO, PROFONDO, STRATI = 96, 124, 26
+LARGO, PROFONDO, STRATI = 96, 138, 26
 FIANCO = 2                       # la roccia sui fianchi est e ovest, in celle
 MONTE = 6                        # la parete della montagna a nord, in celle
 MONTE_ALTO = 25                  # quanto sale la roccia dei fianchi e della montagna, in strati
-MURA_ALTE = 5                    # le mura a valle (sud), in strati
-PORTA = range(44, 50)            # le colonne della porta della città, nelle mura a sud: l'accesso all'hub
+FIUME = (122, 135)               # le righe del fiume a valle: largo 14 m, chiude la città e non si attraversa
+RIVA = 1                         # l'altra riva, bassa, dopo il fiume, in strati
+GALLERIA = range(104, 108)       # le righe della galleria nel fianco ovest, al fondo: l'accesso all'hub personale
 # Le terrazze: (prima riga a nord, ultima riga a sud, quota in metri). Da nord (in alto) a sud (in basso).
 TERRAZZE = [(6, 21, 15), (22, 39, 12), (40, 59, 9), (60, 77, 6), (78, 97, 3), (98, 121, 0)]
-RUSCELLO = range(72, 76)         # le colonne del ruscello, largo 4: scende da nord al lago
-LAGO = (64, 100, 90, 116)        # x0, z0, x1, z1 del lago in fondo
+RUSCELLO = range(46, 50)         # le colonne del ruscello, largo 4: scende in mezzo alla città, dalla cascata al fiume
 # Le scalinate: (prima colonna, prima riga a nord, quota da cui partono). Due scalinate_larga affiancate: 10 m di larghezza, 6 di profondità.
-SCALINATE = [(42, 98, 0), (26, 78, 3), (52, 60, 6), (22, 40, 9), (42, 22, 12)]
-PONTI = [(72, 88, 3), (72, 32, 12)]   # (prima colonna, prima riga, quota) dei ponti sul ruscello, 4 × 4
+# Si alternano a ovest (x 34-43) e a est (x 52-61) del ruscello: a ogni terrazza si passa il ponte.
+SCALINATE = [(34, 98, 0), (52, 78, 3), (34, 60, 6), (52, 40, 9), (34, 22, 12)]
+# I ponti sul ruscello, 4 × 4: (prima colonna, prima riga, quota). Al fondo sono due, uno per lato della piazza.
+PONTI = [(46, 106, 0), (46, 114, 0), (46, 88, 3), (46, 68, 6), (46, 50, 9), (46, 30, 12), (46, 12, 15)]
 
 # Le zone: numero, tipo, x0, z0, x1, z1 (comprese), altezza in strati (edifici e roccia), nome, nota.
-# Tipi: edificio (volume chiuso), posto (lotto libero per dopo la MVP), slargo, verde (giardino), sospeso (giardino che si vede e non
-# si raggiunge), roccia (sperone), acqua, ponte.
+# Tipi: edificio (volume chiuso), posto (lotto libero per dopo la MVP), slargo, verde (giardino), roccia (sperone), acqua, ponte.
 ZONE = [
-    (1, 'edificio', 8, 98, 27, 106, 6, 'Taverna e locanda', 'la sala coi tavoli per mangiare e bere, il bancone dell\'oste (lo chef) che vende piatti e bevande; sopra almeno 4 letti (PA-36): si comincia e si rinasce qui finché non c\'è l\'hub'),
-    (2, 'slargo', 34, 106, 60, 119, 0, 'Piazza della fontana', 'la fontana con l\'acqua che si muove e il posto dell\'orologio grande; ci si ritrova in gruppo'),
-    (3, 'posto', 24, 110, 31, 118, 0, 'Mercante casuale', 'posto libero, dopo la MVP: un banco con la tenda rossa'),
-    (4, 'slargo', 42, 120, 51, 121, 0, 'Porta della città', 'portale con le mattonelle blu e il simbolo alato: l\'accesso all\'hub personale'),
-    (5, 'acqua', 64, 100, 90, 116, 0, 'Lago della cascata', 'qui finisce il ruscello'),
-    (6, 'posto', 58, 104, 63, 112, 0, 'Pescatore', 'posto libero, dopo la MVP: un banco su un piccolo molo nel lago, dove si comprano pescato e canne da pesca'),
-    (7, 'edificio', 4, 112, 20, 119, 5, 'Case del fondo', 'non accessibili: porte chiuse, luci alle finestre'),
-    (8, 'edificio', 8, 78, 19, 84, 5, 'Bottega del fabbro', 'mercante blacksmith; piccola e funzionale: bottega e bancone, niente stanze; tenda rossa sul fronte'),
-    (9, 'edificio', 40, 78, 51, 84, 5, 'Bottega dell\'erborista', 'mercante herbalist; piccola e funzionale: bottega e bancone, niente stanze; tenda rossa sul fronte'),
-    (10, 'edificio', 56, 78, 67, 84, 5, 'Bottega del mercante', 'piccola: bottega e bancone; compra e vende ciò che gli altri non prendono (posto per ND-14)'),
-    (11, 'slargo', 6, 86, 70, 95, 0, 'Il mercato', 'la strada delle botteghe, coi banchi e le tende'),
-    (12, 'ponte', 72, 88, 75, 91, 0, 'Ponte ad arco del mercato', 'sul ruscello, verso l\'alchimista'),
-    (13, 'edificio', 80, 78, 91, 84, 5, 'Alchimista', 'oltre il ponte: bottega e bancone, con l\'orto delle erbe davanti'),
-    (14, 'verde', 78, 86, 92, 96, 0, 'Orto dell\'alchimista', 'aiuole, palme e fiori'),
-    (15, 'verde', 6, 60, 19, 70, 0, 'Orto pensile', 'aiuole e palme; lo chef sta nella taverna (zona 1)'),
-    (16, 'edificio', 21, 60, 34, 68, 7, 'Case delle corti', 'non accessibili'),
-    (17, 'verde', 36, 66, 50, 76, 0, 'Giardino pensile', 'palme, felci e rampicanti; uno slargo per il gruppo a metà salita'),
-    (18, 'sospeso', 78, 60, 92, 77, 0, 'Giardini sospesi', 'si vedono dal mercato e dalla gilda, non ci si va'),
-    (19, 'edificio', 44, 40, 70, 51, 10, 'Gilda degli avventurieri', 'la struttura più grande: sagoma alta, portale blu; la sala coi tavoli e il bancone delle segretarie, la bacheca delle quest del dungeon, il deposito personale, l\'albero della classe'),
-    (31, 'slargo', 33, 40, 43, 51, 0, 'Dojo della gilda', 'il cortile della gilda, coperto a metà: si cambia la classe, si provano le armi sui manichini e ci si sfida fra giocatori'),
-    (20, 'slargo', 34, 52, 70, 59, 0, 'Piazza della gilda', 'si arriva dalla scalinata proprio davanti al portone'),
-    (21, 'roccia', 4, 46, 15, 57, 8, 'Sperone di roccia', 'divide la gilda dalle case; i rampicanti scendono'),
-    (22, 'roccia', 78, 40, 92, 59, 10, 'Sperone del ruscello', 'la roccia da cui scende il ruscello'),
-    (23, 'edificio', 6, 22, 19, 30, 6, 'Case alte', 'non accessibili'),
-    (24, 'posto', 56, 22, 69, 31, 0, 'Biblioteca', 'posto libero, dopo la MVP: piena di libri, coi tavoli e il bancone della bibliotecaria (tomi magici e bastoni)'),
-    (25, 'ponte', 72, 32, 75, 35, 0, 'Ponte ad arco della torre', 'sul ruscello, verso la torre'),
+    (1, 'edificio', 8, 98, 29, 106, 6, 'Taverna e locanda', 'la sala coi tavoli per mangiare e bere, il bancone dell\'oste (lo chef) che vende piatti e bevande; sopra almeno 4 letti (PA-36): si comincia e si rinasce qui finché non c\'è l\'hub'),
+    (2, 'slargo', 30, 106, 66, 119, 0, 'Piazza della fontana', 'divisa in due dal ruscello, coi due ponti; la fontana con l\'acqua che si muove e il posto dell\'orologio grande; ci si ritrova in gruppo'),
+    (3, 'posto', 10, 111, 19, 118, 0, 'Mercante casuale', 'posto libero, dopo la MVP: un banco con la tenda rossa'),
+    (4, 'slargo', 2, 104, 7, 107, 0, 'Galleria verso l\'hub', 'nel fianco ovest della roccia, col portale blu e il simbolo alato: l\'accesso all\'hub personale'),
+    (5, 'acqua', 0, 122, 95, 135, 0, 'Il fiume', 'largo e veloce, chiude la città a valle: non si attraversa; dall\'altra parte la riva bassa e le montagne lontane'),
+    (6, 'posto', 72, 114, 81, 121, 0, 'Pescatore', 'posto libero, dopo la MVP: un banco sul piccolo molo nel fiume, dove si comprano pescato e canne da pesca'),
+    (7, 'edificio', 68, 98, 90, 106, 5, 'Case del fondo', 'non accessibili: porte chiuse, luci alle finestre'),
+    (8, 'edificio', 6, 78, 17, 84, 5, 'Bottega del fabbro', 'mercante blacksmith; piccola e funzionale: bottega e bancone, niente stanze; tenda rossa sul fronte'),
+    (9, 'edificio', 20, 78, 31, 84, 5, 'Bottega dell\'erborista', 'mercante herbalist; piccola e funzionale: bottega e bancone, niente stanze; tenda rossa sul fronte'),
+    (10, 'edificio', 64, 78, 75, 84, 5, 'Bottega del mercante', 'piccola: bottega e bancone; per ora vuota; compra e vende ciò che gli altri non prendono (ND-14)'),
+    (13, 'edificio', 78, 78, 89, 84, 5, 'Alchimista', 'piccola: bottega e bancone, per ora vuota, con l\'orto delle erbe davanti'),
+    (11, 'slargo', 4, 86, 78, 96, 0, 'Il mercato', 'la strada delle botteghe sui due lati del ruscello, coi banchi e le tende'),
+    (14, 'verde', 80, 86, 92, 96, 0, 'Orto dell\'alchimista', 'aiuole, palme e fiori'),
+    (15, 'verde', 4, 60, 18, 70, 0, 'Orto pensile', 'aiuole e palme'),
+    (16, 'edificio', 20, 60, 31, 68, 7, 'Case delle corti', 'non accessibili'),
+    (17, 'verde', 52, 66, 70, 76, 0, 'Giardino pensile', 'palme, felci e rampicanti sul ruscello; uno slargo per il gruppo a metà salita'),
+    (18, 'verde', 76, 60, 92, 77, 0, 'Giardini delle cascatelle', 'il verde che scende verso il ruscello'),
+    (19, 'edificio', 14, 40, 42, 51, 10, 'Gilda degli avventurieri', 'la struttura più grande: sagoma alta, portale blu; la sala coi tavoli e il bancone delle segretarie, la bacheca delle quest del dungeon, il deposito personale, l\'albero della classe'),
+    (31, 'slargo', 4, 40, 13, 53, 0, 'Dojo della gilda', 'il cortile della gilda, coperto a metà: si cambia la classe, si provano le armi sui manichini e ci si sfida fra giocatori'),
+    (20, 'slargo', 14, 52, 44, 59, 0, 'Piazza della gilda', 'si arriva dalla scalinata proprio davanti al portone'),
+    (21, 'verde', 64, 48, 76, 58, 0, 'Terrazza delle palme', 'di fronte alla gilda, oltre il ruscello'),
+    (22, 'roccia', 80, 40, 91, 55, 10, 'Sperone di roccia', 'divide le terrazze; i rampicanti scendono'),
+    (23, 'edificio', 4, 22, 17, 30, 6, 'Case alte', 'non accessibili'),
+    (24, 'posto', 19, 22, 31, 31, 0, 'Biblioteca', 'posto libero, dopo la MVP: piena di libri, coi tavoli e il bancone della bibliotecaria (tomi magici e bastoni)'),
     (26, 'edificio', 80, 22, 89, 29, 14, 'Torre', 'si vede da tutta la città; in cima il fuoco'),
-    (27, 'slargo', 78, 30, 92, 39, 0, 'Belvedere', 'da qui si guarda giù sul mercato e sul lago'),
-    (28, 'slargo', 28, 6, 66, 21, 0, 'Terrazza dell\'altare', 'molto mistica: l\'altare col portale del dungeon (ND-02) contro la parete, da cui si parte e si torna; il cerchio di bracieri, la luce del portale, la cascata accanto; il posto per l\'ordalia (DG-23)'),
+    (27, 'slargo', 64, 30, 92, 39, 0, 'Belvedere', 'da qui si guarda giù sul ruscello, sul mercato e sul fiume'),
+    (28, 'slargo', 26, 6, 76, 21, 0, 'Terrazza dell\'altare', 'molto mistica: la cascata scende dalla parete in mezzo, il ponte passa davanti all\'acqua e porta all\'altare col portale del dungeon (ND-02), da cui si parte e si torna; il cerchio di bracieri, la luce del portale; il posto per l\'ordalia (DG-23)'),
     (29, 'roccia', 4, 6, 23, 17, 10, 'Parete ovest della cima', ''),
-    (30, 'roccia', 78, 6, 92, 19, 10, 'Parete est della cima', ''),
-]
+    (30, 'roccia', 80, 6, 91, 19, 10, 'Parete est della cima', ''),
+] + [(32 + i, 'ponte', x0, z0, x0 + 3, z0 + 3, 0, f'Ponte ad arco (+{q})', 'sul ruscello') for i, (x0, z0, q) in enumerate(PONTI)]
 
 SERVE = [
     'terrazza_sabbia: la cima di una terrazza in pietra color sabbia, 1 × 1 m (al posto di contenimento_cima)',
     'contenimento_sabbia e contenimento_sabbia_fascia: il muro della terrazza, 1 × 1 m, liscio e con la fascia di mattonelle blu (al posto di contenimento)',
     'scalinata_sabbia: la scalinata larga 5 m e profonda 6, che sale 3 m (la rampa di scalinata_larga), coi suoi muri d\'ala',
     'parapetto_sabbia, parapetto_sabbia_lungo, parapetto_sabbia_angolo: le misure di parapetto, parapetto_lungo e parapetto_angolo',
-    'ponte_arco: un ponte ad arco largo 4 m che scavalca 4 m di ruscello, coi parapetti',
+    'ponte_arco: un ponte ad arco largo 4 m che scavalca 4 m di ruscello, coi parapetti (sette ponti)',
     'ruscello (1 × 1 m, l\'acqua che scorre) e cascatella (larga 4 m, un salto di 3 m) che si incastrano; una cascata alta per la parete in cima',
-    'portale_blu: il portale con le mattonelle blu, le decorazioni dorate e il simbolo alato, largo 6 m (porta della città e gilda)',
+    'fiume: l\'acqua larga e veloce del fondo (14 m), con la sua riva, e una riva bassa lontana dall\'altra parte',
+    'molo: un piccolo molo di legno sul fiume, col banco del pescatore',
+    'portale_blu: il portale con le mattonelle blu, le decorazioni dorate e il simbolo alato, largo 6 m (galleria dell\'hub e gilda)',
     'colonna_blu e fascia_blu: colonne e fasce di mattonelle smaltate per le facciate',
     'tenda_bottega: la tenda rossa sul fronte di una bottega, larga 6 m',
     'braciere: un braciere acceso con la sua luce (al posto della torcia)',
     'palma, palma_alta, felce, cespuglio_fiorito (rosa), rampicante (pende da un muro di 3 m), con più varianti',
     'vaso_grande: vasi e giare babilonesi per le terrazze',
-    'per gli interni (card 3): bancone, tavoli e panche babilonesi, bacheca delle quest, manichini del dojo, scaffali di libri, il molo del pescatore',
+    'per gli interni (card 3): bancone, tavoli e panche babilonesi, bacheca delle quest, manichini del dojo, scaffali di libri',
     'altare mistico: cerchio di pietre incise, bracieri dalla fiamma fredda, rampicanti; il modello col portale è ND-02',
 ]
 
-DOMANDE = [
-    'Misura: sei terrazze di 3 m (dal fondo a +15), 96 × 124 m, scalinate larghe 10 m. Va bene, o la vuoi più alta? | Proposta: così; se serve più salita si aggiunge una terrazza in cima, senza cambiare il resto',
-    'Le botteghe: oggi i mercanti sono il fabbro e l\'erborista. Teniamo loro due al mercato e aggiungiamo l\'alchimista (oltre il ponte) e un mercante generico come botteghe vuote? | Proposta: sì, i due mercanti di oggi e due botteghe in più, che si animano con le card dei mercanti',
-    'Il lato a valle (sud): mura basse con la porta e la vista sulla valle e sulle montagne lontane, oppure la città chiusa in una gola? | Proposta: mura basse e la valle lontana, per la luce del tramonto',
-    'Acqua: il ruscello scende sul lato est, con una piccola cascata a ogni terrazza, fino al lago in fondo; due ponti ad arco. Va bene sul lato, o la vuoi al centro dietro l\'altare? | Proposta: sul lato est, così la scalinata centrale resta libera per i gruppi',
+DECISO = [
+    'La misura: sei terrazze di 3 m, circa 150 m dalla porta all\'altare. «Va bene così»',
+    'Le botteghe: fabbro ed erborista coi loro mercanti, più alchimista e mercante generico per ora vuoti. «Sì, come proposto»',
+    'Il lato a valle: «fiume bello grande che non concede di oltrepassare». Al posto delle mura c\'è il fiume (zona 5), col molo del pescatore',
+    'Il ruscello: «In mezzo alla città». Scende al centro, le scalinate si alternano ai due lati, un ponte a ogni terrazza',
 ]
 
-SEZIONI = [(47, 'L\'asse delle scalinate centrali, dalla porta all\'altare'), (73, 'Il ruscello: le cascatelle da una terrazza all\'altra e il lago')]
+DOMANDE = [
+    'Con il fiume a valle non c\'è più la porta a sud: l\'accesso all\'hub passa in una galleria nella roccia del fianco ovest, accanto alla taverna. Va bene lì? | Proposta: sì, col portale blu all\'imbocco, così si vede dalla piazza',
+    'Dall\'altra parte del fiume: una riva bassa con alberi e le montagne lontane, o solo l\'acqua e la valle che si perde nella foschia? | Proposta: la riva bassa con le palme e le montagne lontane, che chiudono la vista',
+]
+
+SEZIONI = [(38, 'Le scalinate del lato ovest, dal fiume all\'altare'), (47, 'Il ruscello in mezzo alla città: le cascatelle e i ponti'),
+           (56, 'Le scalinate del lato est')]
 
 
 def quota_di(z):
@@ -109,22 +117,15 @@ def zona_in(x, z, tipi):
 
 
 def bordo(x, z):
-    """L'altezza della roccia o delle mura in quella colonna, o None se non è bordo."""
-    if z >= PROFONDO - 2:
-        return None if x in PORTA else MURA_ALTE
+    """L'altezza della roccia (o dell'altra riva) in quella colonna, o None se non è bordo."""
+    if z > FIUME[1]:
+        return RIVA
+    if FIUME[0] <= z:
+        return None
+    if x < FIANCO and z in GALLERIA:
+        return None
     if x < FIANCO or x >= LARGO - FIANCO or z < MONTE:
         return MONTE_ALTO
-    return None
-
-
-def acqua(x, z):
-    """La quota dell'acqua in quella colonna (il piano su cui sta, uno sotto la terrazza), o None."""
-    x0, z0, x1, z1 = LAGO
-    if x0 <= x <= x1 and z0 <= z <= z1:
-        return 0
-    q = quota_di(z)
-    if x in RUSCELLO and q is not None and z < z0 and not ponte(x, z):
-        return max(q - 1, 0)
     return None
 
 
@@ -132,12 +133,20 @@ def ponte(x, z):
     return any(x0 <= x < x0 + 4 and z0 <= z < z0 + 4 for x0, z0, _ in PONTI)
 
 
+def acqua(x, z):
+    """La quota dell'acqua in quella colonna (il piano su cui sta, uno sotto la terrazza), o None."""
+    if FIUME[0] <= z <= FIUME[1]:
+        return 0
+    q = quota_di(z)
+    if x in RUSCELLO and q is not None and not ponte(x, z):
+        return max(q - 1, 0)
+    return None
+
+
 def cima(x, z):
     """Dove si cammina in quella colonna, in metri, o None (bordo o acqua)."""
     if bordo(x, z) is not None or acqua(x, z) is not None:
         return None
-    if z >= PROFONDO - 2:
-        return 0
     return quota_di(z)
 
 
@@ -157,18 +166,19 @@ def celle():
                 pieno[(x, w, z)] = 'w'
                 continue
             q = cima(x, z)
-            verde = zona_in(x, z, ('verde', 'sospeso'))
-            if ponte(x, z):
+            verde = zona_in(x, z, ('verde',))
+            if ponte(x, z) and q > 0:
                 # Il ponte: l'impalcato alla quota della terrazza, l'acqua sotto.
                 for s in range(0, q - 1):
                     pieno[(x, s, z)] = 'C'
                 pieno[(x, q - 1, z)] = 'w'
                 pieno[(x, q, z)] = 'K'
                 continue
+            # Al fondo il ponte è per ora un passaggio pieno sul ruscello (sotto non c'è uno strato per l'acqua): lo farà ponte_arco.
             for s in range(0, q):
                 pieno[(x, s, z)] = 'C'
             if q == 0:
-                pieno[(x, 0, z)] = 'e' if verde else 'v'
+                pieno[(x, 0, z)] = 'K' if ponte(x, z) else 'e' if verde else 'v'
             else:
                 pieno[(x, q, z)] = 'g' if verde else 'K'
             casa = zona_in(x, z, ('edificio',))
@@ -232,28 +242,28 @@ def copie():
         for x in range(x0, x1 + 1 - 3, 4):
             for z in range(z0, z1 + 1 - 3, 4):
                 righe.append(f'montagna_corta {x + 2} {q} {z} 0')
-    righe.append('// La cascata scende dalla parete in cima nel ruscello.')
+    righe.append('// La cascata scende dalla parete in cima, in mezzo, nel ruscello.')
     righe.append(f'cascata_stretta {RUSCELLO[0] + 2} 15 {MONTE - 4} 0')
-    righe.append('// La fontana della piazza, il pontile del pescatore.')
-    righe.append('fontana 47 0 112 0')
-    righe.append('pontile 62.5 0 106 90')
-    righe.append('// L\'altare: il portale contro la parete, i bracieri (per ora torce su palo) ai lati e lungo la salita.')
-    righe.append('portale 47 15 7.7 180')
-    for x, y, z in ((41, 15, 9), (53, 15, 9), (41, 15, 16), (53, 15, 16), (40.5, 12, 28.5), (53.5, 12, 28.5), (51.5, 9, 55.5), (62.5, 9, 55.5),
-                    (25.5, 3, 84.5), (36.5, 3, 84.5), (40.5, 0, 104.5), (53.5, 0, 104.5), (42.5, 0, 119.5), (51.5, 0, 119.5)):
+    righe.append('// La fontana della piazza, il molo del pescatore sul fiume.')
+    righe.append('fontana 38 0 113 0')
+    righe.append(f'pontile 76.5 0 {FIUME[0]} 0')
+    righe.append('// L\'altare: il portale contro la parete a est della cascata, i bracieri (per ora torce su palo) in cerchio e lungo la salita.')
+    righe.append('portale 64 15 7.7 180')
+    for x, y, z in ((58, 15, 9), (70, 15, 9), (58, 15, 16), (70, 15, 16), (33.5, 12, 28.5), (44.5, 12, 28.5), (51.5, 9, 46.5), (62.5, 9, 46.5),
+                    (33.5, 6, 66.5), (44.5, 6, 66.5), (51.5, 3, 84.5), (62.5, 3, 84.5), (33.5, 0, 104.5), (44.5, 0, 104.5), (8.5, 0, 103.5)):
         righe.append(f'torcia_palo {x:g} {y} {z:g} 0')
     righe.append('// I manichini del dojo della gilda.')
-    for x, z in ((35.5, 42.5), (38.5, 42.5), (41.5, 42.5)):
+    for x, z in ((6.5, 42.5), (9.5, 42.5), (12.5, 42.5)):
         righe.append(f'manichino_allenamento {x:g} 9 {z:g} 180')
     righe.append('// Le palme dei giardini (per ora alberi d\'arancio).')
-    for x, y, z in ((39, 6, 68), (47, 6, 70), (43, 6, 74), (82, 3, 90), (88, 3, 93), (84, 6, 66), (88, 6, 72), (36, 0, 108), (58, 0, 116),
-                    (30, 15, 12), (64, 15, 12), (82, 12, 36), (90, 12, 33)):
+    for x, y, z in ((56, 6, 70), (62, 6, 74), (68, 6, 68), (84, 3, 90), (89, 3, 94), (82, 6, 66), (88, 6, 72), (34, 0, 109), (62, 0, 117),
+                    (30, 15, 12), (74, 15, 18), (68, 12, 36), (88, 12, 34), (68, 9, 52), (74, 9, 56), (8, 6, 64), (14, 6, 68)):
         righe.append(f'albero_arancio {x} {y} {z} 0')
     righe.append('// Parapetti su ogni bordo da cui si cadrebbe, anche lungo il ruscello e sui ponti.')
     righe.extend(parapetti())
-    righe.append('// La porta della città è chiusa sul bordo da un limite, finché il viaggio verso l\'hub non c\'è.')
-    for x in PORTA:
-        righe.append(f'limite {x + 0.5:g} 0 {PROFONDO} 0')
+    righe.append('// La galleria verso l\'hub è chiusa sul bordo da un limite, finché il viaggio non c\'è.')
+    for z in GALLERIA:
+        righe.append(f'limite 0 0 {z + 0.5:g} 90')
     return righe
 
 
@@ -262,7 +272,8 @@ def testo():
     righe = [
         'sanzen-livello 1',
         '// La città babilonese sulla parete della montagna (SNZ-355): la BOZZA della pianta, da approvare prima di costruire il livello.',
-        '// Sei terrazze a quote di 3 m, dal fondo (0) all\'altare (+15); scalinate larghe 10 m; il ruscello a est, dalla cascata al lago.',
+        '// Sei terrazze a quote di 3 m, dal fondo (0) all\'altare (+15); scalinate larghe 10 m ai due lati del ruscello, che scende in mezzo alla città fino al fiume.',
+        '// Revisione 2: il fiume a valle al posto delle mura, il ruscello in mezzo, sette ponti, la galleria dell\'hub nel fianco ovest.',
         '// Gli edifici sono solo volumi, i pezzi sono quelli di oggi al posto di quelli babilonesi (SNZ-357). Lo scrive prova/genera_citta_babilonese.py.',
     ]
     for zona in ZONE:
@@ -270,6 +281,8 @@ def testo():
         righe.append(f'// zona {n} {tipo} {x0} {z0} {x1} {z1} {alto} | {nome} | {nota}')
     for voce in SERVE:
         righe.append(f'// serve {voce}')
+    for voce in DECISO:
+        righe.append(f'// deciso {voce}')
     for voce in DOMANDE:
         righe.append(f'// domanda {voce}')
     for x, nome in SEZIONI:
@@ -303,11 +316,11 @@ def testo():
     righe.extend(copie())
     righe.append('')
     righe.append('marcatori')
-    righe.append(f'uscita sud {PORTA[1]} 1 {PROFONDO - 1} larga 4  // la porta della città: l\'accesso all\'hub personale')
-    righe.append('inizio 18 1 109  // davanti alla locanda')
-    righe.append('portale 47 16 10  // davanti al portale, sulla terrazza dell\'altare')
-    righe.append('mercante 12 4 87 blacksmith  // il fabbro, sul fronte della bottega')
-    righe.append('mercante 44 4 87 herbalist  // l\'erborista, sul fronte della bottega')
+    righe.append(f'uscita ovest 0 1 {GALLERIA[0]} larga 4  // la galleria nel fianco ovest: l\'accesso all\'hub personale')
+    righe.append('inizio 18 1 108  // davanti alla taverna e locanda')
+    righe.append('portale 64 16 10  // davanti al portale, sulla terrazza dell\'altare')
+    righe.append('mercante 11 4 86 blacksmith  // il fabbro, sul fronte della bottega')
+    righe.append('mercante 25 4 86 herbalist  // l\'erborista, sul fronte della bottega')
     return '\n'.join(righe) + '\n'
 
 

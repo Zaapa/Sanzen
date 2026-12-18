@@ -13,7 +13,7 @@ Le righe di commento `// zona`, `// serve` e `// domanda` del file diventano le 
 Il percorso cammina sulle celle: si passa da una cella alla vicina (anche in diagonale, senza tagliare gli spigoli) se il salto di quota
 è al più 0,6 m; una rampa (`ramp` in pezzi.json) sale lungo il suo verso; ciò che ferma, nell'altezza di chi cammina, chiude la cella.
 Controlla anche che ogni simbolo della legenda e ogni pezzo delle copie stia nel catalogo, che i marcatori siano fra quelli noti e che
-ogni zona aperta (slargo, verde, posto, ponte) si raggiunga dalla porta: se no lo scrive ed esce con 1.
+ogni zona aperta (slargo, verde, posto, ponte) si raggiunga dall’uscita: se no lo scrive ed esce con 1.
 La pagina non ha script né risorse esterne, e nomina il file col percorso dal repository.
 """
 import heapq
@@ -96,7 +96,7 @@ class Luogo:
         for celle in self.colonne.values():
             celle.sort()
         self.zone = []
-        self.serve, self.domande, self.sezioni = [], [], []
+        self.serve, self.domande, self.sezioni, self.deciso = [], [], [], []
         for c in self.commenti:
             parole = c.split()
             if not parole:
@@ -105,6 +105,8 @@ class Luogo:
                 testa, nome, nota = (c[5:] + '||').split('|')[:3]
                 n, tipo, x0, z0, x1, z1, alto = testa.split()
                 self.zone.append((int(n), tipo, int(x0), int(z0), int(x1), int(z1), int(alto), nome.strip(), nota.strip()))
+            elif parole[0] == 'deciso':
+                self.deciso.append(c[7:].strip())
             elif parole[0] == 'serve':
                 self.serve.append(c[6:].strip())
             elif parole[0] == 'domanda':
@@ -384,7 +386,7 @@ def sezione(L, x, alto_max):
                 out.append(f'<rect x="{X(e - 0.5) + PX / 2:.1f}" y="{base - (cy + box[4] + 1) * PX:.1f}" width="{(e - b) * PX:.1f}" '
                            f'height="{(box[4] - box[1]) * PX:.1f}" fill="{fondo}"/>')
     # Una persona alta 1,8 m, per la misura, sulla piazza in fondo.
-    zp = L.lunga - 12
+    zp = max((z for z in range(L.lunga) if L.tipo.get((x, z)) in ('pavimento', 'verde')), default=L.lunga - 12)
     hp = L.piano.get((x, zp), 0)
     out.append(f'<rect x="{X(zp) + 2}" y="{base - (hp + 1) * PX - 1.8 * PX:.1f}" width="{PX * 0.5:.1f}" height="{1.8 * PX:.1f}" fill="#ff3d6e"/>')
     out.append(f'<text x="{m}" y="{m - 6}" font-size="12" fill="#eee" font-family="sans-serif">sud (il fondo)</text>'
@@ -450,7 +452,12 @@ def main(argv):
     uscita = next((p for p, _ in L.marcatori if p[0] == 'uscita'), None)
     portale = next((p for p, _ in L.marcatori if p[0] == 'portale'), None)
     inizio = next((p for p, _ in L.marcatori if p[0] == 'inizio'), None)
-    da = (int(uscita[2]) + 1, int(uscita[4]) - 1) if uscita else (int(inizio[1]), int(inizio[3]))
+    # La prima cella dentro il luogo, accanto alla prima cella dell'uscita.
+    if uscita:
+        ux, uz = int(uscita[2]), int(uscita[4])
+        da = {'sud': (ux + 1, uz - 1), 'nord': (ux + 1, uz + 1), 'ovest': (ux + 1, uz + 1), 'est': (ux - 1, uz + 1)}[uscita[1]]
+    else:
+        da = (int(inizio[1]), int(inizio[3]))
     a = (int(portale[1]), int(portale[3]))
     strada, metri = L.strada(da, a)
     raggiunte = L.raggiunte
@@ -462,19 +469,19 @@ def main(argv):
     tutte = L.raggiunte
     for n, tipo, x0, z0, x1, z1, _, nome, _ in L.zone:
         if tipo in APERTE and not any((i, k) in tutte for i in range(x0, x1 + 1) for k in range(z0, z1 + 1)):
-            errori.append(f'{relativo} · la zona {n} ({nome}) non si raggiunge dalla porta')
+            errori.append(f'{relativo} · la zona {n} ({nome}) non si raggiunge dall’uscita')
     for e in errori:
         print(e)
-    figure = [('La pianta dall\'alto, il nord in alto: i colori della pietra schiariscono salendo; in rosa il percorso più corto dalla porta '
-               'della città all\'altare; i numeri sono le zone (tabella sotto).', pianta(L, strada, alto_max)),
-              ('La vista dal fondo: il prospetto da sud, come la vede chi entra dalla porta (le colonne davanti coprono quelle dietro; '
+    figure = [('La pianta dall\'alto, il nord in alto: i colori della pietra schiariscono salendo; in rosa il percorso più corto dall\'uscita '
+               '(la prima del file) all\'altare; i numeri sono le zone (tabella sotto).', pianta(L, strada, alto_max)),
+              ('La vista dal fondo: il prospetto da sud, come la si vede dal fondo (le colonne davanti coprono quelle dietro; '
                'il verde scuro sono le palme, il viola il portale).', prospetto(L, alto_max))]
     for x, nome in L.sezioni:
         figure.append((f'Sezione di lato alla colonna x = {x}: {nome}. Da sud (a sinistra) a nord; in grigio dietro, la sagoma più alta '
                        f'della città; in rosa una persona di 1,8 m.', sezione(L, x, alto_max)))
     if strada:
         svg, _ = profilo(L, strada)
-        figure.append(('Il profilo del percorso dalla porta all\'altare: i metri camminati e la quota.', svg))
+        figure.append(('Il profilo del percorso dall’uscita all’altare: i metri camminati e la quota.', svg))
     tempo = lambda v: f'{metri / v:.0f} s' if metri else '—'
     righe_tappe = ''
     if strada:
@@ -485,7 +492,8 @@ def main(argv):
                    for n, tipo, x0, z0, x1, z1, _, nome, nota in L.zone)
     serve = ''.join(f'<li>{html.escape(s)}</li>' for s in L.serve)
     domande = ''.join(f'<li>{html.escape(d[0])}<br><i>{html.escape(d[1] if len(d) > 1 else "")}</i></li>' for d in L.domande)
-    nota = ''.join(f'<p>{html.escape(c)}</p>' for c in L.commenti if c and c.split()[0] not in ('zona', 'serve', 'domanda', 'sezione'))
+    nota = ''.join(f'<p>{html.escape(c)}</p>' for c in L.commenti if c and c.split()[0] not in ('zona', 'serve', 'domanda', 'sezione', 'deciso'))
+    deciso = ''.join(f'<li>{html.escape(d)}</li>' for d in L.deciso)
     corpo = ''.join(f'<figure>{svg}<figcaption>{html.escape(t)}</figcaption></figure>' for t, svg in figure)
     titolo = f'{L.testa["nome"][0]}: la pianta a quote'
     testo = f'''<!doctype html>
@@ -499,14 +507,15 @@ table{{border-collapse:collapse;font-size:13px}} td,th{{border-bottom:1px solid 
 <h1>{html.escape(titolo)}</h1>
 <p>Dal file <code>{html.escape(relativo)}</code>: {L.larga} × {L.lunga} m, {L.strati} strati, {len(L.copie)} copie.</p>
 {nota}
-<p><b>Il percorso dalla porta all'altare:</b> {f"{metri:.0f} m, circa {tempo(PASSO['moveSpeed'])} a passo e {tempo(PASSO['runSpeed'])} di corsa" if metri else "non si arriva"}
+<p><b>Il percorso dall’uscita all’altare:</b> {f"{metri:.0f} m, circa {tempo(PASSO['moveSpeed'])} a passo e {tempo(PASSO['runSpeed'])} di corsa" if metri else "non si arriva"}
 {f"; dalla locanda (inizio) {da_inizio:.0f} m" if da_inizio else ""}.</p>
 {corpo}
 <h2>Metri del percorso per quota</h2><table><tr><th>Quota</th><th>Metri</th></tr>{righe_tappe}</table>
 <h2>Le zone</h2><table><tr><th>#</th><th>Tipo</th><th>Quota</th><th>Misura</th><th>Nome</th><th>Nota</th></tr>{zone}</table>
 <h2>I pezzi babilonesi che servono (SNZ-357)</h2><ul>{serve}</ul>
+{f"<h2>Già deciso dalla persona</h2><ul>{deciso}</ul>" if deciso else ""}
 <h2>Domande per la persona</h2><ol>{domande}</ol>
-<h2>Controlli</h2><p>{"Nessun errore: ogni pezzo è nel catalogo, i marcatori sono noti, ogni zona aperta si raggiunge dalla porta." if not errori else "<br>".join(html.escape(e) for e in errori)}</p>
+<h2>Controlli</h2><p>{"Nessun errore: ogni pezzo è nel catalogo, i marcatori sono noti, ogni zona aperta si raggiunge dall’uscita." if not errori else "<br>".join(html.escape(e) for e in errori)}</p>
 <p>La scrive <code>prova/anteprima_quote.py</code> dal file del luogo.</p>
 </body></html>
 '''
