@@ -1,7 +1,8 @@
 # strumenti/icone (SNZ-199, ARCHITETTURA 7.4): le icone degli oggetti dai loro modelli, senza Godot e senza finestre.
 # Scrive gioco/asset/icone/<id>.png per ogni voce di gioco/dati/oggetti.json (solo se i pixel cambiano) e il foglio
 # con tutte le icone in build/da-guardare/icone/foglio.png. Una riga per oggetto, codice diverso da 0 se un modello
-# non si legge. Dopo, strumenti/import fa le .import delle icone nuove.
+# non si legge. Le icone delle abilità e degli stati (SNZ-303): ogni icona_<nome>.bbmodel dei modelli diventa
+# gioco/asset/icone/abilita/<nome>.png. Dopo, strumenti/import fa le .import delle icone nuove.
 # Log: build/log/icone*.log
 . "$PSScriptRoot/comune.ps1"
 Initialize-Ambiente

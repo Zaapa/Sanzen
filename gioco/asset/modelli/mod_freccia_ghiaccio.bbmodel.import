@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://cku0hej0cplyg"
+path="res://.godot/imported/mod_freccia_ghiaccio.bbmodel-8c4354fb2a06c9ee3f02c8819467e0d2.scn"
+
+[deps]
+
+source_file="res://asset/modelli/mod_freccia_ghiaccio.bbmodel"
+dest_files=["res://.godot/imported/mod_freccia_ghiaccio.bbmodel-8c4354fb2a06c9ee3f02c8819467e0d2.scn"]
+
+[params]
+

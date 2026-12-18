@@ -16,10 +16,27 @@ public static class ItemIcons
     /// <summary>La cartella delle icone, da <c>gioco/</c> (in Godot <c>res://asset/icone/</c>).</summary>
     public const string Folder = "asset/icone";
 
-    private const string ModelExtension = ".bbmodel";
+    /// <summary>
+    /// La cartella delle icone delle abilità e degli stati, da <c>gioco/</c> (SNZ-303): ogni <c>icona_&lt;nome&gt;.bbmodel</c> dei
+    /// modelli è <c>asset/icone/abilita/&lt;nome&gt;.png</c>, di una cella.
+    /// </summary>
+    public const string AbilityFolder = "asset/icone/abilita";
+
+    /// <summary>Come comincia il nome di un modello che è l'icona di un'abilità o di uno stato.</summary>
+    public const string AbilityPrefix = "icona_";
+
+    /// <summary>L'estensione dei modelli.</summary>
+    public const string ModelExtension = ".bbmodel";
 
     /// <summary>Il nome del file dell'icona di un oggetto.</summary>
     public static string FileName(string itemId) => itemId + ".png";
+
+    /// <summary>Il nome del file dell'icona di un'abilità o di uno stato dal suo modello: <c>icona_whirlwind</c> è <c>whirlwind.png</c>.</summary>
+    public static string AbilityFileName(string model)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        return (model.StartsWith(AbilityPrefix, StringComparison.Ordinal) ? model[AbilityPrefix.Length..] : model) + ".png";
+    }
 
     /// <summary>
     /// L'icona di un oggetto. <paramref name="modelFile"/> dà i byte di un file della cartella dei modelli dal suo nome
@@ -34,7 +51,18 @@ public static class ItemIcons
             return Result<RgbaImage>.Success(IconRenderer.Render(Fallback.Model, [Fallback.Texture], item.CellsWide, item.CellsHigh));
         }
 
-        var fileName = item.Model + ModelExtension;
+        return RenderModel(item.Model, item.CellsWide, item.CellsHigh, modelFile);
+    }
+
+    /// <summary>
+    /// L'icona di un modello, di <paramref name="cellsWide"/> × <paramref name="cellsHigh"/> celle: per un oggetto e per
+    /// un'abilità o uno stato (<c>icona_*</c>, di una cella). Fallisce come <see cref="Render"/>.
+    /// </summary>
+    public static Result<RgbaImage> RenderModel(string model, int cellsWide, int cellsHigh, Func<string, byte[]?> modelFile)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        ArgumentNullException.ThrowIfNull(modelFile);
+        var fileName = model + ModelExtension;
         if (modelFile(fileName) is not { } bytes)
         {
             return Failure(fileName, "file", "non c'è");
@@ -57,7 +85,7 @@ public static class ItemIcons
             textures.Add(image);
         }
 
-        return Result<RgbaImage>.Success(IconRenderer.Render(read.Value, textures, item.CellsWide, item.CellsHigh));
+        return Result<RgbaImage>.Success(IconRenderer.Render(read.Value, textures, cellsWide, cellsHigh));
     }
 
     private static Result<RgbaImage> Failure(string file, string element, string reason) =>
