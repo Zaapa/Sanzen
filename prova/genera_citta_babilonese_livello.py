@@ -618,9 +618,6 @@ def fiume_righe():
             cima = max([s for s in range(STRATI) if (xc, s, z) in roc] + [-1])
             if cima < CIELO - 2:
                 r.append(f'bab_palma_alta {xc + 0.5:g} {cima + 1 if cima >= 0 else 0} {z + 0.5:g} {(xc + z) * 47 % 360}')
-    r.append('// Il fondo valle: le palme e i cespugli fra i pilastri e lungo il ruscello.')
-    for x, z in ((40, 108), (46, 116), (60, 110), (70, 126), (30, 120), (88, 118), (12, 116), (58, 128), (36, 128)):
-        r.append(f'bab_palma_alta {x + 0.5:g} 0 {z + 0.5:g} {x * 37 % 360}')
     return r
 
 

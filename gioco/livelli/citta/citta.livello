@@ -5418,16 +5418,6 @@ bab_palma_alta 94.5 0 142.5 292
 bab_palma_alta 94.5 0 144.5 26
 bab_palma_alta 94.5 0 146.5 120
 bab_palma_alta 94.5 0 148.5 214
-// Il fondo valle: le palme e i cespugli fra i pilastri e lungo il ruscello.
-bab_palma_alta 40.5 0 108.5 40
-bab_palma_alta 46.5 0 116.5 262
-bab_palma_alta 60.5 0 110.5 60
-bab_palma_alta 70.5 0 126.5 70
-bab_palma_alta 30.5 0 120.5 30
-bab_palma_alta 88.5 0 118.5 16
-bab_palma_alta 12.5 0 116.5 84
-bab_palma_alta 58.5 0 128.5 346
-bab_palma_alta 36.5 0 128.5 252
 // Le scale: bab_gradini_pieno sul pieno di conci (bab_pieno, nelle celle), coi fianchi (bab_gradini_fianco) ai due lati.
 bab_gradini_pieno 64.5 0 119.5 0
 bab_gradini_fianco 64 0 119.5 0
