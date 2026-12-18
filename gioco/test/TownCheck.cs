@@ -73,9 +73,9 @@ public static class TownCheck
         var plan = trial.Level!.Plan;
         var corner = trial.Shown!.Position;
         var portals = plan.Pieces.Where(placed => placed.Piece.Id.Value == "portale").ToList();
-        if (portals.Count != 1 || Math.Abs(portals[0].X - 64f) > 0.01f || Math.Abs(portals[0].Y - 25f) > 0.01f || Math.Abs(portals[0].Z - 7.7f) > 0.01f)
+        if (portals.Count != 1 || Math.Abs(portals[0].X - 60f) > 0.01f || Math.Abs(portals[0].Y - 25f) > 0.01f || Math.Abs(portals[0].Z - 28.7f) > 0.01f)
         {
-            failures.Add($"città: il portale non è uno solo in 64 25 7.7 ({string.Join("; ", portals.Select(p => $"{p.X} {p.Y} {p.Z}"))})");
+            failures.Add($"città: il portale non è uno solo in 60 25 28.7 ({string.Join("; ", portals.Select(p => $"{p.X} {p.Y} {p.Z}"))})");
         }
 
         if (!plan.Level.Markers.Any(marker => marker.Kind == LevelMarkerKind.Portal && marker.X == 60 && marker.Layer == 26 && marker.Z == 31))
