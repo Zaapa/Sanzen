@@ -265,6 +265,12 @@
 
 > **Versione 1.61** (17/12/2026, card SNZ-269): gli avvisi piccoli (§7.3, il tema «Forgia»): `UI/ToastStack` (scena `toast_stack.tscn` in `TestPlay`, tipo `ToastPanel` del tema), riusabile per ogni messaggio breve; la pila e il riassunto («e altri 5 oggetti») sono la regola `Core/Rules/Toasts` (area nuova di §11.4, senza dipendenze), i numeri `toasts.*` in `parametri.json`. Per ora li usa solo il deposito nella grande cassa, al posto del `LevelNotice`.
 
+> **Versione 1.62** (18/12/2026, card SNZ-290, SD-0 del server dedicato): la persona approva `docs/proposte/SERVER_DEDICATO.md` con le
+> risposte del 18/12 (server Linux con IPv4 fisso; mondo fermo senza giocatori; sul server una partita nuova; si entra sempre col relay,
+> nessuna porta aperta sul server). **A-46 sostituisce A-03**: l'ospite autorevole è un giocatore **oppure il gioco in modalità server**,
+> senza finestra e senza personaggio, che apre la sua partita sul relay come **partita fissa**. Ritocchi in §2, §6.1, §6.2, §6.4, §6.5,
+> §6.6, §7.1, §8.2. La modalità server, il pacchetto e la forma del relay (SD-11) restano specificati nella proposta (§2-§6.4, §8).
+
 ## 0. Requisiti che guidano l'architettura
 
 1. **Lavoro agentico**: chi sviluppa sono agenti che leggono e scrivono file di testo. Servono formati
@@ -305,10 +311,17 @@
 
 ## 2. Modello di rete
 
-- **Ospite autorevole (listen server)**: l'ospite gioca e insieme simula la partita; gli altri sono
-  client. Niente server dedicato, niente lockstep deterministico (A-03).
-- **Niente migrazione dell'ospite a caldo**: se l'ospite cade, gli altri tornano al menu (RF-06); il
-  cambio di ospite avviene fra due sessioni grazie alla copia condivisa (D-34, §6.5).
+- **Ospite autorevole** (A-46, dalla 1.62; prima A-03): chi simula la partita è **un giocatore che
+  ospita** (listen server: gioca e insieme simula) **oppure il gioco in modalità server** (il server
+  dedicato: lo stesso gioco avviato con `--headless -- --server`, senza finestra e senza personaggio, su
+  una macchina Linux sempre accesa; `docs/proposte/SERVER_DEDICATO.md` §2). Gli altri sono client, e le
+  regole d'autorità (§6.1) sono le stesse nei due casi. Niente lockstep deterministico.
+- **Il server dedicato passa sempre dal relay** (A-46): non apre nessuna porta in ingresso; apre la sua
+  partita su `sanzen-relay` come l'ospite di oggi, ma come **partita fissa**, con una chiave del server e
+  un codice d'invito che non cambia fra un riavvio e l'altro (§6.2). Il tempo scorre solo con almeno un
+  giocatore collegato (§6.4).
+- **Niente migrazione dell'ospite a caldo**: se l'ospite cade, o il server si ferma, gli altri tornano al
+  menu (RF-06, §6.6); il cambio di ospite avviene fra due sessioni grazie alla copia condivisa (D-34, §6.5).
 - **Trovarsi oltre il NAT** (A-07, A-27, dalla 1.3): fra case diverse il collegamento passa per il
   **relay** `sanzen-relay` sul server di BroTeam: un servizio che inoltra i datagrammi ENet fra
   l'ospite e i client **senza leggerli**, così nessuna porta si apre sui router di casa e funziona con
@@ -316,7 +329,7 @@
   gruppo**; il **codice d'invito formato 2** porta l'indirizzo del relay e il segreto della partita, e
   chi entra non configura nulla (§6.2). In **rete locale** si gioca diretto; dove **UPnP** riesce,
   il diretto resta possibile col codice di formato 1. L'ospite resta autorevole: il relay non simula
-  niente e non è un server di gioco (A-03). Tailscale e ZeroTier **non** sono più il ripiego
+  niente e non è un server di gioco (A-46). Tailscale e ZeroTier **non** sono più il ripiego
   consigliato; l'`ip:porta` scritto a mano resta accettato. Il punch-through (solo punto d'incontro,
   RELAY.md §4) non si fa ora. Steam resta il passo naturale per una pubblicazione futura, come altro
   trasporto (§6.2, Appendice A).
@@ -390,7 +403,7 @@ persona imposta: nessun percorso di macchina nel repository.
 
 ## 6. Rete
 
-### 6.1 Ruoli e autorità (A-03, A-04)
+### 6.1 Ruoli e autorità (A-46, A-04)
 
 | Cosa | Chi decide |
 |---|---|
@@ -634,6 +647,14 @@ Steam si aggiungerà come altra implementazione, senza toccare il resto.
   più, e il client il cui `JOIN` il relay ha rifiutato per partita al completo lo sa con `ASK` e legge
   «Partita al completo, riprova tra poco» (relay/README.md, «Il protocollo in breve»).
 - Il traffico ENet resta in chiaro, come nel diretto; il relay non lo legge.
+- **La partita fissa del server dedicato** (A-46, dalla 1.62; card SD-11): il server non usa `OPEN` né
+  la chiave del gruppo, ma apre col messaggio `CLAIM` e una **chiave del server** propria una partita il
+  cui numero e segreto stanno nella configurazione del relay (`fixedMatches`); la rinnova con `RENEW`
+  ogni ora (affitto di 12 ore invece della chiusura dopo 12 ore), e un `CLAIM` valido la riprende dopo un
+  riavvio. Così il **codice d'invito** del server è di formato 2, con `0.0.0.0:0` come indirizzo di rete
+  locale (il client va subito al relay), e **non cambia**. 4 legami, fuori da `maxMatches`; versione del
+  protocollo del relay 3. La forma intera, i tentativi del server e le condizioni di sicurezza S-1 … S-8
+  sono in `docs/proposte/SERVER_DEDICATO.md` §6.4, vincolante dalla review di SD-11.
 - [da verificare in R-1] (a) `socket_send` di Godot parte dal socket di ENet sia sull'ospite (modo
   server) sia sul client; (b) l'ospite ENet accetta 3 peer dallo stesso IP con porte diverse; (c) un
   datagramma non ENet in arrivo sull'ospite è scartato in silenzio. Se R-1 ne smentisce uno, questo
@@ -712,6 +733,13 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
   comparsa/sparizione dei nodi di `MultiplayerSpawner` va filtrata per luogo].
 - Ambiente e luce (cozy/cupo, RNF-04; giorno/notte) li applica ogni macchina in base al luogo del
   **proprio** giocatore: sono solo visivi.
+- **Il server dedicato** (A-46, dalla 1.62) non ha un personaggio e non sta in nessun luogo: tiene
+  costruiti **solo i luoghi in cui c'è almeno un giocatore collegato**, e nessuno a server vuoto. Le
+  regole che oggi guardano «il luogo dell'ospite» (il terreno di §6.1, «In verticale»; i due luoghi fissi
+  di «Com'è oggi») sul server guardano i luoghi dei giocatori [da verificare in SD-1]. **Il tempo si
+  ferma** quando esce l'ultimo giocatore e riparte all'ingresso del primo (D-23, D-85; `pauseWhenEmpty`):
+  «a partita aperta» vuol dire, sul server, «con almeno un giocatore collegato». Non ci sono luoghi di
+  prova (F6, F7) né comandi di prova.
 - **I luoghi di prova in gruppo** (SNZ-130, `protocolVersion` 20). I luoghi campione (F7 il campo con la piazza, F6 il dungeon) sono un
   comando di prova, e in gruppo li ha solo chi ospita, perché è lui che controlla dove sta ognuno: un client che li preme legge un avviso
   («In gruppo i luoghi di prova li sceglie chi ospita»), e non va da nessuna parte. L'ospite va all'inizio del luogo e ci porta tutti
@@ -751,6 +779,12 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
   coincidono; «Dati di gioco diversi» se non coincide `contentHash` (A-26); «Partita piena» con 4 giocatori (RF-02); se la copia del
   client è più recente, avviso a entrambi (T-012) e attesa della conferma dell'ospite; altrimenti
   accoglie (personaggio esistente o creazione, T-011).
+- **Sul server dedicato** (A-46, dalla 1.62): i 4 posti sono **4 client**, perché il server non è un
+  giocatore; chi non è in `members` è rifiutato con «Questa partita non accoglie nuovi giocatori» quando
+  il server non accoglie nuovi membri (`acceptNewMembers` falso, codice di rifiuto nuovo, dopo i
+  controlli di versione, dati e posti); non c'è nessuno che confermi una copia più recente del client
+  (T-012): **vince la copia del server**, il client legge un avviso ed entra nella partita del server,
+  e la sua copia resta sul suo PC. Il resto dell'ingresso è uguale (SERVER_DEDICATO.md §4.2, §4.3).
 - **Identità del membro**: al primo avvio il gioco genera un `memberId` (UUID) e lo salva nelle
   impostazioni locali; il personaggio è legato al `memberId` (RF-04). Non è un'autenticazione: tra
   amici basta (A-09). Dalla T-011 un `memberId` entra una volta sola: chi si presenta con quello di un
@@ -928,6 +962,11 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
 - L'ospite che esce: salva e chiude la sessione, i client tornano al menu con «L'ospite ha lasciato la
   partita» (RF-06). Dalla T-011 il salvataggio della chiusura porta anche i personaggi dei membri ancora
   dentro, ognuno dove l'ospite l'ha visto l'ultima volta. Un'uscita improvvisa dell'ospite lascia valida l'ultima copia ricevuta da tutti.
+- **Il server dedicato che si ferma** (A-46, dalla 1.62; Ctrl+C, chiusura del servizio, comando
+  `chiudi`): salva coi personaggi ancora dentro, come l'ospite che esce, e chiude; i client tornano al
+  menu con «Il server si è fermato» (un'informazione in più nell'ultimo messaggio). Se cade di colpo vale
+  l'ultimo salvataggio, al più vecchio di `autosaveMinutes` (§8.2). Quando esce l'**ultimo** giocatore il
+  server salva e il tempo si ferma (§6.4), ma la partita resta aperta sul relay.
 
 ### 6.7 Prova tecnica sulla rete (A-15)
 
@@ -971,6 +1010,10 @@ Sanzen/
 │  ├─ relay.esempio.json         configurazione d'esempio, senza chiavi (la vera sta sul server)
 │  └─ README.md                  runbook: avviare, fermare (l'interruttore), cambiare la chiave,
 │                                log, aggiornare, tornare alla versione precedente
+├─ server/                       dalla 1.62 (A-46, SD-3): i file del pacchetto del server dedicato,
+│                                senza segreti: avvia-server.sh, sanzen-server.service,
+│                                server.esempio.json, ISTRUZIONI.md; strumenti/pacchetto-server li
+│                                mette accanto all'esportazione Linux in build/
 ├─ strumenti/                    script di build, test, prove di rete (PowerShell + sh)
 └─ build/                        uscita delle build (non versionata)
 ```
@@ -2935,6 +2978,15 @@ può usare `Rules` (§11.4), il passaggio fra `ItemStack` e `ItemPile` sta in Go
 `Boot/SaveLocation`: `user://`, o quella data dopo `--` con `--saves-dir=<cartella>`, che
 `strumenti/test-game` passa sempre (`build/prove-salvataggi`).
 
+**Il server dedicato** (A-46, dalla 1.62; SERVER_DEDICATO.md §2.3, §3): la cartella è `dati-server`
+(`--cartella=`), con `server.json`, `campaigns/<campaignId>/campaign.json` nello stesso schema, il
+registro e `riserva/`. Tutto ciò che salva l'ospite resta; in più il server salva **ogni
+`autosaveMinutes`** minuti reali (5) se c'è qualcuno collegato o qualcosa è cambiato, **allo
+spegnimento** (§6.6) e **quando esce l'ultimo giocatore**. A ogni salvataggio a intervalli tiene una
+**copia di riserva** datata in `riserva/` (al più `backupsKept`, 48, più una al giorno per 7 giorni), con
+la stessa scrittura atomica. La partita del server è **nuova** (creata al primo avvio con
+`"campaign": "nuova"`); il server non ha un `memberId` né un personaggio, e non scrive `settings.json`.
+
 ## 9. Convenzioni di codice
 
 ### 9.1 Lingua
@@ -3030,7 +3082,7 @@ rete diretta con UPnP e codice d'invito, prova tecnica sulla rete prima di T-009
 |---|---|---|
 | A-01 | Motore: **Godot 4, edizione .NET** | Formati testuali leggibili, CLI headless, editor, MIT senza account né costi |
 | A-02 | Linguaggio **C#**; regole in una libreria pura `Sanzen.Core` | Il compilatore e `dotnet test` danno agli agenti un riscontro rapido senza motore |
-| A-03 | **Ospite autorevole** (listen server), niente migrazione a caldo | È ciò che chiedono D-24 e RF-06; nessun server da gestire |
+| A-03 | ~~**Ospite autorevole** (listen server), niente migrazione a caldo~~ — **sostituita da A-46** (1.62, 18/12/2026) | È ciò che chiedono D-24 e RF-06; nessun server da gestire |
 | A-04 | Movimento del proprio personaggio deciso dal client, con controllo di plausibilità; tutto il resto dall'ospite | Reattività senza predizione; fra amici basta |
 | A-05 | Luoghi in un unico `World3D`, a 2000 m l'uno dall'altro; repliche filtrate per luogo | D-40 con il minimo di macchinario |
 | A-06 | Si simulano solo i luoghi occupati; i cambi a tempo sono istanti di scadenza in minuti di gioco | Meno carico sull'ospite; D-17 vero per costruzione |
@@ -3103,6 +3155,14 @@ dall'Architetto. A-37 è la proposta approvata dal coordinatore; A-38 registra l
 | A-43 | **Scivolata e scatto sono uno slancio solo** (SNZ-119, §6.1, §7.3): una forma (velocità in quote della corsa, durata, attesa) che client e ospite leggono dagli stessi parametri, e il suo tipo in ogni stato, `protocolVersion` 10. Direzione bloccata, niente colpi intanto, un'attesa sola per tutti | L'ospite sa quanta strada può fare ogni tratto, quindi non serve tolleranza in più; la velocità segue quella del personaggio. Con attese separate, scivolata e scatto a turno batterebbero la corsa |
 | A-44 | **Il salto lo dice chi salta, e l'ospite ne conosce l'arco** (SNZ-118, §6.1, §7.3, §7.5): «per aria» e il numero del salto in ogni stato, `protocolVersion` 11. Dove non si sale lo dicono scatole invisibili calcolate dal luogo, su uno strato loro | Col numero, un atterraggio perso non unisce due salti in uno, e il secondo a mezz'aria si vede. Alzare muri e ringhiere avrebbe cambiato i modelli, la camera e la mira; uno strato a parte no, e chi disegna un luogo non deve ricordarsene |
 | A-45 | **La schivata è una finestra dell'ospite, e un colpo su chi è collegato si decide quando lui lo vede** (SNZ-113, §6.1, §7.3): 0,15 s dall'arrivo del dash, e il colpo aspetta il giro di rete più l'interpolazione, al più 0,3 s. Il dash è uno slancio (A-43) che passa avanti alla scivolata, in proporzione alla corsa, e dopo si va per 0,5 s al passo; `protocolVersion` 12 | Decidere subito, con 150 ms di giro, chiederebbe di scattare un quarto di secondo prima di vedere il colpo; credere all'istante detto dal client permetterebbe schivate a cose fatte. Senza il passo dopo il dash, ripeterlo batterebbe la corsa del 5 % |
+
+Dalla versione 1.62 (18/12/2026), **approvata**: fonte, le risposte della persona del 18/12/2026 sulla proposta
+`docs/proposte/SERVER_DEDICATO.md` (SNZ-288, commento del coordinatore sulla card): «Linux con IPv4 fisso»; «Sì, si
+ferma»; «Una nuova»; «Sempre col relay». Sostituisce A-03.
+
+| # | Decisione | Motivo |
+|---|---|---|
+| A-46 | **Ospite autorevole: un giocatore che ospita (listen server) oppure il gioco in modalità server**, senza finestra e senza personaggio, su una macchina Linux sempre accesa, che **apre la sua partita sul relay** come partita fissa (chiave del server, `CLAIM`, `RENEW`, codice che non cambia; SERVER_DEDICATO.md §6.4, card SD-11) e **non apre porte** in ingresso. Regole d'autorità uguali (§6.1); niente migrazione a caldo; sul server 4 client, tempo fermo senza giocatori, la copia del server vince, salvataggio a intervalli con copie di riserva, partita nuova (§2, §6.4-§6.6, §8.2) | La persona vuole una partita sempre accesa che non dipenda dal PC di un amico. Lo stesso gioco come ospite tiene un solo codice di regole e le stesse versioni; il relay sempre in mezzo lascia il server chiuso a internet e i codici come oggi; il mondo fermo tiene vere D-17 e D-23 senza codice nuovo |
 
 ## 11. Estendibilità (dalla 1.1)
 
