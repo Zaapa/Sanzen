@@ -4,8 +4,9 @@
 #    Il .NET per linux-x64 deve essere gia' nella cache di NuGet: lo script non scarica niente (il ripristino punta a
 #    una cartella vuota) e, se manca, si ferma e dice che cosa manca: scaricarlo e' un gesto della persona;
 # 3. la cartella build/server/Sanzen-server-<versione>/ da una lista chiusa: dall'esportazione Sanzen.x86_64, Sanzen.pck
-#    e data_Sanzen_linuxbsd_x86_64/; da server/ avvia-server.sh, togli-amico.sh, sanzen-server.service,
-#    server.esempio.json e ISTRUZIONI.md (con la versione al posto di @VERSIONE@), con gli a capo LF; poi SHA256SUMS;
+#    e data_Sanzen_linuxbsd_x86_64/; da server/ avvia-server.sh, togli-amico.sh, aggiorna-server.sh, torna-indietro.sh,
+#    sanzen-server.service, server.esempio.json e ISTRUZIONI.md (in ISTRUZIONI.md e aggiorna-server.sh la versione al
+#    posto di @VERSIONE@), con gli a capo LF; poi SHA256SUMS;
 # 4. i controlli di docs/proposte/SERVER_DEDICATO_SICUREZZA.md par. 4.5 e 4.8: lo script fallisce se trova file di
 #    chiavi, segreti o codici, 32 o 16 cifre esadecimali isolate nei file di testo, settings.json o altro di user://,
 #    salvataggi, registri, un server.json vero, .env, variabili o indirizzo del canale di BroTeam, percorsi personali,
@@ -28,7 +29,10 @@ Initialize-Ambiente
 $script:Server = Join-Path $script:Radice 'server'
 $script:Uscita = Join-Path $script:Build 'server'
 $script:DallEsportazione = @('Sanzen.x86_64', 'Sanzen.pck', 'data_Sanzen_linuxbsd_x86_64')
-$script:DaServer = @('avvia-server.sh', 'togli-amico.sh', 'sanzen-server.service', 'server.esempio.json', 'ISTRUZIONI.md')
+$script:DaServer = @('avvia-server.sh', 'togli-amico.sh', 'aggiorna-server.sh', 'torna-indietro.sh', 'sanzen-server.service',
+    'server.esempio.json', 'ISTRUZIONI.md')
+# I file di server/ in cui @VERSIONE@ diventa la versione del pacchetto (aggiorna-server.sh la installa con quel nome).
+$script:ConVersione = @('ISTRUZIONI.md', 'aggiorna-server.sh')
 $script:Impronte = 'SHA256SUMS'
 $script:Segnaposto = '@VERSIONE@'
 
@@ -334,7 +338,7 @@ foreach ($voce in Get-ChildItem -LiteralPath $esportata -Force) {
 }
 foreach ($voce in $script:DaServer) {
     $testo = Get-TestoLf (Join-Path $script:Server $voce)
-    if ($voce -eq 'ISTRUZIONI.md') { $testo = $testo.Replace($script:Segnaposto, $versione) }
+    if ($script:ConVersione -contains $voce) { $testo = $testo.Replace($script:Segnaposto, $versione) }
     Write-TestoLf (Join-Path $cartella $voce) $testo
 }
 
