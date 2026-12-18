@@ -364,6 +364,28 @@ public class AlchemyHandworkTests
         Assert.Equal(2, Assert.IsType<ItemCrafted>(Assert.Single(published)).Quantity);
     }
 
+    // SNZ-283, §3.2: chi guarda vede il liquido del colore di chi lavora, uno per stadio: quello della pozione, l'ultimo anche per gli stadi
+    // in più, o quello dei parametri se la pozione non ne ha.
+    [Fact]
+    public void TheColorOfAStage_IsThePotionsOne_OrTheParametersOne()
+    {
+        var potion = Content.Items.Get(Vigor) with { BrewColors = ["#112233", "#445566"] };
+        var plain = Content.Items.Get(Vigor) with { BrewColors = [] };
+        var fallback = Content.Parameters.Crafting.Handwork.Brew.Colors;
+
+        Assert.Equal(["#112233", "#445566", "#445566"], [Rules.BrewColorOf(potion, 0), Rules.BrewColorOf(potion, 1), Rules.BrewColorOf(potion, 2)]);
+        Assert.Equal([fallback[0], fallback[1]], [Rules.BrewColorOf(plain, 0), Rules.BrewColorOf(plain, 1)]);
+        Assert.Equal(fallback[0], Rules.BrewColorOf(null, 0));
+    }
+
+    [Fact]
+    public void TheStagesOfAWork_AreThoseOfItsCauldron()
+    {
+        Assert.Equal(2, HandworkRules.BrewStagesOf(GreaterWork));
+        Assert.Equal(3, HandworkRules.BrewStagesOf(new HandworkDef([new GrindPhaseDef(6), new BrewPhaseDef([BrewHeat.Low, BrewHeat.Medium, BrewHeat.High])])));
+        Assert.Equal(0, HandworkRules.BrewStagesOf(Content.Recipes.Get(new RecipeId("iron_helmet")).Handwork!));
+    }
+
     private static HandworkOutcome FinishFine(long seed)
     {
         var work = new HandworkWork(GreaterRecipe, Rules, seed);
