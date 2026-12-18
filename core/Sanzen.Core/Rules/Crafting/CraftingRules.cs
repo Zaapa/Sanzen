@@ -141,7 +141,9 @@ public sealed class CraftingRules(Registry<RecipeId, RecipeDef> recipes, ItemRul
     /// Se chi ha il job <paramref name="job"/> può cominciare il lavoro a mano della ricetta <paramref name="recipeId"/> (SNZ-275,
     /// MINIGIOCO_FABBRO §6, passo 1): la ricetta c'è e ha il suo <c>handwork</c>, il job è quello, fra <paramref name="from"/> e la riserva
     /// <paramref name="reserve"/> ci sono tutti i materiali e il prodotto entra in <paramref name="to"/> (il deposito pieno ferma il lavoro
-    /// prima della colata, non alla fine). <c>null</c> se sì, se no l'errore; niente cambia, e niente si toglie ancora.
+    /// prima della colata, non alla fine), contando la boccetta in più possibile di un lavoro che imbottiglia (SNZ-281,
+    /// MINIGIOCO_ALCHIMISTA §7, <see cref="HandworkRules.MostExtraProducts"/>). <c>null</c> se sì, se no l'errore; niente cambia, e niente si
+    /// toglie ancora.
     /// </summary>
     public Error? CanStartHandwork(RecipeId recipeId, JobId job, IItemContainer from, IItemContainer to, IItemContainer? reserve = null)
     {
@@ -168,15 +170,16 @@ public sealed class CraftingRules(Registry<RecipeId, RecipeDef> recipes, ItemRul
         }
 
         // Il prodotto si prova a mettere, poi il deposito torna com'era.
+        var quantity = recipe.Product.Quantity + (recipe.Handwork.Bottles ? HandworkRules.MostExtraProducts : 0);
         var toBefore = to.Slots.ToArray();
-        var product = new ItemPile(_newInstanceId(), recipe.Product.ItemId, recipe.Product.Quantity);
+        var product = new ItemPile(_newInstanceId(), recipe.Product.ItemId, quantity);
         var bench = new LooseItems();
         bench.Set(0, product);
         var moved = _rules.Move(bench, 0, product.Quantity, to);
         Restore(to, toBefore);
         return moved.IsSuccess && moved.Value == product.Quantity
             ? null
-            : new Error(CraftingErrorCodes.StoreFull, $"{recipe.Product.ItemId.Value} ×{recipe.Product.Quantity}");
+            : new Error(CraftingErrorCodes.StoreFull, $"{recipe.Product.ItemId.Value} ×{quantity}");
     }
 
     /// <summary>
@@ -221,9 +224,12 @@ public sealed class CraftingRules(Registry<RecipeId, RecipeDef> recipes, ItemRul
     /// <paramref name="recipeId"/>, col grado <paramref name="grade"/>, entra tutto in <paramref name="to"/> (il deposito della struttura) come
     /// una raccolta, e si pubblica <see cref="ItemCrafted"/> con l'esperienza <paramref name="experience"/> per <paramref name="crafterId"/>. I
     /// materiali li ha già tolti la colata. Se il prodotto non entra tutto il no è <see cref="CraftingErrorCodes.StoreFull"/> e niente cambia.
+    /// <paramref name="extraProducts"/> sono i prodotti in più dello stesso grado, oltre la quantità della ricetta: la boccetta in più di un
+    /// lavoro che imbottiglia (SNZ-281, <see cref="HandworkOutcome.ExtraProducts"/>).
     /// </summary>
-    public Result<ItemPile> Deliver(RecipeId recipeId, ItemGrade grade, IItemContainer to, Guid? crafterId, int experience)
+    public Result<ItemPile> Deliver(RecipeId recipeId, ItemGrade grade, IItemContainer to, Guid? crafterId, int experience, int extraProducts = 0)
     {
+        ArgumentOutOfRangeException.ThrowIfNegative(extraProducts);
         ArgumentNullException.ThrowIfNull(to);
         if (!_recipes.TryGet(recipeId, out var recipe))
         {
@@ -231,17 +237,18 @@ public sealed class CraftingRules(Registry<RecipeId, RecipeDef> recipes, ItemRul
         }
 
         var toBefore = to.Slots.ToArray();
-        var product = new ItemPile(_newInstanceId(), recipe.Product.ItemId, recipe.Product.Quantity, grade);
+        var quantity = recipe.Product.Quantity + extraProducts;
+        var product = new ItemPile(_newInstanceId(), recipe.Product.ItemId, quantity, grade);
         var bench = new LooseItems();
         bench.Set(0, product);
         var moved = _rules.Move(bench, 0, product.Quantity, to);
         if (!moved.IsSuccess || moved.Value < product.Quantity)
         {
             Restore(to, toBefore);
-            return Result<ItemPile>.Failure([new Error(CraftingErrorCodes.StoreFull, $"{recipe.Product.ItemId.Value} ×{recipe.Product.Quantity}")]);
+            return Result<ItemPile>.Failure([new Error(CraftingErrorCodes.StoreFull, $"{recipe.Product.ItemId.Value} ×{quantity}")]);
         }
 
-        _publish(new ItemCrafted(recipe.Id, recipe.StructureId, recipe.Product.ItemId, recipe.Product.Quantity) { CrafterId = crafterId, Experience = experience });
+        _publish(new ItemCrafted(recipe.Id, recipe.StructureId, recipe.Product.ItemId, quantity) { CrafterId = crafterId, Experience = experience });
         return Result<ItemPile>.Success(product);
     }
 

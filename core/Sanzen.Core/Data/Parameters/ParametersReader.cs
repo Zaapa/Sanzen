@@ -2,6 +2,8 @@ using System.Globalization;
 using System.Text.Json;
 using Sanzen.Core.Common;
 using Sanzen.Core.Data.Definitions;
+using Sanzen.Core.Data.Definitions.Handwork;
+using Sanzen.Core.Data.Graphics;
 using Sanzen.Core.Data.Loading;
 using Sanzen.Core.Data.Validation;
 
@@ -287,7 +289,9 @@ internal static class ParametersReader
 
         RequirePositive(crafting.QuickCraftExperience, Path(nameof(GameParameters.Crafting), nameof(CraftingParameters.QuickCraftExperience)), report);
         CheckGradeScores(crafting.GradeMinScores, report);
-        CheckSmeltSavings(crafting.SmeltSavings, report);
+        CheckSavings(crafting.SmeltSavings, nameof(CraftingParameters.SmeltSavings), report);
+        CheckSavings(crafting.GrindSavings, nameof(CraftingParameters.GrindSavings), report);
+        CheckExtraBottleChance(crafting.ExtraBottleChance, report);
         CheckHandwork(crafting.Handwork, report);
     }
 
@@ -316,10 +320,13 @@ internal static class ParametersReader
         }
     }
 
-    /// <summary>SNZ-274: i gradini del risparmio, coi punteggi da 1 a 100 e le parti in (0, 30%], gli uni e le altre sempre più alti.</summary>
-    private static void CheckSmeltSavings(IReadOnlyList<SmeltSavingParameters> savings, Action<string, string, string> report)
+    /// <summary>
+    /// SNZ-274: i gradini del risparmio, coi punteggi da 1 a 100 e le parti in (0, 30%], gli uni e le altre sempre più alti. SNZ-281: lo stesso
+    /// per quelli del mortaio.
+    /// </summary>
+    private static void CheckSavings(IReadOnlyList<SmeltSavingParameters> savings, string name, Action<string, string, string> report)
     {
-        var field = Path(nameof(GameParameters.Crafting), nameof(CraftingParameters.SmeltSavings));
+        var field = Path(nameof(GameParameters.Crafting), name);
         for (var index = 0; index < savings.Count; index++)
         {
             var step = $"{field}[{index.ToString(CultureInfo.InvariantCulture)}]";
@@ -345,7 +352,34 @@ internal static class ParametersReader
         }
     }
 
-    /// <summary>SNZ-274: i tempi maggiori di 0, le parti e le fasce dentro i loro intervalli, i pesi da 1 e il punteggio «buono» fra 1 e 99.</summary>
+    /// <summary>SNZ-281: una sorte per grado, fra 0 e 1, mai sotto quella del grado prima.</summary>
+    private static void CheckExtraBottleChance(IReadOnlyList<double> chances, Action<string, string, string> report)
+    {
+        var field = Path(nameof(GameParameters.Crafting), nameof(CraftingParameters.ExtraBottleChance));
+        var count = ItemGrades.All.Count;
+        if (chances.Count != count)
+        {
+            report(field, ContentErrorCodes.OutOfRange,
+                $"{chances.Count.ToString(CultureInfo.InvariantCulture)} numeri: ne serve uno per grado, {count.ToString(CultureInfo.InvariantCulture)} ({string.Join(", ", ItemGrades.All.Select(ItemGrades.Name))})");
+        }
+
+        var previous = 0.0;
+        for (var index = 0; index < chances.Count; index++)
+        {
+            if (!(chances[index] >= previous && chances[index] <= 1))
+            {
+                report($"{field}[{index.ToString(CultureInfo.InvariantCulture)}]", ContentErrorCodes.OutOfRange,
+                    $"{chances[index].ToString(CultureInfo.InvariantCulture)} ∉ [{previous.ToString(CultureInfo.InvariantCulture)}, 1]: un grado non dà meno di quello prima");
+            }
+
+            previous = double.IsFinite(chances[index]) ? Math.Max(previous, chances[index]) : previous;
+        }
+    }
+
+    /// <summary>
+    /// SNZ-274: i tempi maggiori di 0, le parti e le fasce dentro i loro intervalli, i pesi da 1 e il punteggio «buono» fra 1 e 99. SNZ-281: lo
+    /// stesso per il mortaio, il calderone e l'alambicco, coi colori degli stadi <c>#rrggbb</c>.
+    /// </summary>
     private static void CheckHandwork(HandworkParameters handwork, Action<string, string, string> report)
     {
         string Field(params string[] names) => Path([nameof(GameParameters.Crafting), nameof(CraftingParameters.Handwork), .. names]);
@@ -414,6 +448,92 @@ internal static class ParametersReader
 
         RequirePositive(sequence.Weight, Field(Sequence, nameof(HandworkSequenceParameters.Weight)), report);
 
+        var grind = handwork.Grind;
+        const string Grind = nameof(HandworkParameters.Grind);
+        RequirePositive(grind.BeatSeconds, Field(Grind, nameof(HandworkGrindParameters.BeatSeconds)), report);
+        RequirePositive(grind.Perfect, Field(Grind, nameof(HandworkGrindParameters.Perfect)), report);
+        if (!(grind.Good > grind.Perfect && grind.Good < grind.BeatSeconds / 2))
+        {
+            report(Field(Grind, nameof(HandworkGrindParameters.Good)), ContentErrorCodes.OutOfRange,
+                $"{grind.Good.ToString(CultureInfo.InvariantCulture)} ∉ (perfect, beatSeconds / 2)");
+        }
+
+        RequirePositive(grind.PourSeconds, Field(Grind, nameof(HandworkGrindParameters.PourSeconds)), report);
+        RequirePositive(grind.Stages, Field(Grind, nameof(HandworkGrindParameters.Stages)), report);
+        RequirePositive(grind.Weight, Field(Grind, nameof(HandworkGrindParameters.Weight)), report);
+
+        var brew = handwork.Brew;
+        const string Brew = nameof(HandworkParameters.Brew);
+        RequirePositive(brew.StageSeconds, Field(Brew, nameof(HandworkBrewParameters.StageSeconds)), report);
+        Share(brew.HeatPerPress, Field(Brew, nameof(HandworkBrewParameters.HeatPerPress)), open: true);
+        RequirePositive(brew.HeatLossPerSecond, Field(Brew, nameof(HandworkBrewParameters.HeatLossPerSecond)), report);
+        if (brew.Bands is not { } bands)
+        {
+            report(Field(Brew, nameof(HandworkBrewParameters.Bands)), ContentErrorCodes.MissingField, "le tre fasce: low, medium, high");
+        }
+        else
+        {
+            Range(bands.Low, Field(Brew, nameof(HandworkBrewParameters.Bands), nameof(HandworkBrewBands.Low)), 0, 1);
+            Range(bands.Medium, Field(Brew, nameof(HandworkBrewParameters.Bands), nameof(HandworkBrewBands.Medium)), 0, 1);
+            Range(bands.High, Field(Brew, nameof(HandworkBrewParameters.Bands), nameof(HandworkBrewBands.High)), 0, 1);
+        }
+
+        if (Range(brew.StirTurnsPerSecond, Field(Brew, nameof(HandworkBrewParameters.StirTurnsPerSecond)), 0, double.MaxValue) && !(brew.StirTurnsPerSecond[0] > 0))
+        {
+            report(Field(Brew, nameof(HandworkBrewParameters.StirTurnsPerSecond)), ContentErrorCodes.OutOfRange,
+                $"{brew.StirTurnsPerSecond[0].ToString(CultureInfo.InvariantCulture)} ≤ 0: la mescolata giusta comincia sopra 0");
+        }
+
+        Share(brew.HeatShare, Field(Brew, nameof(HandworkBrewParameters.HeatShare)), open: false);
+        if (brew.Colors.Count != BrewPhaseDef.MostStages || !brew.Colors.All(Daylight.IsColor))
+        {
+            report(Field(Brew, nameof(HandworkBrewParameters.Colors)), ContentErrorCodes.InvalidValue,
+                $"{BrewPhaseDef.MostStages.ToString(CultureInfo.InvariantCulture)} × #rrggbb, uno per stadio");
+        }
+
+        RequirePositive(brew.Weight, Field(Brew, nameof(HandworkBrewParameters.Weight)), report);
+
+        var distill = handwork.Distill;
+        const string Distill = nameof(HandworkParameters.Distill);
+        if (distill.HeadSeconds.Count != 2 || !(distill.HeadSeconds[0] > 0 && distill.HeadSeconds[0] <= distill.HeadSeconds[1] && double.IsFinite(distill.HeadSeconds[1])))
+        {
+            var text = string.Join(", ", distill.HeadSeconds.Select(value => value.ToString(CultureInfo.InvariantCulture)));
+            report(Field(Distill, nameof(HandworkDistillParameters.HeadSeconds)), ContentErrorCodes.OutOfRange, $"[{text}]: due numeri, 0 < da ≤ a");
+        }
+
+        RequirePositive(distill.CutPerfect, Field(Distill, nameof(HandworkDistillParameters.CutPerfect)), report);
+        if (!(distill.CutGood > distill.CutPerfect))
+        {
+            report(Field(Distill, nameof(HandworkDistillParameters.CutGood)), ContentErrorCodes.OutOfRange,
+                $"{distill.CutGood.ToString(CultureInfo.InvariantCulture)} ∉ (cutPerfect, ∞)");
+        }
+
+        if (!(distill.HeartSeconds > distill.CutGood))
+        {
+            report(Field(Distill, nameof(HandworkDistillParameters.HeartSeconds)), ContentErrorCodes.OutOfRange,
+                $"{distill.HeartSeconds.ToString(CultureInfo.InvariantCulture)} ∉ (cutGood, ∞)");
+        }
+
+        if (!(distill.CutTimeout > distill.CutGood))
+        {
+            report(Field(Distill, nameof(HandworkDistillParameters.CutTimeout)), ContentErrorCodes.OutOfRange,
+                $"{distill.CutTimeout.ToString(CultureInfo.InvariantCulture)} ∉ (cutGood, ∞)");
+        }
+
+        RequirePositive(distill.FillPerSecond, Field(Distill, nameof(HandworkDistillParameters.FillPerSecond)), report);
+        if (Range(distill.FillGood, Field(Distill, nameof(HandworkDistillParameters.FillGood)), 0, double.MaxValue))
+        {
+            Range(distill.FillPerfect, Field(Distill, nameof(HandworkDistillParameters.FillPerfect)), distill.FillGood[0], distill.FillGood[1]);
+        }
+
+        if (!(distill.CutShare is >= 0 and <= 0.5))
+        {
+            report(Field(Distill, nameof(HandworkDistillParameters.CutShare)), ContentErrorCodes.OutOfRange,
+                $"{distill.CutShare.ToString(CultureInfo.InvariantCulture)} ∉ [0, 0.5]: due tagli, e il resto al riempimento");
+        }
+
+        RequirePositive(distill.Weight, Field(Distill, nameof(HandworkDistillParameters.Weight)), report);
+
         // Una parte: in (0, 1] se «open», se no in [0, 1].
         void Share(double value, string field, bool open)
         {
@@ -443,6 +563,32 @@ internal static class ParametersReader
     {
         Check(grades.WeaponDamage, nameof(ItemGradeParameters.WeaponDamage));
         Check(grades.ArmorDamageReduction, nameof(ItemGradeParameters.ArmorDamageReduction));
+        CheckFactors(grades.PotionPower, nameof(ItemGradeParameters.PotionPower));
+        CheckFactors(grades.PotionDuration, nameof(ItemGradeParameters.PotionDuration));
+
+        // SNZ-281: un moltiplicatore per grado, da 1, mai sotto quello del grado prima.
+        void CheckFactors(IReadOnlyList<double> factors, string name)
+        {
+            var field = Path(nameof(GameParameters.Inventory), nameof(InventoryParameters.Grades), name);
+            var count = ItemGrades.All.Count;
+            if (factors.Count != count)
+            {
+                report(field, ContentErrorCodes.OutOfRange,
+                    $"{factors.Count.ToString(CultureInfo.InvariantCulture)} numeri: ne serve uno per grado, {count.ToString(CultureInfo.InvariantCulture)} ({string.Join(", ", ItemGrades.All.Select(ItemGrades.Name))})");
+            }
+
+            var previous = 1.0;
+            for (var index = 0; index < factors.Count; index++)
+            {
+                if (!(factors[index] >= previous && double.IsFinite(factors[index])))
+                {
+                    report($"{field}[{index.ToString(CultureInfo.InvariantCulture)}]", ContentErrorCodes.OutOfRange,
+                        $"{factors[index].ToString(CultureInfo.InvariantCulture)} ∉ [{previous.ToString(CultureInfo.InvariantCulture)}, ∞): da 1, e un grado non dà meno di quello prima");
+                }
+
+                previous = double.IsFinite(factors[index]) ? Math.Max(previous, factors[index]) : previous;
+            }
+        }
 
         void Check(IReadOnlyList<int> bonuses, string name)
         {

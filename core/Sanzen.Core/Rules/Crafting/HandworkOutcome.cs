@@ -10,7 +10,9 @@ namespace Sanzen.Core.Rules.Crafting;
 /// <param name="Grade">Il grado del prodotto; Comune se non ce n'è.</param>
 /// <param name="Score">Il punteggio del lavoro, da 0 a 100; <c>null</c> se il lavoro non è finito.</param>
 /// <param name="Experience">L'esperienza del job; 0 se il lavoro è smesso prima della colata.</param>
-public sealed record HandworkOutcome(bool HasProduct, ItemGrade Grade, int? Score, int Experience)
+/// <param name="ExtraProducts">I prodotti in più oltre la quantità della ricetta, dello stesso grado: la boccetta in più di un lavoro che
+/// imbottiglia, finito Fine (a sorte) o Capolavoro (SNZ-281, MINIGIOCO_ALCHIMISTA §5.1); 0 se no, e sempre 0 per un lavoro smesso.</param>
+public sealed record HandworkOutcome(bool HasProduct, ItemGrade Grade, int? Score, int Experience, int ExtraProducts = 0)
 {
     /// <summary>Un lavoro smesso prima della colata: niente è stato tolto e niente si dà (D-1).</summary>
     public static HandworkOutcome Nothing { get; } = new(false, ItemGrade.Common, null, 0);

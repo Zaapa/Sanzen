@@ -20,17 +20,24 @@ public sealed class HandworkWork
     private readonly HandworkDef _handwork;
     private readonly List<int> _scores = [];
 
-    /// <summary>Un lavoro a mano della ricetta <paramref name="recipe"/>, che deve avere il suo <c>handwork</c>.</summary>
-    public HandworkWork(RecipeDef recipe, HandworkRules rules)
+    /// <summary>
+    /// Un lavoro a mano della ricetta <paramref name="recipe"/>, che deve avere il suo <c>handwork</c>, col seme <paramref name="seed"/> che
+    /// l'ospite ha dato a chi gioca: decide la boccetta in più di un lavoro che imbottiglia (SNZ-281).
+    /// </summary>
+    public HandworkWork(RecipeDef recipe, HandworkRules rules, long seed = 0)
     {
         ArgumentNullException.ThrowIfNull(recipe);
         _rules = rules ?? throw new ArgumentNullException(nameof(rules));
         _handwork = recipe.Handwork ?? throw new ArgumentException($"La ricetta {recipe.Id.Value} non si lavora a mano.", nameof(recipe));
         Recipe = recipe;
+        Seed = seed;
     }
 
     /// <summary>La ricetta.</summary>
     public RecipeDef Recipe { get; }
+
+    /// <summary>Il seme del lavoro, quello che l'ospite ha dato a chi gioca.</summary>
+    public long Seed { get; }
 
     /// <summary>La fase in corso, dalla prima (0); quando il lavoro è finito, il numero delle fasi.</summary>
     public int PhaseIndex => _scores.Count;
@@ -132,7 +139,10 @@ public sealed class HandworkWork
         return Result<HandworkOutcome>.Success(Finish());
     }
 
-    /// <summary>Il lavoro finito: il punteggio, il grado (da Comune in su) e l'esperienza del grado.</summary>
+    /// <summary>
+    /// Il lavoro finito: il punteggio, il grado (da Comune in su), l'esperienza del grado e, se imbottiglia, la boccetta in più del grado
+    /// (<see cref="HandworkRules.ExtraProductsOf"/>).
+    /// </summary>
     public HandworkOutcome Finish()
     {
         if (!IsComplete)
@@ -142,7 +152,7 @@ public sealed class HandworkWork
 
         var score = _rules.TotalScore(_handwork, _scores);
         var grade = _rules.GradeOf(score);
-        return new HandworkOutcome(true, grade, score, _rules.Parameters.ExperienceOf(grade));
+        return new HandworkOutcome(true, grade, score, _rules.Parameters.ExperienceOf(grade), _rules.ExtraProductsOf(_handwork, grade, Seed));
     }
 
     /// <summary>
