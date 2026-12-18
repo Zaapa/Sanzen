@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://48oax8rkjtki"
+path="res://.godot/imported/icona_archer_leather.bbmodel-4d247f0b528f3f926db96c767146f6a4.scn"
+
+[deps]
+
+source_file="res://asset/modelli/icona_archer_leather.bbmodel"
+dest_files=["res://.godot/imported/icona_archer_leather.bbmodel-4d247f0b528f3f926db96c767146f6a4.scn"]
+
+[params]
+

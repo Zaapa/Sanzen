@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://djw3g08xpp6ym"
+path="res://.godot/imported/icona_archer_eye2.bbmodel-264bf0f97e250ec5a49ba8e28d4f1142.scn"
+
+[deps]
+
+source_file="res://asset/modelli/icona_archer_eye2.bbmodel"
+dest_files=["res://.godot/imported/icona_archer_eye2.bbmodel-264bf0f97e250ec5a49ba8e28d4f1142.scn"]
+
+[params]
+

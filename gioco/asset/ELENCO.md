@@ -231,7 +231,7 @@ Le scrive `prova/genera_abilita.py`, insieme alle clip (sopra) e agli effetti; `
 **Le icone delle abilità e degli stati** (`icona_*.bbmodel`, ognuna col suo PNG): figure piatte di 29 × 29 unità, spesse una, viste di fronte (da −Z),
 fatte per essere disegnate da `strumenti/icone` come quelle degli oggetti, con la sua luce e il suo contorno: a 64 px un'unità è 2 px. La faccia
 davanti porta il disegno cella per cella, coi colori della tavolozza. `strumenti/icone` le disegna in
-`gioco/asset/icone/abilita/<nome>.png` (64 × 64, senza `icona_`: `whirlwind.png`, `stato_burn.png`), e `ItemIconTests` vuole che siano quelle di adesso. Render in `mockups/proposte/snz-303/icone.png`.
+`gioco/asset/icone/abilita/<nome>.png` (64 × 64, senza `icona_`: `whirlwind.png`, `stato_burn.png`), e `ItemIconTests` vuole che siano quelle di adesso. Render in `mockups/proposte/snz-303/icone.png`. Le icone dei nodi degli alberi delle classi e gli stemmi (SNZ-380) hanno il nome del nodo (`warrior_tough.png`), dell'abilità se il nodo ne sblocca una (`rage.png`, `hunter_breath.png`, come `guardian_leap.png` e `frost_arrow.png`) o `stemma_<classe>.png`; foglio in `mockups/proposte/snz-380/foglio.png`.
 
 | File | Che cosa si vede |
 |---|---|
@@ -242,6 +242,26 @@ davanti porta il disegno cella per cella, coi colori della tavolozza. `strumenti
 | `icona_stato_burn` | In fiamme: una fiamma con due lingue di lato, dal rosso cupo al bianco caldo. |
 | `icona_stato_freeze` | Congelato: un fiocco di neve a sei braccia, azzurro. Temprato è lo stesso, grigio: lo spegne chi lo disegna. |
 | `icona_stato_taunt` | Provocato: lo scudo rosso, col bordo scuro e il segno d'acciaio di una V e un punto. |
+| `icona_warrior_tough` | Tempra (SNZ-380, nodo `warrior_tough`): il cuore rosso della vita chiuso in un bordo d'acciaio con le borchie. |
+| `icona_warrior_tough2` | Tempra del veterano (`warrior_tough2`): lo stesso cuore d'acciaio, col segno del secondo grado in basso a destra: una placca scura col bordo d'oro e «II» d'oro. |
+| `icona_warrior_edge` | Filo della lama (`warrior_edge`): la spada di traverso, la guardia d'oro, il filo bianco e una stella di luce sulla lama. |
+| `icona_warrior_hide` | Pelle d'acciaio (`warrior_hide`): la corazza d'acciaio vista di fronte, gli spallacci, la cintura d'oro e le borchie; chiara a sinistra, scura a destra. |
+| `icona_warrior_berserker` | Il nodo della sottoclasse Berserkr (`warrior_berserker`): due asce incrociate, coi manici di legno, dentro un anello d'oro. |
+| `icona_archer_vigor` | Vigore (`archer_vigor`): il cuore rosso della vita, con un rametto verde che cresce dal basso a sinistra. |
+| `icona_archer_eye` | Occhio fermo (`archer_eye`): un occhio a mandorla, l'iride verde e la pupilla, fra le quattro tacche d'oro di un mirino. |
+| `icona_archer_eye2` | Occhio del falco (`archer_eye2`): lo stesso occhio col segno «II» del secondo grado, come la Tempra del veterano. |
+| `icona_archer_leather` | Cuoio conciato (`archer_leather`): il corpetto di cuoio di fronte, la scollatura a V coi lacci chiari, la cintura e le cuciture. |
+| `icona_archer_hunter` | Il nodo della sottoclasse Cacciatore (`archer_hunter`): la testa di cervo con le corna chiare dentro un anello d'oro. |
+| `icona_rage` | Furia (abilità `rage`, nodo `berserker_rage`): l'elmo d'acciaio con le corna e gli occhi rossi dentro una fiammata a cinque lingue. |
+| `icona_berserker_thirst` | Sete di battaglia (`berserker_thirst`): l'ascia col filo insanguinato e tre gocce che cadono. |
+| `icona_berserker_scars` | Cicatrici (`berserker_scars`): il cuore rosso con tre cicatrici rosa cucite, in diagonale. |
+| `icona_hunter_breath` | Respiro del cacciatore (abilità e nodo `hunter_breath`): tre volute di vento chiaro, due foglie portate dal soffio e una scintilla d'oro. |
+| `icona_hunter_hand` | Mano ferma (`hunter_hand`): un pugno di cuoio che stringe una freccia di traverso, la punta in alto a destra e le penne in basso. |
+| `icona_hunter_stride` | Passo leggero (`hunter_stride`): uno stivale di cuoio con un'ala chiara al tallone. |
+| `icona_stemma_warrior` | Lo stemma del Guerriero: lo scudo col bordo d'oro, il campo rosso e la spada d'acciaio con la punta in su. |
+| `icona_stemma_archer` | Lo stemma dell'Arciere: lo scudo col bordo d'oro, il campo verde, l'arco teso e la freccia. |
+| `icona_stemma_berserker` | Lo stemma del Berserkr: lo scudo col bordo d'oro, il campo di ferro scuro, due asce incrociate e una goccia rossa. |
+| `icona_stemma_hunter` | Lo stemma del Cacciatore: lo scudo col bordo d'oro, il campo verde scuro e la testa di cervo con le corna. |
 
 **Gli effetti a cubetti** (`gioco/asset/effetti/abilita_*.tres`): un MultiMesh per effetto, coi cubetti già scritti (dove, quando, per quanto, verso
 dove), per lo shader `asset/materiali/cubetti_mossa.tres` e il `tempo` dato da un'animazione, come quelli del Re dei Lumi (sopra). Il nodo che li

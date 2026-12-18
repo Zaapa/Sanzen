@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://dv500allgoy7o"
+path="res://.godot/imported/icona_stemma_hunter.bbmodel-58672abe6874217373428fe334dc7d13.scn"
+
+[deps]
+
+source_file="res://asset/modelli/icona_stemma_hunter.bbmodel"
+dest_files=["res://.godot/imported/icona_stemma_hunter.bbmodel-58672abe6874217373428fe334dc7d13.scn"]
+
+[params]
+

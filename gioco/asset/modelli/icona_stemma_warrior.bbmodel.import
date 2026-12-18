@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://ba76q11mns8ub"
+path="res://.godot/imported/icona_stemma_warrior.bbmodel-79943d35e3f6d867609a9124b9c44ff1.scn"
+
+[deps]
+
+source_file="res://asset/modelli/icona_stemma_warrior.bbmodel"
+dest_files=["res://.godot/imported/icona_stemma_warrior.bbmodel-79943d35e3f6d867609a9124b9c44ff1.scn"]
+
+[params]
+
