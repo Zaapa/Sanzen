@@ -32,7 +32,9 @@ VEDUTE = {
 }
 
 COLORI = [
-    ('bab_terrazza_bordo', '#cdb68a'), ('bab_terrazza', '#ddc89c'), ('bab_muro_fascia', '#3058a6'), ('bab_muro', '#c9b386'),
+    ('bab_terrazza_bordo', '#cdb68a'), ('bab_terrazza', '#ddc89c'), ('bab_lastricato_bordo', '#bfae8a'), ('bab_lastricato', '#d9ccae'),
+    ('bab_mosaico_fascia', '#c9a54a'), ('bab_mosaico', '#3a64b4'), ('bab_molo', '#8a6a4a'), ('bab_panchina', '#e6dbc2'),
+    ('bab_fontana', '#7fc0d4'), ('bab_pietra_levigata', '#eee5d2'), ('bab_assi', '#9a7650'), ('bab_muro_fascia', '#3058a6'), ('bab_muro', '#c9b386'),
     ('bab_merli', '#e2cfa4'), ('bab_parapetto', '#ead9b2'), ('bab_portale', '#27468a'), ('bab_porta', '#3058a6'),
     ('bab_colonna', '#e9dcc0'), ('bab_ponte', '#d8c497'), ('bab_ruscello', '#55a3b8'), ('bab_cascata', '#9fd3df'),
     ('bab_braciere', '#cf9f45'), ('bab_anfora', '#c07b58'), ('bab_vas', '#c07b58'), ('bab_tenda', '#b04842'),

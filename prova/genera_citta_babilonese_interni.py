@@ -16,7 +16,7 @@ EDIFICI = os.path.join(QUI, '..', 'gioco', 'livelli', 'edifici')
 STRATI = 7
 
 
-def edificio(nome, commento, largo, profondo, porta, arredi, marcatori, porta_larga=2, portico=False, merli=False):
+def edificio(nome, commento, largo, profondo, porta, arredi, marcatori, porta_larga=2, portico=False, merli=False, pavimento='bab_assi'):
     """Una sala sola di largo × profondo celle (i muri compresi), la porta di `porta_larga` celle dalla colonna `porta`.
 
     Senza portico la porta è nel muro a sud (l'ultima riga). Col portico (le botteghe, come quelle di SNZ-158 che sostituiscono)
@@ -28,9 +28,9 @@ def edificio(nome, commento, largo, profondo, porta, arredi, marcatori, porta_la
     zporta = z0 if portico else z1
     for x in range(largo):
         if portico:
-            pieno[(x, 0, 0)] = 'K'
+            pieno[(x, 0, 0)] = 'L'
         for z in range(z0, z1 + 1):
-            pieno[(x, 0, z)] = 'K'
+            pieno[(x, 0, z)] = 'P'
             pieno[(x, 6, z)] = 'K'
             if not (x in (0, largo - 1) or z in (z0, z1)):
                 continue
@@ -44,7 +44,9 @@ def edificio(nome, commento, largo, profondo, porta, arredi, marcatori, porta_la
     righe = ['sanzen-livello 1'] + [f'// {r}' for r in commento] + [
         '// Lo scrive prova/genera_citta_babilonese_interni.py: non si ritocca a mano.',
         f'nome {nome}', 'tipo edificio', f'dimensioni {largo} {STRATI} {profondo}', '',
-        'legenda', 'K bab_terrazza', 'W bab_muro', 'F bab_muro_basso', '']
+        'legenda', 'K bab_terrazza', f'P {pavimento}', 'L bab_lastricato', 'W bab_muro', 'F bab_muro_basso', '']
+    usati = {c for c in pieno.values()}
+    righe = [r for r in righe if not (len(r) > 2 and r[1] == ' ' and r[0] in 'KPLWF' and r[0] not in usati)]
     for s in range(STRATI):
         if not any(k[1] == s for k in pieno):
             continue
@@ -111,7 +113,8 @@ def gilda():
     edificio('citta_gilda', [
         'La gilda degli avventurieri della città babilonese (SNZ-363): la sala coi tavoli, il bancone delle segretarie a nord,',
         'la bacheca degli annunci accanto, il deposito personale. Il dojo è il cortile a ovest, in città. 29 × 14 m, soffitto a 5 m.',
-        'Gli arredi babilonesi di SNZ-373.'], largo, profondo, porta, a, m)
+        'Gli arredi babilonesi di SNZ-373; il pavimento di pietra levigata (SNZ-376).'], largo, profondo, porta, a, m,
+        pavimento='bab_pietra_levigata')
 
 
 def biblioteca():
@@ -140,7 +143,8 @@ def biblioteca():
         a.append(f'bab_candelabro {x:g} 0 {z:g} 0')
     edificio('citta_biblioteca', [
         'La biblioteca della città babilonese (SNZ-363): piena di libri, coi tavoli e il bancone della bibliotecaria, dove si',
-        'compreranno tomi magici e bastoni. 14 × 14 m, soffitto a 5 m. Gli arredi babilonesi di SNZ-373.'], largo, profondo, porta, a, [])
+        'compreranno tomi magici e bastoni. 14 × 14 m, soffitto a 5 m. Gli arredi babilonesi di SNZ-373; la pietra levigata di SNZ-376.'],
+        largo, profondo, porta, a, [], pavimento='bab_pietra_levigata')
 
 
 # Le botteghe: 14 × 16 celle come quelle di SNZ-158 (prova/genera_botteghe.py) che sostituiscono, coi muri babilonesi.

@@ -86,7 +86,7 @@ VERDE = [(4, 60, 18, 70), (52, 66, 70, 76), (76, 60, 92, 77), (64, 48, 76, 58),
          (64, 40, 78, 45), (4, 55, 12, 59),
          (20, 71, 32, 76),
          (33, 79, 43, 86), (57, 87, 63, 92),
-         (58, 112, 72, 118), (76, 110, 92, 120), (27, 114, 33, 120)]
+         (68, 109, 74, 120), (76, 110, 92, 120), (27, 114, 33, 120)]
 DOJO = (4, 40, 13, 53)
 
 
@@ -304,6 +304,39 @@ def scolpisci(pieno):
     return fuori
 
 
+# I pavimenti di SNZ-376: le piazze di mosaico blu, con la fascia di rosette sul bordo; le strade di lastricato, col cordolo
+# dove incontrano un prato, la variante consumata mescolata e uno scolo qua e là. Il bordo delle terrazze sul vuoto resta
+# bab_terrazza_bordo, la fascia blu che corre lungo tutta la città.
+PIAZZE = [(24, 6, 79, 21), (51, 107, 66, 121)]   # la terrazza dell'altare e la piazza del mercato, attorno all'orologio
+FASCIA = {(0, -1): '5', (-1, 0): '6', (0, 1): '7', (1, 0): '8'}     # bab_mosaico_fascia girata verso il lato fuori dalla piazza
+CORDOLO = {(0, -1): 'a', (-1, 0): 'b', (0, 1): 'c', (1, 0): 'd'}    # bab_lastricato_bordo girato verso il prato
+
+
+def pavimenta(fuori):
+    """Riveste le celle calpestabili (bab_terrazza) coi pavimenti di SNZ-376."""
+    for (x, s, z), c in list(fuori.items()):
+        if c != 'K':
+            continue
+        piazza = s > 0 and any(dentro(x, z, r) for r in PIAZZE)
+        if piazza:
+            fuori[(x, s, z)] = 'Y'
+            for (dx, dz), segno in FASCIA.items():
+                if fuori.get((x + dx, s, z + dz)) == 'K' and not any(dentro(x + dx, z + dz, r) for r in PIAZZE):
+                    fuori[(x, s, z)] = segno
+                    break
+            continue
+        segno = None
+        for (dx, dz), cordolo in CORDOLO.items():
+            if fuori.get((x + dx, s, z + dz)) == 'e':
+                segno = cordolo
+                break
+        if segno is None:
+            h = (x * 73856093 ^ z * 19349663 ^ s * 83492791) % 97
+            segno = 'G' if h < 2 else 'U' if h < 30 else 'L'
+        fuori[(x, s, z)] = segno
+    return fuori
+
+
 def arrivi():
     """I lati da cui si arriva in cima a una scalinata: lì niente parapetto."""
     lati = set()
@@ -408,8 +441,11 @@ def fiume_righe():
         righe.append(f'limite {MOLO_BASSO[2] + 1.5:g} 0 {z + 0.5:g} 0')
     for x in range(MOLO_BASSO[0], MOLO_BASSO[2] + 1):
         righe.append(f'limite {x + 0.5:g} 0 {MOLO_BASSO[3] + 1.5:g} 0')
-    righe.append('// Il molo del pescatore, in fondo alla valle: il pontile; sulla riva il suo banco di legno sotto la tenda, le reti, le casse.')
-    righe.append(f'pontile {MOLO_BASSO[0] + 1.5:g} 0 {FIUME[0]} 0')
+    righe.append('// Il molo del pescatore, in fondo alla valle: le tavole del molo (bab_molo, nelle celle); sulla riva il suo banco di legno sotto la tenda, le reti, le casse.')
+    # Le tavole (bab_molo) sopra l'acqua bassa, come il pontile di prima: la copia sta 1 m sotto, il piano a quota 0.
+    for x in range(MOLO_BASSO[0], MOLO_BASSO[2] + 1):
+        for z in range(MOLO_BASSO[1], MOLO_BASSO[3] + 1):
+            righe.append(f'bab_molo {x + 0.5:g} -1 {z + 0.5:g} {(x + z) % 2 * 180}')
     righe.append('bab_bancone_legno 88.5 0 130.5 90')
     righe.append('bab_tenda 88.5 0 130.5 90')
     righe.append('bab_casse_pesce 88.5 0.875 129.5 80')
@@ -532,15 +568,37 @@ def scala_in(x, z):
     return any(x0 - 1 <= x <= x0 + 10 and z0 - 2 <= z <= z0 + 7 for x0, z0, _ in SCALINATE)
 
 
+def arredo_urbano():
+    """Le panchine e le fontane di SNZ-376: la fontana grande al centro della piazza del mercato, quelle a muro contro le pareti
+    delle terrazze, le panchine nelle piazze, lungo le strade e in riva al fiume."""
+    righe = ['// La fontana grande, nella piazza del mercato accanto all\'orologio (3 x 3 celle, dalla prima verso +X e +Z).',
+             f'bab_fontana 60.5 {A} 113.5 0',
+             '// Le panchine: lo schienale verso il fuori, la seduta di 2 celle verso +X (giro 0) o -X (giro 180).']
+    for pezzo, x, y, z, giro in (('bab_panchina_schienale', 60.5, A, 118.5, 0), ('bab_panchina_schienale', 62.5, A, 110.5, 180),
+                                 ('bab_panchina_schienale', 56.5, A + 15, 6.5, 180), ('bab_panchina_schienale', 71.5, A + 15, 6.5, 180),
+                                 ('bab_panchina', 36.5, A + 12, 37.5, 0), ('bab_panchina_schienale', 54.5, A + 9, 58.5, 0),
+                                 ('bab_panchina', 56.5, A + 3, 95.5, 0), ('bab_panchina', 77.5, 0, 129.5, 0)):
+        righe.append(f'{pezzo} {x:g} {y:g} {z:g} {giro}')
+    righe.append('// Le fontane a muro, ai piedi delle pareti fra le terrazze (il muro del pezzo contro la parete, a nord).')
+    for (z0, z1, q), (zb, _, qb) in zip(TERRAZZE, TERRAZZE[1:]):
+        for x in (13, 28, 58, 85):
+            if cima(x, zb - 1) != q or cima(x, zb) != qb or edificio_in(x, zb) or edificio_in(x, zb + 1) or scala_in(x, zb) or volume(x, zb):
+                continue
+            if any(dentro(x, zb, r) for r in VERDE):
+                continue
+            righe.append(f'bab_fontana_muro {x + 0.5:g} {qb:g} {zb + 0.5:g} 180')
+    return righe
+
+
 RAMPICANTI = ['bab_rampicante', 'bab_rampicante_corto', 'bab_rampicante', 'bab_rampicante_fiori']
 
 
 def verde():
     righe = ['// Le palme dei giardini.']
     for x, y, z in ((56, 6, 70), (62, 6, 74), (68, 6, 68), (82, 6, 66), (88, 6, 72), (34, 0, 109),
-                    (62, 0, 117), (30, 15, 12), (74, 15, 18), (68, 12, 36), (88, 12, 34), (68, 9, 52), (74, 9, 56), (8, 6, 64), (14, 6, 68),
+                    (70, 0, 117), (30, 15, 12), (74, 15, 18), (68, 12, 36), (88, 12, 34), (68, 9, 52), (74, 9, 56), (8, 6, 64), (14, 6, 68),
                     (40, 15, 12), (60, 12, 28), (84, 12, 36), (72, 9, 42), (8, 9, 57), (26, 6, 74), (38, 3, 82), (60, 3, 90),
-                    (66, 0, 114), (88, 0, 116), (30, 0, 117)):
+                    (72, 0, 112), (88, 0, 116), (30, 0, 117)):
         righe.append(f'bab_palma {x + 0.5:g} {y + A} {z + 0.5:g} {x * 37 % 360}')
     righe.append('// Le aiuole: cespugli fioriti e felci grandi ai margini dei prati.')
     for i, (x0, z0, x1, z1) in enumerate(VERDE):
@@ -604,7 +662,7 @@ def merli():
 
 
 def testo():
-    pieno = scolpisci(celle())
+    pieno = pavimenta(scolpisci(celle()))
     righe = [
         'sanzen-livello 1',
         '// La città babilonese sulla parete della montagna (SNZ-363), dalla pianta approvata (SNZ-355, snz-355-citta-babilonese rev2).',
@@ -622,6 +680,18 @@ def testo():
         'C contenimento',
         'F bab_muro_basso',
         'K bab_terrazza',
+        'L bab_lastricato',
+        'U bab_lastricato_consumato',
+        'G bab_lastricato_scolo',
+        'a bab_lastricato_bordo 0',
+        'b bab_lastricato_bordo 90',
+        'c bab_lastricato_bordo 180',
+        'd bab_lastricato_bordo 270',
+        'Y bab_mosaico',
+        '5 bab_mosaico_fascia 0',
+        '6 bab_mosaico_fascia 90',
+        '7 bab_mosaico_fascia 180',
+        '8 bab_mosaico_fascia 270',
         '1 bab_terrazza_bordo 0',
         '2 bab_terrazza_bordo 90',
         '3 bab_terrazza_bordo 180',
@@ -643,7 +713,7 @@ def testo():
     righe.extend(edifici())
     righe.append('')
     righe.append('copie')
-    for parte in (scalinate(), acqua(), fiume_righe(), scesa_righe(), strutture(), verde(), merli(), parapetti()):
+    for parte in (scalinate(), acqua(), fiume_righe(), scesa_righe(), strutture(), verde(), arredo_urbano(), merli(), parapetti()):
         righe.extend(parte)
     righe.append('// La galleria verso il campo base è chiusa sul bordo da un limite, oltre le celle dell\'uscita.')
     for z in GALLERIA:
