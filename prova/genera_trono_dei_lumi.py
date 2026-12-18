@@ -26,7 +26,7 @@ from genera_campioni import Livello
 from genera_gallerie import posto, scava
 
 # Vero quando Core/Levels conosce `boss`, `rinforzo`, `chiusura`, `portale_vittoria` e il `gruppo <nome>` in coda alle copie (SNZ-40).
-BOSS_NEL_LETTORE = False
+BOSS_NEL_LETTORE = True
 
 NOME = 'cr_trono_dei_lumi'
 SEME = 3912

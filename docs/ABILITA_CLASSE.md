@@ -83,8 +83,8 @@ si rinnovano**.
   0,5 la metà, 1 immune. Per esempio una creatura di fuoco `{ "burn": 1 }`, una di ghiaccio `{ "freeze": 1 }`.
   Oggi tutte le specie avrebbero 0 (nessun campo).
 - **Boss**: uno stadio con `"rank": "boss"` non si congela pieno (prende il Gelo, sopra), la provocazione dura la
-  metà, la bruciatura fa il danno pieno (è danno, non controllo). Il boss dell'ultimo piano (RF-111) non c'è ancora:
-  la regola è pronta per quando arriva.
+  metà, la bruciatura fa il danno pieno (è danno, non controllo). Il boss dell'ultimo piano (RF-111) è il Re dei Lumi
+  (`goblin_king`, SNZ-40); la spinta del Turbine su di lui la toglie `statusResist.push` (1: non si sposta).
 
 ## 2. Guerriero 1 — Balzo del protettore (`guardian_leap`)
 
@@ -287,7 +287,7 @@ sotto il fiocco ci sono da 1 a 3 puntini.
 **`proiettili.json`** — `fire_arrow` e `frost_arrow`, uguali ad `arrow` tranne `visual`.
 
 **`specie.json`** — per stadio, facoltativi: `rank` (`"normal"` se manca, `"boss"`) e `statusResist`
-(`burn`, `freeze`, `taunt`, da 0 a 1; 0 se manca).
+(`burn`, `freeze`, `taunt`, `push`, da 0 a 1; 0 se manca; `push` toglie quella parte della spinta, SNZ-40).
 
 **`parametri.json`** — un gruppo nuovo `status`:
 

@@ -96,8 +96,12 @@ public sealed class DungeonFloorBirth(Simulation simulation, LevelLibrary levels
             }
 
             var layout = composed.Value;
+            // Il boss del bioma sta nella sua stanza, che c'è solo all'ultimo piano (SNZ-40).
             var parts = layout.Rooms.Select(room => new FloorPart(VariantOf(room.Piece, room.Variant), room.Turns, [.. room.Enemies.Select(species => species?.Value)], room.Loot, room.Breakables,
-                IsPrize(room.Role) ? prize : normal)).ToList();
+                IsPrize(room.Role) ? prize : normal)
+            {
+                Boss = room.Role == RoomRole.Boss ? biome.Boss?.Value : null,
+            }).ToList();
             var joins = layout.Links.Select(link => new FloorJoin(link.From, (LevelSide)(int)link.FromExit, link.To, (LevelSide)(int)link.ToExit)).ToList();
             if (FloorAssembly.BuildFloor(place, theme.Surroundings, unchecked((int)((week * SeedMix) + floor)), parts, joins, dressing, levels.Get) is { } assembled)
             {

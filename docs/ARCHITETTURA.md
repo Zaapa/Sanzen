@@ -2128,6 +2128,11 @@ Le regole della sintassi:
   est o verso sud), `luce <x> <strato> <z> <forza> <portata> [ombra]` (una luce senza pezzo), e col solo posto `inizio`,
   `portale`, `ingresso_dungeon`, `nemico`, `bottino`, `distruttibile`, `nodo_minerale`, `nodo_erba`, `lotto`, `letto`, `baule`,
   `grande_cassa` (SNZ-254, qui sotto);
+  `punto <x> <strato> <z> <nome>` è un punto con un nome (SNZ-40), che un sistema cerca per nome; quelli della sala del boss hanno la
+  loro parola (`BossPoints`, qui sotto): `boss <x> <strato> <z> [0|90|180|270]`, `rinforzo <x> <strato> <z>`,
+  `chiusura <x> <strato> <z> [larga <celle>]` (sul bordo della stanza, col lato del bordo; 2 celle se non è scritto) e
+  `portale_vittoria <x> <strato> <z>`. Una copia può dire in coda il suo gruppo, `… [luce …] gruppo <nome>` (SNZ-40: `gruppo buio`, le
+  luci che il Buio del boss spegne; in gioco il nodo della luce sta nel gruppo `luci_<nome>`);
   `lotto <x> <strato> <z> [0|90|180|270]` ha anche la rotazione dell'edificio che ci si costruisce (SNZ-26; senza, 0);
   `mercante <x> <strato> <z> <mercante>` dice anche chi è, con l'id di `mercanti.json` (SNZ-30), e `struttura <x> <strato> <z> <struttura>`
   quale struttura, con l'id di `strutture.json` (SNZ-27: l'incudine della Fucina, `StructureInteraction`, invito «Lavora: Fucina»). Per ora si
@@ -2592,6 +2597,15 @@ col nome del bioma; l'unico è `room_graph` (`RoomGraphComposer`).
   - restano l'`inizio` dell'ingresso, i portali (la discesa del passaggio), le luci; i punti `nemico` con una specie, che è l'`Id` del
     marcatore; i punti `bottino` pieni con l'oggetto (`Id`) e quanti (`Count`), scelti col seme fra il `loot` del tema; i punti
     `distruttibile` pieni con un oggetto di `pieces.breakables` del tema, messo lì come copia. Le uscite delle stanze non sono uscite del luogo.
+  - **il boss (SNZ-40)**: la stanza `boss` dell'ultimo piano ha il boss del bioma (`biomi.json` `boss`, una specie con uno stadio
+    `"rank": "boss"` e il blocco `boss` di `specie.json`), sul punto `boss` della stanza o, senza, sul suo primo punto `nemico` libero
+    (la sala del primo dungeon è `stanze/cera/cr_trono_dei_lumi`, SNZ-353). Gli altri punti della sala (`BossPoints`): `rinforzo` (uno o
+    più, da dove arrivano i goblin dell'Editto, i più vicini al boss; senza, attorno a lui); `chiusura` (il vano che la grata sbarra alla
+    prima mossa del boss e riapre quando cade, su ogni PC, `BossGrate`; senza, la soglia); `portale_vittoria` (dove si apre il portale
+    quando muore; senza, dove era comparso); `soglia_boss` lo scrive il montaggio, all'uscita della stanza usata (il comando «boss» della
+    console porta lì). Il Buio spegne le luci del gruppo `buio` entro `dark.reachMetres` dal boss; se la sala non ne ha, ogni luce entro
+    quella portata che non stia su un corpo. Ucciso il boss, il portale porta tutti a `biomi.json` `exitTo` (oggi `citta`), come
+    l'`inizio` del piano 1.
 
   Il piano lo controlla `LevelCheck` come ogni luogo al chiuso (la prova di livello 1 `FloorAssemblyTests`: soffitti, muri, corridoi e la
   discesa raggiungibile dall'ingresso). In gioco lo apre `LevelTrial` (il comando «piano N» della console di prova, e la discesa), sotto
@@ -3206,7 +3220,7 @@ giudica nel **collaudo fra case** della persona (R-6), con una lista.
 
 ### 9.6 Comandi (in `strumenti/`, uno script per verbo)
 
-`build` (esportazione Windows in `build/`), `test-core`, `test-game`, `test-net`, `test-oggetti`, `test-combattimento`, `test-incastri`, `test-tempo`, `test-quote` (SNZ-143), `test-gruppo` (SNZ-130), `test-console` (SNZ-213), `test-costruire` (SNZ-26), `test-fucina` (SNZ-275: il lavoro a mano fra l'ospite e un client che bara), `test-interfaccia` (SNZ-75: il tema «Forgia» su ogni schermata e, con `-Catture`, le catture in `build/da-guardare/forgia/`, ridipinte senza finestra), `import`, `format`,
+`build` (esportazione Windows in `build/`), `test-core`, `test-game`, `test-net`, `test-oggetti`, `test-combattimento`, `test-incastri`, `test-tempo`, `test-quote` (SNZ-143), `test-gruppo` (SNZ-130), `test-console` (SNZ-213), `test-boss` (SNZ-40: il comando «boss», le mosse del Re dei Lumi col caso fissato e l'uscita verso la città, `BossCheck`), `test-costruire` (SNZ-26), `test-fucina` (SNZ-275: il lavoro a mano fra l'ospite e un client che bara), `test-interfaccia` (SNZ-75: il tema «Forgia» su ogni schermata e, con `-Catture`, le catture in `build/da-guardare/forgia/`, ridipinte senza finestra), `import`, `format`,
 `verifica_modelli` (dalla T-063; non usa Godot), `icone` (SNZ-199; non usa Godot).
 Ogni script lancia Godot solo con `--headless`, legge il percorso da `SANZEN_GODOT`, termina col codice
 d'uscita del test e scrive l'uscita lunga in un file sotto `build/log/`.

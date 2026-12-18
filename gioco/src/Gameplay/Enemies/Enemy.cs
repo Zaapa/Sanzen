@@ -30,7 +30,11 @@ namespace Sanzen.Gameplay.Enemies;
 /// Sanzen.Core (<see cref="DodgeReflex"/>) dice se lo vede arrivare e da che parte va, e lui ci va per <c>dodgeSeconds</c>, senza che i colpi lo
 /// tocchino. Gli altri PC lo vedono spostarsi dove dice l'ospite, e il velo della schivata arriva a tutti con la sua vita.</para>
 /// <para>L'aspetto può avere, accanto a <c>Model</c>, un secondo <see cref="AnimationPlayer"/>, <c>Glow</c>, con animazioni degli stessi
-/// nomi (le luci che pulsano, SNZ-175): parte insieme a quella del modello, se ce l'ha.</para>
+/// nomi (le luci che pulsano, SNZ-175): parte insieme a quella del modello, se ce l'ha. Quello del boss si chiama <c>Lantern</c> (SNZ-40), e parte
+/// senza mescolare: è il colore della luce.</para>
+/// <para>Uno stadio con le mosse del boss (SNZ-40, <c>boss</c> in <c>specie.json</c>) non attacca con la prima abilità: le sue mosse le sceglie, le
+/// esegue e le mostra <see cref="BossFighter"/>, e il numero dei gesti porta anche quale. Non lo sposta la spinta dei colpi (la sua resistenza), e
+/// il congelamento ferma la sua mossa invece di toglierla.</para>
 /// </summary>
 public partial class Enemy : CharacterBody3D, IShownGestures, IShownMark
 {
@@ -59,6 +63,7 @@ public partial class Enemy : CharacterBody3D, IShownGestures, IShownMark
     private Action<Enemy>? _gone;
     private AnimationPlayer? _animation;
     private AnimationPlayer? _glow;
+    private bool _glowBlends = true;
     private Hurtbox _hurtbox = null!;
     private AbilityCaster _caster = null!;
     private CollisionShape3D _collision = null!;
@@ -185,7 +190,10 @@ public partial class Enemy : CharacterBody3D, IShownGestures, IShownMark
     /// <summary>Quante volte ha mostrato di barcollare su questo PC (SNZ-190).</summary>
     public int StaggersShown { get; private set; }
 
-    /// <summary>Le animazioni delle sue luci (<c>Glow</c>); <c>null</c> se l'aspetto non ne ha.</summary>
+    /// <summary>Le mosse del boss (SNZ-40), se lo stadio ne ha; <c>null</c> per un nemico che attacca con la prima abilità.</summary>
+    public BossFighter? Boss { get; private set; }
+
+    /// <summary>Le animazioni delle sue luci (<c>Glow</c>, o <c>Lantern</c> del boss); <c>null</c> se l'aspetto non ne ha.</summary>
     public AnimationPlayer? Glow => _glow;
 
     /// <summary>L'ultima animazione fatta partire: <c>idle</c>, <c>walk</c>, <c>attack</c> o <c>death</c>.</summary>
@@ -234,6 +242,12 @@ public partial class Enemy : CharacterBody3D, IShownGestures, IShownMark
             enemy.Fit(body);
         }
 
+        if (stage.Boss is { } boss)
+        {
+            enemy.Boss = BossFighter.For(enemy, boss, simulation);
+            enemy.AddChild(enemy.Boss);
+        }
+
         return enemy;
     }
 
@@ -258,6 +272,11 @@ public partial class Enemy : CharacterBody3D, IShownGestures, IShownMark
         _collision = GetNode<CollisionShape3D>("Collision");
         _animation = GetNodeOrNull<AnimationPlayer>("Visual/Model/AnimationPlayer");
         _glow = GetNodeOrNull<AnimationPlayer>("Visual/Glow");
+        if (_glow is null && GetNodeOrNull<AnimationPlayer>("Visual/Lantern") is { } lantern)
+        {
+            (_glow, _glowBlends) = (lantern, false); // la luce del boss non si mescola: è il suo colore (SNZ-40)
+        }
+
         _simulation.State.Combat.Add(Combatant);
         _hurtbox.Combatant = Combatant;
         HitFlash.Bind(_events, Combatant.Id);
@@ -299,7 +318,7 @@ public partial class Enemy : CharacterBody3D, IShownGestures, IShownMark
             Tactics = Tactics,
             Chance = Roll(),
             HealthShare = Combatant.Health.Max > 0 ? (double)Combatant.Health.Current / Combatant.Health.Max : 0,
-            IsAttackReady = Combatant.Abilities.IsReady(Stage.Abilities[0]),
+            IsAttackReady = Boss?.IsReady ?? Combatant.Abilities.IsReady(Stage.Abilities[0]),
             TauntedBy = Combatant.Statuses.TauntedBy, // provocato dal balzo del protettore (SNZ-300)
         };
         var intent = Brain.Decide(perception, self);
@@ -312,13 +331,19 @@ public partial class Enemy : CharacterBody3D, IShownGestures, IShownMark
     private AbilityDef Attack => _simulation.Content.Abilities.Get(Stage.Abilities[0]);
 
     /// <summary>Fin dove arriva il suo attacco, in metri: la portata della prima abilità dello stadio e la strada che fa prima del colpo.</summary>
-    public double Reach => EnemyAttack.Reach(Attack, _parameters);
+    public double Reach => Boss?.EngageMetres ?? EnemyAttack.Reach(Attack, _parameters);
 
     /// <summary>Quanto dura il gesto che prepara un attacco, in secondi: l'istante del colpo dell'abilità, o <c>enemies.windupSeconds</c>.</summary>
-    public double WindupSeconds => EnemyAttack.StrikeSeconds(Attack, _parameters);
+    public double WindupSeconds => Boss?.StrikeSeconds ?? EnemyAttack.StrikeSeconds(Attack, _parameters);
 
-    // Da dove attacca: la portata, un poco meno per arrivare davvero (enemies.attackReach).
-    private double AttackRange => Reach * _parameters.AttackReach;
+    // Da dove attacca: la portata, un poco meno per arrivare davvero (enemies.attackReach); il boss da dove comincia le sue mosse.
+    private double AttackRange => Boss?.EngageMetres ?? Reach * _parameters.AttackReach;
+
+    /// <summary>Chi colpisce per lui: le mosse del boss lo usano (SNZ-40).</summary>
+    internal AbilityCaster Caster => _caster;
+
+    /// <summary>Il branco del luogo, se c'è: l'Editto del boss ci fa nascere i suoi (SNZ-40).</summary>
+    internal EnemyPack? Pack => _pack;
 
     private void Execute(AiIntent intent, AiPerception perception, double delta)
     {
@@ -331,6 +356,25 @@ public partial class Enemy : CharacterBody3D, IShownGestures, IShownMark
             Velocity = _pushVelocity with { Y = IsOnFloor() ? 0f : Velocity.Y - (Gravity * seconds) };
             MoveAndSlide();
             return;
+        }
+
+        if (Boss is { } fighter)
+        {
+            // Il boss (SNZ-40): barcollando o congelato la sua mossa si ferma, non si toglie; rallentato va più piano.
+            var paused = Combatant.IsStaggered || Combatant.Statuses.IsFrozen;
+            if (!paused && intent.Attack is { } prey && fighter.IsReady)
+            {
+                fighter.Begin(prey, PlaceOf(perception, prey) ?? GlobalPosition, perception.Allies.Count, Roll());
+            }
+
+            var (busy, along, facing) = fighter.Step(perception, delta, paused ? 0 : Combatant.Statuses.PaceShare, Roll);
+            if (busy || paused)
+            {
+                Turn(facing, seconds);
+                Velocity = along with { Y = IsOnFloor() ? 0f : Velocity.Y - (Gravity * seconds) };
+                MoveAndSlide();
+                return;
+            }
         }
 
         if (Combatant.IsStaggered || Combatant.Statuses.IsFrozen)
@@ -357,7 +401,7 @@ public partial class Enemy : CharacterBody3D, IShownGestures, IShownMark
             velocity = Attacking(attack, perception, delta * pace) * (float)pace;
             face = attack.Lunge is { } lunge && _attackClock >= lunge.TakeoffSeconds ? GlobalPosition + _lungeWay : _targetAt;
         }
-        else if (intent.Attack is { } target && Combatant.Abilities.IsReady(Stage.Abilities[0]))
+        else if (Boss is null && intent.Attack is { } target && Combatant.Abilities.IsReady(Stage.Abilities[0]))
         {
             (_attackClock, _attack, _struck, _target, _targetAt) = (0, Attack, false, target, PlaceOf(perception, target) ?? GlobalPosition);
             Gestures++;
@@ -369,6 +413,14 @@ public partial class Enemy : CharacterBody3D, IShownGestures, IShownMark
             velocity = way.LengthSquared() > 1e-6f ? way.Normalized() * speed : Vector3.Zero;
         }
 
+        Turn(face, seconds);
+        Velocity = velocity with { Y = IsOnFloor() ? 0f : Velocity.Y - (Gravity * seconds) };
+        MoveAndSlide();
+    }
+
+    // Si gira verso face, se c'è, non più in fretta di TurnDegreesPerSecond.
+    private void Turn(Vector3? face, float seconds)
+    {
         if (face is { } towards && (towards - GlobalPosition) with { Y = 0f } is var flat && flat.LengthSquared() > 1e-4f)
         {
             var wanted = Mathf.Atan2(-flat.X, -flat.Z);
@@ -376,9 +428,6 @@ public partial class Enemy : CharacterBody3D, IShownGestures, IShownMark
             var yaw = Rotation.Y + Mathf.Clamp(Mathf.Wrap(wanted - Rotation.Y, -Mathf.Pi, Mathf.Pi), -turn, turn);
             Rotation = new Vector3(0f, yaw, 0f);
         }
-
-        Velocity = velocity with { Y = IsOnFloor() ? 0f : Velocity.Y - (Gravity * seconds) };
-        MoveAndSlide();
     }
 
     /// <summary>Quante volte è stato spinto via da un colpo (SNZ-299), su chi decide.</summary>
@@ -506,13 +555,21 @@ public partial class Enemy : CharacterBody3D, IShownGestures, IShownMark
         {
             _shownGestures = Gestures;
             AttacksShown++;
-            _animation?.Stop();
-            Play(AttackClip);
+            if (Boss is { } boss)
+            {
+                boss.Show(Gestures); // quale gesto lo dice il byte stesso (SNZ-40)
+            }
+            else
+            {
+                _animation?.Stop();
+                Play(AttackClip);
+            }
+
             _pack?.ShowAttack(this);
             return;
         }
 
-        if (_animation is null || _clip == AttackClip && _animation.IsPlaying())
+        if (_animation is null || (_clip == AttackClip && _animation.IsPlaying()) || Boss?.HoldsClip == true)
         {
             return;
         }
@@ -560,7 +617,35 @@ public partial class Enemy : CharacterBody3D, IShownGestures, IShownMark
         _animation?.Play(clip, BlendSeconds);
         if (_glow?.HasAnimation(clip) == true)
         {
-            _glow.Play(clip, BlendSeconds);
+            _glow.Play(clip, _glowBlends ? BlendSeconds : 0);
+        }
+    }
+
+    /// <summary>
+    /// Su ogni PC, un gesto del boss (SNZ-40): la clip <paramref name="model"/> del modello, mescolata in <paramref name="blend"/> secondi, e insieme
+    /// <paramref name="lantern"/> della luce, che non si mescola. Partono e si interrompono insieme.
+    /// </summary>
+    internal void PlayBoss(string model, string lantern, double blend)
+    {
+        _clip = model;
+        _animation?.Play(model, blend);
+        if (_glow?.HasAnimation(lantern) == true)
+        {
+            _glow.Play(lantern, 0);
+        }
+    }
+
+    /// <summary>Su ogni PC: le animazioni vanno al passo <paramref name="pace"/> del combattente, rallentato o fermo (SNZ-40, il gelo sul boss).</summary>
+    internal void ShowPace(float pace)
+    {
+        if (_animation is not null && _clip != DeathClip)
+        {
+            _animation.SpeedScale = pace;
+        }
+
+        if (_glow is not null && _clip != DeathClip)
+        {
+            _glow.SpeedScale = pace;
         }
     }
 
@@ -571,8 +656,18 @@ public partial class Enemy : CharacterBody3D, IShownGestures, IShownMark
         _corpse = _parameters.CorpseSeconds;
         _hurtbox.Combatant = null;
         _collision.SetDeferred(CollisionShape3D.PropertyName.Disabled, true);
+        if (Boss is { } boss)
+        {
+            boss.Fell(); // la luce torna; e il branco lo dice a chi apre l'uscita (SNZ-40)
+            ShowPace(1f);
+        }
+
         Play(DeathClip);
         _pack?.Leave(this);
+        if (Boss is not null)
+        {
+            _pack?.BossFell?.Invoke(this);
+        }
     }
 
     private static Vector3? PlaceOf(AiPerception perception, Guid id)

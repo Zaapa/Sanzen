@@ -33,6 +33,9 @@ public sealed record StageDef(StageId Id, string Visual, string Brain, StageStat
     /// <summary>Quanto resiste agli stati (SNZ-298); <c>null</c> non resiste a niente.</summary>
     public StatusResistDef? StatusResist { get; init; }
 
+    /// <summary>Come combatte un boss (SNZ-40): le sue mosse; <c>null</c> per un nemico che attacca con la prima abilità, come gli altri.</summary>
+    public BossDef? Boss { get; init; }
+
     internal void Validate(ValidationScope scope, string field)
     {
         if (string.IsNullOrEmpty(Visual))
@@ -60,6 +63,7 @@ public sealed record StageDef(StageId Id, string Visual, string Brain, StageStat
         Body?.Validate(scope, $"{field}.body");
         Tactics?.Validate(scope, $"{field}.tactics");
         StatusResist?.Validate(scope, $"{field}.statusResist");
+        Boss?.Validate(scope, $"{field}.boss");
         for (var index = 0; index < Loot.Count; index++)
         {
             Loot[index].Validate(scope, $"{field}.loot[{index.ToString(CultureInfo.InvariantCulture)}]");
