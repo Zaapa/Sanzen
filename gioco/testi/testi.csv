@@ -393,6 +393,12 @@ handwork.do.cool,"{key} quando è giallo paglia","{key} when it turns straw yell
 handwork.do.steam,"Tieni {key} finché c'è vapore","Hold {key} while it steams"
 handwork.do.prompt,"Premi il segno prima che la barra si vuoti","Press the sign before the bar runs out"
 handwork.do.wait,Un attimo…,One moment…
+handwork.do.notice,"Aspetta: fra un attimo tocca a te","Wait: your turn in a moment"
+handwork.notice.bellows,"{phase}: fra un attimo {key} a ritmo, per tenere il termometro nella fascia","{phase}: in a moment, {key} in rhythm to keep the gauge in the band"
+handwork.notice.pour,"Il metallo è fuso: ora la colata! Fra un attimo premi di nuovo {key} e tienilo, poi lascia alla tacca","The metal is molten: now the pour! In a moment press {key} again and hold it, then let go at the mark"
+handwork.notice.ring,"{phase}: fra un attimo {key} quando l'anello tocca il segno","{phase}: in a moment, {key} when the ring meets the mark"
+handwork.notice.cool,"{phase}: fra un attimo {key} quando il pezzo è giallo paglia","{phase}: in a moment, {key} when the piece turns straw yellow"
+handwork.notice.prompt,"{phase}: fra un attimo premi il segno che compare, prima che la barra si vuoti","{phase}: in a moment, press the sign shown before the bar runs out"
 handwork.hit.perfect,Perfetto!,Perfect!
 handwork.hit.good,Buono,Good
 handwork.hit.miss,Fuori,Off

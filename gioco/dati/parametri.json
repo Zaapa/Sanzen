@@ -141,7 +141,7 @@
     "gradeMinScores": [0, 50, 75, 92],
     "smeltSavings": [ { "minScore": 75, "share": 0.15 }, { "minScore": 95, "share": 0.30 } ],
     "handwork": {
-      "stepSeconds": 1.0, "resultSeconds": 2.0, "goodScore": 60,
+      "stepSeconds": 1.0, "noticeSeconds": 1.5, "resultSeconds": 2.0, "goodScore": 60,
       "smelt": { "bellowsSeconds": 8.0, "heatPerPress": 0.12, "heatLossPerSecond": 0.18, "band": [0.55, 0.75],
                  "pourSeconds": 3.0, "pourPerSecond": 0.40, "pourGood": [0.85, 1.0], "pourPerfect": [0.92, 1.0],
                  "bandShare": 0.7, "weight": 1 },

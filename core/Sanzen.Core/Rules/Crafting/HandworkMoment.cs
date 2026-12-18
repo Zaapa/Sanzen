@@ -26,4 +26,10 @@ public enum HandworkMoment
 
     /// <summary>La sequenza: un segno con la sua barra.</summary>
     Prompt,
+
+    /// <summary>
+    /// L'avviso (SNZ-338): all'inizio di ogni fase e fra il mantice e la colata si dice che cosa viene dopo (<see cref="HandworkPlay.Coming"/>);
+    /// per <c>noticeSeconds</c> i comandi non contano, e il momento dopo comincia solo con una pressione nuova.
+    /// </summary>
+    Notice,
 }

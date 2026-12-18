@@ -5,6 +5,10 @@ namespace Sanzen.Core.Data.Parameters;
 /// di un tipo. Le fasi di una ricetta e i loro colpi o segni stanno nella ricetta (<c>handwork</c> di <c>ricette.json</c>).
 /// </summary>
 /// <param name="StepSeconds">Il passaggio della camera da una postazione all'altra; maggiore di 0.</param>
+/// <param name="NoticeSeconds">
+/// L'avviso fra due momenti (SNZ-338): all'inizio di ogni fase e fra il mantice e la colata si dice che cosa viene dopo, e per tanto i
+/// comandi non contano; maggiore di 0.
+/// </param>
 /// <param name="ResultSeconds">Il riquadro dell'esito; maggiore di 0.</param>
 /// <param name="GoodScore">Il punteggio di un colpo, di un segno o di un momento «buono» (il perfetto vale 100, il fuori 0), da 1 a 99.</param>
 /// <param name="Smelt">La fusione.</param>
@@ -13,6 +17,7 @@ namespace Sanzen.Core.Data.Parameters;
 /// <param name="Sequence">La sequenza a tempo.</param>
 public sealed record HandworkParameters(
     double StepSeconds,
+    double NoticeSeconds,
     double ResultSeconds,
     int GoodScore,
     HandworkSmeltParameters Smelt,

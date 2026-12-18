@@ -622,9 +622,15 @@ public static class ForgeThemeCheck
 
         var failures = new List<string>();
         var helmet = new Sanzen.Core.Data.Ids.RecipeId("iron_helmet");
+        // SNZ-338: gli avvisi, con i secondi dall'inizio della fase (negativi): quello della colata dopo il mantice, e quello della martellatura.
+        var numbers = main.Simulation!.Content.Parameters.Crafting.Handwork;
+        var toPour = numbers.NoticeSeconds + numbers.Smelt.BellowsSeconds;
         (int Phase, double Seconds, int Presses, string Name, string View, string What)[] samples =
         [
             (0, 2.2, 6, "lavoro-fusione", "04-mantice-occhi-1-leva-su", "la fusione"),
+            (0, -(toPour + 0.4), 0, "lavoro-avviso-colata", "06-colata-occhi-1-dritto", "l'avviso della colata"),
+            (0, toPour + 0.6, 0, "lavoro-colata", "07-colata-occhi-2-versa", "la colata"),
+            (1, -0.4, 0, "lavoro-avviso-martellatura", "01-martellata-occhi-1-alzato", "l'avviso della martellatura"),
             (1, 0.62, 0, "lavoro-martellatura", "01-martellata-occhi-1-alzato", "la martellatura"),
             (2, 1.9, 0, "lavoro-tempra", "08-tempra-occhi-1-colore", "la tempra"),
             (3, 0.35, 0, "lavoro-ribattini", "11-rivetti-occhi-1-pronto", "i ribattini"),
@@ -636,6 +642,11 @@ public static class ForgeThemeCheck
             if (!handwork.Gauge.IsVisibleInTree() || handwork.HintLabel.Text.Length == 0 || handwork.TitleLabel.Text.Length == 0)
             {
                 failures.Add($"forgia: nel lavoro a mano, {what} senza indicatore, titolo o indicazione («{handwork.TitleLabel.Text}», «{handwork.HintLabel.Text}»)");
+            }
+
+            if (handwork.NoticePanel.IsVisibleInTree() != seconds < 0 || (seconds < 0 && handwork.NoticeLabel.Text.Length == 0))
+            {
+                failures.Add($"forgia: nel lavoro a mano, {what}: l'avviso si vede {handwork.NoticePanel.IsVisibleInTree()} («{handwork.NoticeLabel.Text}»)");
             }
         }
 

@@ -32,6 +32,9 @@ namespace Sanzen.UI;
 /// materiali risparmiati e l'esperienza. «Smetti» (Esc, Start) chiede conferma, in ogni momento, e dice che cosa succede: prima della colata i
 /// materiali restano, dopo il pezzo esce Comune. Mentre si lavora la schermata tiene il focus: il personaggio non si muove, non colpisce, e il
 /// rombo delle scorciatoie non si vede. Le postazioni, le distanze e gli sguardi stanno in <c>handwork_screen.tscn</c>.
+/// <para>SNZ-338: andando alla postazione e all'inizio di ogni fase, e fra il mantice e la colata, l'avviso in alto dice che cosa viene e
+/// come si fa (<see cref="HandworkMoment.Notice"/>: per <c>noticeSeconds</c> i comandi non contano, e Sanzen.Core lo decide); prima della
+/// colata il corpo alza il crogiolo e la vista ci va sopra (la posa della colata).</para>
 /// </summary>
 public partial class HandworkScreen : Control
 {
@@ -79,6 +82,8 @@ public partial class HandworkScreen : Control
     private double _resultSeconds;
     private bool _isPouringShown;
     private HandworkPose? _bodyPose;
+    private HandworkPose? _clipPose;
+    private HandworkMoment _shownComing = HandworkMoment.None;
     private HandworkPiece _bodyPiece;
     private bool _bodyPouring;
     private string _actGlyph = string.Empty;
@@ -231,6 +236,12 @@ public partial class HandworkScreen : Control
     /// <summary>«Esc Smetti», col simbolo del tasto.</summary>
     public Label StopLabel => GetNode<Label>("Stop/Text");
 
+    /// <summary>L'avviso di che cosa viene (SNZ-338): andando alla postazione, all'inizio di ogni fase e prima della colata.</summary>
+    public PanelContainer NoticePanel => GetNode<PanelContainer>("Notice");
+
+    /// <summary>Il testo dell'avviso, col simbolo del tasto.</summary>
+    public Label NoticeLabel => GetNode<Label>("Notice/Text");
+
     public PanelContainer ConfirmPanel => GetNode<PanelContainer>("Confirm");
 
     public Label ConfirmLabel => GetNode<Label>("Confirm/Box/Text");
@@ -329,8 +340,10 @@ public partial class HandworkScreen : Control
 
     /// <summary>
     /// Per le prove dell'interfaccia e le catture (SNZ-276): la schermata ferma nella fase <paramref name="phase"/> della ricetta
-    /// <paramref name="recipe"/>, <paramref name="seconds"/> secondi dopo il suo inizio, con <paramref name="presses"/> pressioni di Lavora
-    /// all'inizio; le fasi prima sono lasciate scadere. Niente va a chi decide, e il corpo e la camera restano come sono.
+    /// <paramref name="recipe"/>, <paramref name="seconds"/> secondi dopo la fine del suo avviso, con <paramref name="presses"/> pressioni di
+    /// Lavora all'inizio; le fasi prima sono lasciate scadere. Con <paramref name="seconds"/> negativo, quei secondi (in valore) dall'inizio
+    /// dell'avviso (SNZ-338: l'avviso stesso, o quello della colata dopo il mantice). Niente va a chi decide, e il corpo e la camera restano
+    /// come sono.
     /// </summary>
     public void ShowSample(RecipeId recipe, int phase, double seconds, int presses)
     {
@@ -349,14 +362,15 @@ public partial class HandworkScreen : Control
         }
 
         _play.Begin();
+        _play.Advance(seconds < 0 ? 0 : _rules!.Parameters.Handwork.NoticeSeconds);
         for (var press = 0; press < presses; press++)
         {
             _play.Press();
             _play.Release();
         }
 
-        _play.Advance(seconds);
-        (_shownPhase, _shownMoment, _shownDone, _shownSign, _textsStale) = (-1, HandworkMoment.None, -1, -1, true);
+        _play.Advance(Math.Abs(seconds));
+        (_shownPhase, _shownMoment, _shownDone, _shownSign, _shownComing, _textsStale) = (-1, HandworkMoment.None, -1, -1, HandworkMoment.None, true);
         _step = HandworkStep.Playing;
         ResultPanel.Visible = false;
         ConfirmPanel.Visible = false;
@@ -493,6 +507,12 @@ public partial class HandworkScreen : Control
         else if (_step == HandworkStep.Playing && !ConfirmPanel.Visible)
         {
             _play.Advance(delta);
+            // La posa cambia anche dentro una fase (SNZ-338: finito il mantice, il crogiolo si alza e la vista ci va sopra).
+            if (_play.Pose != _clipPose && _play.State == HandworkPlayState.Playing)
+            {
+                PlayPose(_play.Pose);
+            }
+
             ShowGestures();
             if (_play.State == HandworkPlayState.Over)
             {
@@ -579,7 +599,7 @@ public partial class HandworkScreen : Control
         _body.Prepare(recipe.Product.ItemId);
         (_lookYaw, _lookPitch) = (_camera!.LookYaw, _camera.LookPitch);
         _camera.IsAtWork = true;
-        (_shownPhase, _shownMoment, _shownDone, _shownSign, _textsStale) = (-1, HandworkMoment.None, -1, -1, true);
+        (_shownPhase, _shownMoment, _shownDone, _shownSign, _shownComing, _textsStale) = (-1, HandworkMoment.None, -1, -1, HandworkMoment.None, true);
         ResultPanel.Visible = false;
         ConfirmPanel.Visible = false;
         Side.Visible = true;
@@ -789,6 +809,7 @@ public partial class HandworkScreen : Control
 
     private void PlayPose(HandworkPose pose)
     {
+        _clipPose = pose;
         _player!.Animator.PlayForge(HandworkLook.RestClip(pose));
         ShowBody(pose, _play!.Piece, false);
     }
@@ -870,6 +891,7 @@ public partial class HandworkScreen : Control
         ConfirmPanel.Visible = false;
         Side.Visible = false;
         StopHint.Visible = false;
+        (NoticePanel.Visible, _shownComing) = (false, HandworkMoment.None);
         ResultClose.Text = Fill("handwork.result.close", ("key", _actGlyph));
         ResultPanel.Visible = true;
         GrabFocus();
@@ -910,7 +932,7 @@ public partial class HandworkScreen : Control
         }
 
         _body?.Clear();
-        _bodyPose = null;
+        (_bodyPose, _clipPose) = (null, null);
         if (_tools is not null && IsInstanceValid(_tools))
         {
             _tools.Release();
@@ -948,6 +970,18 @@ public partial class HandworkScreen : Control
         {
             _shownMoment = moment;
             HintLabel.Text = HintOf(moment);
+        }
+
+        // L'avviso: che cosa viene, andando alla postazione e nell'avviso della fase o della colata.
+        var coming = _step is HandworkStep.Moving or HandworkStep.Playing ? play.Coming : HandworkMoment.None;
+        if (_shownComing != coming || _textsStale)
+        {
+            _shownComing = coming;
+            NoticeLabel.Text = coming == HandworkMoment.None ? string.Empty : Fill(
+                $"handwork.notice.{coming.ToString().ToLowerInvariant()}",
+                ("key", _actGlyph),
+                ("phase", play.Phase is { } next ? Tr(PhaseKey(next)) : string.Empty));
+            NoticePanel.Visible = coming != HandworkMoment.None;
         }
 
         if (_shownDone != play.Done || _textsStale)
@@ -991,6 +1025,7 @@ public partial class HandworkScreen : Control
         HandworkMoment.Cool => Fill("handwork.do.cool", ("key", _actGlyph)),
         HandworkMoment.Steam => Fill("handwork.do.steam", ("key", _actGlyph)),
         HandworkMoment.Prompt or HandworkMoment.Rest => Tr("handwork.do.prompt"),
+        HandworkMoment.Notice => Tr("handwork.do.notice"),
         _ => Tr("handwork.do.wait"),
     };
 
