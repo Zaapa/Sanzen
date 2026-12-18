@@ -28,9 +28,12 @@ namespace Sanzen.Tests.Net;
 /// <item>vede l'altro client;</item>
 /// <item>si muove coi tasti, come la persona, e il server non lo riporta indietro;</item>
 /// <item>chiede dalla console di prova un nemico («nemico»), che il server fa nascere, e lo colpisce: la vita la dice il server;</item>
-/// <item>esce, scrivendo dove e con quale personaggio; rientrando (<c>--first-time=false</c>) ritrova lo stesso personaggio, senza
-/// crearlo, nel punto in cui era uscito.</item>
+/// <item>esce, scrivendo dove, con quale personaggio e a che ora del gioco; rientrando (<c>--first-time=false</c>) ritrova lo stesso
+/// personaggio, senza crearlo, nel punto in cui era uscito, e l'ora del gioco quasi uguale: senza nessuno il mondo è fermo (SNZ-292).</item>
 /// </list>
+/// Dalla modalità server (SNZ-292) ci sono altri due modi (<c>--mode</c>): <c>rifiutato</c>, un giocatore nuovo che trova le iscrizioni
+/// chiuse e resta nel menu con «Questa partita non accoglie nuovi giocatori»; <c>resta</c>, un membro che entra e resta finché il
+/// server si ferma, e torna al menu con «Il server si è fermato».
 /// I due client si aspettano coi file dei passi nella cartella comune (<c>--steps-dir</c>). Tutto sul loopback.
 /// </summary>
 public partial class ServerProbe : Node
@@ -42,6 +45,11 @@ public partial class ServerProbe : Node
     private const float PositionTolerance = 0.3f;
     private const float MovedAtLeast = 1f;
     private const int MaxStrikes = 40;
+
+    // Il tempo del gioco passato fra l'uscita e il rientro: col mondo fermo, solo quello fra l'uscita dei due e l'ingresso del primo.
+    private const double FrozenMinutesAtMost = 15;
+    private const string ServerStoppedNotice = "menu.main.server_stopped";
+    private const string ClosedToNewKey = "error.join.closed_to_new";
     private static readonly AbilityId Strike = new("basic_strike");
     private static readonly StringName[] Moves = ["move_right", "move_left"];
 
@@ -81,7 +89,19 @@ public partial class ServerProbe : Node
             session.Transport = new RelayTransport(new EnetUpnpTransport(() => new FakePortOpener(false, string.Empty)));
             RelayProbeSetup.Configure(_options, session);
             Log($"memberId {session.MemberId:D}");
-            await Run();
+            switch (_options.Get("mode", "gioca"))
+            {
+                case "rifiutato":
+                    await Refused();
+                    break;
+                case "resta":
+                    await StayUntilStopped();
+                    break;
+                default:
+                    await Run();
+                    break;
+            }
+
             Finish(_failures == 0 ? 0 : 1);
         }
         catch (Exception e)
@@ -127,6 +147,12 @@ public partial class ServerProbe : Node
             var after = Play.Player.GlobalPosition;
             Check(own == id && here.DistanceTo(at) < PositionTolerance && after.DistanceTo(at) < PositionTolerance && corrections == 0,
                 $"rientrando ritrova il suo personaggio {own:D} (uscito con {id:D}) dov'era uscito: in {At(here)}, poi in {At(after)}, uscito in {At(at)}, {corrections} correzioni");
+
+            // SNZ-292: senza nessuno il mondo è fermo, quindi l'ora del gioco è quasi quella dell'uscita, anche dopo l'attesa a server vuoto.
+            var leftAt = left.Length > 4 ? Float(left[4]) : double.NaN;
+            var nowAt = GameMinutes();
+            Check(nowAt >= leftAt && nowAt - leftAt <= FrozenMinutesAtMost,
+                string.Create(CultureInfo.InvariantCulture, $"a server vuoto il tempo del gioco non è passato: uscito al minuto {leftAt:0.0}, rientrato al {nowAt:0.0} (al più {FrozenMinutesAtMost} di scarto)"));
         }
 
         // Il server non ha un personaggio: nessuna pedina e nessun presente col peer dell'ospite. L'altro client c'è.
@@ -159,8 +185,41 @@ public partial class ServerProbe : Node
         await WaitStep($"{other}-fatto-{round}");
         await Delay(0.5);
         var last = Play.Player.GlobalPosition;
-        StepFiles.WriteAtomically(stateFile, string.Create(CultureInfo.InvariantCulture, $"{own:D} {last.X} {last.Y} {last.Z}"));
-        Log($"esce in {At(last)}");
+        var minutes = GameMinutes();
+        StepFiles.WriteAtomically(stateFile, string.Create(CultureInfo.InvariantCulture, $"{own:D} {last.X} {last.Y} {last.Z} {minutes}"));
+        Log(string.Create(CultureInfo.InvariantCulture, $"esce in {At(last)}, al minuto {minutes:0.0} del gioco"));
+    }
+
+    private double GameMinutes() => _main.Simulation!.State.Calendar.ElapsedMinutes;
+
+    // SNZ-292: un giocatore nuovo, con le iscrizioni chiuse, non entra e resta nel menu col motivo.
+    private async Task Refused()
+    {
+        var code = File.ReadAllText(_options.Require("invite-file")).Trim();
+        var menu = _main.Menu!;
+        menu.JoinButton.EmitSignal(BaseButton.SignalName.Pressed);
+        menu.JoinScreen.Address.Text = code;
+        menu.JoinScreen.JoinButton.EmitSignal(BaseButton.SignalName.Pressed);
+        var expected = Tr(ClosedToNewKey);
+        var answered = await WaitUntil(() => _main.JoinCreation is not null || Play?.Play is not null || (_main.Session.State == SessionState.Idle && menu.JoinScreen.Status.Text.Contains(expected, StringComparison.Ordinal)), StepTimeoutSec);
+        Check(answered && expected != ClosedToNewKey && _main.JoinCreation is null && Play is null && _main.Session.State == SessionState.Idle,
+            $"con le iscrizioni chiuse un giocatore nuovo non entra e legge «{menu.JoinScreen.Status.Text}»");
+    }
+
+    // SNZ-292: un membro entra, resta, e quando il server si ferma torna al menu con «Il server si è fermato».
+    private async Task StayUntilStopped()
+    {
+        await Enter(_options.Require("character"), false);
+        if (Play?.Play is null)
+        {
+            return;
+        }
+
+        Step($"{_role}-dentro-resta");
+        var back = await WaitUntil(() => _main.Menu is { } menu && menu.Notice.Visible && Play is null, StepTimeoutSec * 2);
+        var notice = _main.Menu?.Notice.Text ?? "nessun menu";
+        Check(back && notice == ServerStoppedNotice && Tr(ServerStoppedNotice) != ServerStoppedNotice,
+            $"quando il server si ferma torna al menu con «{Tr(notice)}» ({notice})");
     }
 
     private async Task Enter(string name, bool create)

@@ -78,6 +78,7 @@ public partial class Main : Node3D
     private static readonly StringName MenuAction = "menu_toggle";
     private const double LastReportSeconds = 0.25;
     private const string HostLeftNotice = "menu.main.host_left";
+    private const string ServerStoppedNotice = "menu.main.server_stopped";
 
     // Coi comandi di prova, dopo «--»: le partite nuove cominciano nella scena di prova (SNZ-24).
     private const string TestSceneArgument = "--scena-di-prova";
@@ -652,6 +653,8 @@ public partial class Main : Node3D
     /// </summary>
     public override void _ExitTree()
     {
+        // Il server dedicato che il sistema chiude per un'altra via: salva come allo spegnimento (SNZ-292).
+        SaveServerOnExit();
         if (!_remoteCharacter && Campaign?.Characters.FirstOrDefault(character => character.CharacterId == _carriedBy) is { } mine
             && (PlaceNow(mine) != mine.Location || TimeNow(Campaign) != Campaign.Time))
         {
@@ -931,6 +934,30 @@ public partial class Main : Node3D
         var session = Session;
         session.Identity = new HostIdentity(GameVersion.Current, NetProtocol.Version, contentHash);
         session.DebugCommands = DebugCommandsOverride ?? TestPlay.HasDebugCommands;
+        if (ServerOptions.IsRequested(OS.GetCmdlineUserArgs()))
+        {
+            // Il server dedicato non è un membro e non scrive settings.json (ARCHITETTURA §8.2): niente memberId, le impostazioni di base.
+            session.MemberId = Guid.Empty;
+            CameraOptions.Use(CameraSettings.Default);
+            DamageNumberOptions.Use(false);
+            GraphicsOptions.Load(graphics, GraphicsSettings.Default);
+        }
+        else
+        {
+            UseLocalSettings(session, graphics);
+        }
+
+        // La chiave del gruppo (R-3) si rilegge a ogni «Ospita»: le Opzioni la possono cambiare nel frattempo.
+        session.GroupKeySource = ReadGroupKey;
+        session.Joined += OnJoined;
+        session.CharacterOffered += OnCharacterOffered;
+        session.HostLeft += () => ReturnToMenu(Session.HostStopped ? ServerStoppedNotice : HostLeftNotice);
+        session.HostingStarted += OnHostingStarted;
+        session.HostingEnded += OnHostingEnded;
+    }
+
+    private static void UseLocalSettings(Session session, GraphicsData graphics)
+    {
         var settings = new SettingsStore(SaveLocation.OpenStorage()).LoadOrCreate(Guid.NewGuid);
         if (settings.IsSuccess)
         {
@@ -954,14 +981,6 @@ public partial class Main : Node3D
             GraphicsOptions.Load(graphics, GraphicsSettings.Default);
             GD.PrintErr($"[Sanzen] rete: memberId di passaggio, impostazioni non lette ({settings.Errors[0]})");
         }
-
-        // La chiave del gruppo (R-3) si rilegge a ogni «Ospita»: le Opzioni la possono cambiare nel frattempo.
-        session.GroupKeySource = ReadGroupKey;
-        session.Joined += OnJoined;
-        session.CharacterOffered += OnCharacterOffered;
-        session.HostLeft += () => ReturnToMenu(HostLeftNotice);
-        session.HostingStarted += OnHostingStarted;
-        session.HostingEnded += OnHostingEnded;
     }
 
     // ---------------------------------------------------------------- T-011: ospite

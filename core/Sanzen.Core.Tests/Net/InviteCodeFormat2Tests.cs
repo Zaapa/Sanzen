@@ -98,6 +98,42 @@ public sealed class InviteCodeFormat2Tests
     }
 
     [Fact]
+    public void TheServerCode_IsFormat2WithZeroLocalAddressAndPort_AndGoesStraightToTheRelay()
+    {
+        // SNZ-292 (SERVER_DEDICATO §6.1): il server dedicato si raggiunge solo dal relay.
+        var relay = new RelayInvite(new IPEndPoint(IPAddress.Parse("203.0.113.9"), 27450), Ticket);
+        var text = InviteCode.RelayOnly(relay).Encode();
+
+        Assert.Equal(4 + 40, text.Length);
+        Assert.True(InviteCode.TryDecode(text, out var code));
+        Assert.Equal(2, code!.Format);
+        Assert.True(code.IsRelayOnly);
+        Assert.Equal((IPAddress.Any, 0), (code.LocalAddress, code.Port));
+        var destinations = code.Destinations([IPAddress.Parse("0.0.0.7"), IPAddress.Loopback, IPAddress.Parse("192.168.1.30")]);
+        Assert.Equal([new JoinDestination(relay.Endpoint, Ticket, false)], destinations);
+        Assert.DoesNotContain(text[4..], code.ToString(), StringComparison.Ordinal);
+        Assert.Contains("0.0.0.0:0", code.ToString(), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("0.0.0.0", 27450)]
+    [InlineData("192.168.1.20", 0)]
+    public void HalfAZeroLocalAddress_IsNotACode(string local, int port)
+    {
+        var bytes = new byte[25];
+        bytes[0] = 2;
+        IPAddress.Parse("203.0.113.9").GetAddressBytes().CopyTo(bytes, 1);
+        bytes[5] = 27450 >> 8;
+        bytes[6] = 27450 & 0xFF;
+        IPAddress.Parse(local).GetAddressBytes().CopyTo(bytes, 19);
+        bytes[23] = (byte)(port >> 8);
+        bytes[24] = (byte)port;
+
+        Assert.False(InviteCode.TryDecode("SNZ-" + Base32(bytes), out _));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new InviteCode(null, IPAddress.Parse("192.168.1.20"), 0, new RelayInvite(new IPEndPoint(IPAddress.Parse("203.0.113.9"), 27450), Ticket)).Encode());
+    }
+
+    [Fact]
     public void TheTextForTheLogs_DoesNotCarryTheSecret()
     {
         var code = Code();

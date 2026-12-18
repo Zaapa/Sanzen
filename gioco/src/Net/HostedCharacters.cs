@@ -70,14 +70,14 @@ public sealed class HostedCharacters(
 
         if (MemberCharacters.Of(campaign, seat.MemberId) is null)
         {
-            GD.Print($"{Tag} il membro {seat.MemberId:D} non ha un personaggio in questa partita: lo crea");
+            GD.Print($"{Tag} il membro {MemberTag.Of(seat.MemberId)} non ha un personaggio in questa partita: lo crea");
             return CharacterOffer.Create;
         }
 
         var arrived = MemberCharacters.Arrive(campaign, seat.MemberId, places);
         commit(arrived, false);
         var character = MemberCharacters.Of(arrived, seat.MemberId)!;
-        GD.Print($"{Tag} il membro {seat.MemberId:D} ritrova il personaggio {character.CharacterId:D} ({character.Name}, livello {character.Level}), in {Describe(character.Location)}");
+        GD.Print($"{Tag} il membro {MemberTag.Of(seat.MemberId)} ritrova il personaggio {character.CharacterId:D} ({character.Name}, livello {character.Level}), in {Describe(character.Location)}");
         _ledgers[seat.MemberId] = new InventoryLedger(_rules);
         return Offer(character);
     }
@@ -96,7 +96,7 @@ public sealed class HostedCharacters(
         var created = CharacterCreation.Add(campaign, content, choice);
         if (!created.IsSuccess)
         {
-            GD.Print($"{Tag} creazione del personaggio del membro {seat.MemberId:D} rifiutata: {string.Join("; ", created.Errors)}");
+            GD.Print($"{Tag} creazione del personaggio del membro {MemberTag.Of(seat.MemberId)} rifiutata: {string.Join("; ", created.Errors)}");
             return CharacterOffer.Refused(created.Errors[0].Code);
         }
 
@@ -107,7 +107,7 @@ public sealed class HostedCharacters(
         }
 
         var character = MemberCharacters.Of(saved.Value, seat.MemberId)!;
-        GD.Print($"{Tag} il membro {seat.MemberId:D} ha creato il personaggio {character.CharacterId:D} ({character.Name}, classe {character.CharacterClass}, job {character.Job})");
+        GD.Print($"{Tag} il membro {MemberTag.Of(seat.MemberId)} ha creato il personaggio {character.CharacterId:D} ({character.Name}, classe {character.CharacterClass}, job {character.Job})");
         _ledgers[seat.MemberId] = new InventoryLedger(_rules);
         return Offer(character);
     }
@@ -221,7 +221,7 @@ public sealed class HostedCharacters(
         var left = MemberCharacters.Leave(campaign, seat.MemberId, respawnAt?.Invoke(before.CharacterId) ?? lastSeen(seat.PeerId));
         var saved = commit(left, true);
         var where = MemberCharacters.Of(left, seat.MemberId)!.Location;
-        GD.Print($"{Tag} il membro {seat.MemberId:D} è uscito: personaggio {before.CharacterId:D} salvato in {Describe(where)}, livello {before.Level}, esperienza {before.Experience}{(saved.IsSuccess ? string.Empty : $", NON salvato ({saved.Errors[0]})")}");
+        GD.Print($"{Tag} il membro {MemberTag.Of(seat.MemberId)} è uscito: personaggio {before.CharacterId:D} salvato in {Describe(where)}, livello {before.Level}, esperienza {before.Experience}{(saved.IsSuccess ? string.Empty : $", NON salvato ({saved.Errors[0]})")}");
     }
 
     public void Close(IReadOnlyList<SessionSeat> present)
