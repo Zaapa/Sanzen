@@ -44,6 +44,15 @@ internal static class CombatTestContent
     /// avanti; 30 di stamina, 16 s; il volo dura 0,5 s e all'atterraggio provoca entro 8 m per 5 s e protegge per 4 s entro 4 m.
     /// </summary>
     public static readonly AbilityId Leap = new("test_leap");
+
+    /// <summary>
+    /// La freccia di fuoco di prova (SNZ-301): si incocca, vola come <c>test_shot</c> con la sua freccia, 35 di stamina, 8 s; colpisce col danno pieno e
+    /// mette in fiamme per 5 s, un colpo al secondo da 0,4 volte il danno.
+    /// </summary>
+    public static readonly AbilityId Fire = new("test_fire");
+
+    /// <summary>La freccia di ghiaccio di prova (SNZ-301): si incocca, 40 di stamina, 12 s; colpisce per 0,8 del danno e congela per 3 s.</summary>
+    public static readonly AbilityId Frost = new("test_frost");
     public static readonly ItemId Potion = new("test_potion");
     public static readonly ItemId Elixir = new("test_elixir");
 
@@ -74,7 +83,11 @@ internal static class CombatTestContent
             "effects": [ { "type": "damage", "scale": 0.9 }, { "type": "knockback", "metres": 1, "seconds": 0.2, "lastPulse": true } ] },
           { "id": "test_leap", "targeting": { "shape": "ally", "range": 12, "maxRise": 3, "landGap": 1.2, "soloMetres": 6, "arcHeight": 1 },
             "cooldownSeconds": 16, "staminaCost": 30, "durationSeconds": 0.5, "pulses": [0.5], "gesture": "test_leap",
-            "effects": [ { "type": "taunt", "radius": 8, "seconds": 5 }, { "type": "guard_ally", "seconds": 4, "keepMetres": 4 } ] }
+            "effects": [ { "type": "taunt", "radius": 8, "seconds": 5 }, { "type": "guard_ally", "seconds": 4, "keepMetres": 4 } ] },
+          { "id": "test_fire", "targeting": { "shape": "projectile", "projectile": "test_fire_arrow", "launchHeight": 1.5 }, "cooldownSeconds": 8, "staminaCost": 35,
+            "nocks": true, "effects": [ { "type": "damage" }, { "type": "burn", "seconds": 5, "tickSeconds": 1, "scalePerTick": 0.4 } ] },
+          { "id": "test_frost", "targeting": { "shape": "projectile", "projectile": "test_arrow", "launchHeight": 1.5 }, "cooldownSeconds": 12, "staminaCost": 40,
+            "nocks": true, "effects": [ { "type": "damage", "scale": 0.8 }, { "type": "freeze", "seconds": 3 } ] }
         ] }
         """;
 
@@ -82,7 +95,9 @@ internal static class CombatTestContent
         { "entries": [
           { "id": "test_arrow", "visual": "test_arrow", "minSpeed": 10, "maxSpeed": 50, "gravity": 10, "length": 1, "impact": "stick", "flightSeconds": 8, "stuckSeconds": 10 },
           { "id": "test_star", "visual": "test_star", "minSpeed": 20, "maxSpeed": 20, "gravity": 0, "length": 0.2, "radius": 0.15, "impact": "bounce", "bounciness": 0.5,
-            "flightSeconds": 3, "spinDegreesPerSecond": 720, "spinAxis": "up" }
+            "flightSeconds": 3, "spinDegreesPerSecond": 720, "spinAxis": "up" },
+          { "id": "test_fire_arrow", "visual": "test_fire_arrow", "standIn": "test_arrow", "minSpeed": 10, "maxSpeed": 50, "gravity": 10, "length": 1, "impact": "stick",
+            "flightSeconds": 8, "stuckSeconds": 10 }
         ] }
         """;
 
@@ -105,7 +120,8 @@ internal static class CombatTestContent
             "stamina": { "max": 50, "perSecond": 10 },
             "guard": { "arcDegrees": 120, "reduction": 0.75, "staminaPerBlock": 20, "paceShare": 0.5,
               "parrySeconds": 0.2, "parryRearmSeconds": 0.5, "raiseSeconds": 0.2, "staggerSeconds": 1, "riposteSeconds": 1.5, "riposteScale": 2 } },
-          { "id": "test_plain" }
+          { "id": "test_plain" },
+          { "id": "test_archer", "tags": ["ranged"], "basicAttack": "test_shot", "abilities": ["test_fire", "test_frost"], "stamina": { "max": 100, "perSecond": 20 } }
         ] }
         """;
 
@@ -115,6 +131,9 @@ internal static class CombatTestContent
 
     /// <summary>Una classe senza attacco e senza scudo.</summary>
     public static ClassDef Plain => Content.Classes.Get(new ClassId("test_plain"));
+
+    /// <summary>La classe che tira (SNZ-301): l'attacco base è <c>test_shot</c>, i posti hanno le frecce da incoccare, 100 di stamina.</summary>
+    public static ClassDef Archer => Content.Classes.Get(new ClassId("test_archer"));
 
     public static Simulation NewSimulation() => SimulationBuilder.CreateStandard(Content).Build();
 

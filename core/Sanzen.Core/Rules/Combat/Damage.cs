@@ -21,6 +21,17 @@ public static class Damage
         return target.Team == CombatTeam.Objects ? attacker.Team == CombatTeam.Players : attacker.Team != target.Team;
     }
 
+    /// <summary>
+    /// Se il colpo di <paramref name="attacker"/> che ha appena raggiunto <paramref name="target"/> gli lascia uno stato (SNZ-301, la bruciatura e il
+    /// ghiaccio delle frecce): solo chi può ferire e non è un oggetto, vivo, non protetto (D-42) e che non lo schiva, nemmeno vedendolo arrivare adesso.
+    /// </summary>
+    public static bool Afflicts(Combatant attacker, Combatant target)
+    {
+        ArgumentNullException.ThrowIfNull(attacker);
+        ArgumentNullException.ThrowIfNull(target);
+        return target.Team != CombatTeam.Objects && CanHurt(attacker, target) && !target.Health.IsDead && target.ProtectedSeconds <= 0 && target.DodgeSecondsLeft <= 0;
+    }
+
     /// <summary>I punti di un colpo di <paramref name="attacker"/> su <paramref name="target"/>, col moltiplicatore <paramref name="scale"/>.</summary>
     public static int Amount(Combatant attacker, Combatant target, double scale)
     {

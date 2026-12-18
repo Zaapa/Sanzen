@@ -271,6 +271,9 @@
 > `Damage.Scorch` (`CombatantDamaged.Burn`, il numero `DamageBurnLabel`), il colpo preso da chi protegge si dice con `Damage.Covered`
 > (`GuardOutcome.Covered`, la parola «Protetto», `DamageCoveredLabel`). Il nemico congelato sta fermo e non attacca, rallentato va e attacca più piano.
 > In rete `StatusUpdate` (32, RPC `ShowStatus`) a ogni cambio e a chi entra, e `HealthUpdate.Burn`: `protocolVersion` 38.
+>
+> **Versione 1.63** (18/12/2026, card SNZ-301, rete): le frecce di fuoco e di ghiaccio dell'arciere (§7.6 «I proiettili», «Le frecce da incoccare»):
+> `nocks` in `abilita.json` e `Core/Rules/Combat/ArrowNock`, gli effetti `burn` e `freeze`, `standIn` in `proiettili.json`. Protocollo invariato (38).
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -2672,6 +2675,17 @@ si ferma sotto `restSpeed` m/s; `vanish` sparisce),
   di chi decide, come le altre forme; sul client che tira, lo stesso proiettile parte solo per farsi vedere (`AbilityCaster.Show`).
 - **Il tiro** del personaggio di questo PC è di `PlayerCombat`: se l'attacco base ha un proiettile, tenendo l'attacco si mira (si cammina a
   `combat.aimingPace`) e si tende, rilasciando si tira. Come si vede (la posa, la corda, la camera) è `BowAim`, che non decide niente.
+- **Le frecce da incoccare** (SNZ-301, docs/ABILITA_CLASSE.md §4-§6, D3): un'abilità di un posto con `"nocks": true` (solo con la forma
+  `projectile`) il suo comando non la chiede ma la mette sull'arco (`Core/Rules/Combat/ArrowNock`, lo stato di chi tira sul suo PC): il tiro
+  seguente chiede lei al posto dell'attacco base, una volta sola, e la ricarica e la stamina partono col tiro. Ripremendo torna la freccia normale,
+  l'altro comando passa all'altra; non si incocca ciò che adesso non partirebbe (`AbilityService.WhyNot`: in ricarica, senza la stamina che costa);
+  riponendo l'arco, da KO, da morti o con la stamina finita torna nella faretra; la carica resta. Gli effetti `burn` (`seconds`, `tickSeconds`,
+  `scalePerTick` del danno di chi tira, senza la riduzione del bersaglio) e `freeze` (`seconds`; dopo, temprato, e il boss col gelo, coi numeri di
+  `status`) mettono gli stati di §6.1 solo su chi il colpo raggiunge davvero (`Damage.Afflicts`: non i compagni, gli oggetti, i morti, i protetti
+  né chi lo schiva). Un proiettile senza la sua scena si vede con `standIn` (`ProjectileShot.LookPath`): le frecce speciali hanno quella di
+  sempre finché non arrivano i loro modelli; la freccia in cocca prende l'aspetto di quella che partirà, e `BowAim` mostra la clip `bow_nock` se
+  l'aspetto la ha. **In rete** nessun messaggio nuovo (protocollo 38): la richiesta è quella del tiro, con l'abilità incoccata; l'ospite tiene la
+  carica dal tiro di prima con qualunque freccia (`AbilityService.SinceShot`), e gli stati arrivano con `StatusUpdate`.
 - **In rete** il colpo lo decide l'ospite: la richiesta è quella di ogni abilità (§6.1), con la carica (`AbilityRequest.Draw`, tenuta fra 0
   e 1 e non oltre il tempo dal tiro di prima, `AbilitySlots.SinceUse`, col margine della ricarica, diviso `combat.chargeSeconds`: scritta a
   mano non tira più forte di un tiro carico del tutto, né carico del tutto a ogni ricarica), e l'ospite fa partire il proiettile dalla pedina, con la direzione e la
@@ -3226,7 +3240,7 @@ un array di definizioni; ogni definizione ha `id` come primo campo. Chiavi `came
 | Punto | Dove | Nella MVP | Come si aggiunge un tipo nuovo |
 |---|---|---|---|
 | **Registri dei contenuti** | `Core/Data` | tutti i file di §8.1 | Una definizione nel file JSON: nessun codice |
-| **Effetti delle abilità** | `Core/Rules/Combat/Effects` | `damage`, `heal`, `modifier` (a tempo), `knockback` (SNZ-299: `metres` in `seconds`, lontano dal centro del colpo; `lastPulse`), `taunt` e `guard_ally` (SNZ-300: `radius`, `seconds`, `keepMetres` attorno all'atterraggio del balzo), `dash` (li conferma il Game designer con T-019/T-020) | Un record `XxxEffectDef : EffectDef` con discriminatore `type` (polimorfismo di `System.Text.Json`), un `IEffectHandler` e la registrazione; un test di livello 1 |
+| **Effetti delle abilità** | `Core/Rules/Combat/Effects` | `damage`, `heal`, `modifier` (a tempo), `knockback` (SNZ-299: `metres` in `seconds`, lontano dal centro del colpo; `lastPulse`), `taunt` e `guard_ally` (SNZ-300: `radius`, `seconds`, `keepMetres` attorno all'atterraggio del balzo), `burn` e `freeze` (SNZ-301: le frecce speciali), `dash` (li conferma il Game designer con T-019/T-020) | Un record `XxxEffectDef : EffectDef` con discriminatore `type` (polimorfismo di `System.Text.Json`), un `IEffectHandler` e la registrazione; un test di livello 1 |
 | **Bersagli delle abilità** | `gioco/src/Gameplay/Targeting` | `self`, `melee_arc`, `circle`, `projectile`, `ally` (SNZ-300) | Una forma in più è codice Godot e un valore dell'enum: la fisica trova i bersagli, Core applica gli effetti (`AbilityService.Use(caster, abilityId, targets)`). Dalla 1.5 ogni forma riceve la **direzione della mira** (imbardata e inclinazione), non lo sguardo del corpo (§7.6) |
 | **Cervelli dell'IA** | `Core/Rules/Ai` (decisione) e `gioco/src/Gameplay/Enemies` (percezione ed esecuzione) | `chaser` (pattuglia, inseguimento, rinuncia, ritorno: T-021) | Un `IEnemyBrain.Decide(perception, self) → AiIntent` e la registrazione; lo stadio lo sceglie con `brain`; un test di livello 1 sulla decisione |
 | **Eventi di dominio** | `Core/Events` | `PlayerKilled`, `EnemyKilled`, `ItemCrafted`, `ItemsSold`, `DayStarted`, `DungeonEntered`, `DungeonReset` (si aggiungono con le card che li producono) | Un record `IDomainEvent`; chi reagisce si sottoscrive in `SimulationBuilder` |

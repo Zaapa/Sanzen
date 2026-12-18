@@ -13,7 +13,8 @@
 #                  fa nascere un nemico, che insegue e colpisce Dario; poi lo uccide: resta il corpo col bottino (SNZ-214)
 #   dario          con la rete lenta: lo vede comparire, muoversi, attaccare (con l'avviso alle spalle), perdere vita solo
 #                  quando lo dice l'ospite, morire, sparire e lasciare il corpo; spostarlo o farlo pensare da qui non serve
-#   enea           con la rete lenta: vede lo stesso corpo; con Dario prende insieme la stessa pila (la prende uno solo), poi il corpo si svuota e sparisce
+#   enea           con la rete lenta, arciere: incocca e tira sul goblin la freccia di ghiaccio e quella di fuoco, che
+#                  decide l'ospite (SNZ-301); vede lo stesso corpo; con Dario prende insieme la stessa pila (la prende uno solo), poi il corpo si svuota e sparisce
 # La rete lenta e' un passacarte UDP dentro il processo del client. I processi si aspettano coi file di
 # <Cartella>/passi. Esce con 0 se ogni processo chiude con 0, senza righe d'errore del motore.
 #

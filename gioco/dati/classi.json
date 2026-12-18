@@ -4,7 +4,7 @@
       "stamina": { "max": 100, "perSecond": 20 },
       "guard": { "arcDegrees": 120, "reduction": 0.7, "staminaPerBlock": 25, "paceShare": 0.5,
         "parrySeconds": 0.25, "parryRearmSeconds": 0.5, "raiseSeconds": 0.15, "staggerSeconds": 1.2, "riposteSeconds": 1.5, "riposteScale": 1.5 } },
-    { "id": "archer", "visual": "archer", "showsWeapon": false, "tags": ["ranged"], "basicAttack": "arrow_shot", "abilities": [],
+    { "id": "archer", "visual": "archer", "showsWeapon": false, "tags": ["ranged"], "basicAttack": "arrow_shot", "abilities": ["fire_arrow", "frost_arrow"],
       "stamina": { "max": 100, "perSecond": 20 } }
   ]
 }

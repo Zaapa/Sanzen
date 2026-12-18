@@ -17,6 +17,8 @@ namespace Sanzen.Core.Data.Definitions.Effects;
 [JsonDerivedType(typeof(KnockbackEffectDef), KnockbackEffectDef.Name)]
 [JsonDerivedType(typeof(TauntEffectDef), TauntEffectDef.Name)]
 [JsonDerivedType(typeof(GuardAllyEffectDef), GuardAllyEffectDef.Name)]
+[JsonDerivedType(typeof(BurnEffectDef), BurnEffectDef.Name)]
+[JsonDerivedType(typeof(FreezeEffectDef), FreezeEffectDef.Name)]
 public abstract record EffectDef
 {
     /// <summary>Il campo che dice il tipo dell'effetto.</summary>

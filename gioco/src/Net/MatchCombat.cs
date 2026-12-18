@@ -300,9 +300,9 @@ public sealed class MatchCombat(
         var tolerance = simulation.Content.Parameters.Combat.RemoteReachTolerance;
         var (member, abilityId, aim) = (_members[peer], new AbilityId(request!.AbilityId), new AimDirection(request.Yaw, request.Pitch));
         // La carica la dice il client (SNZ-20): fra 0 e 1, e non più di quanta ne ha caricata dal suo tiro di prima (col margine della rete, come la
-        // ricarica), così scritta a mano non vale più di un tiro carico del tutto né lo è a ogni ricarica. Con la stamina finita la corda si tende più
-        // piano (SNZ-246), col margine della rete anche per lei.
-        var since = member.Combatant.Abilities.SinceUse(abilityId) + EarlySeconds;
+        // ricarica), così scritta a mano non vale più di un tiro carico del tutto né lo è a ogni ricarica. Il tiro di prima è di qualunque freccia: la
+        // speciale si tende sulla stessa corda (SNZ-301). Con la stamina finita la corda si tende più piano (SNZ-246), col margine della rete anche per lei.
+        var since = simulation.Abilities.SinceShot(member.Combatant, abilityId) + EarlySeconds;
         var combatParameters = simulation.Content.Parameters.Combat;
         member.Combatant.Stamina?.Anticipate(EarlySeconds);
         var chargeSeconds = combatParameters.ChargeSeconds * (member.Combatant.Stamina?.SlowdownWithin(EarlySeconds) ?? 1);
