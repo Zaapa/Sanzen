@@ -34,6 +34,7 @@ public static class CampaignCodec
             DungeonMaps = campaign.DungeonMaps ?? [],
             Chests = campaign.Chests ?? [],
             OpenHandwork = campaign.OpenHandwork ?? [],
+            Characters = [.. campaign.Characters.Select(character => character with { Classes = character.Classes ?? [] })],
         });
     }
 
@@ -174,6 +175,7 @@ public static class CampaignCodec
                 unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{field}.jobExperience: {character.JobExperience.ToString(CultureInfo.InvariantCulture)} ∉ [0, ∞)"));
             }
 
+            CheckClasses(content, character.Classes ?? [], $"{field}.classes", unknown);
             Check(content, character.Race, $"{field}.race", unknown);
             Check(content, character.CharacterClass, $"{field}.characterClass", unknown);
             Check(content, character.Job, $"{field}.job", unknown);
@@ -249,6 +251,7 @@ public static class CampaignCodec
         var placedCharacters = characters.Select(character => InOwnSlots(content, character)).Select(character => character with
         {
             Appearance = Appearances.OrStarting(content, character.Appearance),
+            Classes = character.Classes ?? [],
             Inventory = InGrid(content, characterGrid, character.Inventory, leftOver),
         }).ToList();
         return Result<Campaign>.Success(read.Value with
@@ -506,6 +509,54 @@ public static class CampaignCodec
         if (content.Species.TryGet(enemy.Species, out var species) && species.StageOf(enemy.Stage) is null)
         {
             unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{field}.stage: la specie '{enemy.Species.Value}' non ha lo stadio '{enemy.Stage.Value}'"));
+        }
+    }
+
+    /// <summary>
+    /// SNZ-345: le classi di un personaggio. Una classe che i dati non hanno, ripetuta o con punti negativi, o un nodo che il suo albero non ha
+    /// o ripetuto, non li scrive il gioco: la partita è illeggibile.
+    /// </summary>
+    private static void CheckClasses(ContentDb content, IReadOnlyList<CampaignClassStanding> classes, string field, List<Error> unknown)
+    {
+        for (var index = 0; index < classes.Count; index++)
+        {
+            var standing = classes[index];
+            var at = $"{field}[{index.ToString(CultureInfo.InvariantCulture)}]";
+            if (standing is null || standing.Unlocked is null)
+            {
+                unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{at}: è null o non ha unlocked"));
+                continue;
+            }
+
+            if (standing.Points < 0)
+            {
+                unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{at}.points: {standing.Points.ToString(CultureInfo.InvariantCulture)} ∉ [0, ∞)"));
+            }
+
+            if (classes.Take(index).Any(each => each?.Class == standing.Class))
+            {
+                unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{at}.class: '{standing.Class.Value}' ripetuta"));
+            }
+
+            if (!content.Contains(standing.Class))
+            {
+                Check(content, standing.Class, $"{at}.class", unknown);
+                continue;
+            }
+
+            var tree = content.Classes.Get(standing.Class);
+            for (var entry = 0; entry < standing.Unlocked.Count; entry++)
+            {
+                var node = standing.Unlocked[entry];
+                if (tree.NodeOf(node) is null)
+                {
+                    unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{at}.unlocked[{entry.ToString(CultureInfo.InvariantCulture)}]: nodo '{node.Value}' sconosciuto nell'albero di '{standing.Class.Value}'"));
+                }
+                else if (standing.Unlocked.Take(entry).Contains(node))
+                {
+                    unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{at}.unlocked[{entry.ToString(CultureInfo.InvariantCulture)}]: nodo '{node.Value}' ripetuto"));
+                }
+            }
         }
     }
 

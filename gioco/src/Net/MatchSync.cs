@@ -120,6 +120,9 @@ public partial class MatchSync : Node
     /// <summary>La mappa del gruppo nei dungeon (SNZ-243): la scrive chi decide e la dice a tutti.</summary>
     public MatchDungeonMap? DungeonMap { get; set; }
 
+    /// <summary>L'albero della classe (SNZ-345): lo sblocco di un nodo, che decide chi decide.</summary>
+    public MatchClasses? Classes { get; set; }
+
     /// <summary>I nodi di risorse e i distruttibili (SNZ-34); li mette <c>Main</c> aprendo la scena. Senza, nessun nodo si raccoglie.</summary>
     public MatchGathering? Gathering { get; set; }
 
@@ -627,6 +630,20 @@ public partial class MatchSync : Node
         }
     }
 
+    /// <summary>Il giocatore di questo PC chiede di sbloccare un nodo dell'albero di una classe (SNZ-345); decide l'ospite.</summary>
+    public void RequestClassNode(ClassNodeRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (_decides)
+        {
+            Classes?.Decide(HostPeer, request);
+        }
+        else if (IsClient && _hostInWorld)
+        {
+            RpcId(HostPeer, MethodName.AskClassNode, request.ToBytes());
+        }
+    }
+
     /// <summary>Il giocatore di questo PC chiede di lavorare una ricetta (SNZ-27); decide l'ospite.</summary>
     public void RequestCraft(CraftRequest request)
     {
@@ -980,6 +997,13 @@ public partial class MatchSync : Node
     {
         ArgumentNullException.ThrowIfNull(update);
         Send(peer, MethodName.ShowProgress, update.ToBytes());
+    }
+
+    /// <summary>Sull'ospite: la risposta alla richiesta di sblocco di un nodo, al client <paramref name="peer"/> (SNZ-345).</summary>
+    public void SendClassNodeAnswer(int peer, ClassNodeAnswer answer)
+    {
+        ArgumentNullException.ThrowIfNull(answer);
+        Send(peer, MethodName.ShowClassNodeAnswer, answer.ToBytes());
     }
 
     /// <summary>Sull'ospite: l'ora della partita, al client <paramref name="peer"/> (SNZ-23).</summary>
@@ -1419,6 +1443,25 @@ public partial class MatchSync : Node
         if (IsHost && Session!.IsInWorld(peer))
         {
             Items?.DecideArrange(peer, ItemArrange.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void AskClassNode(byte[] data)
+    {
+        var peer = Multiplayer.GetRemoteSenderId();
+        if (IsHost && Session!.IsInWorld(peer))
+        {
+            Classes?.Decide(peer, ClassNodeRequest.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ShowClassNodeAnswer(byte[] data)
+    {
+        if (IsClient)
+        {
+            Classes?.Receive(ClassNodeAnswer.FromBytes(data));
         }
     }
 

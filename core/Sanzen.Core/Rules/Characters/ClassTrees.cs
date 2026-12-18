@@ -1,0 +1,96 @@
+using Sanzen.Core.Common;
+using Sanzen.Core.Data.Definitions;
+using Sanzen.Core.Data.Definitions.Trees;
+using Sanzen.Core.Data.Ids;
+
+namespace Sanzen.Core.Rules.Characters;
+
+/// <summary>
+/// Le regole dell'albero della classe (SNZ-345, D-90, RF-139). I punti di una classe si spendono solo nel suo albero: sbloccare un nodo
+/// chiede che i nodi richiesti siano già sbloccati e che i punti non spesi di quella classe bastino, toglie il costo e segna il nodo;
+/// altrimenti è un no col suo codice (<see cref="ClassTreeErrorCodes"/>) e niente cambia. I potenziamenti sbloccati valgono solo nelle
+/// run fatte con la classe del loro albero (<see cref="AddModifiers"/>). Nessuna regola guarda gli ID di classi o nodi (E-1): tutto viene
+/// dai dati.
+/// </summary>
+public static class ClassTrees
+{
+    /// <summary>
+    /// <paramref name="book"/> col nodo <paramref name="node"/> di <paramref name="characterClass"/> sbloccato e il suo costo tolto dai punti
+    /// di quella classe; o il no, il primo che vale, in quest'ordine: il nodo che non c'è, quello già sbloccato, il primo nodo richiesto che
+    /// manca («Serve prima», col suo ID nel dettaglio), i punti che non bastano.
+    /// </summary>
+    public static Result<ClassBook> Unlock(ClassBook book, ClassDef characterClass, ClassNodeId node)
+    {
+        ArgumentNullException.ThrowIfNull(book);
+        ArgumentNullException.ThrowIfNull(characterClass);
+        if (characterClass.NodeOf(node) is not { } wanted)
+        {
+            return Refuse(ClassTreeErrorCodes.UnknownNode, node);
+        }
+
+        var standing = book.Of(characterClass.Id);
+        if (standing.Has(node))
+        {
+            return Refuse(ClassTreeErrorCodes.AlreadyUnlocked, node);
+        }
+
+        foreach (var required in wanted.Requires)
+        {
+            if (!standing.Has(required))
+            {
+                return Refuse(ClassTreeErrorCodes.Requires, required);
+            }
+        }
+
+        if (standing.Points < wanted.Cost)
+        {
+            return Refuse(ClassTreeErrorCodes.NotEnoughPoints, node);
+        }
+
+        return Result<ClassBook>.Success(book.With(characterClass.Id, new ClassStanding(standing.Points - wanted.Cost, [.. standing.Unlocked, node])));
+    }
+
+    /// <summary><paramref name="book"/> con <paramref name="points"/> punti in più per <paramref name="characterClass"/>, e per nessun'altra.</summary>
+    public static ClassBook AddPoints(ClassBook book, ClassId characterClass, int points)
+    {
+        ArgumentNullException.ThrowIfNull(book);
+        ArgumentOutOfRangeException.ThrowIfNegative(points);
+        var standing = book.Of(characterClass);
+        var total = (int)Math.Min((long)standing.Points + points, int.MaxValue);
+        return book.With(characterClass, new ClassStanding(total, standing.Unlocked));
+    }
+
+    /// <summary>
+    /// I potenziamenti sbloccati nell'albero di <paramref name="runClass"/>, la classe della run, sommati in <paramref name="sums"/> per
+    /// statistica e modo: quelli degli alberi delle altre classi non valgono. Si chiede a ogni passo: non alloca niente.
+    /// </summary>
+    public static void AddModifiers(ClassBook book, ClassDef runClass, ref ClassTreeBonus sums)
+    {
+        ArgumentNullException.ThrowIfNull(book);
+        ArgumentNullException.ThrowIfNull(runClass);
+        var standing = book.Of(runClass.Id);
+        if (standing.Unlocked.Count == 0)
+        {
+            return;
+        }
+
+        for (var index = 0; index < runClass.Tree.Count; index++)
+        {
+            if (runClass.Tree[index] is { Effect: ModifierNodeEffectDef modifier } node && standing.Has(node.Id))
+            {
+                sums = sums.Plus(modifier.Stat, modifier.Kind, modifier.Value);
+            }
+        }
+    }
+
+    /// <summary>I nodi sbloccati dell'albero di <paramref name="characterClass"/>, nell'ordine dell'albero.</summary>
+    public static IReadOnlyList<ClassNodeDef> UnlockedNodes(ClassBook book, ClassDef characterClass)
+    {
+        ArgumentNullException.ThrowIfNull(book);
+        ArgumentNullException.ThrowIfNull(characterClass);
+        var standing = book.Of(characterClass.Id);
+        return [.. characterClass.Tree.Where(node => standing.Has(node.Id))];
+    }
+
+    private static Result<ClassBook> Refuse(string code, ClassNodeId node) => Result<ClassBook>.Failure([new Error(code, node.Value)]);
+}

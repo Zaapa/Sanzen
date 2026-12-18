@@ -1,0 +1,55 @@
+using System.Collections.Generic;
+using System.Linq;
+using Sanzen.Core.Data.Ids;
+using Sanzen.Core.Net.Protocol;
+using Sanzen.Core.Rules.Characters;
+using Sanzen.Core.Save;
+
+namespace Sanzen.Gameplay;
+
+/// <summary>
+/// Il passaggio di forma delle classi di un personaggio (SNZ-345) fra le regole (<see cref="ClassBook"/>), il salvataggio
+/// (<see cref="CampaignClassStanding"/>) e la rete (<see cref="NetClassStanding"/>): sta qui perché in Sanzen.Core né <c>Save</c> né
+/// <c>Net</c> usano <c>Rules</c> (ARCHITETTURA §11.4). Nessuna regola.
+/// </summary>
+public static class ClassBooks
+{
+    /// <summary>Le classi salvate come libro delle regole; nessuna, il libro vuoto.</summary>
+    public static ClassBook Of(IReadOnlyList<CampaignClassStanding>? classes) =>
+        classes is null || classes.Count == 0
+            ? ClassBook.Empty
+            : new ClassBook(classes.Select(standing => new KeyValuePair<ClassId, ClassStanding>(standing.Class, new ClassStanding(standing.Points, standing.Unlocked))));
+
+    /// <summary>Il libro come si salva, una voce per classe con punti o nodi, in ordine di ID.</summary>
+    public static List<CampaignClassStanding> ToSave(ClassBook book) =>
+        [.. book.Standings.Select(pair => new CampaignClassStanding(pair.Key, pair.Value.Points, [.. pair.Value.Unlocked]))];
+
+    /// <summary>Il libro come viaggia.</summary>
+    public static List<NetClassStanding> ToNet(ClassBook book) =>
+        [.. book.Standings.Select(pair => new NetClassStanding(pair.Key.Value, pair.Value.Points, [.. pair.Value.Unlocked.Select(node => node.Value)]))];
+
+    /// <summary>Le classi salvate come viaggiano (il personaggio offerto, T-011).</summary>
+    public static List<NetClassStanding> ToNet(IReadOnlyList<CampaignClassStanding>? classes) =>
+        [.. (classes ?? []).Select(standing => new NetClassStanding(standing.Class.Value, standing.Points, [.. standing.Unlocked.Select(node => node.Value)]))];
+
+    /// <summary>Le classi arrivate come si salvano; <c>null</c> se non si leggono (punti negativi, un ID vuoto, una classe ripetuta).</summary>
+    public static List<CampaignClassStanding>? ToSave(IReadOnlyList<NetClassStanding>? classes)
+    {
+        if (classes is null)
+        {
+            return [];
+        }
+
+        if (classes.Any(standing => standing is null || standing.Points < 0 || string.IsNullOrEmpty(standing.Class) || standing.Unlocked is null
+                || standing.Unlocked.Any(string.IsNullOrEmpty))
+            || classes.Select(standing => standing.Class).Distinct().Count() != classes.Count)
+        {
+            return null;
+        }
+
+        return [.. classes.Select(standing => new CampaignClassStanding(new ClassId(standing.Class), standing.Points, [.. standing.Unlocked.Select(node => new ClassNodeId(node))]))];
+    }
+
+    /// <summary>Le classi arrivate come libro delle regole; <c>null</c> se non si leggono.</summary>
+    public static ClassBook? FromNet(IReadOnlyList<NetClassStanding>? classes) => ToSave(classes) is { } saved ? Of(saved) : null;
+}

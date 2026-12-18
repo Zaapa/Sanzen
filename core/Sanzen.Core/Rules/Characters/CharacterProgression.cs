@@ -1,3 +1,6 @@
+using Sanzen.Core.Common;
+using Sanzen.Core.Data.Definitions;
+using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Data.Parameters;
 using Sanzen.Core.Events;
 
@@ -78,6 +81,30 @@ public sealed class CharacterProgression
         var gained = Math.Max(0, crafted.Experience ?? parameters.QuickCraftExperience);
         var experience = (int)Math.Min((long)before.JobExperience + gained, int.MaxValue);
         _progress[crafterId] = before with { JobExperience = experience };
+    }
+
+    /// <summary>
+    /// Il personaggio presente <paramref name="characterId"/> sblocca il nodo <paramref name="node"/> dell'albero di
+    /// <paramref name="characterClass"/> coi punti di quella classe (SNZ-345, <see cref="ClassTrees.Unlock"/>): se passa, il suo
+    /// <see cref="CharacterProgress.Classes"/> è il libro nuovo; se no, niente cambia e torna il no. Lo chiama solo chi decide.
+    /// </summary>
+    public Result<ClassBook> UnlockNode(Guid characterId, ClassDef characterClass, ClassNodeId node)
+    {
+        var before = ProgressOf(characterId);
+        var unlocked = ClassTrees.Unlock(before.Book, characterClass, node);
+        if (unlocked.IsSuccess)
+        {
+            _progress[characterId] = before with { Classes = unlocked.Value };
+        }
+
+        return unlocked;
+    }
+
+    /// <summary>Il personaggio presente <paramref name="characterId"/> ha <paramref name="points"/> punti in più di <paramref name="characterClass"/> (SNZ-345), e di nessun'altra.</summary>
+    public void AddClassPoints(Guid characterId, ClassId characterClass, int points)
+    {
+        var before = ProgressOf(characterId);
+        _progress[characterId] = before with { Classes = ClassTrees.AddPoints(before.Book, characterClass, points) };
     }
 
     /// <summary>L'esperienza di <paramref name="kill"/> ai personaggi vicini; un <see cref="CharacterLeveledUp"/> per chi sale.</summary>

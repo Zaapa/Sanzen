@@ -7,8 +7,12 @@ using System.Threading.Tasks;
 using Godot;
 using Sanzen.Boot;
 using Sanzen.Core.Data.Definitions;
+using Sanzen.Core.Data.Definitions.Trees;
+using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Data.Loading;
+using Sanzen.Core.Data.Localization;
 using Sanzen.Core.Net.Protocol;
+using Sanzen.Core.Rules.Characters;
 using Sanzen.Core.Rules.Inventory;
 using Sanzen.Core.Save;
 using Sanzen.Core.Sim;
@@ -32,6 +36,10 @@ namespace Sanzen.Tests.Net;
 /// <para>La raccolta (SNZ-34), nel campo campione: <c>primo</c> vede interi tutti i nodi e i distruttibili (i segni nati dalle entità
 /// dell'ospite), cammina fino a un ciuffo d'erba e lo raccoglie con l'invito, poi fino a una cassa e la colpisce; l'ospite li vede
 /// consumati e li ha nel salvataggio; <c>secondo</c>, che entra dopo, li vede consumati e gli altri interi.</para>
+/// <para>L'albero della classe (SNZ-345): <c>primo</c>, appena entrato, chiede all'ospite lo sblocco di due nodi dell'albero della sua classe,
+/// presi dai dati: senza punti l'ospite dice di no, col motivo («Serve prima: ‹nodo›», «Punti insufficienti»); l'ospite gli dà i punti
+/// del primo nodo, e allora il primo si sblocca, il secondo no; <c>primo</c> vede punti e nodi detti dall'ospite, e l'ospite li ha nella
+/// partita salvata, solo per quella classe.</para>
 /// </summary>
 public partial class GroupProbe : Node
 {
@@ -143,7 +151,9 @@ public partial class GroupProbe : Node
         Match.MoveRejected += rejected.Add;
         Step("aperta");
 
+        await GivePoints(await WaitStep($"{First}-punti"));
         await WaitStep($"{First}-dentro");
+        CheckClassTree(await WaitStep($"{First}-albero"));
         await Gather(StyleSamples.CampKey, StyleSamples.CampLevel, 1);
         await WaitStep($"{First}-campo-fatto");
         CheckGathering("l'ospite");
@@ -181,7 +191,87 @@ public partial class GroupProbe : Node
         Step(level == StyleSamples.CampLevel ? "campo" : "dungeon", Format(at));
     }
 
+    // SNZ-345: l'ospite dà a primo i punti del primo nodo dell'albero della sua classe, e solo di quella.
+    private async Task GivePoints(string asked)
+    {
+        var (characterId, characterClass, root, _) = TreeOf(First);
+        var progression = _main.Simulation!.State.Progression;
+        Check(asked == root.Id.Value && progression.Characters.Contains(characterId), $"primo chiede i punti per {asked}, l'ospite ha il suo personaggio in partita");
+        progression.AddClassPoints(characterId, characterClass.Id, root.Cost);
+        Step("punti-dati", root.Cost.ToString(CultureInfo.InvariantCulture));
+        await Delay(0.1);
+    }
+
+    // SNZ-345: l'ospite ha nella partita salvata ciò che ha deciso per primo: il primo nodo sbloccato, i punti spesi, le altre classi intatte.
+    private void CheckClassTree(string told)
+    {
+        var (characterId, characterClass, root, child) = TreeOf(First);
+        var book = _main.Simulation!.State.Progression.ProgressOf(characterId).Book;
+        var saved = _main.Campaign!.Characters.First(character => character.CharacterId == characterId).Classes ?? [];
+        var standing = saved.FirstOrDefault(entry => entry.Class == characterClass.Id);
+        Check(book.Of(characterClass.Id).Has(root.Id) && !book.Of(characterClass.Id).Has(child.Id) && book.Of(characterClass.Id).Points == 0,
+            $"l'ospite ha sbloccato a primo {root.Id.Value} e non {child.Id.Value}, con {book.Of(characterClass.Id).Points} punti ({told})");
+        Check(standing is { Points: 0 } && standing.Unlocked.SequenceEqual([root.Id]) && saved.Count == 1,
+            $"nella partita salvata dall'ospite primo ha {string.Join("; ", saved.Select(entry => $"{entry.Class.Value}: {entry.Points} punti, {string.Join("+", entry.Unlocked)}"))}");
+    }
+
+    // Il personaggio di chi si chiama così, la sua classe e i due nodi dell'albero che la prova usa: il primo senza prerequisiti, e uno che lo richiede.
+    private (Guid CharacterId, ClassDef Class, ClassNodeDef Root, ClassNodeDef Child) TreeOf(string name)
+    {
+        var character = _main.Campaign!.Characters.First(each => each.Name == name);
+        var characterClass = _main.Simulation!.Content.Classes.Get(character.CharacterClass);
+        var root = characterClass.Tree.First(node => node.Requires.Count == 0);
+        var child = characterClass.Tree.First(node => node.Requires.Contains(root.Id));
+        return (character.CharacterId, characterClass, root, child);
+    }
+
     // ---------------------------------------------------------------- client
+
+    // SNZ-345: primo chiede lo sblocco all'ospite; i no hanno il motivo, il sì arriva con i punti e i nodi nuovi.
+    private async Task AskTheClassTree()
+    {
+        var (characterId, characterClass, root, child) = TreeOf(First);
+        var classes = Match.Classes!;
+        var answers = new List<ClassNodeAnswer>();
+        classes.Answered += answers.Add;
+        var progression = _main.Simulation!.State.Progression;
+        ClassStanding Standing() => progression.ProgressOf(characterId).Book.Of(characterClass.Id);
+
+        async Task<ClassNodeAnswer?> Ask(ClassNodeDef node)
+        {
+            var before = answers.Count;
+            classes.RequestUnlock(characterClass.Id, node.Id);
+            return await WaitUntil(() => answers.Count > before, 10) ? answers[before] : null;
+        }
+
+        var needsFirst = await Ask(child);
+        var reason = needsFirst?.Code is { } code ? Reason(code, characterClass.Id, needsFirst.Detail) : "nessuna risposta";
+        Check(needsFirst is { Code: ClassTreeErrorCodes.Requires } && needsFirst.Detail == root.Id.Value && Standing().Unlocked.Count == 0,
+            $"senza {root.Id.Value} l'ospite non sblocca {child.Id.Value}: «{reason}»");
+        var noPoints = await Ask(root);
+        Check(noPoints is { Code: ClassTreeErrorCodes.NotEnoughPoints } && Standing().Points == 0,
+            $"senza punti l'ospite non sblocca {root.Id.Value}: «{(noPoints?.Code is { } refused ? Reason(refused, characterClass.Id, noPoints.Detail) : "nessuna risposta")}»");
+
+        Step($"{First}-punti", root.Id.Value);
+        await WaitStep("punti-dati");
+        var points = await WaitUntil(() => Standing().Points == root.Cost, 10);
+        Check(points, $"l'ospite dice a primo i suoi {Standing().Points} punti di {characterClass.Id.Value}");
+        var yes = await Ask(root);
+        var unlocked = await WaitUntil(() => Standing().Has(root.Id) && Standing().Points == 0, 10);
+        Check(yes is { Code: null } && unlocked, $"coi punti l'ospite sblocca {root.Id.Value}: risposta {yes?.Code ?? "sì"}, {Standing().Points} punti, nodi {string.Join("+", Standing().Unlocked)}");
+        var again = await Ask(child);
+        Check(again is { Code: ClassTreeErrorCodes.NotEnoughPoints } && !Standing().Has(child.Id),
+            $"poi {child.Id.Value} costa {child.Cost} e i punti non bastano: «{(again?.Code is { } last ? Reason(last, characterClass.Id, again.Detail) : "nessuna risposta")}»");
+        classes.Answered -= answers.Add;
+        Step($"{First}-albero", string.Join("+", Standing().Unlocked));
+    }
+
+    // Il motivo di un no a schermo: il testo del codice, col nome del nodo di cui parla.
+    private static string Reason(string code, ClassId characterClass, string? node) =>
+        TextTemplate.Fill(TranslationServer.Translate($"error.{code}").ToString(), new Dictionary<string, string>
+        {
+            ["node"] = node is null ? string.Empty : TranslationServer.Translate(ContentTextKeys.ClassNodeNameKey(characterClass.Value, node)).ToString(),
+        });
 
     private async Task RunClient()
     {
@@ -213,6 +303,7 @@ public partial class GroupProbe : Node
         {
             case First:
                 await TakeTheLoot();
+                await AskTheClassTree();
                 Step($"{First}-dentro");
                 await WaitStep("campo");
                 await CheckArrival(StyleSamples.CampLevel, 1);

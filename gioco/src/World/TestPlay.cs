@@ -488,8 +488,8 @@ public partial class TestPlay : Node3D
     {
         var content = play.Simulation.Content;
         _itemRules = new ItemRules(content.Items, content.Parameters.Inventory, Guid.NewGuid);
-        var level = play.Simulation.State.Progression.ProgressOf(play.CharacterId).Level;
-        var combatant = PlayerCombatants.Create(play.CharacterId, carried.CharacterClass, level, _itemRules.BonusOf(carried.Equipment), content.Parameters);
+        var progress = play.Simulation.State.Progression.ProgressOf(play.CharacterId);
+        var combatant = PlayerCombatants.Create(play.CharacterId, carried.CharacterClass, progress.Level, _itemRules.BonusOf(carried.Equipment), content.Parameters, progress.Book);
         combatant.Protect(play.ProtectionSeconds);
         play.Simulation.State.Combat.Add(combatant);
         Player.GetNode<Hurtbox>("Hurtbox").Combatant = combatant;
@@ -666,8 +666,9 @@ public partial class TestPlay : Node3D
             // In gruppo, vita e massima come le dice l'ospite, insieme: qui la massima cambia prima, e sembrerebbe una cura.
             var (health, most) = Match?.Combat?.ToldLife(combatant.Id) ?? (combatant.Health.Current, combatant.Health.Max);
             Player.Animator.ShowHealth(health, most);
-            var level = play.Simulation.State.Progression.ProgressOf(play.CharacterId).Level;
-            PlayerCombatants.Refresh(combatant, level, _itemRules.BonusOf(carried.Equipment), play.Simulation.Content.Parameters.Progression);
+            // SNZ-345: anche i potenziamenti sbloccati nell'albero della classe con cui gioca.
+            var progress = play.Simulation.State.Progression.ProgressOf(play.CharacterId);
+            PlayerCombatants.Refresh(combatant, progress.Level, _itemRules.BonusOf(carried.Equipment), play.Simulation.Content.Parameters.Progression, carried.CharacterClass, progress.Book);
         }
     }
 

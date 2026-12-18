@@ -403,7 +403,7 @@ public partial class Main : Node3D
         var progression = simulation.State.Progression;
         foreach (var character in campaign.Characters)
         {
-            progression.Track(character.CharacterId, new CharacterProgress(character.Level, character.Experience, character.JobExperience));
+            progression.Track(character.CharacterId, SavedProgress(character));
         }
 
         if (!_remoteCharacter && _match?.Items is { Stores: { } stores } hosted && _storesOf != campaign.CampaignId)
@@ -642,6 +642,7 @@ public partial class Main : Node3D
                         Level = progression.ProgressOf(character.CharacterId).Level,
                         Experience = progression.ProgressOf(character.CharacterId).Experience,
                         JobExperience = progression.ProgressOf(character.CharacterId).JobExperience,
+                        Classes = ClassBooks.ToSave(progression.ProgressOf(character.CharacterId).Book),
                     }
                     : character)
                 .Select(character => _carried is not null && character.CharacterId == _carriedBy ? _carried.WriteTo(character) with { Location = PlaceNow(character) } : character)
@@ -863,6 +864,8 @@ public partial class Main : Node3D
                     Locate = point => _map is { } map && map.At(point.X) is { } place ? (place.Name, point - (place.CornerX * Vector3.Right)) : (null, point),
                 };
                 match.DungeonMap = new MatchDungeonMap(match, () => Campaign, campaign => CommitHosted(campaign, false));
+                // SNZ-345: lo sblocco dei nodi dell'albero della classe lo decide chi decide, sulla crescita della simulazione, e salva.
+                match.Classes = new MatchClasses(match, simulation.Content, simulation.State.Progression, () => _carried?.CharacterId, SaveCampaign);
                 match.Items = new MatchItems(match, rules, () => _carried, SaveCampaign)
                 {
                     Crafting = new CraftingRules(simulation.Content.Recipes, rules, Guid.NewGuid, simulation.Events.Publish),
@@ -1042,7 +1045,7 @@ public partial class Main : Node3D
             Campaign = loaded.Value;
             foreach (var character in loaded.Value.Characters)
             {
-                Simulation.State.Progression.Track(character.CharacterId, new CharacterProgress(character.Level, character.Experience, character.JobExperience));
+                Simulation.State.Progression.Track(character.CharacterId, SavedProgress(character));
             }
         }
 
@@ -1069,11 +1072,15 @@ public partial class Main : Node3D
         var progression = Simulation!.State.Progression;
         foreach (var character in campaign.Characters.Where(character => !progression.Characters.Contains(character.CharacterId)))
         {
-            progression.Track(character.CharacterId, new CharacterProgress(character.Level, character.Experience, character.JobExperience));
+            progression.Track(character.CharacterId, SavedProgress(character));
         }
 
         return save ? SaveCampaign() : Result<Campaign>.Success(campaign);
     }
+
+    /// <summary>La crescita salvata del personaggio: livello, esperienze e, dalla SNZ-345, le classi coi punti e i nodi sbloccati.</summary>
+    private static CharacterProgress SavedProgress(CampaignCharacter character) =>
+        new(character.Level, character.Experience, character.JobExperience, ClassBooks.Of(character.Classes));
 
     /// <summary>Dove l'ospite ha visto l'ultima volta il personaggio del peer, nella scena di prova.</summary>
     private CharacterLocation? LastSeen(int peer) =>

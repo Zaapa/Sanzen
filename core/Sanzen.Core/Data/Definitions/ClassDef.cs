@@ -1,5 +1,6 @@
 using System.Globalization;
 using Sanzen.Core.Common;
+using Sanzen.Core.Data.Definitions.Trees;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Data.Validation;
 
@@ -53,6 +54,26 @@ public sealed record ClassDef(ClassId Id) : IContentDef<ClassId>
     /// </summary>
     public StaminaDef? Stamina { get; init; }
 
+    /// <summary>
+    /// L'albero della classe (SNZ-345, RF-139): i nodi che si sbloccano coi punti di questa classe, nell'ordine del file; vuoto se non ne
+    /// ha. La forma è in ARCHITETTURA §8.1; il contenuto lo scrive il game designer.
+    /// </summary>
+    public IReadOnlyList<ClassNodeDef> Tree { get; init; } = [];
+
+    /// <summary>Il nodo <paramref name="node"/> dell'albero; <c>null</c> se l'albero non l'ha.</summary>
+    public ClassNodeDef? NodeOf(ClassNodeId node)
+    {
+        for (var index = 0; index < Tree.Count; index++)
+        {
+            if (Tree[index].Id == node)
+            {
+                return Tree[index];
+            }
+        }
+
+        return null;
+    }
+
     public static bool IsValidTag(string? tag) => ContentIdFormat.IsValid(tag);
 
     public void Validate(ValidationScope scope)
@@ -77,6 +98,7 @@ public sealed record ClassDef(ClassId Id) : IContentDef<ClassId>
             Modifiers[index].Validate(scope, $"modifiers[{index}]");
         }
 
+        ClassTreeCheck.Validate(scope, Id, Tree);
         Stamina?.Validate(scope, "stamina");
         if (Guard is { } guard)
         {
