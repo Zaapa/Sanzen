@@ -11,14 +11,14 @@ namespace Sanzen.Relay.Tests;
 public sealed class RelayReleaseTests
 {
     [Fact]
-    public void TheProtocolVersion_IsTwo_AndTheProbeSaysIt()
+    public void TheProtocolVersion_IsThree_AndTheProbeSaysIt()
     {
         var relay = new RelayHarness();
 
         relay.Control(RelayHarness.Client(1), RelayProbe.Encode());
 
         Assert.True(RelayProbeReply.TryDecode(relay.LastTo(RelayHarness.Client(1)) ?? [], out var reply));
-        Assert.Equal(2, reply!.RelayVersion);
+        Assert.Equal(3, reply!.RelayVersion);
     }
 
     [Fact]

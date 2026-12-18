@@ -54,9 +54,11 @@ public static class NetProtocol
     /// 29, e <see cref="ChestContents"/>, 30, e le RPC che li portano), 35; le due insieme, 36;
     /// quella della grande cassa del gruppo (SNZ-254: <see cref="DepositNotice"/>, 31, e la RPC che lo porta), 37;
     /// quella del grado degli oggetti (SNZ-272: <see cref="NetItem.Grade"/>, in ogni pila che viaggia), 38;
-    /// quella dell'esperienza del job (SNZ-273: <see cref="NetCharacter.JobExperience"/> e <see cref="ProgressUpdate.JobExperience"/>), 39.
+    /// quella dell'esperienza del job (SNZ-273: <see cref="NetCharacter.JobExperience"/> e <see cref="ProgressUpdate.JobExperience"/>), 39;
+    /// quella del server dedicato (SNZ-292: il rifiuto <see cref="JoinRejection.ClosedToNewMembers"/>, il codice d'invito di formato 2 con
+    /// <c>0.0.0.0:0</c> e la RPC con cui il server dice ai client che si ferma), 40.
     /// </summary>
-    public const int Version = 39;
+    public const int Version = 40;
 
     /// <summary>La porta UDP di default su cui l'ospite ascolta e che apre sul router.</summary>
     public const int DefaultPort = 27450;

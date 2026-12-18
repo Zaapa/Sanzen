@@ -131,8 +131,35 @@ public partial class Session : Node
     /// <summary>Versioni e impronta dei dati di questa copia del gioco; le mette <c>Main</c> all'avvio.</summary>
     public HostIdentity? Identity { get; set; }
 
-    /// <summary>Il <c>memberId</c> di <c>settings.json</c>, che il client manda all'ingresso.</summary>
+    /// <summary>Il <c>memberId</c> di <c>settings.json</c>, che il client manda all'ingresso; vuoto sul server dedicato, che non è un membro.</summary>
     public Guid MemberId { get; set; }
+
+    /// <summary>
+    /// Se chi ospita è anche un giocatore e occupa un posto: sì per l'ospite di oggi; no per il server dedicato (A-46, SNZ-292), che
+    /// lascia i 4 posti ai client. Si legge a ogni <see cref="Host"/>.
+    /// </summary>
+    public bool HostPlays { get; set; } = true;
+
+    /// <summary>
+    /// Sul server dedicato con le iscrizioni chiuse (SNZ-292): se un <c>memberId</c> può entrare; <c>null</c>, tutti. Si legge a ogni
+    /// <see cref="Host"/>, e la funzione a ogni ingresso.
+    /// </summary>
+    public Func<Guid, bool>? AdmitsMember { get; set; }
+
+    /// <summary>
+    /// Se la partita si raggiunge solo dal relay (il server dedicato, SNZ-292): il codice d'invito è di formato 2 con <c>0.0.0.0:0</c>
+    /// come indirizzo di rete locale, e finché la partita non è sul relay non c'è un codice.
+    /// </summary>
+    public bool RelayOnly { get; set; }
+
+    /// <summary>
+    /// Il numero della partita fissa del relay (il server dedicato, SNZ-295), o 0. Con un numero la chiave di <see cref="GroupKeySource"/>
+    /// è quella del server, e la partita si prende con <c>CLAIM</c>: il codice d'invito non cambia fra un avvio e l'altro.
+    /// </summary>
+    public uint FixedMatch { get; set; }
+
+    /// <summary>Sul client: l'ultima uscita dalla partita è stata del server dedicato che si è fermato, e l'ha detto prima.</summary>
+    public bool HostStopped { get; private set; }
 
     public string? DisplayName { get; set; }
 
@@ -255,18 +282,18 @@ public partial class Session : Node
         ConnectHostSignals(api, true);
         api.MultiplayerPeer = peer;
         _peer = peer;
-        _roster = new SessionRoster(MemberId);
+        _roster = new SessionRoster(MemberId, HostPlays, AdmitsMember);
         CampaignId = campaignId;
         State = SessionState.Hosting;
 
         var listening = Settings.HostBindAddress == NetworkSettings.AllInterfaces;
-        var local = listening ? LocalAddresses() : [IPAddress.Parse(Settings.HostBindAddress)];
-        ShareableAddresses = listening ? HostAddresses.Shareable(local) : local;
-        _inviteAddress = listening ? HostAddresses.InviteAddress(local) : local[0];
+        var local = RelayOnly ? [] : listening ? LocalAddresses() : [IPAddress.Parse(Settings.HostBindAddress)];
+        ShareableAddresses = RelayOnly ? [] : listening ? HostAddresses.Shareable(local) : local;
+        _inviteAddress = RelayOnly ? IPAddress.Any : listening ? HostAddresses.InviteAddress(local) : local[0];
         _publicAddress = null;
         UpdateInvite();
         PortResult = null;
-        GD.Print($"{Tag} partita {campaignId:D} ospitata su {Settings.HostBindAddress}:{Settings.Port} (UDP), codice d'invito {Invite}, contentHash {identity.ContentHash}");
+        GD.Print($"{Tag} partita {campaignId:D} ospitata su {Settings.HostBindAddress}:{Settings.Port} (UDP), codice d'invito {(Invite is null ? "dopo l'apertura sul relay" : Invite)}, contentHash {identity.ContentHash}");
 
         var generation = ++_generation;
         var opener = transport.CreatePortOpener();
@@ -295,7 +322,7 @@ public partial class Session : Node
 
     private void OnPortOpened(int generation, PortOpenResult result)
     {
-        if (!IsInstanceValid(this) || generation != _generation || State != SessionState.Hosting || Invite is null)
+        if (!IsInstanceValid(this) || generation != _generation || State != SessionState.Hosting)
         {
             return;
         }
@@ -338,7 +365,7 @@ public partial class Session : Node
             return;
         }
 
-        var host = Transport.OpenRelay(peer, relay, key!, Settings.HostBindAddress);
+        var host = Transport.OpenRelay(peer, relay, key!, Settings.HostBindAddress, FixedMatch);
         if (host is null)
         {
             return;
@@ -368,18 +395,34 @@ public partial class Session : Node
 
         RelayFailure = _relayHost.Status == RelayHostStatus.Failed ? _relayHost.FailureCode : null;
         UpdateInvite();
+        if (RelayOnly)
+        {
+            // Il server dedicato: nel registro né il codice né l'indirizzo del relay (L-1, L-3).
+            GD.Print(_relayHost is { Status: RelayHostStatus.Open, Ticket: { } ticket }
+                ? $"{Tag} {ticket} aperta sul relay: codice d'invito solo dal relay"
+                : $"{Tag} partita non sul relay: chi gioca cade, e rientra con lo stesso codice quando torna");
+            RelayChanged?.Invoke();
+            return;
+        }
+
         GD.Print(RelayFailure is null
             ? $"{Tag} partita aperta sul relay: {Invite}"
             : $"{Tag} partita non sul relay ({RelayFailure}): {Invite}");
         RelayChanged?.Invoke();
     }
 
-    /// <summary>Il codice d'invito: formato 2 con la partita aperta sul relay, se no formato 1 (con l'indirizzo pubblico, se UPnP è riuscito).</summary>
+    /// <summary>
+    /// Il codice d'invito: formato 2 con la partita aperta sul relay, se no formato 1 (con l'indirizzo pubblico, se UPnP è riuscito).
+    /// Il server dedicato (<see cref="RelayOnly"/>) ha solo il formato 2 con <c>0.0.0.0:0</c>, e nessun codice finché il relay non c'è.
+    /// </summary>
     private void UpdateInvite()
     {
-        Invite = _relayHost is { Status: RelayHostStatus.Open, Ticket: { } ticket } && Relay is { } relay
-            ? new InviteCode(null, _inviteAddress, Settings.Port, new RelayInvite(new IPEndPoint(IPAddress.Parse(relay.Address), relay.ClientPort), ticket))
-            : new InviteCode(_publicAddress, _inviteAddress, Settings.Port);
+        var onRelay = _relayHost is { Status: RelayHostStatus.Open, Ticket: { } ticket } && Relay is { } relay
+            ? new RelayInvite(new IPEndPoint(IPAddress.Parse(relay.Address), relay.ClientPort), ticket)
+            : null;
+        Invite = RelayOnly
+            ? onRelay is null ? null : InviteCode.RelayOnly(onRelay)
+            : onRelay is null ? new InviteCode(_publicAddress, _inviteAddress, Settings.Port) : new InviteCode(null, _inviteAddress, Settings.Port, onRelay);
     }
 
     private void OnHostAuth(int id, byte[] data)
@@ -404,12 +447,12 @@ public partial class Session : Node
         if (rejection is null)
         {
             api.CompleteAuth(id);
-            GD.Print($"{Tag} ingresso accolto: peer {id}, memberId {request!.MemberId:D}; giocatori {_roster.PlayerCount}/{NetProtocol.MaxPlayers}");
+            GD.Print($"{Tag} ingresso accolto: peer {id}, membro {MemberTag.Of(request!.MemberId)}; giocatori {_roster.PlayerCount}/{NetProtocol.MaxPlayers}");
             PlayersChanged?.Invoke();
             return;
         }
 
-        GD.Print($"{Tag} ingresso rifiutato: peer {id}, memberId {(request is null ? "illeggibile" : request.MemberId.ToString("D"))}, motivo {rejection.Value.Code()}; giocatori {_roster.PlayerCount}/{NetProtocol.MaxPlayers}");
+        GD.Print($"{Tag} ingresso rifiutato: peer {id}, membro {(request is null ? "illeggibile" : MemberTag.Of(request.MemberId))}, motivo {rejection.Value.Code()}; giocatori {_roster.PlayerCount}/{NetProtocol.MaxPlayers}");
         JoinRejected?.Invoke(rejection.Value, request?.MemberId);
 
         // Il rifiutato chiude da sé quando legge il motivo; se non lo fa, lo chiude l'ospite dopo un attimo.
@@ -568,7 +611,7 @@ public partial class Session : Node
         if (refusal is not null)
         {
             // Un rapporto che non torna si scarta in silenzio (ARCHITETTURA §6.1): resta solo nel log.
-            GD.Print($"{Tag} rapporto sul personaggio dal peer {peer} (memberId {seat.MemberId:D}) scartato: {refusal}");
+            GD.Print($"{Tag} rapporto sul personaggio dal peer {peer} (membro {MemberTag.Of(seat.MemberId)}) scartato: {refusal}");
         }
     }
 
@@ -602,6 +645,7 @@ public partial class Session : Node
         api.AuthTimeout = AuthTimeoutSec;
         ConnectClientSignals(api, true);
         _destinations = target.Value.Destinations;
+        HostStopped = false;
         _attempt = -1;
         _relayJoinFailure = null;
         State = SessionState.Connecting;
@@ -702,7 +746,7 @@ public partial class Session : Node
         }
 
         State = SessionState.Joined;
-        GD.Print($"{Tag} entrato nella partita dell'ospite ({_destinations[_attempt]}), memberId {MemberId:D}");
+        GD.Print($"{Tag} entrato nella partita dell'ospite ({_destinations[_attempt]}), membro {MemberTag.Of(MemberId)}");
         Joined?.Invoke();
     }
 
@@ -740,6 +784,33 @@ public partial class Session : Node
 
         Leave();
         JoinFailed?.Invoke(code);
+    }
+
+    // ---------------------------------------------------------------- il server dedicato si ferma
+
+    /// <summary>
+    /// Sull'ospite: dice a ogni client che il server dedicato si sta fermando (SNZ-292, ARCHITETTURA §6.6), così chi esce legge «Il
+    /// server si è fermato» e non «L'ospite ha lasciato la partita». La sessione la chiude chi chiama, poco dopo, con <see cref="Leave"/>.
+    /// </summary>
+    public void TellStopping()
+    {
+        if (State == SessionState.Hosting && _roster is not null)
+        {
+            foreach (var seat in _roster.Joined)
+            {
+                RpcId(seat.PeerId, MethodName.ReceiveStopping);
+            }
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ReceiveStopping()
+    {
+        if (State == SessionState.Joined && Multiplayer.GetRemoteSenderId() == 1)
+        {
+            GD.Print($"{Tag} il server dedicato si sta fermando");
+            HostStopped = true;
+        }
     }
 
     // ---------------------------------------------------------------- comuni

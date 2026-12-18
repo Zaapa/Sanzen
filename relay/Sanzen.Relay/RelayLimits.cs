@@ -22,7 +22,7 @@ public sealed record RelayLimits
     /// <summary>Una partita senza traffico dall'ospite, o un legame senza traffico, si chiude dopo tanti secondi.</summary>
     public int IdleSeconds { get; init; } = 30;
 
-    /// <summary>Durata massima di una partita, in ore.</summary>
+    /// <summary>Durata massima di una partita aperta con <c>OPEN</c>, in ore (non vale per la partita fissa: <see cref="FixedLeaseHours"/>).</summary>
     public double MaxMatchHours { get; init; } = 12;
 
     /// <summary>Richieste al relay (controllo, <c>JOIN</c>, <c>BIND</c>) al secondo per indirizzo IP.</summary>
@@ -37,6 +37,12 @@ public sealed record RelayLimits
     /// <summary>Per quanto un indirizzo bloccato è ignorato, in minuti.</summary>
     public int BlockMinutes { get; init; } = 10;
 
-    /// <summary>Scarto massimo fra l'istante di <c>OPEN</c> e l'orologio del relay, in secondi.</summary>
+    /// <summary>Scarto massimo fra l'istante di <c>OPEN</c>, <c>CLAIM</c> o <c>RENEW</c> e l'orologio del relay, in secondi.</summary>
     public int ClockSkewSeconds { get; init; } = 60;
+
+    /// <summary>
+    /// L'affitto della partita fissa, in ore (SNZ-295): ogni <c>CLAIM</c> e ogni <c>RENEW</c> lo fanno ripartire; senza un rinnovo
+    /// valido la partita fissa si chiude alla scadenza. Il server dedicato rinnova ogni ora.
+    /// </summary>
+    public double FixedLeaseHours { get; init; } = 12;
 }

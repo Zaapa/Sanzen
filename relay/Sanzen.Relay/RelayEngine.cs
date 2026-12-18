@@ -30,6 +30,9 @@ public sealed class RelayEngine
     /// <summary>Quanti indirizzi rifiutati per partita al completo una partita ricorda insieme.</summary>
     public const int MaxFullRefusalsPerMatch = 16;
 
+    // La chiave con cui si calcola l'HMAC di un CLAIM o RENEW per un numero sconosciuto: lo stesso lavoro, e nessuna risposta.
+    private static readonly byte[] UnknownNumberKey = new byte[RelayFixedRequest.ServerKeyLength];
+
     private readonly RelayOptions _options;
     private readonly RelayLimits _limits;
     private readonly byte[] _groupKey;
@@ -45,9 +48,15 @@ public sealed class RelayEngine
     private readonly Dictionary<UInt128, long> _seenNonces = [];
     private readonly RefusalTally _tally = new();
     private readonly AddressGuard _guard;
-    private long _lastTallyFlush;
+    private readonly Dictionary<uint, FixedMatch> _fixed = [];
 
-    public RelayEngine(RelayOptions options, byte[] groupKey, TimeProvider time, IRelayRandom random, IRelaySender sender, IRelayLog log)
+    // Il gettone che una partita fissa aveva prima dell'ultima ripresa: chi lo manda ancora riceve TakenOver (S-8 dalla sua parte).
+    private readonly Dictionary<uint, ulong> _supersededTokens = [];
+    private long _lastTallyFlush;
+    private long _lastHourlyLine;
+    private long _takeOvers;
+
+    public RelayEngine(RelayOptions options, byte[] groupKey, TimeProvider time, IRelayRandom random, IRelaySender sender, IRelayLog log, IReadOnlyList<FixedMatch>? fixedMatches = null)
     {
         if (groupKey.Length != RelayOpenRequest.GroupKeyLength)
         {
@@ -64,7 +73,16 @@ public sealed class RelayEngine
         _freePorts = [.. options.LinkPorts];
         _linkPorts = [.. options.LinkPorts];
         _guard = new AddressGuard(options.Limits, time);
-        _lastTallyFlush = time.GetTimestamp();
+        _lastTallyFlush = _lastHourlyLine = time.GetTimestamp();
+        foreach (var f in fixedMatches ?? [])
+        {
+            if (f.ServerKey.Length != RelayFixedRequest.ServerKeyLength || f.Number == 0)
+            {
+                throw new ArgumentException("Una partita fissa ha il numero diverso da 0 e la chiave del server di 16 byte.", nameof(fixedMatches));
+            }
+
+            _fixed[f.Number] = f;
+        }
     }
 
     public int MatchCount => _matches.Count;
@@ -81,12 +99,15 @@ public sealed class RelayEngine
     public void LogStart()
     {
         var l = _limits;
+        var fixedPart = _fixed.Count == 0
+            ? "nessuna partita fissa"
+            : string.Create(CultureInfo.InvariantCulture, $"partite fisse {string.Join(", ", _fixed.Values.Select(f => $"{f.Number} ({f.MaxLinks} legami)"))}, affitto {l.FixedLeaseHours} h, fuori dal conto delle partite");
         _log.Write(string.Create(CultureInfo.InvariantCulture,
             $"avvio: protocollo del relay {RelayWire.ProtocolVersion}, ascolto su {AddressMask.Listen(IPAddress.Parse(_options.ListenAddress))}, "
             + $"porte UDP client {_options.ClientPort}, controllo {_options.ControlPort}, legami {_options.LinkPortFirst}-{_options.LinkPortLast}; "
             + $"limiti: partite {l.MaxMatches} ({l.MaxMatchesPerHostAddress} per indirizzo), legami per partita {l.MaxLinksPerMatch}, "
             + $"banda {l.MatchMbitPerSecond} Mbit/s per verso per partita, inattività {l.IdleSeconds} s, durata {l.MaxMatchHours} h, "
-            + $"richieste {l.RequestsPerSecond}/s per indirizzo, blocco dopo {l.FailuresBeforeBlock} errori in {l.FailureWindowSeconds} s per {l.BlockMinutes} min"));
+            + $"richieste {l.RequestsPerSecond}/s per indirizzo, blocco dopo {l.FailuresBeforeBlock} errori in {l.FailureWindowSeconds} s per {l.BlockMinutes} min; {fixedPart}"));
     }
 
     /// <summary>Un datagramma arrivato sulla porta locale <paramref name="localPort"/> da <paramref name="from"/>.</summary>
@@ -114,9 +135,9 @@ public sealed class RelayEngine
         var maxDuration = (long)(_limits.MaxMatchHours * 3600 * _time.TimestampFrequency);
         foreach (var match in _matches.Values.ToList())
         {
-            if (now - match.OpenedAt >= maxDuration)
+            if (match.IsFixed ? now >= match.LeaseUntil : now - match.OpenedAt >= maxDuration)
             {
-                CloseMatch(match, CloseReason.MaxDuration);
+                CloseMatch(match, match.IsFixed ? CloseReason.LeaseExpired : CloseReason.MaxDuration);
             }
             else if (now - match.LastHostActivity >= idle)
             {
@@ -144,6 +165,12 @@ public sealed class RelayEngine
         {
             FlushTally();
             _lastTallyFlush = now;
+        }
+
+        if (_fixed.Count > 0 && _time.GetElapsedTime(_lastHourlyLine, now).TotalHours >= 1)
+        {
+            LogFixedMatches();
+            _lastHourlyLine = now;
         }
     }
 
@@ -226,7 +253,7 @@ public sealed class RelayEngine
             return;
         }
 
-        if (match.Links.Count >= _limits.MaxLinksPerMatch || _freePorts.Count == 0)
+        if (match.Links.Count >= match.MaxLinks || _freePorts.Count == 0)
         {
             // Il JOIN non ha risposta (il socket ENet del client non leggerebbe un messaggio del relay): il
             // rifiuto si ricorda per l'ASK che il client manda dal socket del PROBE.
@@ -361,7 +388,8 @@ public sealed class RelayEngine
             return;
         }
 
-        if (kind is not (RelayMessageKind.Open or RelayMessageKind.Poll or RelayMessageKind.Close or RelayMessageKind.Release or RelayMessageKind.Ask))
+        if (kind is not (RelayMessageKind.Open or RelayMessageKind.Poll or RelayMessageKind.Close or RelayMessageKind.Release or RelayMessageKind.Ask
+            or RelayMessageKind.Claim or RelayMessageKind.Renew))
         {
             _tally.Add(RefusalKind.InvalidRequest);
             return;
@@ -389,6 +417,12 @@ public sealed class RelayEngine
                 break;
             case RelayMessageKind.Ask when RelayAsk.TryDecode(data, out var ask):
                 OnAsk(from, data, ask!);
+                break;
+            case RelayMessageKind.Claim when RelayFixedRequest.TryDecode(data, kind, out var claim):
+                OnClaim(from, data, claim!);
+                break;
+            case RelayMessageKind.Renew when RelayFixedRequest.TryDecode(data, kind, out var renew):
+                OnRenew(from, data, renew!);
                 break;
             default:
                 _tally.Add(RefusalKind.InvalidRequest);
@@ -428,13 +462,14 @@ public sealed class RelayEngine
 
         // Al più tante partite per indirizzo dell'ospite: una nuova apertura chiude la più vecchia (l'ospite
         // che rilancia il gioco non aspetta l'inattività della partita di prima).
-        var ofThisHost = _matches.Values.Where(m => m.HostAddress.Equals(from.Address)).OrderBy(m => m.OpenedAt).ToList();
+        // La partita fissa non conta: né qui né nel totale (il server può stare allo stesso indirizzo di chi ospita da casa).
+        var ofThisHost = _matches.Values.Where(m => !m.IsFixed && m.HostAddress.Equals(from.Address)).OrderBy(m => m.OpenedAt).ToList();
         foreach (var old in ofThisHost.Take(ofThisHost.Count - _limits.MaxMatchesPerHostAddress + 1))
         {
             CloseMatch(old, CloseReason.Reopened);
         }
 
-        if (_matches.Count >= _limits.MaxMatches)
+        if (_matches.Values.Count(m => !m.IsFixed) >= _limits.MaxMatches)
         {
             _tally.Add(RefusalKind.MatchesFull);
             Reply(from, data, new RelayRefusal(RelayRefusalCode.Full).Encode());
@@ -446,6 +481,7 @@ public sealed class RelayEngine
         {
             Up = new TokenBucket(bytesPerSecond, bytesPerSecond, now, _time.TimestampFrequency),
             Down = new TokenBucket(bytesPerSecond, bytesPerSecond, now, _time.TimestampFrequency),
+            MaxLinks = _limits.MaxLinksPerMatch,
         };
         _matches[match.Id] = match;
         _guard.Protect(match.HostAddress);
@@ -455,10 +491,10 @@ public sealed class RelayEngine
 
     private void OnPoll(IPEndPoint from, ReadOnlySpan<byte> data, RelayPoll poll)
     {
-        var match = HostMatch(from, poll.MatchId, poll.HostToken);
+        var match = HostMatch(from, poll.MatchId, poll.HostToken, out var refusal);
         if (match is null)
         {
-            Reply(from, data, new RelayRefusal(RelayRefusalCode.UnknownMatch).Encode());
+            Reply(from, data, new RelayRefusal(refusal).Encode());
             return;
         }
 
@@ -469,10 +505,10 @@ public sealed class RelayEngine
 
     private void OnClose(IPEndPoint from, ReadOnlySpan<byte> data, RelayClose close)
     {
-        var match = HostMatch(from, close.MatchId, close.HostToken);
+        var match = HostMatch(from, close.MatchId, close.HostToken, out var refusal);
         if (match is null)
         {
-            Reply(from, data, new RelayRefusal(RelayRefusalCode.UnknownMatch).Encode());
+            Reply(from, data, new RelayRefusal(refusal).Encode());
             return;
         }
 
@@ -487,10 +523,10 @@ public sealed class RelayEngine
     /// </summary>
     private void OnRelease(IPEndPoint from, ReadOnlySpan<byte> data, RelayRelease release)
     {
-        var match = HostMatch(from, release.MatchId, release.HostToken);
+        var match = HostMatch(from, release.MatchId, release.HostToken, out var refusal);
         if (match is null)
         {
-            Reply(from, data, new RelayRefusal(RelayRefusalCode.UnknownMatch).Encode());
+            Reply(from, data, new RelayRefusal(refusal).Encode());
             return;
         }
 
@@ -539,9 +575,13 @@ public sealed class RelayEngine
         }
     }
 
-    /// <summary>La partita, se c'è e il gettone è il suo; un gettone sbagliato per una partita che c'è si conta.</summary>
-    private RelayMatch? HostMatch(IPEndPoint from, uint matchId, ulong hostToken)
+    /// <summary>
+    /// La partita, se c'è e il gettone è il suo; un gettone sbagliato per una partita che c'è si conta. Il gettone che la partita fissa
+    /// aveva prima di una ripresa non si conta e riceve <see cref="RelayRefusalCode.TakenOver"/>: lo ha solo il server che l'aveva.
+    /// </summary>
+    private RelayMatch? HostMatch(IPEndPoint from, uint matchId, ulong hostToken, out RelayRefusalCode refusal)
     {
+        refusal = RelayRefusalCode.UnknownMatch;
         if (!_matches.TryGetValue(matchId, out var match))
         {
             return null;
@@ -549,12 +589,146 @@ public sealed class RelayEngine
 
         if (!SameSecret(match.HostToken, hostToken))
         {
+            if (match.IsFixed && _supersededTokens.TryGetValue(matchId, out var old) && SameSecret(old, hostToken))
+            {
+                refusal = RelayRefusalCode.TakenOver;
+                return null;
+            }
+
             _tally.Add(RefusalKind.BadHostToken);
             Fail(from.Address, _time.GetTimestamp());
             return null;
         }
 
         return match;
+    }
+
+    /// <summary>
+    /// <c>CLAIM</c> (SNZ-295): apre la partita fissa, o la riprende. Prima l'HMAC della chiave del server, poi l'istante, il nonce e lo
+    /// stato, come <c>OPEN</c>. Un numero che non è in configurazione o un HMAC sbagliato non hanno risposta (SV-6: nessun indizio su
+    /// quali numeri siano partite fisse) e contano fra le credenziali sbagliate; un nonce già visto non ha risposta.
+    /// </summary>
+    private void OnClaim(IPEndPoint from, ReadOnlySpan<byte> data, RelayFixedRequest claim)
+    {
+        var now = _time.GetTimestamp();
+        if (!IsSignedForAFixedMatch(claim, out var fixedMatch))
+        {
+            _tally.Add(RefusalKind.ClaimBadKey);
+            Fail(from.Address, now);
+            return;
+        }
+
+        if (!FreshAndNew(from, data, claim, now))
+        {
+            return;
+        }
+
+        if (_matches.TryGetValue(fixedMatch.Number, out var current))
+        {
+            // La ripresa: il server ripartito (o chi ha la chiave del server). Il gettone vecchio non vale più da subito.
+            _takeOvers++;
+            _supersededTokens[fixedMatch.Number] = current.HostToken;
+            CloseMatch(current, CloseReason.TakenOver);
+            _log.Write($"partita fissa {fixedMatch.Number} ripresa con un CLAIM (riprese dall'avvio {_takeOvers}): se non l'ha ripresa il server, la chiave del server va cambiata");
+        }
+        else
+        {
+            _supersededTokens.Remove(fixedMatch.Number);
+        }
+
+        var bytesPerSecond = _limits.MatchMbitPerSecond * 1_000_000 / 8;
+        var match = new RelayMatch(fixedMatch.Number, fixedMatch.Secret, NewSecret(), from.Address, now)
+        {
+            Up = new TokenBucket(bytesPerSecond, bytesPerSecond, now, _time.TimestampFrequency),
+            Down = new TokenBucket(bytesPerSecond, bytesPerSecond, now, _time.TimestampFrequency),
+            MaxLinks = fixedMatch.MaxLinks,
+            IsFixed = true,
+            LeaseUntil = now + LeaseTicks,
+        };
+        _matches[match.Id] = match;
+        _guard.Protect(match.HostAddress);
+        _log.Write(string.Create(CultureInfo.InvariantCulture, $"partita fissa {match.Id} aperta col CLAIM (affitto {_limits.FixedLeaseHours} h, legami {match.MaxLinks})"));
+        Reply(from, data, new RelayClaimed(match.Id, match.Secret, match.HostToken, LeaseSeconds).Encode());
+    }
+
+    /// <summary>
+    /// <c>RENEW</c> (SNZ-295): l'affitto della partita fissa riparte, senza toccare legami, numero, segreto e gettone. HMAC sbagliato o
+    /// numero sconosciuto: nessuna risposta, e conta; il gettone vecchio di una ripresa: <see cref="RelayRefusalCode.TakenOver"/>.
+    /// </summary>
+    private void OnRenew(IPEndPoint from, ReadOnlySpan<byte> data, RelayFixedRequest renew)
+    {
+        var now = _time.GetTimestamp();
+        if (!IsSignedForAFixedMatch(renew, out _))
+        {
+            _tally.Add(RefusalKind.RenewBadKey);
+            Fail(from.Address, now);
+            return;
+        }
+
+        if (!FreshAndNew(from, data, renew, now))
+        {
+            return;
+        }
+
+        var match = HostMatch(from, renew.MatchId, renew.HostToken, out var refusal);
+        if (match is null)
+        {
+            Reply(from, data, new RelayRefusal(refusal).Encode());
+            return;
+        }
+
+        match.LeaseUntil = now + LeaseTicks;
+        match.LastHostActivity = now;
+        _log.Write(string.Create(CultureInfo.InvariantCulture, $"partita fissa {match.Id} rinnovata (affitto {_limits.FixedLeaseHours} h, legami {match.Links.Count})"));
+        Reply(from, data, new RelayRenewed(match.Id, LeaseSeconds).Encode());
+    }
+
+    /// <summary>Se il numero è di una partita fissa e l'HMAC è della sua chiave; per un numero sconosciuto l'HMAC si calcola lo stesso.</summary>
+    private bool IsSignedForAFixedMatch(RelayFixedRequest request, out FixedMatch fixedMatch)
+    {
+        var known = _fixed.TryGetValue(request.MatchId, out var found);
+        fixedMatch = found!;
+        var signed = request.IsSignedWith(known ? found!.ServerKey : UnknownNumberKey);
+        return known && signed;
+    }
+
+    /// <summary>L'istante nello scarto (altrimenti <see cref="RelayRefusalCode.ClockSkew"/>) e il nonce mai visto (altrimenti nessuna risposta).</summary>
+    private bool FreshAndNew(IPEndPoint from, ReadOnlySpan<byte> data, RelayFixedRequest request, long now)
+    {
+        var nowUnix = _time.GetUtcNow().ToUnixTimeSeconds();
+        if (Math.Abs(nowUnix - request.UnixSeconds) > _limits.ClockSkewSeconds)
+        {
+            _tally.Add(RefusalKind.ClaimClockSkew);
+            Reply(from, data, new RelayRefusal(RelayRefusalCode.ClockSkew).Encode());
+            return false;
+        }
+
+        // I nonce di CLAIM e RENEW (64 bit) stanno con quelli di OPEN (128), col tipo nei bit alti.
+        var nonce = ((UInt128)(byte)request.Kind << 64) | request.Nonce;
+        if (_seenNonces.ContainsKey(nonce))
+        {
+            _tally.Add(RefusalKind.ClaimReplayed);
+            return false;
+        }
+
+        _seenNonces[nonce] = now + (2 * _limits.ClockSkewSeconds * _time.TimestampFrequency);
+        return true;
+    }
+
+    private long LeaseTicks => (long)(_limits.FixedLeaseHours * 3600 * _time.TimestampFrequency);
+
+    private uint LeaseSeconds => (uint)(_limits.FixedLeaseHours * 3600);
+
+    /// <summary>La riga di ogni ora delle partite fisse (R-4): aperta o chiusa, i legami, le riprese dall'avvio.</summary>
+    private void LogFixedMatches()
+    {
+        foreach (var f in _fixed.Values)
+        {
+            var state = _matches.TryGetValue(f.Number, out var match)
+                ? $"aperta, legami {match.Links.Count}, scadenza dell'affitto fra {(int)_time.GetElapsedTime(_time.GetTimestamp(), match.LeaseUntil).TotalMinutes} min"
+                : "chiusa";
+            _log.Write($"partita fissa {f.Number}: {state}, riprese dall'avvio {_takeOvers}");
+        }
     }
 
     private void CloseMatch(RelayMatch match, CloseReason reason)
@@ -619,7 +793,7 @@ public sealed class RelayEngine
             _random.Fill(bytes);
             id = BinaryPrimitives.ReadUInt32BigEndian(bytes);
         }
-        while (id == 0 || _matches.ContainsKey(id));
+        while (id == 0 || _matches.ContainsKey(id) || _fixed.ContainsKey(id));
 
         return id;
     }
@@ -647,6 +821,8 @@ public sealed class RelayEngine
         CloseReason.HostLeft => "ospite uscito",
         CloseReason.Reopened => "riaperta dallo stesso indirizzo",
         CloseReason.Shutdown => "arresto del relay",
+        CloseReason.TakenOver => "ripresa con un CLAIM",
+        CloseReason.LeaseExpired => "affitto scaduto",
         _ => reason.ToString(),
     };
 }

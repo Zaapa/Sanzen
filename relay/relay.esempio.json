@@ -6,6 +6,14 @@
   "linkPortFirst": 27460,
   "linkPortLast": 27475,
   "groupKeyFile": "/etc/sanzen-relay/chiave-gruppo",
+  "fixedMatches": [
+    {
+      "matchNumber": 2026,
+      "secretFile": "/etc/sanzen-relay/segreto-server",
+      "serverKeyFile": "/etc/sanzen-relay/chiave-server",
+      "maxLinks": 4
+    }
+  ],
   "limits": {
     "maxMatches": 4,
     "maxMatchesPerHostAddress": 1,
@@ -17,6 +25,7 @@
     "failuresBeforeBlock": 5,
     "failureWindowSeconds": 60,
     "blockMinutes": 10,
-    "clockSkewSeconds": 60
+    "clockSkewSeconds": 60,
+    "fixedLeaseHours": 12
   }
 }

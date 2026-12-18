@@ -7,8 +7,14 @@ namespace Sanzen.Core.Net.Protocol;
 /// <see cref="JoinPolicy"/> confronta con <see cref="NetProtocol.MaxPlayers"/>. Dalla T-011 un membro
 /// (<c>memberId</c>) occupa un posto solo: chi si presenta con l'identità di un membro già dentro, l'ospite
 /// compreso, trova «Questo membro è già in partita» e non prende il suo personaggio (RF-04).
+/// <para>Il server dedicato (A-46, SNZ-292) non è un giocatore: i posti sono tutti dei client
+/// (<paramref name="hostPlays"/> falso), e con le iscrizioni chiuse chi non è membro della partita trova «Questa
+/// partita non accoglie nuovi giocatori» (<paramref name="admitsMember"/>), dopo versione, dati e posti.</para>
 /// </summary>
-public sealed class SessionRoster(Guid hostMemberId = default)
+/// <param name="hostMemberId">Il membro dell'ospite; vuoto se l'ospite non ne ha (il server dedicato).</param>
+/// <param name="hostPlays">Se l'ospite occupa un posto: sì per chi ospita giocando, no per il server dedicato.</param>
+/// <param name="admitsMember">Se un <c>memberId</c> può entrare; <c>null</c>: tutti (l'ospite di oggi, o le iscrizioni aperte).</param>
+public sealed class SessionRoster(Guid hostMemberId = default, bool hostPlays = true, Func<Guid, bool>? admitsMember = null)
 {
     private readonly Dictionary<int, SessionSeat> _seats = [];
     private readonly Guid _hostMemberId = hostMemberId;
@@ -16,8 +22,8 @@ public sealed class SessionRoster(Guid hostMemberId = default)
     /// <summary>Il membro dell'ospite: nessun client entra con la sua identità.</summary>
     public Guid HostMemberId => _hostMemberId;
 
-    /// <summary>I giocatori della partita, ospite compreso.</summary>
-    public int PlayerCount => 1 + _seats.Count;
+    /// <summary>I giocatori della partita: i client accolti e, se gioca, l'ospite.</summary>
+    public int PlayerCount => (hostPlays ? 1 : 0) + _seats.Count;
 
     /// <summary>I client entrati, cioè accolti e col collegamento completo.</summary>
     public IReadOnlyList<SessionSeat> Joined => [.. _seats.Values.Where(seat => seat.Connected).OrderBy(seat => seat.PeerId)];
@@ -35,6 +41,12 @@ public sealed class SessionRoster(Guid hostMemberId = default)
         }
 
         var rejection = JoinPolicy.Check(request, host, PlayerCount);
+
+        // SNZ-292: sul server con le iscrizioni chiuse entra solo chi è già membro della partita.
+        if (rejection is null && admitsMember is not null && !admitsMember(request!.MemberId))
+        {
+            rejection = JoinRejection.ClosedToNewMembers;
+        }
 
         // T-011, RF-04: un membro gioca da un posto solo, così nessuno prende il personaggio di chi è dentro.
         if (rejection is null && IsPresent(request!.MemberId))

@@ -25,9 +25,10 @@ public sealed class CharacterMessagesTests
     [Fact]
     public void TheProtocolVersion_IsThirtyNine_AndAClientOfThirtyEightIsRefused()
     {
-        Assert.Equal(39, NetProtocol.Version);
+        // SNZ-292: il server dedicato (il rifiuto delle iscrizioni chiuse, il codice 0.0.0.0:0, «il server si ferma») porta la 40.
+        Assert.Equal(40, NetProtocol.Version);
         var host = new HostIdentity("0.1.0", NetProtocol.Version, "impronta");
-        var before = new JoinRequest("0.1.0", 38, "impronta", Character.MemberId, "Aiko");
+        var before = new JoinRequest("0.1.0", 39, "impronta", Character.MemberId, "Aiko");
 
         Assert.Equal(JoinRejection.VersionMismatch, JoinPolicy.Check(before, host, playersInSession: 1));
         Assert.Null(JoinPolicy.Check(before with { ProtocolVersion = NetProtocol.Version }, host, playersInSession: 1));

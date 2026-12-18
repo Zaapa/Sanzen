@@ -21,12 +21,12 @@ public sealed class RelayServer : IDisposable, IRelaySender
     private long _internalErrors;
     private long _lastInternalErrorLog;
 
-    public RelayServer(RelayOptions options, byte[] groupKey, TimeProvider time, IRelayRandom random, IRelayLog log)
+    public RelayServer(RelayOptions options, byte[] groupKey, TimeProvider time, IRelayRandom random, IRelayLog log, IReadOnlyList<FixedMatch>? fixedMatches = null)
     {
         _options = options;
         _time = time;
         _log = log;
-        _engine = new RelayEngine(options, groupKey, time, random, this, log);
+        _engine = new RelayEngine(options, groupKey, time, random, this, log, fixedMatches);
     }
 
     /// <summary>

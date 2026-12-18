@@ -1026,10 +1026,18 @@ public partial class MatchSync : Node
         return root;
     }
 
-    // La pedina e l'elenco dei presenti arrivano in qualunque ordine: si veste a tutti e due. Chi non ha ancora un personaggio resta nudo.
+    // La pedina e l'elenco dei presenti arrivano in qualunque ordine: si veste a tutti e due. Chi non ha ancora un personaggio resta nudo;
+    // l'ospite senza personaggio non si vede.
     private void Dress(int peer)
     {
-        if (Present.FirstOrDefault(character => character.Peer == peer) is { } character)
+        var character = Present.FirstOrDefault(each => each.Peer == peer);
+        if (IsClient && peer == HostPeer)
+        {
+            // L'ospite senza personaggio (il server dedicato, SNZ-291) ha la pedina, che dice ai client che è nella scena, ma non si vede.
+            _avatars[peer].Visible = character is not null;
+        }
+
+        if (character is not null)
         {
             var body = _avatars[peer].GetNode<ModularRig>("Body");
             Wardrobe?.Dress(body, character.Appearance);

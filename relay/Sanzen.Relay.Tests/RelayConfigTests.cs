@@ -51,7 +51,8 @@ public sealed partial class RelayConfigTests
         {
             var text = File.ReadAllText(file);
             var key = KeyShaped().Matches(text).Select(m => m.Value)
-                .FirstOrDefault(v => !RelayHarness.Key.AsSpan().SequenceEqual(Convert.FromHexString(v)) && !IsTestKey(v));
+                .FirstOrDefault(v => !RelayHarness.Key.AsSpan().SequenceEqual(Convert.FromHexString(v))
+                    && !RelayHarness.ServerKey.AsSpan().SequenceEqual(Convert.FromHexString(v)) && !IsTestKey(v));
             Assert.True(key is null, $"{Path.GetRelativePath(RepositoryPaths.Root, file)} contiene 32 cifre esadecimali: una chiave?");
         }
     }

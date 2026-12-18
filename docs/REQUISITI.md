@@ -1,6 +1,6 @@
 # Requisiti funzionali — Sanzen
 
-> **Versione 0.12** — progetto BroTeam **SNZ**. Fonti: `docs/fonti/chat-chatgpt.md` (sessione di game
+> **Versione 0.13** — progetto BroTeam **SNZ**. Fonti: `docs/fonti/chat-chatgpt.md` (sessione di game
 > design, GDD fino alla 0.7; i rimandi `[chat §n]` indicano il blocco `=== n ===`), le risposte
 > dell'utente alle 10 domande dell'analista (giro 1, `[Q n]`), la conferma dell'utente del 09/12/2026
 > delle proposte dell'analista (`[conf. 09/12]`: D-34 … D-42, già PA-01 … PA-06 e PA-10 … PA-12) e la
@@ -23,6 +23,8 @@
 > dungeon, D-28; superati RF-70, RF-72, RF-73; nuovo §5.12 (RF-110 … RF-123); nuovi punti aperti PA-17 … PA-26; ritocchi in §4, §7, §8.
 > Dalla 0.12 (16/12/2026): le risposte della persona chiudono PA-17 … PA-25 (D-72 … D-81; D-75 cambia D-11); nuovi RF-124,
 > RF-125 e i punti aperti PA-27 … PA-29, chiusi lo stesso giorno da D-82 … D-84; la MVP ha 10 piani e la stanza di riposo in ogni piano.
+> Dalla 0.13 (18/12/2026, card SNZ-290): la persona approva il **server dedicato** (`docs/proposte/SERVER_DEDICATO.md`, §11): D-85;
+> ritocchi a D-23, D-24, RF-02 e RF-06. Il come è in `docs/ARCHITETTURA.md` 1.62 (A-46 al posto di A-03).
 > Le decisioni dell'utente sono in §3; i punti ancora aperti in §9.
 
 ## 1. Visione
@@ -80,8 +82,8 @@ La MVP copre 1, 2, 3 e una parte minima di 4 e 5; 6 e 7 vengono dopo (§8).
 | D-20 | Percorsi evolutivi | Ogni specie ha un albero di stadi prestabilito (es. Goblin → Veterano → Capo); le mutazioni si scelgono dalla storia del dungeon | [chat §18] |
 | D-21 | Nome | Il gioco si chiama **Sanzen** | [Q1] |
 | D-22 | Dopo la morte | Si conservano **livelli e abilità**; si rinasce **al campo base**; gli oggetti non recuperati restano **al nemico che ha ucciso, anche dopo il reset** | [Q2] |
-| D-23 | Tempo | **Calendario** a giorni con giorno/notte, **senza stagioni** nella MVP; timer di reset ed evoluzione si misurano in **tempo di gioco**, che scorre solo a partita aperta | [Q3] |
-| D-24 | Chi ospita | **Qualunque membro** del gruppo può ospitare la partita; si gioca con chi c'è, **anche da soli** | [Q4] |
+| D-23 | Tempo | **Calendario** a giorni con giorno/notte, **senza stagioni** nella MVP; timer di reset ed evoluzione si misurano in **tempo di gioco**, che scorre solo a partita aperta; sul server dedicato (D-85) «a partita aperta» vuol dire «con almeno un giocatore collegato» | [Q3]; D-85 |
+| D-24 | Chi ospita | **Qualunque membro** del gruppo può ospitare la partita; si gioca con chi c'è, **anche da soli**. Dal 18/12/2026 una partita può anche stare sul **server dedicato** (D-85), che la ospita senza essere un giocatore | [Q4]; D-85 |
 | D-25 | Proprietà | **Inventario, livelli e abilità individuali** per personaggio; base e strutture condivise | [Q4] |
 | D-26 | Piattaforma | PC Windows; tastiera e mouse e controller; cooperativa solo online | [Q5] |
 | D-27 | Job esclusivi | Ogni personaggio ha **un job**, e **solo chi ha quel job** usa le strutture di quel job | [Q6] |
@@ -142,6 +144,7 @@ La MVP copre 1, 2, 3 e una parte minima di 4 e 5; 6 e 7 vengono dopo (§8).
 | D-82 | Il reset con qualcuno dentro (chiude PA-27) | Dall'avviso ci sono **5 minuti reali** (parametro) per uscire, con un conto alla rovescia a schermo. Chi resta dentro è «divorato»: ciò che ha addosso **si perde per sempre**, senza corpo da recuperare e senza passare al nemico (D-39 qui non vale); rinasce al letto del campo base con livello e abilità (D-22), senza blocco del morto perché il dungeon è nuovo | la persona, 16/12/2026, alle proposte di PA-27, PA-28 e PA-29: «Sì, tutte e tre» |
 | D-83 | L'ordalia (chiude PA-28) | La zona invasa è la **regione del dungeon**: i mostri vi girano e attaccano chi passa, e i nodi di risorse vicini all'ingresso non si raccolgono. L'ordalia finisce quando il gruppo vince il **capo dell'invasione**, che compare nella regione, o completa il dungeon; allora il livello torna a 5. Durante l'ordalia il dungeon si affronta al livello massimo | la stessa risposta di D-82 |
 | D-84 | Il rientro alla morte e dal piano 1 (chiude PA-29) | Chi **muore** rientra, finito il blocco, nella stanza di riposo del piano in cui è morto. All'ingresso si può sempre scegliere di **ripartire dal piano 1**, per giocare con chi è più indietro; il proprio punto di rientro resta finché non si fa un'altra estrazione | la stessa risposta di D-82 |
+| D-85 | Il server dedicato (18/12/2026) | Una partita può stare **sempre accesa** su un server: il gioco in modalità server, senza giocatore, su una macchina **Linux con IPv4 fisso**. Quando **nessuno è collegato il mondo si ferma** (tempo, dungeon, nemici: come a gioco chiuso, D-17). Sul server va **una partita nuova**, non quella di oggi. Si entra **sempre col relay** (D-44), col codice d'invito del server: sul server non si apre nessuna porta. Iscrizioni aperte la prima sera, poi chiuse. Chi vuole può ancora ospitare dal suo PC (D-24) | la persona, 18/12/2026, sulla proposta `docs/proposte/SERVER_DEDICATO.md` |
 
 ## 4. Glossario
 
@@ -169,11 +172,11 @@ La MVP copre 1, 2, 3 e una parte minima di 4 e 5; 6 e 7 vengono dopo (§8).
 ### 5.1 Partita, sessione e cooperativa
 
 - RF-01 Il menu principale permette: nuova partita, continua una partita, ospita, unisciti, opzioni (lingua, controlli, camera), esci.
-- RF-02 Un membro ospita una partita e gli altri si uniscono **online**, fino a 4 giocatori in tutto. Un quinto viene rifiutato con un messaggio. Gli amici entrano col **codice d'invito** che l'ospite mostra, anche da case diverse e senza configurare nulla (il collegamento passa per il relay del gruppo, D-44); in rete locale si collegano diretti. Per ospitare via relay serve la chiave del gruppo nelle opzioni; se il relay non risponde, l'ospite vede un messaggio e un codice che funziona solo in rete locale o con la porta aperta. Resta accettato l'indirizzo dell'ospite scritto a mano.
+- RF-02 Un membro ospita una partita e gli altri si uniscono **online**, fino a 4 giocatori in tutto. Un quinto viene rifiutato con un messaggio. Gli amici entrano col **codice d'invito** che l'ospite mostra, anche da case diverse e senza configurare nulla (il collegamento passa per il relay del gruppo, D-44); in rete locale si collegano diretti. Per ospitare via relay serve la chiave del gruppo nelle opzioni; se il relay non risponde, l'ospite vede un messaggio e un codice che funziona solo in rete locale o con la porta aperta. Resta accettato l'indirizzo dell'ospite scritto a mano. **Sul server dedicato** (D-85) i 4 giocatori sono tutti collegati, perché il server non gioca; si entra **sempre dal relay** col codice d'invito del server, che non cambia fra un riavvio e l'altro; chi non è ancora nella partita entra solo quando il server accoglie nuovi giocatori, altrimenti legge «Questa partita non accoglie nuovi giocatori».
 - RF-03 Si gioca con chi c'è: da 1 a 4. Un giocatore può unirsi o uscire durante la sessione; uscendo, il suo personaggio è salvato com'è e dov'è, e rientrando ricomincia **dall'ultimo punto in cui era** (D-42); se è in un dungeon, per qualche secondo non subisce danni. Il personaggio nuovo comincia al campo base.
 - RF-04 Ogni membro ritrova sempre **il proprio** personaggio; non può usare quello di un altro.
 - RF-05 Qualunque membro può ospitare la partita (D-34): a ogni salvataggio la copia della partita va a tutti i membri presenti; chi ospita usa la propria copia; se un membro si unisce con una copia più recente di quella dell'ospite, il gioco lo dice a entrambi prima di procedere.
-- RF-06 La partita si salva da sola a ogni cambio di giorno e quando l'ospite esce; se l'ospite si disconnette, gli altri tornano al menu con un messaggio.
+- RF-06 La partita si salva da sola a ogni cambio di giorno e quando l'ospite esce; se l'ospite si disconnette, gli altri tornano al menu con un messaggio. Sul server dedicato (D-85) si salva anche a intervalli di pochi minuti, quando esce l'ultimo giocatore e allo spegnimento, con copie di riserva; se il server si ferma, i giocatori tornano al menu con «Il server si è fermato».
 - RF-07 La difficoltà dei nemici si adatta al numero di giocatori presenti, così che si possa giocare da soli **(valori da bilanciare)**.
 - RF-08 All'ingresso in una partita online, chi ha una versione del gioco diversa da quella dell'ospite è rifiutato con «Versione diversa»; chi ha la stessa versione ma **dati di gioco diversi** è rifiutato con «Dati di gioco diversi» (D-51). In entrambi i casi resta nel menu e la partita dell'ospite non cambia.
 
