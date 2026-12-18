@@ -467,10 +467,10 @@ public partial class PlayerCombat : Node
         {
             _held?.Stop();
             AbilityUses++;
-            ShowGesture(ability);
+            ShowGesture(ability, leap is { } landing ? new Vector3(landing.Landing.X, landing.Landing.Y, landing.Landing.Z) : null);
             if (leap is { } plan && Caster.LeapOf(ability) is { } flight)
             {
-                GetParent<PlayerController>().Leap(new Vector3(plan.Landing.X, plan.Landing.Y, plan.Landing.Z), flight.DurationSeconds, flight.Targeting.ArcHeight);
+                GetParent<PlayerController>().Leap(new Vector3(plan.Landing.X, plan.Landing.Y, plan.Landing.Z), flight.LiftSeconds, flight.FlightSeconds, flight.Targeting.ArcHeight);
             }
         }
         else if (use is { IsSuccess: false } refused)
@@ -503,14 +503,17 @@ public partial class PlayerCombat : Node
     // La freccia in cocca prende l'aspetto di quella che partirà.
     private void ShowNocked() => _bow?.Nocked = NockedLook();
 
-    // Il gesto dell'abilità, se i dati gliene danno uno (SNZ-299): le armi escono e parte la sua animazione, o il colpo di sempre per chi non la ha.
-    private void ShowGesture(AbilityId ability)
+    // Il gesto dell'abilità, se i dati gliene danno uno (SNZ-299): le armi escono e parte la sua animazione, o il colpo di sempre per chi non la ha. Con
+    // lui i suoi effetti (SNZ-374), e quello dell'arrivo del balzo in landing.
+    private void ShowGesture(AbilityId ability, Vector3? landing)
     {
         if (Caster.GestureOf(ability) is { } gesture)
         {
             _weapon?.Strike();
             GetParent<PlayerController>().Animator.PlayAttack(gesture);
         }
+
+        Sanzen.World.AbilityLooks.Of(this)?.Show(GetParent<PlayerController>(), ability, landing);
     }
 
     // Se c'è un nemico verso cui voltarsi colpendo, davanti allo sguardo (SNZ-356).

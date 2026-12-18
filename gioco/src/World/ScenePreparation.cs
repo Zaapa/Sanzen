@@ -112,6 +112,9 @@ public partial class ScenePreparation : Node
         // E le schegge di ciò che si rompe (SNZ-244), coi colori di ogni copia.
         Sample<Gameplay.Gathering.ShatterBursts>(Gameplay.Gathering.ShatterBursts.Scene, 0.4f).ShowSample();
 
+        // E gli effetti delle abilità e dei loro stati (SNZ-374): le fiammelle, il ghiaccio e i suoi pezzi.
+        Sample<AbilityLooks>(AbilityLooks.Scene, -0.4f).ShowSample();
+
         ground.Label.Text = "1"; // senza testo non si disegna
         ground.NameShown = true; // e nascosta non si prepara
     }

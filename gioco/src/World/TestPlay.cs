@@ -583,6 +583,15 @@ public partial class TestPlay : Node3D
 
         // Colpendo da vicino il personaggio di questo PC si volta verso il nemico davanti (SNZ-356); gli altri lo vedono voltarsi col suo movimento.
         Player.Combat.Turner = new StrikeTurner(pack, play.Simulation.Content.Parameters.Combat);
+
+        if (GetNodeOrNull<AbilityLooks>(AbilityLooks.NodeName) is null)
+        {
+            // Gli effetti delle abilità e dei loro stati (SNZ-374), su ogni PC.
+            var looks = GameScenes.Instantiate<AbilityLooks>(AbilityLooks.Scene);
+            (looks.Name, looks.Player, looks.Pack) = (AbilityLooks.NodeName, Player, pack);
+            looks.Bind(play.Simulation.Content);
+            AddChild(looks);
+        }
     }
 
     // Un nemico prepara un attacco: chi sta entro la sua portata ha l'avviso finché arriva il colpo, se il nemico è fuori schermo (SNZ-94), e prende l'arma in mano.

@@ -283,6 +283,10 @@ sotto il fiocco ci sono da 1 a 3 puntini.
   "effects": [ { "type": "damage", "scale": 0.8 }, { "type": "freeze", "seconds": 3 } ] }
 ```
 
+Nel gioco (SNZ-374) il balzo segue la sua clip `leap_guard`: `"liftSeconds": 0.2, "durationSeconds": 0.7, "pulses": [0.7]` (a terra
+finché la clip si stacca, 0,5 s di volo, l'arrivo quando tocca terra); gli effetti a cubetti li nominano `gestureEffect` (`abilita_turbine` sul
+turbine) e `landingEffect` (`abilita_onda` sul balzo).
+
 **`proiettili.json`** — `fire_arrow` e `frost_arrow`, uguali ad `arrow` tranne `visual`.
 
 **`specie.json`** — per stadio, facoltativi: `rank` (`"normal"` se manca, `"boss"`) e `statusResist`

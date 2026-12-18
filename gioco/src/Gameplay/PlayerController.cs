@@ -103,6 +103,7 @@ public partial class PlayerController : CharacterBody3D
     private double _leapSeconds;
     private double _leapArc;
     private double _leapElapsed;
+    private double _leapLift;
 
     // Se in un passo del balzo il corpo fa meno di questa parte della strada, un muro l'ha fermato: atterra lì.
     private const float LeapStopShare = 0.3f;
@@ -494,12 +495,13 @@ public partial class PlayerController : CharacterBody3D
     public bool IsLeaping => _isLeaping;
 
     /// <summary>
-    /// Il balzo del protettore (SNZ-300): da dove sta adesso fino a <paramref name="to"/>, in <paramref name="seconds"/> secondi, con l'arco alto
-    /// <paramref name="arcHeight"/> metri. Lo slancio, il salto e la scivolata che c'erano finiscono. Da morti e da KO no.
+    /// Il balzo del protettore (SNZ-300): resta dov'è per <paramref name="liftSeconds"/> secondi, finché il gesto si stacca da terra (SNZ-374), poi
+    /// da lì fino a <paramref name="to"/>, in <paramref name="flightSeconds"/> secondi, con l'arco alto <paramref name="arcHeight"/> metri: l'arrivo
+    /// cade quando il gesto tocca terra. Lo slancio, il salto e la scivolata che c'erano finiscono. Da morti e da KO no.
     /// </summary>
-    public void Leap(Vector3 to, double seconds, double arcHeight)
+    public void Leap(Vector3 to, double liftSeconds, double flightSeconds, double arcHeight)
     {
-        if (IsDead || IsDown || !(seconds > 0))
+        if (IsDead || IsDown || !(flightSeconds > 0))
         {
             return;
         }
@@ -508,16 +510,33 @@ public partial class PlayerController : CharacterBody3D
         _jump.Stop();
         _slide.Forget();
         _dash.Forget();
-        (_isLeaping, _leapFrom, _leapTo, _leapSeconds, _leapArc, _leapElapsed) = (true, ToCore(GlobalPosition), ToCore(to), seconds, arcHeight, 0);
-        (Animator.IsSliding, Animator.IsDashing, Animator.IsAirborne) = (false, false, true);
+        (_isLeaping, _leapFrom, _leapTo, _leapSeconds, _leapArc, _leapElapsed, _leapLift) = (true, ToCore(GlobalPosition), ToCore(to), flightSeconds, arcHeight, 0, Math.Max(0, liftSeconds));
+        (Animator.IsSliding, Animator.IsDashing) = (false, false);
+        Velocity = Vector3.Zero;
+        if (_leapLift <= 0)
+        {
+            TakeOff();
+        }
     }
 
-    // Un passo del balzo: la velocità a metà del passo, il volo, e l'arrivo alla fine del tempo o contro un muro.
+    // Un passo del balzo: prima di staccarsi si resta lì; poi la velocità a metà del passo, il volo, e l'arrivo alla fine del tempo o contro un muro.
     private void FlyLeap(float seconds)
     {
         if (IsDead || IsDown)
         {
             EndLeap();
+            return;
+        }
+
+        if (_leapLift > 0)
+        {
+            _leapLift -= seconds;
+            Velocity = Vector3.Zero;
+            if (_leapLift <= 1e-6)
+            {
+                TakeOff();
+            }
+
             return;
         }
 
@@ -539,9 +558,16 @@ public partial class PlayerController : CharacterBody3D
         }
     }
 
+    // Si stacca da terra: il volo parte da dove si è adesso.
+    private void TakeOff()
+    {
+        (_leapLift, _leapFrom) = (0, ToCore(GlobalPosition));
+        Animator.IsAirborne = true;
+    }
+
     private void EndLeap()
     {
-        _isLeaping = false;
+        (_isLeaping, _leapLift) = (false, 0);
         Velocity = Velocity with { X = 0f, Z = 0f };
         Animator.IsAirborne = _jump.IsAirborne;
     }

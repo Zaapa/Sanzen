@@ -1,0 +1,69 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://src/World/AbilityLooks.cs" id="1_looks"]
+[ext_resource type="Script" path="res://src/World/ShardSwarm.cs" id="2_swarm"]
+[ext_resource type="MultiMesh" path="res://asset/effetti/abilita_fiammelle.tres" id="3_flames"]
+[ext_resource type="MultiMesh" path="res://asset/effetti/abilita_filo.tres" id="4_thread"]
+[ext_resource type="PackedScene" path="res://asset/modelli/mod_ghiaccio_piedi.bbmodel" id="5_feet"]
+[ext_resource type="PackedScene" path="res://asset/modelli/mod_ghiaccio_scaglie.bbmodel" id="6_crust"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_pieces"]
+vertex_color_use_as_albedo = true
+roughness = 0.4
+
+[sub_resource type="BoxMesh" id="BoxMesh_pieces"]
+material = SubResource("StandardMaterial3D_pieces")
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dust"]
+shading_mode = 0
+vertex_color_use_as_albedo = true
+
+[sub_resource type="BoxMesh" id="BoxMesh_dust"]
+material = SubResource("StandardMaterial3D_dust")
+
+[node name="AbilityLooks" type="Node3D"]
+script = ExtResource("1_looks")
+Flames = ExtResource("3_flames")
+FlamesCycle = 1.0
+Thread = ExtResource("4_thread")
+ThreadCycle = 1.0
+ThreadHeight = 1.1
+IceFeet = ExtResource("5_feet")
+IceCrust = ExtResource("6_crust")
+IceScale = 0.75
+CrustSpots = PackedVector3Array(-0.2, 1.2, 0, 0.2, 1.2, 0, 0, 0.95, 0.12, 0, 1.5, 0)
+BodyHeight = 1.6
+HeightPerEyes = 1.1
+Most = 12
+MostBursts = 8
+BurstSeconds = 1.2
+Bounds = AABB(-9, -2, -9, 18, 6, 18)
+ShatterPieces = 10
+ShatterDust = 12
+ShatterSeconds = 0.8
+ShatterSpeed = 3.0
+ShatterSize = 0.08
+IceColors = PackedColorArray(0.784, 0.925, 1, 1, 0.29, 0.608, 0.816, 1, 0.925, 0.937, 0.941, 1)
+FrostDust = Color(0.973, 0.965, 0.945, 1)
+
+[node name="Shards" type="MultiMeshInstance3D" parent="."]
+script = ExtResource("2_swarm")
+Shape = SubResource("BoxMesh_pieces")
+Most = 192
+Gravity = 12.0
+Bounce = 0.35
+Friction = 6.0
+Drag = 0.2
+Settle = 0.8
+SpinDegrees = 720.0
+LowShare = 0.5
+
+[node name="Dust" type="MultiMeshInstance3D" parent="."]
+cast_shadow = 0
+script = ExtResource("2_swarm")
+Shape = SubResource("BoxMesh_dust")
+Most = 192
+Gravity = -0.6
+Friction = 2.0
+Drag = 2.5
+LowShare = 0.3
