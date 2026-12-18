@@ -853,9 +853,13 @@ public partial class HandworkScreen : Control
         var grade = reply.Grade ?? ItemGrade.Common;
         ResultTitle.Text = Fill("handwork.result.title", ("item", ItemName(item.Id)), ("grade", Tr($"handwork.grade.{ItemGrades.Name(grade)}")));
         var stat = ItemComparison.Against(item, _carried!.Equipment, _content.Items, _content.Parameters.Inventory.Grades, grade).FirstOrDefault();
+        var values = ItemText.Effects(item, grade, _content.Parameters.Inventory.Grades)
+            .Prepend(stat is null ? null : Fill($"crafting.stat.{stat.Stat.ToString().ToLowerInvariant()}", ("value", Number(stat.Value))))
+            .OfType<string>()
+            .ToList();
         var saved = Saved(recipe);
         ShowResultLines(
-            stat is null ? null : Fill($"crafting.stat.{stat.Stat.ToString().ToLowerInvariant()}", ("value", Number(stat.Value))),
+            values.Count == 0 ? null : string.Join("\n", values),
             reply.Score is { } score ? Fill("handwork.result.score", ("score", Number(score))) : null,
             saved.Count == 0 ? Tr("handwork.result.saved_none") : Fill("handwork.result.saved", ("items", string.Join(", ", saved))),
             Fill("handwork.result.experience", ("value", Number(reply.Experience)), ("job", Tr(ContentTextKeys.NameKey(ContentTextKeys.JobType, recipe.Job.Value)))),

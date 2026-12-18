@@ -33,6 +33,30 @@ public class HandworkMessagesTests
         Assert.NotNull(HandworkAbort.FromBytes(new HandworkAbort().ToBytes()));
     }
 
+    // SNZ-283 (protocollo 44): del calderone viaggiano anche i secondi della mescolata; senza, l'ospite darebbe al calderone metà punteggio.
+    [Fact]
+    public void TheCauldron_CarriesTheStirSeconds()
+    {
+        var finish = new HandworkFinish([new NetHandworkPhase([], 28.0, 26.5), new NetHandworkPhase([2, 1, 2], 0)]);
+
+        var read = HandworkFinish.FromBytes(finish.ToBytes());
+
+        Assert.NotNull(read);
+        Assert.Equal((28.0, 26.5), (read.Phases[0].Seconds, read.Phases[0].StirSeconds));
+        Assert.Equal(0, read.Phases[1].StirSeconds);
+    }
+
+    // SNZ-283: la boccetta in più che l'ospite ha tirato col suo seme arriva a chi ha lavorato; più di una non si legge.
+    [Fact]
+    public void TheAnswer_CarriesTheExtraBottle()
+    {
+        var finished = new HandworkAnswer(HandworkStep.Finish, null, false, 0, "masterwork", 100, 30, [], ExtraProducts: 1);
+
+        Assert.Equal(1, HandworkAnswer.FromBytes(finished.ToBytes())?.ExtraProducts);
+        Assert.Null(HandworkAnswer.FromBytes((finished with { ExtraProducts = 2 }).ToBytes()));
+        Assert.Null(HandworkAnswer.FromBytes((finished with { ExtraProducts = -1 }).ToBytes()));
+    }
+
     [Fact]
     public void TheAnswersAndTheBusyStructure_GoAndComeBack()
     {
@@ -67,7 +91,9 @@ public class HandworkMessagesTests
     [Theory]
     [InlineData(0, 0, true)]
     [InlineData(4, 2, true)]
-    [InlineData(5, 0, false)]
+    [InlineData(5, 2, true)]
+    [InlineData(7, 0, true)]
+    [InlineData(8, 0, false)]
     [InlineData(2, 3, false)]
     [InlineData(-1, 1, false)]
     public void OnlyTheGesturesThatExist_AreShown(int gesture, int hit, bool valid) => Assert.Equal(valid, HandworkGestures.IsValid(gesture, hit));

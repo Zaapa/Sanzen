@@ -870,6 +870,7 @@ public partial class Main : Node3D
                 {
                     Crafting = new CraftingRules(simulation.Content.Recipes, rules, Guid.NewGuid, simulation.Events.Publish),
                     HandworkRules = new HandworkRules(simulation.Content.Parameters.Crafting),
+                    ItemDefs = simulation.Content.Items,
                     Stores = NewStores(simulation.Content),
                     Building = new BuildingRules(simulation.Content.Structures, rules),
                     BaseCamp = match.BaseCamp,

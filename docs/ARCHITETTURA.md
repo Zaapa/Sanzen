@@ -972,6 +972,15 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
   è nello stesso luogo. Chi esce o cade col lavoro aperto lo chiude come *Smetti* (`MatchItems.ForgetHandwork`); quello dopo la colata sta
   nella partita (`openHandwork`, §8.2) e, se l'ospite chiude prima, al prossimo avvio diventa un Comune nel deposito
   (`MatchItems.CloseSavedHandwork`). La prova è `strumenti/test-fucina` (§9.6).
+  **Il Laboratorio** (SNZ-283, `protocolVersion` 44, MINIGIOCO_ALCHIMISTA §7) usa gli stessi messaggi, la stessa struttura occupata e lo stesso
+  lavoro aperto nel salvataggio: la colata è il versamento del mortaio nel calderone. Il seme di `HandworkStart` lo tira sempre l'ospite e
+  `HandworkWork` lo vuole (niente valore di ripiego): decide la testa all'alambicco e la boccetta in più, che l'ospite mette nel deposito
+  (`CraftingRules.Deliver`) e dice in `HandworkAnswer.ExtraProducts`. Del calderone viaggia anche la mescolata (`NetHandworkPhase.StirSeconds`).
+  Un lavoro salvato si chiude sempre come un Comune, senza boccetta in più: il seme non si salva. Gli altri vedono i battiti del mortaio, i
+  tagli e il riempimento dell'alambicco come gesti (`Beat`, `Cut`, `Fill`; il soffietto è `Bellows`, il versamento `Pour`), e gli stadi del
+  calderone su RPC con conferma (`ShowHandworkStage` verso l'ospite, `SeeHandworkStage` verso gli altri, `IHandwork.ShowStage` e
+  `StageSeen`): l'ospite scarta uno stadio che il calderone del lavoro non ha (`HandworkRules.BrewStagesOf`) e manda il colore del liquido,
+  `#rrggbb`, quello della pozione o dei parametri (`HandworkRules.BrewColorOf`). La prova è `strumenti/test-laboratorio` (§9.6).
   **L'interfaccia del lavoro a mano** (SNZ-276, MINIGIOCO_FABBRO §2-§7). «Lavora a mano» (Y) sta accanto a «Lavora» nella lavorazione, per le
   ricette con `handwork`; `UI/HandworkScreen` chiede di cominciare e, al sì, chiude la lavorazione e tiene il focus fino alla chiusura
   dell'esito. Le regole del minigioco stanno in `Rules/Crafting/HandworkPlay` (Sanzen.Core: il mantice, la colata, l'anello, il raffreddamento,
@@ -3243,7 +3252,7 @@ giudica nel **collaudo fra case** della persona (R-6), con una lista.
 
 ### 9.6 Comandi (in `strumenti/`, uno script per verbo)
 
-`build` (esportazione Windows in `build/`), `test-core`, `test-game`, `test-net`, `test-oggetti`, `test-combattimento`, `test-incastri`, `test-tempo`, `test-quote` (SNZ-143), `test-gruppo` (SNZ-130), `test-console` (SNZ-213), `test-boss` (SNZ-40: il comando «boss», le mosse del Re dei Lumi col caso fissato e l'uscita verso la città, `BossCheck`), `test-costruire` (SNZ-26), `test-fucina` (SNZ-275: il lavoro a mano fra l'ospite e un client che bara), `test-interfaccia` (SNZ-75: il tema «Forgia» su ogni schermata e, con `-Catture`, le catture in `build/da-guardare/forgia/`, ridipinte senza finestra), `import`, `format`,
+`build` (esportazione Windows in `build/`), `test-core`, `test-game`, `test-net`, `test-oggetti`, `test-combattimento`, `test-incastri`, `test-tempo`, `test-quote` (SNZ-143), `test-gruppo` (SNZ-130), `test-console` (SNZ-213), `test-boss` (SNZ-40: il comando «boss», le mosse del Re dei Lumi col caso fissato e l'uscita verso la città, `BossCheck`), `test-costruire` (SNZ-26), `test-fucina` (SNZ-275: il lavoro a mano fra l'ospite e un client che bara), `test-laboratorio` (SNZ-283: il lavoro a mano al Laboratorio, un client lavora e l'ospite guarda), `test-interfaccia` (SNZ-75: il tema «Forgia» su ogni schermata e, con `-Catture`, le catture in `build/da-guardare/forgia/`, ridipinte senza finestra), `import`, `format`,
 `verifica_modelli` (dalla T-063; non usa Godot), `icone` (SNZ-199; non usa Godot).
 Ogni script lancia Godot solo con `--headless`, legge il percorso da `SANZEN_GODOT`, termina col codice
 d'uscita del test e scrive l'uscita lunga in un file sotto `build/log/`.

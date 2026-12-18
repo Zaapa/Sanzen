@@ -477,6 +477,12 @@ inventory.kind.product,Prodotto,Product
 inventory.value.damage,Danno +{value},Damage +{value}
 inventory.value.defense,Difesa {value},Defence {value}
 inventory.value.heal,Cura {value},Heals {value}
+inventory.effect.damage.add,Danno {value} per {seconds} s,Damage {value} for {seconds} s
+inventory.effect.damage.multiply,Danno {value}% per {seconds} s,Damage {value}% for {seconds} s
+inventory.effect.damage_reduction.add,Difesa {value} per {seconds} s,Defence {value} for {seconds} s
+inventory.effect.damage_reduction.multiply,Difesa {value}% per {seconds} s,Defence {value}% for {seconds} s
+inventory.effect.max_health.add,Vita {value} per {seconds} s,Health {value} for {seconds} s
+inventory.effect.max_health.multiply,Vita {value}% per {seconds} s,Health {value}% for {seconds} s
 inventory.give_to,Dai a {name},Give to {name}
 inventory.fill_test,Riempi (prova),Fill (test)
 inventory.ground,A terra qui vicino,On the ground nearby

@@ -727,6 +727,22 @@ public partial class MatchSync : Node
         }
     }
 
+    /// <summary>
+    /// Lo stadio del calderone del giocatore di questo PC, per gli altri nello stesso luogo (SNZ-283): un numero, senza risposta, ma con
+    /// conferma: il colore del liquido resta fino allo stadio dopo.
+    /// </summary>
+    public void RequestHandworkStage(int stage)
+    {
+        if (_decides)
+        {
+            Items?.DecideStage(HostPeer, stage);
+        }
+        else if (IsClient && _hostInWorld)
+        {
+            RpcId(HostPeer, MethodName.ShowHandworkStage, stage);
+        }
+    }
+
     /// <summary>Sull'ospite: la risposta a una richiesta del lavoro a mano del client <paramref name="peer"/> (SNZ-275).</summary>
     public void SendHandworkAnswer(int peer, HandworkAnswer answer)
     {
@@ -739,6 +755,18 @@ public partial class MatchSync : Node
     {
         ArgumentNullException.ThrowIfNull(busy);
         Send(peer, MethodName.ShowHandworkBusy, busy.ToBytes());
+    }
+
+    /// <summary>
+    /// Sull'ospite: lo stadio del calderone del peer <paramref name="worker"/> che lavora a mano, col colore del liquido, al client
+    /// <paramref name="peer"/> nello stesso luogo (SNZ-283).
+    /// </summary>
+    public void SendHandworkStage(int peer, int worker, int stage, string color)
+    {
+        if (IsHost && IsInWorld(peer))
+        {
+            RpcId(peer, MethodName.SeeHandworkStage, worker, stage, color);
+        }
     }
 
     /// <summary>Sull'ospite: il gesto del peer <paramref name="worker"/> che lavora a mano, al client <paramref name="peer"/> nello stesso luogo (SNZ-275).</summary>
@@ -1526,6 +1554,16 @@ public partial class MatchSync : Node
         }
     }
 
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ShowHandworkStage(int stage)
+    {
+        var peer = Multiplayer.GetRemoteSenderId();
+        if (IsHost && Session!.IsInWorld(peer))
+        {
+            Items?.DecideStage(peer, stage);
+        }
+    }
+
     [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     private void AnswerHandwork(byte[] data)
     {
@@ -1550,6 +1588,15 @@ public partial class MatchSync : Node
         if (IsClient)
         {
             Items?.SeeGesture(worker, gesture, hit);
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void SeeHandworkStage(int worker, int stage, string color)
+    {
+        if (IsClient)
+        {
+            Items?.SeeStage(worker, stage, color);
         }
     }
 
