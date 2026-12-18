@@ -7,7 +7,7 @@ namespace Sanzen.Core.Rules.Combat;
 /// preso di mira, e <see cref="CombatParameters.SheatheAfterSeconds"/> dopo l'ultimo di questi la ripone. Il comando la estrae e la ripone
 /// quando si vuole: estratta così resta fuori finché non lo si ripreme, e riposta così torna in mano al prossimo colpo, dato o preso.
 /// <para>Chi ha un'arma con cui non sa ancora colpire (<c>showsWeapon</c> falso in <c>classi.json</c>) la prende solo col comando, e per
-/// colpire la ripone.</para>
+/// colpire la ripone; il tiro invece la tiene in mano (<see cref="Shot"/>).</para>
 /// Non tocca danni né tempi: dice solo che cosa si vede.
 /// </summary>
 /// <param name="parameters">I tempi.</param>
@@ -34,6 +34,12 @@ public sealed class WeaponDraw(CombatParameters parameters, bool strikesWithIt)
             (IsDrawn, _isHeld) = (false, false);
         }
     }
+
+    /// <summary>
+    /// Ha tirato (SNZ-358): l'arco è l'arma con cui si tira, anche per chi non colpisce con la sua arma, e il tiro lo tiene in mano come un colpo
+    /// tiene la spada. Estratto col comando, come lo estrae la mira, resta in mano finché non lo si ripreme.
+    /// </summary>
+    public void Shot() => Blow();
 
     /// <summary>Ha preso un colpo.</summary>
     public void Hurt()

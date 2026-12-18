@@ -123,6 +123,12 @@ public static class ShotCheck
             failures.Add($"tiro: dopo il colpo la vita va da {afterHit} a {enemy.Health.Current}, le frecce sono {shots.Count}, la prima ha colpito {shots.FirstOrDefault()?.HasHit}, è ferma {shots.FirstOrDefault()?.IsStopped}, piantata nel nemico {shots.Count > 0 && dummy.IsAncestorOf(shots[0])}: attese una freccia ferma nel nemico e un colpo solo");
         }
 
+        // SNZ-358: dopo il tiro l'arco resta in mano, pronto al tiro dopo; dietro la schiena lo rimette solo il tasto.
+        if (!combat.IsWeaponDrawn || body.Animator.Motion?.IsWeaponInHand != true)
+        {
+            failures.Add($"tiro: un secondo dopo il tiro l'arma è estratta {combat.IsWeaponDrawn} e in mano {body.Animator.Motion?.IsWeaponInHand}: atteso l'arco ancora in mano");
+        }
+
         // 3. Voltati dall'altra parte: la freccia parte e non lo tocca.
         main.Simulation.Tick(new SimTick(0, 60));
         await Aim(host, testPlay, dummy, Mathf.Pi);

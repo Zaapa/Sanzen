@@ -1150,6 +1150,23 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
         }
     }
 
+    // SNZ-358: la pedina di chi tira mostra il tiro come un colpo; chi non colpisce con la sua arma, se la tiene in mano, non la ripone per questo.
+    [Fact]
+    public void PlayAttack_WithTheBowInHand_KeepsItInHand()
+    {
+        var motion = Create();
+        motion.CarryWeapon("draw_back", DrawSeconds, Grip, Clear, strikesWithIt: false, ClassWeapons.Read("archer"));
+        motion.IsWeaponDrawn = true;
+        Run(motion, 1f, 0f, 0f, () => { });
+        Assert.True(motion.IsWeaponInHand);
+        motion.PlayAttack();
+        for (var frame = 1; frame <= 60; frame++)
+        {
+            motion.Step(Frame, 0f, 0f);
+            Assert.True(motion.IsWeaponInHand, $"al fotogramma {frame} dopo il tiro l'arco non è in mano");
+        }
+    }
+
     // Muore per il colpo che gliela farebbe estrarre, o `after` secondi dentro il gesto: ciò che viaggia è ciò che si vede sul suo corpo, e lo
     // vedono uguale il compagno che c'era, indietro di quanto ci mette la rete, e chi entra dopo.
     [Theory]

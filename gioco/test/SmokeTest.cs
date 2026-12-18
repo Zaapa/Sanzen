@@ -150,7 +150,8 @@ public partial class SmokeTest : Node
     {
         "lavoro-a-mano" => await HandworkCheck.Run(this, scene),
         "inventario" => await InventoryScreenCheck.Run(this, scene),
-        _ => [$"--solo: nessuna prova si chiama «{name}» (ci sono: lavoro-a-mano, inventario)"],
+        "tiro" => await ShotCheck.Run(this, scene),
+        _ => [$"--solo: nessuna prova si chiama «{name}» (ci sono: lavoro-a-mano, inventario, tiro)"],
     };
 
     /// <summary>
