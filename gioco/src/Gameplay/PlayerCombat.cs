@@ -35,6 +35,8 @@ namespace Sanzen.Gameplay;
 /// </summary>
 public partial class PlayerCombat : Node
 {
+    // Il percorso si legge a ogni passo di fisica: da una stringa ne nascerebbe uno nuovo ogni volta (SNZ-296).
+    private static readonly NodePath CasterPath = "../AbilityCaster";
     private static readonly StringName AttackAction = "attack";
 
     /// <summary>Le azioni del rombo, nell'ordine dei posti di <see cref="QuickSlot"/>.</summary>
@@ -72,7 +74,7 @@ public partial class PlayerCombat : Node
     // Da morto o da KO non si combatte.
     private bool IsHelpless => IsDead || IsDown;
 
-    public AbilityCaster Caster => GetNode<AbilityCaster>("../AbilityCaster");
+    public AbilityCaster Caster => GetNode<AbilityCaster>(CasterPath);
 
     /// <summary>Se adesso si può bere una pozione: ce n'è una, la vita non è piena, nessuna schermata ha il focus e l'ospite non sta decidendo sull'inventario.</summary>
     public bool CanDrinkPotion => !UiHasFocus && !InventoryHeld && Combatant is not null && _potions is not null && _inventory is not null && _potions.CanDrink(Combatant, _inventory);

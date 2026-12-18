@@ -46,6 +46,10 @@ public partial class TestPlay : Node3D
     /// <summary>Il parametro (dopo <c>--</c>) che accende i comandi di prova anche in una build esportata.</summary>
     public const string DebugCommandsArgument = "--debug-commands";
 
+    // Si cercano a ogni passo di fisica: da una stringa il percorso nascerebbe nuovo a ogni chiamata (SNZ-296).
+    private static readonly NodePath MatchPath = "Match";
+    private static readonly NodePath EnemiesPath = EnemyPack.NodeName;
+
     /// <summary>Il tasto del comando di prova «nemico ucciso qui».</summary>
     public const Key SimulateKillKey = Key.F9;
 
@@ -155,7 +159,7 @@ public partial class TestPlay : Node3D
     public TestDummy? Dummy => Match?.Entities.Values.OfType<TestDummy>().FirstOrDefault();
 
     /// <summary>I sensi e il bottino dei nemici (SNZ-21).</summary>
-    public EnemyPack Enemies => GetNode<EnemyPack>(EnemyPack.NodeName);
+    public EnemyPack Enemies => GetNode<EnemyPack>(EnemiesPath);
 
     /// <summary>Le icone sopra i nemici che stanno per notarci (SNZ-222); prima che la scena abbia il personaggio non ci sono.</summary>
     public AwarenessMarks? Awareness => GetNodeOrNull<AwarenessMarks>(AwarenessMarks.NodeName);
@@ -178,7 +182,7 @@ public partial class TestPlay : Node3D
     /// <summary>I luoghi del gioco (SNZ-24); senza, c'è solo la scena di prova.</summary>
     public GamePlaces? Places => GetNodeOrNull<GamePlaces>(GamePlaces.NodeName);
 
-    private MatchSync? Match => GetNodeOrNull<MatchSync>("Match");
+    private MatchSync? Match => GetNodeOrNull<MatchSync>(MatchPath);
 
     /// <summary>Se adesso c'è l'invito a rianimare un compagno KO (SNZ-203): gli altri inviti tacciono. Lo mette chi apre la scena; senza, mai.</summary>
     public Func<bool>? OffersRescue { get; set; }

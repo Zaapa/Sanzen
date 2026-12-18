@@ -52,8 +52,10 @@ public sealed class MatchFalls(MatchSync match, Simulation simulation, Func<Matc
             ReturnOwn(own);
         }
 
-        foreach (var present in match.Present)
+        var seats = match.Present;
+        for (var index = 0; index < seats.Count; index++)
         {
+            var present = seats[index];
             if (own is not null && present.CharacterId == own.CharacterId || match.IsDead(present.Peer) || simulation.State.Deaths.IsWaiting(present.CharacterId))
             {
                 continue;

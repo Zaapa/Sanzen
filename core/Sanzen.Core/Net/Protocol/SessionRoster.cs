@@ -12,6 +12,7 @@ public sealed class SessionRoster(Guid hostMemberId = default)
 {
     private readonly Dictionary<int, SessionSeat> _seats = [];
     private readonly Guid _hostMemberId = hostMemberId;
+    private IReadOnlyList<SessionSeat>? _joined;
 
     /// <summary>Il membro dell'ospite: nessun client entra con la sua identità.</summary>
     public Guid HostMemberId => _hostMemberId;
@@ -19,8 +20,11 @@ public sealed class SessionRoster(Guid hostMemberId = default)
     /// <summary>I giocatori della partita, ospite compreso.</summary>
     public int PlayerCount => 1 + _seats.Count;
 
-    /// <summary>I client entrati, cioè accolti e col collegamento completo.</summary>
-    public IReadOnlyList<SessionSeat> Joined => [.. _seats.Values.Where(seat => seat.Connected).OrderBy(seat => seat.PeerId)];
+    /// <summary>
+    /// I client entrati, cioè accolti e col collegamento completo. L'elenco si rifà solo quando un posto cambia: l'ospite lo legge
+    /// a ogni passo di fisica, e costruirlo ogni volta allocava a ogni passo (SNZ-296).
+    /// </summary>
+    public IReadOnlyList<SessionSeat> Joined => _joined ??= [.. _seats.Values.Where(seat => seat.Connected).OrderBy(seat => seat.PeerId)];
 
     /// <summary>Se il peer ha già un posto (accolto, collegato o no).</summary>
     public bool Holds(int peerId) => _seats.ContainsKey(peerId);
@@ -62,6 +66,7 @@ public sealed class SessionRoster(Guid hostMemberId = default)
         }
 
         _seats[peerId] = seat with { Connected = true };
+        _joined = null;
         return true;
     }
 
@@ -70,5 +75,9 @@ public sealed class SessionRoster(Guid hostMemberId = default)
         (_hostMemberId != Guid.Empty && memberId == _hostMemberId) || _seats.Values.Any(seat => seat.MemberId == memberId);
 
     /// <summary>Il client è uscito, caduto o non ha completato l'ingresso: il posto torna libero.</summary>
-    public bool Release(int peerId) => _seats.Remove(peerId);
+    public bool Release(int peerId)
+    {
+        _joined = null;
+        return _seats.Remove(peerId);
+    }
 }
