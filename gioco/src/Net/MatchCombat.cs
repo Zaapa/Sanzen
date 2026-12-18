@@ -73,6 +73,7 @@ public sealed class MatchCombat(
     // (i compagni), che scendono col tempo. Quelli di chi qui combatte stanno sul suo combattente.
     private readonly Dictionary<Guid, int> _toldStatus = [];
     private readonly Dictionary<Guid, CombatStatuses> _shownStatuses = [];
+    private readonly List<Guid> _goneStatuses = [];
     private int _lastNumber;
     private AbilityId _lastAbility;
 
@@ -146,11 +147,7 @@ public sealed class MatchCombat(
         {
             CountDown(delta);
             ShowTold();
-            foreach (var statuses in _shownStatuses.Values)
-            {
-                statuses.Tick(delta);
-            }
-
+            KeepShownStatuses(delta);
             return;
         }
 
@@ -314,7 +311,7 @@ public sealed class MatchCombat(
         if (member.Caster.Cast(abilityId, aim, match.PositionOf(peer), tolerance, EarlySeconds) is { IsSuccess: true })
         {
             match.Strike(peer);
-            PawnOf(member.Combatant.Id)?.ShowAbility(abilityId);
+            PawnOf(member.Combatant.Id)?.ShowAbility(abilityId, member.Caster.GestureOf(abilityId));
             Announce(member.Combatant.Id, abilityId, aim, draw, peer);
         }
     }
@@ -344,7 +341,7 @@ public sealed class MatchCombat(
         }
 
         member.Combatant.Face(yaw);
-        member.Combatant.Guard?.Hold(isHeld && !member.Combatant.Health.IsDead && !member.Combatant.Health.IsDown);
+        member.Combatant.HoldGuard(isHeld && !member.Combatant.Health.IsDead && !member.Combatant.Health.IsDown); // giù durante il turbine (SNZ-299)
         return member.Combatant.Guard is { IsRaised: true };
     }
 
@@ -468,6 +465,7 @@ public sealed class MatchCombat(
         avatar.GetNode<Hurtbox>("Hurtbox").Combatant = combatant;
         var caster = avatar.GetNode<AbilityCaster>("AbilityCaster");
         caster.Bind(simulation, combatant);
+        caster.Origin = () => match.PositionOf(peer); // i colpi del turbine (SNZ-299) dall'ultima posizione buona, come l'uso
         GD.Print($"{Tag} il personaggio {character.CharacterId:D} del peer {peer} combatte: livello {level}, vita {combatant.Health.Current}");
         _untilDelay = 0;
         return _members[peer] = new Member(peer, combatant, caster, character.Equipment, worn);
@@ -638,7 +636,7 @@ public sealed class MatchCombat(
         }
 
         var abilityId = new AbilityId(used.AbilityId);
-        pawn.ShowAbility(abilityId);
+        pawn.ShowAbility(abilityId, simulation.Content.Abilities.TryGet(abilityId, out var ability) ? ability.Gesture : null); // il gesto suo, come il giro del turbine (SNZ-299)
         if (used.IsFinite && simulation.Content.Abilities.TryGet(abilityId, out _) && pawn.GetNodeOrNull<AbilityCaster>("AbilityCaster") is { } caster)
         {
             caster.Watch(simulation);
@@ -646,7 +644,10 @@ public sealed class MatchCombat(
         }
     }
 
-    /// <summary>L'ospite non ha accettato una richiesta: se è l'ultima, la ricarica che aveva fatto partire non c'è più, e la stamina che aveva speso torna.</summary>
+    /// <summary>
+    /// L'ospite non ha accettato una richiesta: se è l'ultima, la ricarica che aveva fatto partire non c'è più, la stamina che aveva speso torna, e
+    /// un'abilità a colpi che aveva cominciato a mostrare finisce (SNZ-299).
+    /// </summary>
     public void Receive(AbilityRefusal? refusal)
     {
         if (refusal is null)
@@ -661,6 +662,11 @@ public sealed class MatchCombat(
             {
                 own.Abilities.CancelCooldown(_lastAbility);
                 own.Stamina?.Refund(_lastSpent);
+                if (own.Pulses.Ability == _lastAbility)
+                {
+                    own.Pulses.Stop(); // il turbine che l'ospite non ha accettato non gira più (SNZ-299)
+                }
+
                 _lastSpent = default;
             }
         }
@@ -708,6 +714,32 @@ public sealed class MatchCombat(
 
             events.Raise(new CombatantDamaged(update.CombatantId, source, update.Lost, update.Health) { Guard = update.Guard, Burn = update.Burn });
         }
+    }
+
+    // Sul client, gli stati mostrati a parte (SNZ-298): scendono col tempo, e quelli finiti, o di chi ora combatte qui (un nemico comparso: passano a
+    // lui), si tolgono, così un nemico scomparso non li lascia indietro (dalla review di SNZ-298). La lista è sempre la stessa: nessuna allocazione a ogni passo.
+    private void KeepShownStatuses(double delta)
+    {
+        foreach (var (id, statuses) in _shownStatuses)
+        {
+            statuses.Tick(delta);
+            if (simulation.State.Combat.TryGet(id, out var combatant))
+            {
+                combatant.Statuses.Show(statuses.Snapshot()); // detti prima che comparisse: passano a lui
+                _goneStatuses.Add(id);
+            }
+            else if (!statuses.IsAny)
+            {
+                _goneStatuses.Add(id);
+            }
+        }
+
+        foreach (var id in _goneStatuses)
+        {
+            _shownStatuses.Remove(id);
+        }
+
+        _goneStatuses.Clear();
     }
 
     /// <summary>Gli stati di qualcuno, detti dall'ospite (SNZ-298): sul suo combattente, se qui combatte, se no a parte; da qui scendono col tempo.</summary>

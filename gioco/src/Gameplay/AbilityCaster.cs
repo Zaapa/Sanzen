@@ -18,7 +18,9 @@ namespace Sanzen.Gameplay;
 /// <para>
 /// Lo chiama solo chi decide (SNZ-92): da soli questo PC, in rete l'ospite, per il suo personaggio e per la pedina di
 /// ogni client, così i bersagli si trovano con lo stesso codice per tutti. Un'abilità con un proiettile (SNZ-20) lo fa partire da qui
-/// (<see cref="ProjectileShot"/>), e i suoi effetti arrivano con lui.
+/// (<see cref="ProjectileShot"/>), e i suoi effetti arrivano con lui. Un'abilità a colpi (SNZ-299, il turbine) parte all'uso col suo tempo
+/// (<see cref="Combatant.Pulses"/>): a ogni colpo dovuto, qui, a ogni passo della fisica, si cercano i bersagli della sua forma da dove sta il corpo
+/// adesso (<see cref="Origin"/>) e Sanzen.Core applica il colpo (<see cref="AbilityService.Pulse"/>).
 /// </para>
 /// </summary>
 public partial class AbilityCaster : Node3D
@@ -43,8 +45,26 @@ public partial class AbilityCaster : Node3D
     /// <summary>La carica dell'ultimo proiettile partito da qui, deciso o mostrato; 0 finché non ne parte uno.</summary>
     public float LastDraw { get; private set; }
 
+    /// <summary>
+    /// Da dove partono i colpi di un'abilità a colpi (SNZ-299); senza, da dove si vede il corpo. Per la pedina di un client l'ospite ci mette la sua
+    /// ultima posizione buona, come per l'uso (<see cref="Cast"/>); <c>null</c> se non ne ha una.
+    /// </summary>
+    public Func<Vector3?>? Origin { get; set; }
+
+    /// <summary>Quanti colpi di abilità a colpi sono partiti da qui, e su quanti bersagli in tutto (SNZ-299).</summary>
+    public (int Pulses, int Hits) Pulsed => (_pulses, _pulseHits);
+
+    private int _pulses;
+    private int _pulseHits;
+
+    // La portata in più della mischia per la pedina di un client, dall'ultimo uso: vale anche per i suoi colpi.
+    private double _pulseReach;
+
     /// <summary>Il bersaglio di un'abilità, dal registro; <c>null</c> finché il corpo non è in partita.</summary>
     public TargetingDef? TargetingOf(AbilityId abilityId) => _simulation?.Content.Abilities.Get(abilityId).Targeting;
+
+    /// <summary>Il gesto di un'abilità, dai dati (SNZ-299, <c>gesture</c>); <c>null</c> se non ne ha uno o il corpo non è in partita.</summary>
+    public string? GestureOf(AbilityId abilityId) => _simulation is not null && _simulation.Content.Abilities.TryGet(abilityId, out var ability) ? ability.Gesture : null;
 
     /// <summary>Un tipo di proiettile, dal registro; <c>null</c> finché il corpo non è in partita.</summary>
     public ProjectileDef? ProjectileOf(ProjectileId projectileId) => _simulation?.Content.Projectiles.Get(projectileId);
@@ -78,6 +98,7 @@ public partial class AbilityCaster : Node3D
 
         var targeting = _simulation.Content.Abilities.Get(abilityId).Targeting.WithMeleeReach(extraReach);
         var start = from ?? body.GlobalPosition;
+        _pulseReach = extraReach;
         var targets = TargetFinder.Find(body, start, aim, targeting);
         var used = _simulation.Abilities.Use(Caster, abilityId, targets, earlySeconds);
         if (used.IsSuccess && targeting.Projectile is { } projectile)
@@ -90,6 +111,25 @@ public partial class AbilityCaster : Node3D
         }
 
         return used;
+    }
+
+    public override void _PhysicsProcess(double delta)
+    {
+        if (Caster is not { Pulses.HasDue: true } || _simulation is null || GetParent() is not Node3D body)
+        {
+            return;
+        }
+
+        // I colpi dovuti dell'abilità a colpi in corso: li prende solo chi decide (AbilityService.Use), e qui non si alloca niente finché non ce n'è uno.
+        while (Caster.Pulses.TryTake(out var abilityId, out var pulse, out var pulses))
+        {
+            var start = Origin?.Invoke() ?? body.GlobalPosition;
+            var targeting = _simulation.Content.Abilities.Get(abilityId).Targeting.WithMeleeReach(_pulseReach);
+            var targets = TargetFinder.Find(body, start, new AimDirection(body.GlobalRotation.Y, 0f), targeting);
+            var hit = _simulation.Abilities.Pulse(Caster, abilityId, pulse, pulses, targets, new System.Numerics.Vector3(start.X, start.Y, start.Z));
+            _pulses++;
+            _pulseHits += hit.IsSuccess ? hit.Value.Targets.Count : 0;
+        }
     }
 
     /// <summary>

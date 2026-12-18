@@ -20,6 +20,24 @@ public class CombatStatusesTests
     private readonly List<IDomainEvent> _published = [];
 
     [Fact]
+    public void ADeadCombatant_LosesItsStatuses_AlsoWhereTheyAreOnlyShown()
+    {
+        var (foe, watched, hero) = (Enemy(Id(1)), Enemy(Id(4)), Player(Id(2)));
+        Assert.True(foe.Statuses.Burn(hero, 2, 5, 1, _published.Add));
+        watched.Statuses.Show(new StatusSnapshot(0, 5, 0, 0, 0, 0, 0, 0, null));
+        var version = foe.Statuses.Version;
+
+        foe.Health.Lose(foe.Health.Current);
+        watched.Health.Show(0);
+        Pass(foe, Step);
+        Pass(watched, Step);
+
+        Assert.False(foe.Statuses.IsAny);
+        Assert.False(watched.Statuses.IsAny);
+        Assert.True(foe.Statuses.Version > version);
+    }
+
+    [Fact]
     public void Taunt_RenewsFromTheStart_TowardsWhoeverTauntedLast()
     {
         var (foe, first, second) = (Enemy(Id(1)), Player(Id(2)), Player(Id(3)));

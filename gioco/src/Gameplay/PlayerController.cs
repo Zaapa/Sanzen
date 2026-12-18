@@ -334,7 +334,7 @@ public partial class PlayerController : CharacterBody3D
 
         camera.HoldsMap = _map.IsOpen;
         Animator.IsHoldingMap = _map.IsOpen;
-        var holdsRun = Input.IsActionPressed(Run) && !camera.IsAimingWeapon && !Combat.IsGuarding && !IsDown && _map.AllowsActions; // con lo scudo alzato non si corre (SNZ-190), da KO nemmeno, con la mappa in mano neanche
+        var holdsRun = Input.IsActionPressed(Run) && !camera.IsAimingWeapon && !Combat.IsGuarding && !Combat.IsPulsing && !IsDown && _map.AllowsActions; // con lo scudo alzato non si corre (SNZ-190), girando nel turbine (SNZ-299), da KO nemmeno, con la mappa in mano neanche
         var holdsCrouch = !isStill && !IsDown && Input.IsActionPressed(Crouch);
         var way = Movement.Velocity(move, camera.LookYaw, 1f);
         var seconds = (float)delta;

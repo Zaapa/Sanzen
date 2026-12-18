@@ -368,6 +368,25 @@ public sealed class CharacterMotion
     /// </summary>
     public void PlayAttack() => _hits.Play(IsArmed, _draw.IsMainStowed);
 
+    /// <summary>
+    /// Parte il gesto di un'abilità (SNZ-299): l'animazione <paramref name="gesture"/>, con l'arma, se il corpo la ha; se no il colpo di sempre
+    /// (<see cref="PlayAttack"/>).
+    /// </summary>
+    public void PlayGesture(string gesture)
+    {
+        if (_clips.TryGetValue(gesture, out var clip))
+        {
+            _hits.PlayGesture(clip);
+        }
+        else
+        {
+            PlayAttack();
+        }
+    }
+
+    /// <summary>Se il corpo ha l'animazione <paramref name="name"/>.</summary>
+    public bool Has(string name) => _clips.ContainsKey(name);
+
     /// <summary>Il colpo con l'arma è andato a segno: la posa di chi colpisce si ferma per <paramref name="seconds"/> secondi, le gambe no.</summary>
     public void HoldHit(float seconds) => _hits.Hold(seconds);
 

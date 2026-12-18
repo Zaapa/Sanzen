@@ -2622,6 +2622,16 @@ non lo fermano. Se non trova niente, il punto è in fondo al raggio. Da lì la d
   fianchi e le teste (non dalla camera), così chi sporge da uno spigolo o da un muretto si colpisce. La fermano le
   cose dello strato `camera` (§7.3); compagni, altri nemici, distruttibili e pezzi con `blocksCamera: false` no. Per un
   client parte dall'ultima posizione buona, come la portata. Ogni `Hurtbox` è una capsula in piedi nel figlio `Collision`.
+- **Attorno** (`circle`, SNZ-299, il turbine) la mira non conta: il cerchio è un cilindro col centro sul petto, largo `radius` e alto
+  `height` sopra e sotto, tutto il giro; il muro lo ferma come in mischia, e per un client ha la stessa portata in più (`remoteReachTolerance`).
+  **Le abilità a colpi** (`pulses`, `durationSeconds`, `paceShare` in `abilita.json`): all'uso partono ricarica, stamina e il loro tempo
+  (`Combatant.Pulses`, `AbilityPulses`), e lo scudo si abbassa; a ogni istante di `pulses`, chi decide (da soli questo PC, in rete l'ospite,
+  dall'ultima posizione buona della pedina: `AbilityCaster.Origin`) cerca di nuovo la forma e applica il colpo (`AbilityService.Pulse`), con gli
+  effetti che valgono a quel colpo (`EffectDef.AppliesOn`: `knockback` con `lastPulse` solo all'ultimo). Finché dura si va a `paceShare` del passo,
+  senza correre e senza scudo; lo scatto, il KO, la morte e il congelamento la fermano, e i colpi che restano non partono. Il client la mostra
+  col suo tempo, senza colpi, e la ferma se l'ospite la rifiuta. Gli altri la vedono da `AbilityUsed`, col gesto dei dati (`gesture`, o il colpo
+  di sempre per chi non ha la clip); i danni arrivano con `HealthUpdate`, e la spinta (`CombatantKnockedBack`, che muove il nemico sull'ospite) con
+  la posizione del nemico: nessun messaggio nuovo.
 - **A distanza** (`projectile`) la direzione ha anche l'**altezza**: va dal punto da cui parte il proiettile
   (sull'asse del corpo, a `launchHeight` metri dai piedi) al punto di mira. Dalla SNZ-20, per scelta della persona, il
   proiettile **cade per il suo peso**; si ferma al primo muro, pavimento o nemico, o dopo il suo tempo di volo; attraversa
@@ -3200,7 +3210,7 @@ un array di definizioni; ogni definizione ha `id` come primo campo. Chiavi `came
 | Punto | Dove | Nella MVP | Come si aggiunge un tipo nuovo |
 |---|---|---|---|
 | **Registri dei contenuti** | `Core/Data` | tutti i file di §8.1 | Una definizione nel file JSON: nessun codice |
-| **Effetti delle abilità** | `Core/Rules/Combat/Effects` | `damage`, `heal`, `modifier` (a tempo), `knockback`, `dash` (li conferma il Game designer con T-019/T-020) | Un record `XxxEffectDef : EffectDef` con discriminatore `type` (polimorfismo di `System.Text.Json`), un `IEffectHandler` e la registrazione; un test di livello 1 |
+| **Effetti delle abilità** | `Core/Rules/Combat/Effects` | `damage`, `heal`, `modifier` (a tempo), `knockback` (SNZ-299: `metres` in `seconds`, lontano dal centro del colpo; `lastPulse`), `dash` (li conferma il Game designer con T-019/T-020) | Un record `XxxEffectDef : EffectDef` con discriminatore `type` (polimorfismo di `System.Text.Json`), un `IEffectHandler` e la registrazione; un test di livello 1 |
 | **Bersagli delle abilità** | `gioco/src/Gameplay/Targeting` | `self`, `melee_arc`, `circle`, `projectile` | Una forma in più è codice Godot e un valore dell'enum: la fisica trova i bersagli, Core applica gli effetti (`AbilityService.Use(caster, abilityId, targets)`). Dalla 1.5 ogni forma riceve la **direzione della mira** (imbardata e inclinazione), non lo sguardo del corpo (§7.6) |
 | **Cervelli dell'IA** | `Core/Rules/Ai` (decisione) e `gioco/src/Gameplay/Enemies` (percezione ed esecuzione) | `chaser` (pattuglia, inseguimento, rinuncia, ritorno: T-021) | Un `IEnemyBrain.Decide(perception, self) → AiIntent` e la registrazione; lo stadio lo sceglie con `brain`; un test di livello 1 sulla decisione |
 | **Eventi di dominio** | `Core/Events` | `PlayerKilled`, `EnemyKilled`, `ItemCrafted`, `ItemsSold`, `DayStarted`, `DungeonEntered`, `DungeonReset` (si aggiungono con le card che li producono) | Un record `IDomainEvent`; chi reagisce si sottoscrive in `SimulationBuilder` |

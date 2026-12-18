@@ -243,11 +243,21 @@ public sealed class CombatStatuses
     /// <summary>Passano <paramref name="deltaSeconds"/> secondi, su chi guarda: gli stati scendono, senza danno.</summary>
     public void Tick(double deltaSeconds) => Tick(deltaSeconds, null);
 
-    /// <summary>Passano <paramref name="deltaSeconds"/> secondi su <paramref name="owner"/>: gli stati scendono, e la bruciatura colpisce quando tocca.</summary>
+    /// <summary>
+    /// Passano <paramref name="deltaSeconds"/> secondi su <paramref name="owner"/>: gli stati scendono, e la bruciatura colpisce quando tocca. Da morto
+    /// li perde tutti.
+    /// </summary>
     internal void Tick(double deltaSeconds, Combatant? owner)
     {
         if (!(deltaSeconds > 0) || !IsAny)
         {
+            return;
+        }
+
+        if (owner is { Health.IsDead: true })
+        {
+            // Un morto non brucia e non resta congelato (SNZ-299, dalla review di SNZ-298): anche dove gli stati si mostrano soltanto.
+            Show(default);
             return;
         }
 

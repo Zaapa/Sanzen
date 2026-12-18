@@ -5,6 +5,7 @@ using Sanzen.Boot;
 using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Data.Parameters;
+using Sanzen.Core.Events;
 using Sanzen.Core.Rules.Ai;
 using Sanzen.Core.Rules.Characters;
 using Sanzen.Core.Rules.Combat;
@@ -79,6 +80,10 @@ public partial class Enemy : CharacterBody3D, IShownGestures, IShownMark
     private DodgeReflex? _reflex;
     private Vector3 _dodgeWay;
     private double _dodgeLeft;
+
+    // La spinta di un colpo (SNZ-299): la velocità in piano e per quanto ancora.
+    private Vector3 _pushVelocity;
+    private double _pushLeft;
 
     /// <summary>Quanto in fretta si gira, in gradi al secondo.</summary>
     [Export]
@@ -257,6 +262,7 @@ public partial class Enemy : CharacterBody3D, IShownGestures, IShownMark
         {
             _caster.Bind(_simulation, Combatant);
             Combatant.Evade = Evade;
+            _events.CombatantKnockedBack += OnKnockedBack;
         }
 
         _home ??= GlobalPosition;
@@ -269,6 +275,7 @@ public partial class Enemy : CharacterBody3D, IShownGestures, IShownMark
 
     public override void _ExitTree()
     {
+        _events.CombatantKnockedBack -= OnKnockedBack;
         _simulation.State.Combat.Remove(Combatant.Id);
         _pack?.Leave(this);
     }
@@ -312,6 +319,16 @@ public partial class Enemy : CharacterBody3D, IShownGestures, IShownMark
     private void Execute(AiIntent intent, AiPerception perception, double delta)
     {
         var seconds = (float)delta;
+        if (_pushLeft > 0)
+        {
+            // Spinto via da un colpo (SNZ-299): l'attacco in preparazione è perso, e va dove lo porta la spinta.
+            (_attackClock, _attack) = (-1, null);
+            _pushLeft -= delta;
+            Velocity = _pushVelocity with { Y = IsOnFloor() ? 0f : Velocity.Y - (Gravity * seconds) };
+            MoveAndSlide();
+            return;
+        }
+
         if (Combatant.IsStaggered || Combatant.Statuses.IsFrozen)
         {
             // Barcolla (SNZ-190), o è congelato (SNZ-298): l'attacco è finito, e sta dov'è.
@@ -358,6 +375,23 @@ public partial class Enemy : CharacterBody3D, IShownGestures, IShownMark
 
         Velocity = velocity with { Y = IsOnFloor() ? 0f : Velocity.Y - (Gravity * seconds) };
         MoveAndSlide();
+    }
+
+    /// <summary>Quante volte è stato spinto via da un colpo (SNZ-299), su chi decide.</summary>
+    public int KnockedBack { get; private set; }
+
+    // Su chi decide: un colpo lo spinge via (SNZ-299), in piano, lontano da dove è partito; dritto all'indietro se è partito da dove sta lui.
+    private void OnKnockedBack(CombatantKnockedBack knocked)
+    {
+        if (knocked.TargetId != Combatant.Id || IsDying)
+        {
+            return;
+        }
+
+        var away = (GlobalPosition - FromCore(knocked.From)) with { Y = 0f };
+        away = away.LengthSquared() > 1e-6f ? away.Normalized() : GlobalBasis.Z;
+        (_pushVelocity, _pushLeft) = (away * (float)(knocked.Metres / knocked.Seconds), knocked.Seconds);
+        KnockedBack++;
     }
 
     // Su chi decide, quando un colpo di attacker sta per prenderlo (Combatant.Evade): se lo vede arrivare e il caso vuole, lo schiva. I secondi

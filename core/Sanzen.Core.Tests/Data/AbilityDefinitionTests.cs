@@ -55,6 +55,17 @@ public class AbilityDefinitionTests
     [InlineData("""{ "shape": "self", "range": 2 }""", "0", """{ "type": "heal", "amount": 3 }""", "targeting", ContentErrorCodes.InvalidValue)]
     [InlineData("""{ "shape": "cone" }""", "0", """{ "type": "heal", "amount": 3 }""", "targeting.shape", ContentErrorCodes.InvalidValue)]
     [InlineData("""{ "shape": "self" }""", "0, \"staminaCost\": -1", """{ "type": "heal", "amount": 3 }""", "staminaCost", ContentErrorCodes.OutOfRange)]
+    [InlineData("""{ "shape": "circle", "height": 1 }""", "0", """{ "type": "damage" }""", "targeting.radius", ContentErrorCodes.OutOfRange)]
+    [InlineData("""{ "shape": "circle", "radius": 3 }""", "0", """{ "type": "damage" }""", "targeting.height", ContentErrorCodes.OutOfRange)]
+    [InlineData("""{ "shape": "melee_arc", "range": 2, "arcDegrees": 90, "radius": 3 }""", "0", """{ "type": "damage" }""", "targeting", ContentErrorCodes.InvalidValue)]
+    [InlineData("""{ "shape": "self" }""", "0, \"durationSeconds\": 1, \"pulses\": [0.6, 0.3]", """{ "type": "damage" }""", "pulses[1]", ContentErrorCodes.OutOfRange)]
+    [InlineData("""{ "shape": "self" }""", "0, \"durationSeconds\": 1, \"pulses\": [1.5]", """{ "type": "damage" }""", "pulses[0]", ContentErrorCodes.OutOfRange)]
+    [InlineData("""{ "shape": "self" }""", "0, \"durationSeconds\": 1", """{ "type": "damage" }""", "pulses", ContentErrorCodes.MissingField)]
+    [InlineData("""{ "shape": "self" }""", "0, \"pulses\": [0.2]", """{ "type": "damage" }""", "durationSeconds", ContentErrorCodes.OutOfRange)]
+    [InlineData("""{ "shape": "self" }""", "0, \"durationSeconds\": 1, \"pulses\": [0.2], \"paceShare\": 0", """{ "type": "damage" }""", "paceShare", ContentErrorCodes.OutOfRange)]
+    [InlineData("""{ "shape": "self" }""", "0, \"gesture\": \" \"", """{ "type": "damage" }""", "gesture", ContentErrorCodes.InvalidValue)]
+    [InlineData("""{ "shape": "self" }""", "0", """{ "type": "knockback", "metres": 0, "seconds": 0.2 }""", "effects[0].metres", ContentErrorCodes.OutOfRange)]
+    [InlineData("""{ "shape": "self" }""", "0", """{ "type": "knockback", "metres": 1, "seconds": 3 }""", "effects[0].seconds", ContentErrorCodes.OutOfRange)]
     public void Load_WrongAbility_IsAnErrorNamingTheField(string targeting, string cooldown, string effect, string field, string code)
     {
         var error = Assert.Single(LoadErrors($$"""{ "entries": [ { "id": "x_bad", "targeting": {{targeting}}, "cooldownSeconds": {{cooldown}}, "effects": [ {{effect}} ] } ] }"""));
@@ -82,6 +93,24 @@ public class AbilityDefinitionTests
         var characterClass = db.Classes.Get(new ClassId("x_class"));
         Assert.Equal(new AbilityId("x_strike"), characterClass.BasicAttack);
         Assert.Equal(new StatModifierDef(StatId.MaxHealth, ModifierKind.Multiply, 0.2), Assert.Single(characterClass.Modifiers));
+    }
+
+    [Fact]
+    public void Load_ReadsTheCircle_ThePulses_ThePace_TheGesture_AndTheKnockback()
+    {
+        var db = Load("""
+            { "entries": [ { "id": "x_whirl", "targeting": { "shape": "circle", "radius": 3, "height": 1.5 }, "cooldownSeconds": 10, "staminaCost": 40,
+              "durationSeconds": 1, "pulses": [0.23, 0.6], "paceShare": 0.5, "gesture": "whirlwind",
+              "effects": [ { "type": "damage", "scale": 0.9 }, { "type": "knockback", "metres": 1, "seconds": 0.2, "lastPulse": true } ] } ] }
+            """);
+
+        var whirl = db.Abilities.Get(new AbilityId("x_whirl"));
+        Assert.Equal((TargetShape.Circle, 3.0, 1.5), (whirl.Targeting.Shape, whirl.Targeting.Radius, whirl.Targeting.Height));
+        Assert.Equal((1.0, 0.5, "whirlwind", true), (whirl.DurationSeconds, whirl.PaceShare, whirl.Gesture, whirl.IsPulsed));
+        Assert.Equal([0.23, 0.6], whirl.Pulses!);
+        Assert.Equal(new KnockbackEffectDef(1, 0.2, LastPulse: true), whirl.Effects[1]);
+        var strike = Load($$"""{ "entries": [ {{Strike}} ] }""").Abilities.Get(new AbilityId("x_strike"));
+        Assert.Equal((0.0, 1.0, null, false), (strike.DurationSeconds, strike.PaceShare, strike.Gesture, strike.IsPulsed));
     }
 
     [Fact]

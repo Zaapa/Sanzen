@@ -519,6 +519,20 @@ public partial class CharacterAnimator : Node
         }
     }
 
+    /// <summary>
+    /// Mostra il gesto di un'abilità (SNZ-299), l'animazione <paramref name="gesture"/> dei dati, con l'arma; chi non la ha mostra il colpo di sempre
+    /// (<see cref="PlayAttack()"/>).
+    /// </summary>
+    public void PlayAttack(string gesture)
+    {
+        _face?.Actions?.Attack();
+        if (Motion is not null)
+        {
+            Motion.IsArmed = true;
+            Motion.PlayGesture(gesture);
+        }
+    }
+
     // Gli scarti dal riposo dello scheletro delle animazioni, sulle ossa di questo corpo che hanno lo stesso nome.
     private List<PoseClip> ReadClips(PoseRig rig)
     {

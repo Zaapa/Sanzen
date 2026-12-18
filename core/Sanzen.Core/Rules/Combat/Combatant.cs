@@ -127,12 +127,25 @@ public sealed class Combatant
     /// </summary>
     public Func<Combatant, double>? Evade { get; set; }
 
-    /// <summary>È cominciato un dash: da ora, per <paramref name="seconds"/> secondi, i colpi non gli fanno danno. Ciò che è già arrivato resta.</summary>
+    /// <summary>
+    /// È cominciato un dash: da ora, per <paramref name="seconds"/> secondi, i colpi non gli fanno danno. Ciò che è già arrivato resta. Lo scatto
+    /// interrompe l'abilità a colpi in corso (SNZ-299): i colpi che restano non partono.
+    /// </summary>
     public void Dodge(double seconds)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(seconds);
         DodgeSecondsLeft = seconds;
+        Pulses.Stop();
     }
+
+    /// <summary>L'abilità a colpi in corso (SNZ-299, il turbine): il suo tempo, i colpi dovuti e l'andatura.</summary>
+    public AbilityPulses Pulses { get; } = new();
+
+    /// <summary>
+    /// Il comando dello scudo è tenuto, o no (SNZ-190, <see cref="ShieldGuard.Hold"/>); durante un'abilità a colpi lo scudo resta giù (SNZ-299). Senza
+    /// scudo non fa niente.
+    /// </summary>
+    public void HoldGuard(bool isHeld) => Guard?.Hold(isHeld && !Pulses.IsOn);
 
     /// <summary>Lo scudo, se la sua classe para (SNZ-190, <c>guard</c> in <c>classi.json</c>); <c>null</c> se no. Spende <see cref="Stamina"/>.</summary>
     public ShieldGuard? Guard { get; init; }
@@ -199,7 +212,7 @@ public sealed class Combatant
 
     /// <summary>
     /// Passano <paramref name="deltaSeconds"/> secondi: ricariche, effetti a tempo, protezione e schivata, scudo e stamina, barcollare e contrattacco, i colpi
-    /// che aspettavano, e gli stati (SNZ-298), coi colpi della bruciatura.
+    /// che aspettavano, gli stati (SNZ-298), coi colpi della bruciatura, e l'abilità a colpi in corso (SNZ-299).
     /// </summary>
     public void Tick(double deltaSeconds)
     {
@@ -232,5 +245,15 @@ public sealed class Combatant
         }
 
         Statuses.Tick(deltaSeconds, this);
+
+        // L'abilità a colpi (SNZ-299) va avanti finché si sta in piedi, vivi e non congelati.
+        if (Health.IsDead || Health.IsDown || Statuses.IsFrozen)
+        {
+            Pulses.Stop();
+        }
+        else
+        {
+            Pulses.Tick(deltaSeconds);
+        }
     }
 }
