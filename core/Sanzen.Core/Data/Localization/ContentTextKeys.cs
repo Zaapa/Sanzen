@@ -67,6 +67,17 @@ public static class ContentTextKeys
             keys.Add(new ContentTextKey(RecipeCategoryType, category, NameKey(RecipeCategoryType, category)));
         }
 
+        // SNZ-308: la battuta di ogni nodo e il testo di ogni sua scelta.
+        foreach (var dialogue in db.Dialogues.All)
+        {
+            var npc = dialogue.Id.Value;
+            foreach (var node in dialogue.Nodes)
+            {
+                keys.Add(new ContentTextKey(DialogueTextKeys.Type, npc, DialogueTextKeys.LineKey(npc, node.Id)));
+                keys.AddRange(node.Choices.Select(choice => new ContentTextKey(DialogueTextKeys.Type, npc, DialogueTextKeys.ChoiceKey(npc, node.Id, choice.Id))));
+            }
+        }
+
         foreach (var species in db.Species.All)
         {
             foreach (var stage in species.Stages)

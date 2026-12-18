@@ -2965,6 +2965,7 @@ Come sono fatti (SNZ-96):
 | `azioni_faccia.json` | Che faccia fa chi compie un'azione (SNZ-152, §7.4): `id` dell'azione, `priority`, `faces` (in fila, `expression` e `seconds`) |
 | `strutture.json`, `ricette.json` | Strutture costruibili (costo, job, deposito, le categorie delle ricette `categories`: SNZ-253), ricette di Fucina e Laboratorio (con la loro `category` e, facoltativo, il lavoro a mano `handwork` con le sue fasi `smelt`, `hammer`, `quench`, `sequence`: SNZ-274, MINIGIOCO_FABBRO §5.2) |
 | `mercanti.json` | Mercanti, cataloghi, soglie e premi di reputazione |
+| `dialoghi.json` | I dialoghi degli NPC (SNZ-308), uno per NPC, con l'`id` dell'NPC (oggi un mercante): `openings` (`node`, `when`: la prima che vale; l'ultima senza condizioni) e `nodes` (`id`, `choices`: `id`, `next` o niente per chiudere, `when`, `effects`). Condizioni (`type`): `time_of_day` (`from`, `to`), `job`, `class`, `race`; effetti: `open_shop`. I testi si ricavano: `dialogue.<npc>.<nodo>` e `dialogue.<npc>.<nodo>.<scelta>` |
 | `specie.json` | Specie e stadi (dalla 1.39): per stadio `visual`, `brain`, `baseStats` (vita, danno, riduzione, velocità), `senses` (vista, sguardo, udito, rinuncia, avviso, rancore), `abilities` (la prima è l'attacco), `loot` (oggetto, quanti, probabilità), `evolveAt` dal secondo, `body` (la capsula e gli occhi, dalla 1.42), `tactics` (schivate e riposizionamento, dalla 1.56), `rank` e `statusResist` (il boss e la resistenza agli stati, facoltativi, dalla 1.62); poi la regola della memoria della specie (T-046) |
 >
 | `specie.json` | Specie e stadi (dalla 1.39): per stadio `visual`, `brain`, `baseStats` (vita, danno, riduzione, velocità), `senses` (vista, sguardo, udito, rinuncia, avviso, rancore), `abilities` (la prima è l'attacco), `loot` (oggetto, quanti, probabilità), `evolveAt` dal secondo; poi la regola della memoria della specie (T-046) |
@@ -3442,6 +3443,7 @@ un array di definizioni; ogni definizione ha `id` come primo campo. Chiavi `came
 | **Eventi di dominio** | `Core/Events` | `PlayerKilled`, `EnemyKilled`, `ItemCrafted`, `ItemsSold`, `DayStarted`, `DungeonEntered`, `DungeonReset` (si aggiungono con le card che li producono) | Un record `IDomainEvent`; chi reagisce si sottoscrive in `SimulationBuilder` |
 | **Sistemi della simulazione** | `Core/Sim` | tempo, ricariche ed effetti a tempo, IA, timer del dungeon | Un `ISimSystem.Tick(SimTick)` nell'elenco ordinato di `SimulationBuilder`; ciò che è giornaliero si sottoscrive a `DayStarted` |
 | **Composizione del dungeon** | `Core/Rules/Dungeon` | `room_graph` (T-039) | Un `IDungeonComposer.Compose(seed, biome, groups)`; il bioma lo sceglie con `composer`. Le stanze stanno in `gioco/livelli/stanze/<gruppo>/`, e ogni tema del bioma nomina il suo gruppo (SNZ-186) |
+| **Condizioni ed effetti dei dialoghi** (SNZ-308) | `Core/Data/Definitions/Dialogue`, `Core/Rules/Dialogue` e `gioco/src/UI/DialogueEffects` | condizioni `time_of_day`, `job`, `class`, `race`; effetto `open_shop` | Una condizione: un record `XxxConditionDef : DialogueConditionDef` con discriminatore `type`, il suo fatto in `DialogueFacts`, un `IDialogueCondition` registrato in `DialogueConditions.Standard`, un test di livello 1. Un effetto: un record `XxxEffectDef : DialogueEffectDef` e il suo gestore in `GameComposition.Dialogues` (ciò che cambia la partita lo fa chi decide) |
 | **Interazioni** | `gioco/src/Gameplay/Interactions` | letto, baule, lotto, mercante, portale, nodo, distruttibile | Un `IInteraction` per tipo di marcatore di `.livello`, registrato in `GameComposition`; la regola che applica sta in Core |
 | **Contenitori di oggetti** | `Core/Rules/Inventory` | inventario del personaggio, baule condiviso | Chi tiene oggetti implementa `IItemContainer`; lavorazione, compravendita e morte lavorano su `IItemContainer`, non sul personaggio |
 | **Trasporto** | `gioco/src/Net/Transport` | `EnetUpnpTransport` | Come in §6.2 |
@@ -3463,7 +3465,7 @@ Sanzen.Core/
 ├─ Rules/
 │  ├─ Stats/ · Inventory/ · Time/                       aree di base
 │  └─ Combat/ (abilità, effetti, danno) · Ai/ · Characters/ · Crafting/ · Economy/ ·
-│     Building/ · World/ (regioni, nodi, distruttibili) · Dungeon/ · Death/ · Evolution/ · Toasts/
+│     Building/ · World/ (regioni, nodi, distruttibili) · Dungeon/ · Death/ · Evolution/ · Toasts/ · Dialogue/
 │                                                       aree di funzione
 ├─ Sim/          GameState (uno stato per area), ISimSystem, SimulationBuilder
 ├─ Save/         modello, serializzazione, Migrations/

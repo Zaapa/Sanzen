@@ -435,6 +435,20 @@ public static class ForgeThemeCheck
             await Frames(host, 2);
         }
 
+        // SNZ-308: la finestra del dialogo, col fabbro.
+        if (main.Dialogue is not { } dialogue || !dialogue.Open("blacksmith"))
+        {
+            failures.Add("forgia: la scena non ha la finestra del dialogo, o il fabbro non parla");
+        }
+        else
+        {
+            await Frames(host, 3);
+            failures.AddRange(await Look(host, shots, main, dialogue, "dialogo", "il dialogo"));
+            failures.AddRange(await ControllerFocusIsEmber(host, null, dialogue, "il dialogo"));
+            dialogue.Close();
+            await Frames(host, 2);
+        }
+
         main.OpenGameMenu();
         await Frames(host, 2);
         if (main.GameMenu is not { } menu)

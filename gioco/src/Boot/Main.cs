@@ -274,7 +274,8 @@ public partial class Main : Node3D
             simulation.Content,
             structure => Crafting?.Open(structure),
             plot => Building?.Open(plot),
-            Gathering);
+            Gathering,
+            talk: npc => Dialogue?.Open(npc) == true);
         GD.Print($"[vestiti] {Wardrobe.Tints.Count} materiali tinti pronti in {Time.GetTicksMsec() - began} ms");
         Session.Relay = Simulation.Content.Parameters.Relay;
         if (ServerOptions.IsRequested(OS.GetCmdlineUserArgs()))
@@ -463,6 +464,7 @@ public partial class Main : Node3D
         });
         ShowCrafting(_carried);
         ShowBuilding(_carried);
+        ShowDialogue(local);
 
         // Sull'ospite: chi è già dentro sa che c'è anche il suo personaggio.
         _match?.AnnouncePresent();

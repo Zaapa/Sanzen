@@ -1,4 +1,5 @@
 using Sanzen.Core.Data.Definitions;
+using Sanzen.Core.Data.Definitions.Dialogue;
 using Sanzen.Core.Data.Ids;
 
 namespace Sanzen.Core.Data.Loading;
@@ -41,6 +42,7 @@ public sealed class ContentCatalog
         new ContentFile<RoomTypeId, RoomTypeDef>("tipologie_stanze.json"),
         new ContentFile<FloorLootId, FloorLootDef>("bottino_piani.json"),
         new ContentFile<GatheringId, GatheringDef>("raccolta.json"),
+        new ContentFile<DialogueId, DialogueDef>("dialoghi.json"),
     ]);
 
     public IReadOnlyList<ContentFile> Files { get; }
