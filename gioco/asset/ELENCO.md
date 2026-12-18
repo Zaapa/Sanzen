@@ -219,7 +219,7 @@ spada e di (−28, 20, 60) l'arco. Dove stanno riposte le armi lo calcola `gener
 Le scrive `prova/genera_abilita.py`, insieme alle clip (sopra) e agli effetti; `--misure` controlla senza scrivere. Il disegno delle abilità è in
 `docs/ABILITA_CLASSE.md`. Misure a scala 0,75, come il corpo; il davanti è −Z. In volo le frecce le mostrano `scenes/visual/fire_arrow.tscn` e `frost_arrow.tscn` (i `visual` di
 `proiettili.json`): scala 0,375 in X e Y e 0,75 in Z, così l'asta è di 2,3 cm e la freccia lunga 1,08 m, come `arrow.tscn`. Render delle clip in
-`mockups/proposte/snz-303/clip-pose.png` (quattro pose per clip, tutte alla stessa scala, dal renderer delle icone).
+`mockups/proposte/snz-303/clip-pose.png` (quattro pose per clip, cinque nel turbine con la partenza, tutte alla stessa scala, dal renderer delle icone).
 
 | File | Triangoli | Uso |
 |---|---|---|

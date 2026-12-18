@@ -100,6 +100,7 @@ def balzo():
 TESA = (15.0, 21.0, -3.0), unitario((1.0, 0.05, -0.32))
 CARICA_T = (14.5, 22.5, 2.5), unitario((0.85, 0.15, 0.5))
 CHIUSA = (9.0, 16.0, -6.0), unitario((-0.1, 0.25, -1.0))
+PARTENZA = (9.8, 20.0, -6.5), PRONTA[1]    # la guardia di partenza col pugno più in fuori e in alto, e il busto non girato: il braccio resta fuori dal petto
 GIRI = ((0, 0.0), (3, -32.0), (6, 40.0), (24, 680.0), (27, 712.0), (30, 720.0))     # campione, gradi del bacino attorno a Y
 
 
@@ -122,7 +123,7 @@ def turbine():
         cc = posa(bacino, busto, testa, CHIUSO, largo)
         return campione, andatura, cc, col_bacino(bacino, pugno), (lama_col_bacino(bacino, lama), filo_di(lama_col_bacino(bacino, lama)))
     return [
-        c(0, None, (0, -0.5, 0, 0, 0, 0), (-2, -6, 0), (2, 8, 0), PRONTA),
+        c(0, None, (0, -0.5, 0, 0, 0, 0), (-2, 0, 0), (2, 8, 0), PARTENZA),
         c(3, 'arriva', (0, -1.8, 0, 0, 0, 0), (-5, -12, 3), (2, 2, 0), CARICA_T),
         c(6, 'dolce', (0, -2.0, 0, 0, 0, 0), (-5, 6, -8), (2, -6, 4), TESA),
         c(24, 'dritta', (0, -2.0, 0, 0, 0, 0), (-5, 6, -8), (2, -6, 4), TESA),
