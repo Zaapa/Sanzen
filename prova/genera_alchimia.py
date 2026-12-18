@@ -301,7 +301,10 @@ def grind():
     contatto = piu(MORTAIO, COLPO)
     lama_giu = unitario((-0.3, -0.6, -0.75))
     pugno_giu = meno(contatto, lungo(lama_giu, PUNTA_PESTELLO))
-    lama_su = unitario((-0.2, -0.75, -0.62))
+    # SNZ-378: in alto il polso alza la testa del pestello verso il davanti (la lama quasi in piano): il braccio è già al limite delle
+    # pieghe e il pugno sale di poco, così è la testa che si stacca dalle erbe di 2,5 unità e ci ricade. Prima la lama restava giù e
+    # la punta scivolava di lato senza alzarsi: dagli occhi il pestello sembrava fermo.
+    lama_su = unitario((-0.25, -0.15, -0.95))
     pugno_su = piu(pugno_giu, (0.3, 1.8, 0.4))
     corpo = chino((-10.0, 0.0, 0.0), (-16.0, 0.0, 0.0))
     filo = perpendicolare((1.0, 0.0, 0.0), lama_giu)
