@@ -68,8 +68,8 @@ public sealed class WedgeCheck
     // camminando, uno dopo l'altro (x, quota dei piedi, z), come li scrive prova/genera_citta_babilonese_livello.py.
     private static readonly Vector3[] ToTheDock =
     [
-        new(55.5f, 10f, 118.5f), new(52.5f, 10f, 120.5f), new(51.5f, 10f, 123.5f), new(54f, 9.5f, 123.5f), new(64f, 4.5f, 123.5f),
-        new(75.5f, 0f, 123.5f), new(79f, 0f, 127.5f), new(83.5f, 0f, 131f), new(83.5f, 0f, 134f),
+        new(65.5f, 10f, 98.5f), new(65.5f, 10f, 100.5f), new(65.5f, 5f, 110.5f), new(65.5f, 0f, 122.5f),
+        new(75.5f, 0f, 124.5f), new(79f, 0f, 127.5f), new(83.5f, 0f, 131f), new(83.5f, 0f, 134f),
     ];
 
     private WedgeCheck(Node host, TestPlay play, List<string> failures)

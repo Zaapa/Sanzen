@@ -29,6 +29,11 @@ VEDUTE = {
     'dall-alto': ((100, 105, 190), (46, 8, 72), 48),
     'dall-altare': ((60, 32, 19.5), (46, 10, 110), 66),
     'al-molo': ((83.5, 1.7, 134.5), (52, 12, 100), 70),
+    # La città ricostruita sulla sagoma (SNZ-363, quarta tornata): dal fondo valle, dal molo, dall'alto, dalla piazza della gilda.
+    'citta-dal-fondo': ((48, 1.7, 128), (48, 16, 60), 80),
+    'citta-dal-molo': ((83.5, 1.7, 134.5), (50, 16, 80), 78),
+    'citta-dall-alto': ((100, 80, 200), (48, 12, 75), 56),
+    'citta-dalla-piazza': ((10, 16.7, 98.5), (60, 16, 60), 78),
     # Lo schizzo della sagoma sulla montagna (prova/sagoma_citta_montagna.py).
     'sagoma-dal-fondo': ((48, 1.7, 131), (48, 40, 60), 84),
     'sagoma-dal-molo': ((80, 1.7, 136), (44, 34, 70), 84),
@@ -43,6 +48,8 @@ COLORI = [
     ('bab_colonna', '#e9dcc0'), ('bab_ponte', '#d8c497'), ('bab_ruscello', '#55a3b8'), ('bab_cascata', '#9fd3df'),
     ('bab_braciere', '#cf9f45'), ('bab_anfora', '#c07b58'), ('bab_vas', '#c07b58'), ('bab_tenda', '#b04842'),
     ('bab_palma', '#715a40'), ('bab_felce', '#4c7b3a'), ('bab_cespuglio', '#c96690'), ('bab_rampicante', '#3f6c42'),
+    ('bab_roccia', '#b49a6c'), ('bab_pieno', '#d9c59a'), ('bab_soletta', '#cdb68a'), ('bab_soffitto', '#ddc89c'), ('bab_prato', '#5f9a3e'),
+    ('bab_siepe', '#3f7a34'), ('bab_cipresso', '#2f5e2e'), ('bab_alberello', '#5f7a3a'), ('bab_fiori', '#c96690'),
     ('contenimento', '#a8957a'), ('grotta_buio', '#2e2620'), ('vetta', '#8d8378'), ('crinale', '#6f7552'), ('laghetto', '#3b7fa0'), ('cascata', '#9fd3df'), ('terreno_erba', '#5a8c3e'),
     ('terreno_terra', '#8a6d4a'), ('sentiero', '#b49a72'), ('scalinata', '#d4c096'), ('muro_ala', '#c9b386'),
     ('muro_pietra_chiara', '#d6cdbb'), ('muro_intonaco', '#e0d2b4'), ('muro_legno', '#8a6a4a'), ('tetto', '#5a5f6e'),

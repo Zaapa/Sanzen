@@ -7,7 +7,7 @@ tipo edificio
 dimensioni 21 7 16
 
 legenda
-K bab_terrazza
+K bab_soffitto
 P bab_assi
 L bab_lastricato
 W bab_muro

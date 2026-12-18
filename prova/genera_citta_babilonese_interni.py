@@ -2,7 +2,8 @@
 edifici (gioco/livelli/edifici/citta_*.livello) che la città mette in quota sulle sue terrazze
 (prova/genera_citta_babilonese_livello.py).
 
-Muri di pietra babilonese (SNZ-357): `bab_muro` alto 3 m, sopra due file di `bab_muro_basso`, il tetto piano di lastre a 5 m.
+Muri di pietra babilonese (SNZ-357): `bab_muro` alto 3 m, sopra due file di `bab_muro_basso`, il tetto piano a 5 m di
+`bab_soffitto` (segnaposto di SNZ-382), che da sotto ha la faccia: prima era `bab_terrazza`, aperta sul cielo da dentro.
 La porta è un vano di 2 × 3 m nel muro a sud (l'uscita dell'edificio); davanti, in città, il portale blu.
 Anche le botteghe (fabbro, erborista, alchimista, mercante) e la taverna, sull'impronta di quelle di SNZ-158 che sostituiscono.
 Gli arredi sono quelli babilonesi di SNZ-373; per i mestieri restano i pezzi delle botteghe di prima. Si rilancia uguale:
@@ -31,7 +32,7 @@ def edificio(nome, commento, largo, profondo, porta, arredi, marcatori, porta_la
             pieno[(x, 0, 0)] = 'L'
         for z in range(z0, z1 + 1):
             pieno[(x, 0, z)] = 'P'
-            pieno[(x, 6, z)] = 'K'
+            pieno[(x, 6, z)] = 'K'   # il tetto piano: bab_soffitto, con la faccia anche da sotto (SNZ-363, foto 235356)
             if not (x in (0, largo - 1) or z in (z0, z1)):
                 continue
             vano = z == zporta and porta <= x < porta + porta_larga
@@ -44,7 +45,7 @@ def edificio(nome, commento, largo, profondo, porta, arredi, marcatori, porta_la
     righe = ['sanzen-livello 1'] + [f'// {r}' for r in commento] + [
         '// Lo scrive prova/genera_citta_babilonese_interni.py: non si ritocca a mano.',
         f'nome {nome}', 'tipo edificio', f'dimensioni {largo} {STRATI} {profondo}', '',
-        'legenda', 'K bab_terrazza', f'P {pavimento}', 'L bab_lastricato', 'W bab_muro', 'F bab_muro_basso', '']
+        'legenda', 'K bab_soffitto', f'P {pavimento}', 'L bab_lastricato', 'W bab_muro', 'F bab_muro_basso', '']
     usati = {c for c in pieno.values()}
     righe = [r for r in righe if not (len(r) > 2 and r[1] == ' ' and r[0] in 'KPLWF' and r[0] not in usati)]
     for s in range(STRATI):

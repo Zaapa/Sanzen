@@ -78,9 +78,9 @@ public static class TownCheck
             failures.Add($"città: il portale non è uno solo in 64 25 7.7 ({string.Join("; ", portals.Select(p => $"{p.X} {p.Y} {p.Z}"))})");
         }
 
-        if (!plan.Level.Markers.Any(marker => marker.Kind == LevelMarkerKind.Portal && marker.X == 64 && marker.Layer == 26 && marker.Z == 10))
+        if (!plan.Level.Markers.Any(marker => marker.Kind == LevelMarkerKind.Portal && marker.X == 60 && marker.Layer == 26 && marker.Z == 31))
         {
-            failures.Add("città: manca il marcatore portale 64 26 10");
+            failures.Add("città: manca il marcatore portale 60 26 31");
         }
 
         var space = play.GetWorld3D().DirectSpaceState;
@@ -88,16 +88,16 @@ public static class TownCheck
         using var clock = new PhysicsShapeQueryParameters3D
         {
             Shape = box,
-            Transform = new Transform3D(Basis.Identity, corner + new Vector3(54f, 11.55f, 110f)),
+            Transform = new Transform3D(Basis.Identity, corner + new Vector3(36f, 11.55f, 90f)),
             CollisionMask = uint.MaxValue,
         };
         var inClock = space.IntersectShape(clock, 8);
         if (inClock.Count > 0)
         {
-            failures.Add($"città: nello spazio dell'orologio (x 52-56, z 108-112) c'è qualcosa che ferma ({inClock.Count} corpi)");
+            failures.Add($"città: nello spazio dell'orologio (x 34-38, z 88-92) c'è qualcosa che ferma ({inClock.Count} corpi)");
         }
 
-        if (plan.Pieces.Any(placed => placed.Y >= 9.95f && placed.X > 52f && placed.X < 56f && placed.Z > 108f && placed.Z < 112f && placed.Piece.BlocksWalk))
+        if (plan.Pieces.Any(placed => placed.Y >= 9.95f && placed.X > 34f && placed.X < 38f && placed.Z > 88f && placed.Z < 92f && placed.Piece.BlocksWalk))
         {
             failures.Add("città: nello spazio dell'orologio c'è un pezzo che ferma");
         }
@@ -111,11 +111,11 @@ public static class TownCheck
             failures.Add($"città: chi arriva non sta in piedi al punto d'inizio 79 1 127, in fondo valle ({at})");
         }
 
-        // Dalla terrazza dell'altare, correndo verso nord, ci si ferma contro il portale.
-        await PutPlayer(host, play, corner + new Vector3(64.5f, 25f, 14.5f));
+        // Dalla grotta dell'altare, correndo verso nord, ci si ferma contro il portale (SNZ-363: in fondo alla grotta, a z 28,7).
+        await PutPlayer(host, play, corner + new Vector3(60.5f, 25f, 36.5f));
         await Walk(host, play, new Vector2(0f, -1f), run: true, crouch: false, seconds: 3f);
         at = play.Player.GlobalPosition - corner;
-        if (at.Z > 9.5f || at.Z < 7.8f || Math.Abs(at.Y - 25f) > 0.1f)
+        if (at.Z > 30.5f || at.Z < 28.8f || Math.Abs(at.Y - 25f) > 0.1f)
         {
             failures.Add($"città: correndo a nord sulla terrazza dell'altare non si arriva davanti al portale (si è in {at})");
         }
@@ -382,7 +382,7 @@ public static class TownCheck
         try
         {
             // Sulla strada del mercato, all'aperto: i due mercanti portati a 2 m, uno davanti e uno a destra di chi guarda.
-            var at = corner + new Vector3(40.5f, 13f, 95.5f);
+            var at = corner + new Vector3(47.5f, 10f, 90.5f);
             await PutPlayer(host, play, at);
             var forward = -play.Camera.GlobalBasis.Z;
             forward.Y = 0f;
