@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://b6o3cbtqkxtw2"
+path="res://.godot/imported/icona_frost_arrow.bbmodel-d1350352eb8c88a1f76bbbc484c733be.scn"
+
+[deps]
+
+source_file="res://asset/modelli/icona_frost_arrow.bbmodel"
+dest_files=["res://.godot/imported/icona_frost_arrow.bbmodel-d1350352eb8c88a1f76bbbc484c733be.scn"]
+
+[params]
+

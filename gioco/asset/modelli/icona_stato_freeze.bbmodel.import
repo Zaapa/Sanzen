@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bo5x2t0dhwv5h"
+path="res://.godot/imported/icona_stato_freeze.bbmodel-a303625ff2e7b82cf2785c4d0b7a08ef.scn"
+
+[deps]
+
+source_file="res://asset/modelli/icona_stato_freeze.bbmodel"
+dest_files=["res://.godot/imported/icona_stato_freeze.bbmodel-a303625ff2e7b82cf2785c4d0b7a08ef.scn"]
+
+[params]
+

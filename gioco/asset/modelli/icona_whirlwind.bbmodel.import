@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bkblfo1rln32e"
+path="res://.godot/imported/icona_whirlwind.bbmodel-5ed96773355a43b1d43483f035491fcb.scn"
+
+[deps]
+
+source_file="res://asset/modelli/icona_whirlwind.bbmodel"
+dest_files=["res://.godot/imported/icona_whirlwind.bbmodel-5ed96773355a43b1d43483f035491fcb.scn"]
+
+[params]
+

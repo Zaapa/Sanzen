@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://ynudxx7mto5u"
+path="res://.godot/imported/mod_ghiaccio_piedi.bbmodel-ff59398fd0893a5d4285d78feb7e0ece.scn"
+
+[deps]
+
+source_file="res://asset/modelli/mod_ghiaccio_piedi.bbmodel"
+dest_files=["res://.godot/imported/mod_ghiaccio_piedi.bbmodel-ff59398fd0893a5d4285d78feb7e0ece.scn"]
+
+[params]
+

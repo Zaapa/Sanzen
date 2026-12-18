@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://d1i8b0chv63qf"
+path="res://.godot/imported/icona_fire_arrow.bbmodel-1cecb0bfeceaa86952b5602f47b4b11f.scn"
+
+[deps]
+
+source_file="res://asset/modelli/icona_fire_arrow.bbmodel"
+dest_files=["res://.godot/imported/icona_fire_arrow.bbmodel-1cecb0bfeceaa86952b5602f47b4b11f.scn"]
+
+[params]
+

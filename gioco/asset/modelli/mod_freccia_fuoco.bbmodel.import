@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://cc2txb3spl77d"
+path="res://.godot/imported/mod_freccia_fuoco.bbmodel-42b0f1f36b6a2cc9dbd98f8769cf9c59.scn"
+
+[deps]
+
+source_file="res://asset/modelli/mod_freccia_fuoco.bbmodel"
+dest_files=["res://.godot/imported/mod_freccia_fuoco.bbmodel-42b0f1f36b6a2cc9dbd98f8769cf9c59.scn"]
+
+[params]
+

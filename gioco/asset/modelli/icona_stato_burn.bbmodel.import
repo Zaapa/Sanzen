@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://sk54bl3g50jw"
+path="res://.godot/imported/icona_stato_burn.bbmodel-36259a41585f5543b5cf74e12cc7f5f3.scn"
+
+[deps]
+
+source_file="res://asset/modelli/icona_stato_burn.bbmodel"
+dest_files=["res://.godot/imported/icona_stato_burn.bbmodel-36259a41585f5543b5cf74e12cc7f5f3.scn"]
+
+[params]
+

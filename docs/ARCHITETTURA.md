@@ -1921,6 +1921,8 @@ fino a 3 px dal bordo, il fondo è trasparente e ogni pixel trasparente che lo t
 definizione in `oggetti.json`, SNZ-198, che il comando legge come il gioco, da `ItemDef`) ha un'icona di 128 × 64. Gli stessi modelli danno
 gli stessi pixel: il comando riscrive un PNG solo se i pixel cambiano, toglie le icone degli oggetti che non ci sono
 più e lascia il foglio con tutte le icone, su un fondo scuro e su uno medio, in `build/da-guardare/icone/foglio.png`.
+Allo stesso modo (SNZ-303) ogni `asset/modelli/icona_<nome>.bbmodel`, una figura piatta, è l'icona di un'abilità o di uno stato,
+`gioco/asset/icone/abilita/<nome>.png` di 64 × 64; anche quella cartella è tutta del comando.
 `test-core` (`ItemIconTests`) vuole per ogni oggetto la sua icona, della sua misura e uguale a quella che il comando
 scriverebbe adesso: un modello cambiato senza rilanciare `strumenti/icone` è una prova rossa. Le mostra
 `InventoryScreen` (`ItemIcon`, in `gioco/src/UI/`) nei posti, nell'equipaggiamento e nelle pile a terra.

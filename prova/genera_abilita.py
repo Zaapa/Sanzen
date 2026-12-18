@@ -75,7 +75,7 @@ def guardia(campione, andatura, bacino, piedi, busto=ZERO, testa=ZERO, spada=PRO
     return campione, andatura, c, col_bacino(bacino, pugno), (lama, filo_di(lama))
 
 
-ALTO = (0.0, 2.5, -1.0)    # lo scudo più su e più avanti: accucciati, in volo e nell'impatto
+ALTO = (0.0, 3.5, -2.0)    # lo scudo più su e più avanti: accucciati, in volo e nell'impatto la mano resterebbe nella coscia
 
 
 STACCO, TOCCA = 6, 21      # i campioni: si stacca a 0,2 s, tocca terra a 0,7 s
@@ -88,11 +88,12 @@ def balzo():
         guardia(0, None, (0, -0.5, 0, 0, 0, 0), pari),
         guardia(5, 'dolce', (0, -3.4, 0.6, -6, 0, 0), ((-1.0, 0, -1.4, 0, 8), (0.8, 0, 1.6, 0, -10)), (-1.5, 0, 0), (6, 0, 0), alza=ALTO),
         guardia(STACCO, 'parte', (0, -0.6, 0.2, -6, 0, 0), ((-0.8, 0.6, -1.8, 0, 6), (0.6, 0.3, 1.6, -20, -8)), (-1.5, 0, 0), (5, 0, 0), alza=ALTO),
-        guardia(12, 'arriva', (0, 0, 0, -5, 0, 0), ((-0.6, 3.2, -4.2, 18, 6), (0.6, 2.4, 3.2, -14, -8)), (-1, 0, 0), (3, 0, 0), alza=ALTO),
+        guardia(12, 'arriva', (0, 0, 0, -5, 0, 0), ((-0.6, 2.6, -4.4, 16, 6), (0.6, 2.4, 3.2, -14, -8)), (-1, 0, 0), (3, 0, 0), alza=ALTO),
         guardia(18, 'dolce', (0, 0, 0, -3, 0, 0), ((-0.7, 1.4, -3.2, 6, 6), (0.7, 1.0, 2.2, -4, -8)), (0, 0, 0), (1, 0, 0), alza=ALTO),
         guardia(TOCCA, 'parte', (0, -1.0, 0, -3, 0, 0), ((-1.2, 0, -2.6, 0, 8), (1.0, 0, 2.4, 0, -10)), alza=ALTO),
         guardia(24, 'arriva', (0, -3.4, 0.4, -6, 0, 0), ((-1.2, 0, -2.6, 0, 8), (1.0, 0, 2.4, 0, -10)), (-1.5, 0, 0), (6, 0, 0), alza=ALTO),
-        guardia(30, 'dolce', (0, -0.8, 0, 0, 0, 0), ((-0.8, 0, -2.2, 0, 8), (0.8, 0, 1.8, 0, -10)))]
+        guardia(27, 'dolce', (0, -1.8, 0.2, -3, 0, 0), ((-0.8, 0, -2.2, 0, 8), (0.8, 0, 1.8, 0, -10)), alza=ALTO),
+        guardia(30, 'dolce', (0, -0.5, 0, 0, 0, 0), pari)]  # torna alla guardia da cui è partito
 
 
 # Il turbine: la spada tesa a destra, il filo in avanti (verso dove va girando a sinistra), lo scudo stretto al petto.
@@ -122,19 +123,47 @@ def turbine():
         return campione, andatura, cc, col_bacino(bacino, pugno), (lama_col_bacino(bacino, lama), filo_di(lama_col_bacino(bacino, lama)))
     return [
         c(0, None, (0, -0.5, 0, 0, 0, 0), (-2, -6, 0), (2, 8, 0), PRONTA),
-        c(3, 'arriva', (0, -1.8, 0, 0, 0, 0), (-5, -12, 3), (2, 10, 0), CARICA_T),
+        c(3, 'arriva', (0, -1.8, 0, 0, 0, 0), (-5, -12, 3), (2, 2, 0), CARICA_T),
         c(6, 'dolce', (0, -2.0, 0, 0, 0, 0), (-5, 6, -8), (2, -6, 4), TESA),
         c(24, 'dritta', (0, -2.0, 0, 0, 0, 0), (-5, 6, -8), (2, -6, 4), TESA),
         c(27, 'arriva', (0, -1.6, 0, 0, 0, 0), (-3, 2, -4), (2, 0, 2), TESA),
         c(30, 'dolce', (0, -0.8, 0, 0, 0, 0), (-2, -6, 0), (2, 8, 0), CHIUSA)]
 
 
+LARGHI = (3.7, 1.0)     # x e z del piede destro, girato col corpo; il sinistro allo specchio, (−3,7; −1)
+OGNI = 90.0             # ogni quanti gradi di giro un piede fa un passo: i due a turno, il destro mezzo passo dopo
+SCARTO = {'l': 45.0, 'r': 0.0}
+PASSO_DA = 0.5          # a che punto dei suoi gradi il passo comincia
+
+
+def passo(giro, lato):
+    """Quanto è girato attorno a Y il posto di un piede, e quanto è alzato, coi gradi del corpo: fermo a terra mentre il corpo gira, poi un
+    passo che lo raggiunge e lo passa. Fra il piede e il bacino ci sono al più 45°."""
+    if giro <= 0:      # caricando, i piedi restano dove sono
+        return 0.0, 0.0
+    u = (giro + SCARTO[lato]) / OGNI
+    n = math.floor(u)
+    f = u - n
+    if f < PASSO_DA:
+        return OGNI * n, 0.0
+    t = (f - PASSO_DA) / (1 - PASSO_DA)
+    return OGNI * n + OGNI * t * t * (3 - 2 * t), 1.6 * math.sin(math.pi * t)
+
+
 def gira_turbine(pose):
-    """Il bacino, e con lui tutto il corpo, gira attorno a Y dei gradi di `giro_a`."""
+    """Il bacino, e con lui busto, braccia e testa, gira attorno a Y dei gradi di `giro_a`. I piedi non scivolano: restano piantati mentre il
+    corpo gira e lo seguono a passi, a turno, uno ogni 90° di giro."""
     fuori = []
     for i, p in enumerate(pose):
+        giro = giro_a(i)
         x, y, z = p['pelvis']['rotation']
-        fuori.append({**p, 'pelvis': {**p['pelvis'], 'rotation': (x, y + giro_a(i), z)}})
+        una = {**p, 'pelvis': {**p['pelvis'], 'rotation': (x, y + giro, z)}}
+        for lato, segno, gy in (('l', -1, 10.0), ('r', 1, -10.0)):
+            dove, alto = passo(giro, lato)
+            dx, _, dz = gira(matrice((0, dove, 0)), (segno * LARGHI[0], 0.0, segno * LARGHI[1]))
+            for pezzo, g in zip(('thigh', 'shin', 'foot'), CORPO.gamba(una, lato, (dx - segno * 2.5, alto, dz, 0.0, dove + gy))):
+                una[f'{pezzo}_{lato}'] = {'rotation': g}
+        fuori.append(una)
     return fuori
 
 
@@ -205,6 +234,7 @@ def misure(nuove):
             else:
                 prove = (('braccio e scudo nel corpo', ('upper_arm_l', 'forearm_l', 'hand_l'), ('torso', 'head', 'pelvis', 'thigh_l', 'thigh_r')),
                          ('braccio della spada nel corpo', ('upper_arm_r', 'forearm_r', 'hand_r'), ('torso', 'head', 'pelvis', 'thigh_l', 'thigh_r')),
+                         ('le gambe fra loro', ('thigh_l', 'shin_l', 'foot_l'), ('thigh_r', 'shin_r', 'foot_r')),
                          ('la spada nel corpo e nel braccio dello scudo', ('arma_r',), ('torso', 'head', 'pelvis', 'thigh_l', 'thigh_r', 'shin_l', 'shin_r', 'upper_arm_l', 'forearm_l', 'hand_l')))
                 fatti = {che: scudo.entra(p, chi, dove) for che, chi, dove in prove}
             for che, dentro in fatti.items():
@@ -455,19 +485,22 @@ def icona_turbine():
     d = Disegno()
     c = (14.5, 14.5)
 
-    def anello(r0, r1, da, a):
-        def dentro(x, y):
-            g = math.degrees(math.atan2(y - c[1], x - c[0])) % 360
-            return r0 <= math.hypot(x - c[0], y - c[1]) <= r1 and (da <= g <= a if da < a else g >= da or g <= a)
-        return dentro
-    d.forma(anello(11.0, 14.0, 110, 50), 'ferro', 3)
-    d.forma(anello(6.8, 9.2, 290, 220), 'ferro', 2)
-    # La punta della freccia del giro, in fondo all'anello di fuori, che va in senso antiorario.
-    def punta_giro(x, y):
-        a = math.radians(50)
-        u, v = (x - c[0]) * math.cos(a) + (y - c[1]) * math.sin(a) - 12.5, -(x - c[0]) * math.sin(a) + (y - c[1]) * math.cos(a)
-        return v >= -0.5 and abs(u) <= 3.6 - 0.75 * (v + 0.5) and v <= 4.5
-    d.forma(punta_giro, 'ferro', 3)
+    def giro(da, a, raggio=9.8):
+        """Un arco del giro in senso antiorario da `da` ad `a` gradi, che finisce con la sua punta; d'oro come la freccia del balzo: il movimento."""
+        punti = [(c[0] + raggio * math.cos(math.radians(g)), c[1] + raggio * math.sin(math.radians(g))) for g in range(da, a + 1, 5)]
+        d.tratto(punti, 2.6, 'oro')
+        g = math.radians(a)
+        fuori, avanti = (math.cos(g), math.sin(g)), (-math.sin(g), math.cos(g))
+        base = (c[0] + raggio * fuori[0], c[1] + raggio * fuori[1])
+
+        def punta(x, y):
+            dx, dy = x - base[0], y - base[1]
+            u, v = dx * avanti[0] + dy * avanti[1], dx * fuori[0] + dy * fuori[1]
+            return -0.8 <= u <= 6.0 and abs(v) <= 4.2 * (1 - u / 6.0) + 0.2
+        d.forma(punta, 'oro')
+    # Due archi che girano, con la punta, e la spada che passa nei due vuoti.
+    giro(62, 190)
+    giro(242, 370)
     d.tratto([(9, 9), (22, 22)], 3.0, 'ferro', 1)
     d.tratto([(9.5, 9.5), (22, 22)], 1.0, 'ferro', 3)
     d.tratto([(5.5, 9.5), (9.5, 5.5)], 2.0, 'oro')
