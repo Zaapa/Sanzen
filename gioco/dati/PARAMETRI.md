@@ -93,6 +93,11 @@ percorso (`sezione.campo`).
 | `relay.directAttemptSeconds` | Tentativo diretto in rete locale prima del relay, con un codice di formato 2 | secondi | numero > 0 | 2.0 | R-3 (Unisciti) |
 | `relay.openTimeoutSeconds` | Entro quanto il relay apre la partita, se no «Ospita» mostra il codice di formato 1 | secondi | numero > 0 | 5.0 | R-3 (Ospita) |
 | `relay.pollSeconds` | Ogni quanto chi ospita chiede al relay i client in arrivo | secondi | numero > 0 | 1.0 | R-3 (Ospita) |
+| `aggiornamenti.maxManifestBytes` | I byte al più di `aggiornamento.json`: oltre, il manifesto si rifiuta prima di controllarne la firma (`docs/ARCHITETTURA.md` §12.4, M-1) | byte | intero > 0 | 1048576 | SNZ-340 (manifesto e firma); il client in AG-4 |
+| `aggiornamenti.maxFiles` | Il numero al più dei file di una versione (M-4) | file | intero > 0 | 4096 | SNZ-340 |
+| `aggiornamenti.maxFileBytes` | I byte al più di un file della versione (M-4) | byte | intero > 0, al più `maxTotalBytes` | 1073741824 | SNZ-340 |
+| `aggiornamenti.maxTotalBytes` | I byte al più di tutti i file insieme, e dello zip (M-4) | byte | intero > 0 | 2147483648 | SNZ-340 |
+| `aggiornamenti.freeSpaceFactor` | Quante volte il totale deve stare nello spazio libero prima di scaricare (M-4) | volte | intero > 0 | 2 | SNZ-340; il controllo dello spazio in AG-4 |
 | `enemies.walkShare` | La parte della velocità di corsa (`moveSpeed` dello stadio, `specie.json`) con cui un nemico cammina: pattuglia, va a vedere un rumore, cerca, torna | parte | > 0, al più 1 | 0.45 | SNZ-21 (il Goblin) |
 | `enemies.arriveDistance` | Entro quanto da un punto un nemico ci è arrivato | metri | numero > 0 | 0.6 | SNZ-21 |
 | `enemies.alertSeconds` | Quanto un nemico resta girato verso un rumore, in allerta, prima di andare a vedere | secondi | numero > 0 | 1.2 | SNZ-21 |

@@ -36,7 +36,7 @@ internal static class ParametersReader
             var root = document.RootElement;
             if (root.ValueKind != JsonValueKind.Object)
             {
-                Report(string.Empty, ContentErrorCodes.InvalidShape, "{ \"time\": { … }, \"dungeon\": { … }, \"player\": { … }, \"combat\": { … }, \"progression\": { … }, \"inventory\": { … }, \"interaction\": { … }, \"relay\": { … }, \"face\": { … }, \"enemies\": { … }, \"noise\": { … }, \"death\": { … }, \"knockout\": { … }, \"toasts\": { … }, \"status\": { … } }");
+                Report(string.Empty, ContentErrorCodes.InvalidShape, "{ \"time\": { … }, \"dungeon\": { … }, \"player\": { … }, \"combat\": { … }, \"progression\": { … }, \"inventory\": { … }, \"interaction\": { … }, \"relay\": { … }, \"face\": { … }, \"enemies\": { … }, \"noise\": { … }, \"death\": { … }, \"knockout\": { … }, \"toasts\": { … }, \"status\": { … }, \"aggiornamenti\": { … } }");
                 return null;
             }
 
@@ -172,7 +172,35 @@ internal static class ParametersReader
             CheckToasts(parameters.Toasts, Report);
             CheckCrafting(parameters.Crafting, Report);
             CheckStatus(parameters.Status, Report);
+            CheckUpdates(parameters.Updates, Report);
             return errors.Count > before ? null : parameters;
+        }
+    }
+
+    /// <summary>SNZ-340 (ARCHITETTURA §12.4, M-4): i tetti maggiori di 0, e un file non oltre il totale.</summary>
+    private static void CheckUpdates(UpdateParameters updates, Action<string, string, string> report)
+    {
+        static string Field(string name) => $"{GameParameters.UpdatesGroup}.{JsonNamingPolicy.CamelCase.ConvertName(name)}";
+
+        foreach (var (value, name) in new[]
+        {
+            (updates.MaxManifestBytes, nameof(UpdateParameters.MaxManifestBytes)),
+            (updates.MaxFiles, nameof(UpdateParameters.MaxFiles)),
+            (updates.MaxFileBytes, nameof(UpdateParameters.MaxFileBytes)),
+            (updates.MaxTotalBytes, nameof(UpdateParameters.MaxTotalBytes)),
+            (updates.FreeSpaceFactor, nameof(UpdateParameters.FreeSpaceFactor)),
+        })
+        {
+            if (value <= 0)
+            {
+                report(Field(name), ContentErrorCodes.OutOfRange, $"{value.ToString(CultureInfo.InvariantCulture)} ∉ [1, ∞)");
+            }
+        }
+
+        if (updates.MaxTotalBytes > 0 && updates.MaxFileBytes > updates.MaxTotalBytes)
+        {
+            report(Field(nameof(UpdateParameters.MaxFileBytes)), ContentErrorCodes.OutOfRange,
+                $"{updates.MaxFileBytes.ToString(CultureInfo.InvariantCulture)} > {GameParameters.UpdatesGroup}.maxTotalBytes");
         }
     }
 

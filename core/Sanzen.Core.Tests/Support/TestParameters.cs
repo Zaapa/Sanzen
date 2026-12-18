@@ -38,7 +38,8 @@ public static class TestParameters
               "hammer": { "ringSeconds": 1.0, "pauseSeconds": 0.5, "perfect": 0.08, "good": 0.18, "weight": 2 },
               "quench": { "coolSeconds": 4.0, "strawSeconds": 2.5, "perfectSeconds": 0.4, "goodSeconds": 0.5, "holdSeconds": 1.5, "timingShare": 0.7, "weight": 1 },
               "sequence": { "promptSeconds": 1.0, "pauseSeconds": 0.3, "perfectShare": 0.5, "weight": 1 } } },
-          "status": { "temperedSeconds": 6.0, "temperedSlow": 0.4, "temperedSlowSeconds": 3.0, "chillSlowPerStack": 0.2, "chillMaxStacks": 3, "chillSeconds": 4.0, "bossFreezeSeconds": 1.0, "bossTemperedSeconds": 15.0, "bossTauntShare": 0.5 }
+          "status": { "temperedSeconds": 6.0, "temperedSlow": 0.4, "temperedSlowSeconds": 3.0, "chillSlowPerStack": 0.2, "chillMaxStacks": 3, "chillSeconds": 4.0, "bossFreezeSeconds": 1.0, "bossTemperedSeconds": 15.0, "bossTauntShare": 0.5 },
+          "aggiornamenti": { "maxManifestBytes": 524288, "maxFiles": 100, "maxFileBytes": 1000000, "maxTotalBytes": 3000000000, "freeSpaceFactor": 3 }
         }
 
         """;
