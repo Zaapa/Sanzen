@@ -172,9 +172,6 @@ public partial class TestPlay : Node3D
     /// <summary>I segni del balzo del protettore (SNZ-300): il filo, lo scudo sul compagno protetto e quello che si sceglierebbe.</summary>
     public ShelterMarks? Shelters => GetNodeOrNull<ShelterMarks>(ShelterMarks.NodeName);
 
-    /// <summary>L'aggancio del personaggio di questo PC al nemico (SNZ-267); prima che la scena abbia il personaggio non c'è.</summary>
-    public LockOnKeeper? Lock => GetNodeOrNull<LockOnKeeper>(LockOnKeeper.NodeName);
-
     /// <summary>Chi esegue i comandi della console di prova (SNZ-213).</summary>
     public DebugCommands Commands => GetNode<DebugCommands>(DebugCommands.NodeName);
 
@@ -584,15 +581,8 @@ public partial class TestPlay : Node3D
             AddChild(new ShelterMarks { Name = ShelterMarks.NodeName, Camera = Camera, Player = Player });
         }
 
-        if (Lock is null)
-        {
-            // L'aggancio del guerriero (SNZ-267): solo il personaggio di questo PC.
-            var lockOn = GameScenes.Instantiate<LockOnKeeper>(LockOnKeeper.Scene);
-            lockOn.Name = LockOnKeeper.NodeName;
-            (lockOn.Camera, lockOn.Player, lockOn.Pack) = (Camera, Player, pack);
-            lockOn.Bind(play.Simulation.Content.Parameters.Combat);
-            AddChild(lockOn);
-        }
+        // Colpendo da vicino il personaggio di questo PC si volta verso il nemico davanti (SNZ-356); gli altri lo vedono voltarsi col suo movimento.
+        Player.Combat.Turner = new StrikeTurner(pack, play.Simulation.Content.Parameters.Combat);
     }
 
     // Un nemico prepara un attacco: chi sta entro la sua portata ha l'avviso finché arriva il colpo, se il nemico è fuori schermo (SNZ-94), e prende l'arma in mano.

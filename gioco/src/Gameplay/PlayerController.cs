@@ -823,6 +823,34 @@ public partial class PlayerController : CharacterBody3D
         return aim;
     }
 
+    /// <summary>
+    /// Si colpisce da vicino ora (SNZ-356): come <see cref="FaceAim"/>, ma se <paramref name="turner"/> trova un nemico davanti il colpo va verso di lui e
+    /// il corpo gli si volta in fretta, senza scatti (<see cref="ThirdPersonCamera.TurnBody"/>); la camera resta dov'è. Nella vista frontale, come sempre,
+    /// il corpo resta com'è e il colpo va dove si guarda.
+    /// </summary>
+    public AimDirection? FaceStrike(StrikeTurner? turner)
+    {
+        if (_impulse.Kind != ImpulseKind.None || _isLeaping || GetViewport().GetCamera3D() is not ThirdPersonCamera camera || camera.TakeAim(GlobalPosition) is not { } aim)
+        {
+            return null;
+        }
+
+        if (!camera.HasCrosshair)
+        {
+            return aim;
+        }
+
+        if (turner?.Toward(GlobalPosition, aim.Yaw) is { } toward)
+        {
+            var turn = turner.Parameters;
+            camera.TurnBody(toward, (float)turn.StrikeTurnDegreesPerSecond, (float)turn.StrikeTurnHoldSeconds);
+            return aim with { Yaw = toward };
+        }
+
+        Rotation = new Vector3(0f, aim.Yaw, 0f);
+        return aim;
+    }
+
     /// <summary>L'ospite lo rimette dove dice lui: fermo, e senza finire lo slancio (SNZ-119) o il salto (SNZ-118) che aveva.</summary>
     public void PutBack(Vector3 at)
     {

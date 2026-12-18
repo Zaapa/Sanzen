@@ -2820,7 +2820,9 @@ si ferma sotto `restSpeed` m/s; `vanish` sparisce),
   (il valore fino a SNZ-91) quei colpi andavano a vuoto, e vicino a un muro la direzione saltava di 34° passando la
   soglia. Se il raggio comincia già dentro un nemico, il punto è lì; dentro altro, prosegue.
 - Il calcolo (dal punto alla direzione) è una funzione pura in `Core/Rules/Characters`; il raggio lo fa Godot. Chi
-  usa un'abilità si gira **subito** verso la mira e ci resta per 0,4 s, salvo nella vista frontale (§7.3). Nessun aggancio del bersaglio nella MVP.
+  usa un'abilità si gira **subito** verso la mira e ci resta per 0,4 s, salvo nella vista frontale (§7.3). Nessun aggancio del bersaglio nella MVP:
+  dalla SNZ-356 chi colpisce in `melee_arc` si volta invece, in fretta e senza scatti, verso il nemico vivo più vicino davanti (`combat.strikeTurn*`,
+  `Core/Rules/Combat/StrikeTurn`), e la direzione del colpo è quella; la camera non si muove.
 - In rete la direzione viaggia nella richiesta, e i bersagli li trova l'ospite (§6.1). Da soli, lo stesso codice
   senza messaggi. Un nemico usa le stesse forme, con la direzione decisa dal suo cervello.
 
