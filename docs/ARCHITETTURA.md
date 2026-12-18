@@ -3022,6 +3022,9 @@ valore che non si riconosce, vuol dire «quello del livello», e un `level` che 
 versione 5, `quickBars`, facoltativo: per ogni personaggio che l'ha sistemato, `characterId` e i quattro `items` del rombo delle
 scorciatoie, su, destra, giù, sinistra, `null` per un posto vuoto; dalla SNZ-225, versione 6, `damageNumbers`: se si vedono i numeri del
 danno sopra nemici e alleati, `true` per chi viene dalla 5).
+Accanto, `tutorials.json` (SNZ-377, versione 1, con la stessa scrittura atomica e le stesse regole di versione): `hidden`, gli
+identificatori delle strutture il cui minigioco del lavoro a mano non mostra più la spiegazione prima di cominciare. Sta fuori da
+`settings.json` perché una build che lo conosce non ne cambi la versione: le altre build continuano a leggere le impostazioni.
 Schema (le liste sono array di oggetti):
 
 ```text

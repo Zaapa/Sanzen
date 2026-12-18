@@ -45,17 +45,16 @@ public static class HandworkLook
     /// <summary>Il gesto <paramref name="gesture"/> com'è andato (<paramref name="hit"/>), nella posa <paramref name="pose"/>: la clip e gli effetti.</summary>
     public static void Gesture(CharacterAnimator animator, HandworkBody? body, HandworkGesture gesture, HandworkHit hit, HandworkPose pose)
     {
+        body?.PlayTool(gesture);
         switch (gesture)
         {
             case HandworkGesture.Bellows when pose == HandworkPose.Stir:
-                // Il soffietto del calderone: solo la sinistra, sopra il mestolo che gira.
-                if (animator.ForgeGesture != CharacterMotion.AlchStir)
+                // SNZ-377: un giro di mescolata del giocatore, un giro del mestolo; quello in corso finisce prima che parta il prossimo.
+                if (animator.ForgeGesture != CharacterMotion.AlchStir || animator.IsForgeDone)
                 {
                     animator.PlayForge(CharacterMotion.AlchStir);
                 }
 
-                animator.PlayForgeOver(CharacterMotion.AlchBlow);
-                body?.Puff();
                 break;
             case HandworkGesture.Bellows:
                 animator.PlayForge(CharacterMotion.ForgeBellows);
@@ -66,12 +65,8 @@ public static class HandworkLook
                 animator.PlayForge(CharacterMotion.ForgePour);
                 break;
             case HandworkGesture.Beat:
-                // Il pestello va da sé, in ciclo, a tempo coi battiti: un gesto lo fa partire se non c'è.
-                if (animator.ForgeGesture != CharacterMotion.AlchGrind)
-                {
-                    animator.PlayForge(CharacterMotion.AlchGrind);
-                }
-
+                // SNZ-377: un colpo del pestello per ogni pressione del giocatore.
+                animator.PlayForge(CharacterMotion.AlchGrind);
                 break;
             case HandworkGesture.Cut:
                 // Il primo taglio mette la boccetta sotto il becco, il secondo la toglie.

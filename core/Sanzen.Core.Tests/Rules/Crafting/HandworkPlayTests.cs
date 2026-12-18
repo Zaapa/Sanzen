@@ -302,6 +302,43 @@ public class HandworkPlayTests
         Assert.Equal(3, taken);
     }
 
+    // SNZ-377, la barra degli step: la qualità fin qui è la media pesata dei punteggi delle fasi finite, gli stessi che rifà chi decide;
+    // prima della fine della prima fase non c'è.
+    [Fact]
+    public void TheQualitySoFar_IsTheWeightedScoreOfThePhasesDone_AsTheHostCountsThem()
+    {
+        var recipe = Recipe("forged_sword");
+        var play = new HandworkPlay(Rules, recipe, 3);
+        Assert.Null(play.Quality);
+        Assert.Empty(play.Scores);
+
+        var reports = new List<int>();
+        for (var phase = 0; phase < play.PhaseCount; phase++)
+        {
+            play.Begin();
+            if (phase == 1)
+            {
+                // La martellatura giocata male: nessun colpo, tutti fuori.
+                while (play.State == HandworkPlayState.Playing)
+                {
+                    play.Advance(Frame);
+                }
+            }
+            else
+            {
+                PlayWell(play);
+            }
+
+            reports.Add(Rules.ScoreOf(play.Phase!, play.Report!)!.Value);
+            Assert.Equal(reports, play.Scores);
+            Assert.Equal(Rules.QualityOf(recipe.Handwork!, reports), play.Quality);
+            play.Next();
+        }
+
+        Assert.Equal(Rules.TotalScore(recipe.Handwork!, reports), play.Quality);
+        Assert.True(play.Quality < 100);
+    }
+
     // Gioca la fase in corso senza sbagliare, a 60 fotogrammi al secondo; dice quanti secondi è durata.
     private static double PlayWell(HandworkPlay play)
     {

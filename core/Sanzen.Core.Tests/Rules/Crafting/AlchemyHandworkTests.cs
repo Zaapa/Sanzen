@@ -83,48 +83,48 @@ public class AlchemyHandworkTests
         Assert.Equal([new RecipeItem(Herb, 3)], Rules.MaterialsToTake(brewFirst, 100));
     }
 
-    // §3.2: il termometro sale del 10% a pressione e scende del 12% al secondo; dolce 30-50%, vivo 50-70%; due stadi da 14 s.
+    // SNZ-377, un gesto solo: il fuoco si tiene da sé al centro della fascia del suo stadio (dolce 30-50%, vivo 50-70%), due stadi da 14 s.
     [Fact]
-    public void TheCauldron_CountsTheHeatInTheBandOfItsStage_AndTheStirInItsRange()
+    public void TheCauldron_KeepsItsFireInTheBandOfEachStageByItself()
     {
         var cauldron = Rules.NewCauldron(Brew);
-        Assert.Equal((0, BrewHeat.Low, BellowsHeat.Cold), (cauldron.Stage, cauldron.StageHeat, cauldron.State));
+        Assert.Equal((0, BrewHeat.Low, BellowsHeat.Right), (cauldron.Stage, cauldron.StageHeat, cauldron.State));
+        Assert.Equal(0.4, cauldron.Heat, 9);
 
-        Press(cauldron, 5);
-        Assert.Equal(0.5, cauldron.Heat, 9);
-        Assert.Equal(BellowsHeat.Right, cauldron.State);
+        cauldron.Advance(13.5, 0);
+        Assert.Equal(0.4, cauldron.Heat, 9);
+        cauldron.Advance(1.0, 0);
+        Assert.Equal((1, BrewHeat.Medium, BellowsHeat.Right), (cauldron.Stage, cauldron.StageHeat, cauldron.State));
+        Assert.Equal(0.6, cauldron.Heat, 9);
+        Assert.Equal(14.5, cauldron.SecondsHeatInBand, 9);
+        Assert.Equal(0, cauldron.SecondsStirInBand, 9);
+    }
 
-        cauldron.Advance(1.0, 1.0);
-        Assert.Equal(0.38, cauldron.Heat, 9);
-        Assert.Equal(1.0, cauldron.SecondsHeatInBand, 9);
-        Assert.Equal(1.0, cauldron.SecondsStirInBand, 9);
-
-        cauldron.Advance(1.0, 2.0);
-        Assert.Equal(0.26, cauldron.Heat, 9);
-        Assert.Equal(1.0 + (0.08 / 0.12), cauldron.SecondsHeatInBand, 9);
-        Assert.Equal(1.0, cauldron.SecondsStirInBand, 9);
-        Assert.Equal(BellowsHeat.Cold, cauldron.State);
-
-        Press(cauldron, 8);
-        Assert.Equal((1.0, BellowsHeat.Hot), (cauldron.Heat, cauldron.State));
+    // SNZ-377: la mescolata giusta segue il fuoco: 0,8-1,4 giri al secondo col vivo (centro 0,6), due terzi col dolce (0,4), quattro terzi col
+    // forte (0,8).
+    [Theory]
+    [InlineData(BrewHeat.Low, 0.8 * 2 / 3, 1.4 * 2 / 3)]
+    [InlineData(BrewHeat.Medium, 0.8, 1.4)]
+    [InlineData(BrewHeat.High, 0.8 * 4 / 3, 1.4 * 4 / 3)]
+    public void TheRightStir_FollowsTheFireOfTheStage(BrewHeat heat, double least, double most)
+    {
+        var band = Rules.NewCauldron(new BrewPhaseDef([heat])).StirBand;
+        Assert.Equal(least, band[0], 9);
+        Assert.Equal(most, band[1], 9);
     }
 
     [Fact]
-    public void AtTheChangeOfStage_TheBandMoves_AndAStepAcrossTheChangeIsSplitThere()
+    public void AtTheChangeOfStage_TheStirBandMoves_AndAStepAcrossTheChangeIsSplitThere()
     {
         var cauldron = Rules.NewCauldron(Brew);
-        cauldron.Advance(13.5, 1.0);
-        Press(cauldron, 6);
-        Assert.Equal(0.6, cauldron.Heat, 9);
-        Assert.Equal(BellowsHeat.Hot, cauldron.State);
-        var before = cauldron.SecondsHeatInBand;
 
-        // 0,5 s nel dolce (0,60 → 0,54: sopra 0,50, fuori), poi 0,5 s nel vivo (0,54 → 0,48: dentro fino a 0,50).
+        // Un giro al secondo è troppo per il fuoco dolce (al più 0,93), giusto per il vivo.
+        cauldron.Advance(13.5, 1.0);
+        Assert.Equal(0, cauldron.SecondsStirInBand, 9);
         cauldron.Advance(1.0, 1.0);
 
         Assert.Equal((1, BrewHeat.Medium), (cauldron.Stage, cauldron.StageHeat));
-        Assert.Equal(before + (0.04 / 0.12), cauldron.SecondsHeatInBand, 9);
-        Assert.Equal(14.5, cauldron.SecondsStirInBand, 9);
+        Assert.Equal(0.5, cauldron.SecondsStirInBand, 9);
         Assert.Equal(14.5, cauldron.ElapsedSeconds, 9);
     }
 
@@ -135,23 +135,19 @@ public class AlchemyHandworkTests
         var fine = Rules.NewCauldron(Brew);
         for (var second = 0; second < 30; second++)
         {
-            Press(coarse, 1);
-            Press(fine, 1);
-            coarse.Advance(1.0, 1.1);
+            var turns = coarse.StirBand[0] + 0.05;
+            coarse.Advance(1.0, turns);
             for (var step = 0; step < 100; step++)
             {
-                fine.Advance(0.01, 1.1);
+                fine.Advance(0.01, turns);
             }
         }
 
         Assert.True(coarse.IsOver && fine.IsOver);
         Assert.Equal(28.0, coarse.ElapsedSeconds, 9);
         Assert.Equal(28.0, coarse.SecondsStirInBand, 9);
+        Assert.Equal(coarse.SecondsStirInBand, fine.SecondsStirInBand, 6);
         Assert.Equal(coarse.SecondsHeatInBand, fine.SecondsHeatInBand, 6);
-        Assert.Equal(coarse.Heat, fine.Heat, 9);
-        var heat = coarse.Heat;
-        Press(coarse, 1);
-        Assert.Equal(heat, coarse.Heat);
     }
 
     [Theory]
@@ -160,17 +156,17 @@ public class AlchemyHandworkTests
     [InlineData(1.4, BrewStir.Right)]
     [InlineData(1.41, BrewStir.Fast)]
     [InlineData(double.NaN, BrewStir.Slow)]
-    public void TheStir_IsRightBetweenPointEightAndOnePointFourTurnsASecond(double turns, BrewStir stir) =>
-        Assert.Equal(stir, Rules.NewCauldron(Brew).StirOf(turns));
+    public void TheStir_WithTheLivelyFire_IsRightBetweenPointEightAndOnePointFourTurnsASecond(double turns, BrewStir stir) =>
+        Assert.Equal(stir, Rules.NewCauldron(new BrewPhaseDef([BrewHeat.Medium])).StirOf(turns));
 
-    // §3.2: 50% il calore nella fascia, 50% la mescolata, su tutti gli stadi (2 × 14 s).
+    // SNZ-377: il fuoco si tiene da sé (heatShare 0): conta il tempo con la mescolata nella fascia, su tutti gli stadi (2 × 14 s).
     [Theory]
     [InlineData(28.0, 28.0, 100)]
-    [InlineData(14.0, 28.0, 75)]
-    [InlineData(28.0, 0.0, 50)]
+    [InlineData(14.0, 28.0, 100)]
+    [InlineData(28.0, 0.0, 0)]
     [InlineData(0.0, 0.0, 0)]
-    [InlineData(21.0, 7.0, 50)]
-    public void TheCauldronScore_IsHalfTheHeatAndHalfTheStir(double heat, double stir, int score) =>
+    [InlineData(21.0, 7.0, 25)]
+    public void TheCauldronScore_IsTheStirOnly(double heat, double stir, int score) =>
         Assert.Equal(score, Rules.BrewScore(Brew, heat, stir));
 
     // §3.3: la testa da 2 a 4 s, decisa dal seme dell'ospite: la stessa su ogni PC.
@@ -253,7 +249,7 @@ public class AlchemyHandworkTests
     {
         Assert.Equal(Rules.GrindScore(Grind, [.. Hits(13, HandworkHit.Perfect), HandworkHit.Good]),
             Rules.ScoreOf(Grind, new HandworkPhaseReport([.. Hits(13, HandworkHit.Perfect), HandworkHit.Good], 0)));
-        Assert.Equal(75, Rules.ScoreOf(Brew, new HandworkPhaseReport([], 14.0, 28.0)));
+        Assert.Equal(75, Rules.ScoreOf(Brew, new HandworkPhaseReport([], 28.0, 21.0)));
         Assert.Equal(65, Rules.ScoreOf(Distill, new HandworkPhaseReport([HandworkHit.Miss, HandworkHit.Perfect, HandworkHit.Perfect], 0)));
     }
 
@@ -306,7 +302,7 @@ public class AlchemyHandworkTests
         var withBottle = Enumerable.Range(0, 100).Select(seed => (long)seed).First(seed => Rules.ExtraProductsOf(GreaterWork, ItemGrade.Fine, seed) == 1);
         var without = Enumerable.Range(0, 100).Select(seed => (long)seed).First(seed => Rules.ExtraProductsOf(GreaterWork, ItemGrade.Fine, seed) == 0);
 
-        // mortaio 100, calderone 75, alambicco 60: (100 + 150 + 60) / 4 = 77,5 → 78, Fine.
+        // mortaio 100, calderone 75 (21 s di 28 con la mescolata giusta, SNZ-377), alambicco 60: (100 + 150 + 60) / 4 = 77,5 → 78, Fine.
         Assert.Equal(new HandworkOutcome(true, ItemGrade.Fine, 78, 20, 1), FinishFine(withBottle));
         Assert.Equal(new HandworkOutcome(true, ItemGrade.Fine, 78, 20, 0), FinishFine(without));
     }
@@ -390,17 +386,9 @@ public class AlchemyHandworkTests
     {
         var work = new HandworkWork(GreaterRecipe, Rules, seed);
         Assert.True(work.Pour(new HandworkPhaseReport(Hits(14, HandworkHit.Perfect), 0), 11.0).IsSuccess);
-        var finished = work.Finish([new HandworkPhaseReport([], 14.0, 28.0), new HandworkPhaseReport(Hits(3, HandworkHit.Good), 0)], 40.0);
+        var finished = work.Finish([new HandworkPhaseReport([], 28.0, 21.0), new HandworkPhaseReport(Hits(3, HandworkHit.Good), 0)], 40.0);
         Assert.True(finished.IsSuccess);
         return finished.Value;
-    }
-
-    private static void Press(BrewCauldron cauldron, int times)
-    {
-        for (var press = 0; press < times; press++)
-        {
-            cauldron.Press();
-        }
     }
 
     private static HandworkHit[] Hits(int count, HandworkHit hit) => [.. Enumerable.Repeat(hit, count)];
