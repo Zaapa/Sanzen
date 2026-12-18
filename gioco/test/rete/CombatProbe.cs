@@ -115,7 +115,7 @@ public partial class CombatProbe : Node
             }
 
             _main = GD.Load<PackedScene>(MainScene).Instantiate<Main>();
-            _main.ContentSource = ContentWithTestAbilities(); // SNZ-297: le stesse per ogni processo
+            _main.ContentSource = ContentWithTestAbilities(leaps: _role is "ospite-nemici" or "dario" or "enea"); // SNZ-297: le stesse per ogni processo della partita
             _main.StartsInTestScene = true;
             _main.Places = _main.Places with { IsDungeon = _ => _dungeon };
             AddChild(_main);

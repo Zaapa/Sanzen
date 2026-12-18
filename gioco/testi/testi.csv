@@ -468,6 +468,8 @@ ability.arrow_shot.name,Tiro con l'arco,Bow shot
 ability.arrow_shot.desc,"L'attacco base a distanza: tieni premuto per tendere la corda, rilascia per tirare la freccia verso il mirino.","The basic ranged attack: hold to draw the string, release to shoot the arrow towards the crosshair."
 ability.whirlwind.name,Turbine,Whirlwind
 ability.whirlwind.desc,"Il guerriero ruota con la spada tesa e colpisce due volte tutti i nemici attorno; il secondo colpo li spinge via.","The warrior spins with the sword held out and strikes every enemy around twice; the second blow pushes them away."
+ability.guardian_leap.name,Balzo del protettore,Guardian leap
+ability.guardian_leap.desc,"Il guerriero balza verso il compagno più vicino al mirino, provoca i nemici attorno e per qualche secondo para lui i colpi diretti al compagno; da solo balza in avanti.","The warrior leaps to the ally nearest the crosshair, taunts the enemies around and for a few seconds takes the blows aimed at that ally; alone, the warrior leaps forward."
 ability.goblin_slash.name,Fendente del goblin,Goblin slash
 ability.goblin_slash.desc,"Il goblin alza la lama e la cala su chi ha davanti.","The goblin raises its blade and brings it down on whoever stands before it."
 ability.goblin_cleave.name,Squarcio del veterano,Veteran cleave

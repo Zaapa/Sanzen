@@ -32,6 +32,9 @@ public sealed class AbilityPulses
     /// <summary>A che parte dell'andatura si va: quella dell'abilità mentre dura, se no tutta.</summary>
     public float PaceShare => IsOn ? (float)_ability!.PaceShare : 1f;
 
+    /// <summary>Vero mentre dura un balzo (SNZ-300, la forma <c>ally</c>): in volo non si fa nient'altro, nemmeno un'altra abilità della classe.</summary>
+    public bool IsLeaping => IsOn && _ability!.Targeting.IsLeap;
+
     /// <summary>Quanti secondi mancano alla fine di quella in corso; 0 se non ce n'è una.</summary>
     public double SecondsLeft => IsOn ? _ability!.DurationSeconds - _elapsed : 0;
 

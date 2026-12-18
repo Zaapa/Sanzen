@@ -136,16 +136,40 @@ public sealed class Combatant
         ArgumentOutOfRangeException.ThrowIfNegative(seconds);
         DodgeSecondsLeft = seconds;
         Pulses.Stop();
+        StopWarding(); // e chi protegge smette (SNZ-300)
     }
 
     /// <summary>L'abilità a colpi in corso (SNZ-299, il turbine): il suo tempo, i colpi dovuti e l'andatura.</summary>
     public AbilityPulses Pulses { get; } = new();
 
     /// <summary>
-    /// Il comando dello scudo è tenuto, o no (SNZ-190, <see cref="ShieldGuard.Hold"/>); durante un'abilità a colpi lo scudo resta giù (SNZ-299). Senza
-    /// scudo non fa niente.
+    /// Il comando dello scudo è tenuto, o no (SNZ-190, <see cref="ShieldGuard.Hold"/>); durante un'abilità a colpi lo scudo resta giù (SNZ-299); mentre
+    /// protegge (<see cref="IsWarding"/>, SNZ-300) è alzato da solo. Senza scudo non fa niente.
     /// </summary>
-    public void HoldGuard(bool isHeld) => Guard?.Hold(isHeld && !Pulses.IsOn);
+    public void HoldGuard(bool isHeld)
+    {
+        _guardHeld = isHeld;
+        Guard?.Hold((isHeld || IsWarding) && !Pulses.IsOn);
+    }
+
+    // Il comando dello scudo com'era l'ultima volta, e se proteggeva al passo prima: quando smette o comincia lo scudo si rialza o si riabbassa.
+    private bool _guardHeld;
+    private bool _wasWarding;
+
+    /// <summary>
+    /// Vero mentre protegge (SNZ-300, il balzo del protettore): ha su di sé la protezione che ha messo lui (<see cref="CombatStatuses.Shelter"/>), lo
+    /// scudo è alzato da solo e i colpi diretti al compagno che protegge li prende lui. Finisce se attacca, usa un'abilità, scatta o va KO.
+    /// </summary>
+    public bool IsWarding => Statuses.IsSheltered && Statuses.ShelteredBy == Id;
+
+    /// <summary>Smette di proteggere (SNZ-300): attacca, usa un'abilità o scatta. Il compagno protetto smette di esserlo al suo passo.</summary>
+    public void StopWarding()
+    {
+        if (IsWarding)
+        {
+            Statuses.EndShelter();
+        }
+    }
 
     /// <summary>Lo scudo, se la sua classe para (SNZ-190, <c>guard</c> in <c>classi.json</c>); <c>null</c> se no. Spende <see cref="Stamina"/>.</summary>
     public ShieldGuard? Guard { get; init; }
@@ -254,6 +278,13 @@ public sealed class Combatant
         else
         {
             Pulses.Tick(deltaSeconds);
+        }
+
+        // Comincia o smette di proteggere (SNZ-300): lo scudo si alza da solo, o torna com'è il comando.
+        if (IsWarding != _wasWarding)
+        {
+            _wasWarding = IsWarding;
+            Guard?.Hold((_guardHeld || _wasWarding) && !Pulses.IsOn);
         }
     }
 }

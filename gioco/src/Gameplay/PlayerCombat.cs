@@ -412,12 +412,17 @@ public partial class PlayerCombat : Node
             return null;
         }
 
+        var leap = Caster.LeapOf(ability) is not null ? Caster.PlanLeap(ability, aim) : null; // dove porta il balzo, visto da qui prima di partire (SNZ-300)
         var use = _authority?.Use(Caster, ability, aim);
         if (use is { IsSuccess: true })
         {
             _held?.Stop();
             AbilityUses++;
             ShowGesture(ability);
+            if (leap is { } plan && Caster.LeapOf(ability) is { } flight)
+            {
+                GetParent<PlayerController>().Leap(new Vector3(plan.Landing.X, plan.Landing.Y, plan.Landing.Z), flight.DurationSeconds, flight.Targeting.ArcHeight);
+            }
         }
         else if (use is { IsSuccess: false } refused)
         {

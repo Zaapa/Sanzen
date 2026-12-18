@@ -17,7 +17,8 @@ namespace Sanzen.Gameplay.Targeting;
 /// (<see cref="SameFloor"/>, SNZ-110). Una forma nuova è un valore di <see cref="TargetShape"/> e un ramo qui, con la
 /// sua prova di livello 2. Per <c>projectile</c> (SNZ-20) qui non c'è nessuno: il bersaglio lo trova il proiettile in volo
 /// (<see cref="ProjectileShot"/>), quando arriva. <c>circle</c> (SNZ-299) prende le <see cref="Hurtbox"/> che toccano un cilindro attorno al petto, largo
-/// il raggio e alto l'altezza sopra e sotto, tutto il giro, e che un muro non copre del tutto, come l'arco.
+/// il raggio e alto l'altezza sopra e sotto, tutto il giro, e che un muro non copre del tutto, come l'arco. <c>ally</c> (SNZ-300) non ha bersagli
+/// all'uso: all'atterraggio chi lo usa cerca attorno al punto (<see cref="Around"/>).
 /// </summary>
 public static class TargetFinder
 {
@@ -38,6 +39,43 @@ public static class TargetFinder
         TargetShape.Circle => InCircle(caster, from, targeting),
         _ => [],
     };
+
+    /// <summary>
+    /// Chi sta attorno a <paramref name="from"/>, come se <paramref name="caster"/> stesse lì (SNZ-300: l'atterraggio del balzo): le
+    /// <see cref="Hurtbox"/> che toccano una sfera di <paramref name="radius"/> metri attorno al petto, e che un muro non copre del tutto, come l'arco.
+    /// Chi siano, nemici o compagni, e fin dove valgono gli effetti lo decide Sanzen.Core.
+    /// </summary>
+    public static IReadOnlyList<Combatant> Around(Node3D caster, Vector3 from, double radius)
+    {
+        var found = new List<Combatant>();
+        if (!(radius > 0))
+        {
+            return found;
+        }
+
+        var space = caster.GetWorld3D().DirectSpaceState;
+        var own = caster.GetNode<Hurtbox>("Hurtbox");
+        var chest = own.Center + (from - caster.GlobalPosition);
+        using var reach = new SphereShape3D { Radius = (float)radius };
+        using var query = new PhysicsShapeQueryParameters3D
+        {
+            Shape = reach,
+            Transform = new Transform3D(Basis.Identity, chest),
+            CollideWithAreas = true,
+            CollideWithBodies = false,
+        };
+        using var hits = (Godot.Collections.Array)space.IntersectShape(query, MaxResults);
+        foreach (var entry in hits)
+        {
+            using var hit = entry.AsGodotDictionary();
+            if (hit["collider"].AsGodotObject() is Hurtbox { Combatant: { } combatant } hurtbox && hurtbox != own && !found.Contains(combatant) && IsOpen(space, own, chest, hurtbox))
+            {
+                found.Add(combatant);
+            }
+        }
+
+        return found;
+    }
 
     private static List<Combatant> InCircle(Node3D caster, Vector3 from, TargetingDef targeting)
     {

@@ -436,6 +436,12 @@ def forgia():
     # L'aggancio del guerriero (SNZ-267, LockOnPainter): un rombo piccolo e vuoto sul nemico agganciato, color brace sul suo bordo scuro (dark), discreto.
     t.tipo('LockOnPainter', colori={'mark': colore('#f2a640'), 'dark': colore('#160d09', 0.82)}, costanti={'mark_size': 18, 'line_width': 3})
 
+    # Il balzo del protettore (SNZ-300, ShelterPainter): il filo dorato fra chi protegge e il compagno (thread), lo scudo sopra il compagno protetto
+    # (shield, sul bordo scuro dark) e, solo per il guerriero, lo scudo vuoto sul compagno che il balzo sceglierebbe (preview).
+    t.tipo('ShelterPainter', colori={'thread': colore('#f2c14b', 0.8), 'shield': colore('#f2c14b'), 'dark': colore('#160d09', 0.82),
+                                      'preview': colore('#f6e8d2', 0.9)},
+           costanti={'mark_size': 22, 'line_width': 3})
+
     # L'invito d'interazione (SNZ-217): piccolo, a destra del mirino (offset_x, offset_y dal centro dello schermo), una riga per ogni cosa a
     # portata e al più rows righe; la scelta col ferro acceso a sinistra e il simbolo del tasto, le altre più spente e senza tasto.
     t.tipo('InviteList', base='VBoxContainer', costanti={'separation': 4, 'rows': 4, 'offset_x': 44, 'offset_y': -19, 'key_gap': 10})

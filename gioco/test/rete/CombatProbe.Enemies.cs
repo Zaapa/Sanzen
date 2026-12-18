@@ -55,6 +55,7 @@ public partial class CombatProbe
         await HearOnTheHost();
         await StatusesOnTheHost();
         await WhirlwindOnTheHost();
+        await LeapOnTheHost();
 
         // Uno stadio che lascia sempre qualcosa: il bottino si vede di sicuro.
         var content = _main.Simulation!.Content;
@@ -253,6 +254,7 @@ public partial class CombatProbe
         await SeeHeardOnDario();
         await SeeStatusesOnDario();
         await WhirlwindOfDario();
+        await LeapOfDario();
         var born = (await WaitStep("n-nato")).Split(' ');
         var entity = int.Parse(born[0], CultureInfo.InvariantCulture);
         var id = Guid.Parse(born[1]);

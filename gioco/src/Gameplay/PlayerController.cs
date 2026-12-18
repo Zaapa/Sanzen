@@ -2,6 +2,7 @@ using System;
 using Godot;
 using Sanzen.Core.Common;
 using Sanzen.Core.Rules.Characters;
+using Sanzen.Core.Rules.Combat;
 using Sanzen.World;
 using CoreVector2 = System.Numerics.Vector2;
 
@@ -19,7 +20,9 @@ namespace Sanzen.Gameplay;
 /// invece si scivola (SNZ-119): lo dicono <see cref="Slide"/> e <see cref="Impulse"/>, che dà direzione e velocità finché dura. Premendo
 /// <c>dash</c> si scatta dove ci si sta muovendo, anche in volo (SNZ-113, <see cref="Core.Rules.Characters.Dash"/>). Premendo
 /// <c>jump</c> si salta (SNZ-118): quando si può, quanto si sale e dove si va in aria lo dice <see cref="Core.Rules.Characters.Jump"/>. Mentre
-/// una schermata ha il focus (l'inventario, T-016) il personaggio non risponde al movimento.
+/// una schermata ha il focus (l'inventario, T-016) il personaggio non risponde al movimento. Il balzo del protettore (SNZ-300, <see cref="Leap"/>)
+/// porta il corpo ad arco fino al punto d'arrivo, coi tempi e l'arco che dice <see cref="GuardianLeap.Velocity"/>: in volo non si fa nient'altro, e un
+/// muro lo ferma dove tocca.
 /// </summary>
 public partial class PlayerController : CharacterBody3D
 {
@@ -88,6 +91,17 @@ public partial class PlayerController : CharacterBody3D
     private bool _wasLevel;
     private bool _isOnGround;
     private float _drop;
+
+    // Il balzo in corso (SNZ-300): da dove, verso dove, quanto dura, quanto sale e da quanto vola.
+    private bool _isLeaping;
+    private System.Numerics.Vector3 _leapFrom;
+    private System.Numerics.Vector3 _leapTo;
+    private double _leapSeconds;
+    private double _leapArc;
+    private double _leapElapsed;
+
+    // Se in un passo del balzo il corpo fa meno di questa parte della strada, un muro l'ha fermato: atterra lì.
+    private const float LeapStopShare = 0.3f;
 
     public PlayerController()
     {
@@ -243,6 +257,11 @@ public partial class PlayerController : CharacterBody3D
             return true;
         }
 
+        if (_isLeaping && (@event.IsActionPressed(JumpAction) || @event.IsActionPressed(DashAction) || @event.IsActionPressed(Crouch)))
+        {
+            return true; // in volo nel balzo non si salta, non si scatta e non ci si abbassa (SNZ-300)
+        }
+
         if (Parameters is not null && @event.IsActionPressed(JumpAction) && !IsStill)
         {
             _jump.Press(Parameters);
@@ -287,7 +306,7 @@ public partial class PlayerController : CharacterBody3D
     /// <summary>Scatta appena può, verso dove si sta muovendo o in avanti (SNZ-113): il comando, e le abilità che useranno lo stesso movimento.</summary>
     public void AskDash()
     {
-        if (Parameters is not null && _map.AllowsActions)
+        if (Parameters is not null && _map.AllowsActions && !_isLeaping)
         {
             _dash.Press(Parameters);
         }
@@ -321,6 +340,12 @@ public partial class PlayerController : CharacterBody3D
     {
         if (Parameters is null || GetViewport().GetCamera3D() is not ThirdPersonCamera camera)
         {
+            return;
+        }
+
+        if (_isLeaping)
+        {
+            FlyLeap((float)delta);
             return;
         }
 
@@ -425,6 +450,62 @@ public partial class PlayerController : CharacterBody3D
         {
             Rotation = new Vector3(0f, camera.BodyYaw(Rotation.Y, delta), 0f);
         }
+    }
+
+    /// <summary>Vero mentre vola nel balzo del protettore (SNZ-300): non si manda la posizione all'ospite finché non atterra.</summary>
+    public bool IsLeaping => _isLeaping;
+
+    /// <summary>
+    /// Il balzo del protettore (SNZ-300): da dove sta adesso fino a <paramref name="to"/>, in <paramref name="seconds"/> secondi, con l'arco alto
+    /// <paramref name="arcHeight"/> metri. Lo slancio, il salto e la scivolata che c'erano finiscono. Da morti e da KO no.
+    /// </summary>
+    public void Leap(Vector3 to, double seconds, double arcHeight)
+    {
+        if (IsDead || IsDown || !(seconds > 0))
+        {
+            return;
+        }
+
+        _impulse.Stop();
+        _jump.Stop();
+        _slide.Forget();
+        _dash.Forget();
+        (_isLeaping, _leapFrom, _leapTo, _leapSeconds, _leapArc, _leapElapsed) = (true, ToCore(GlobalPosition), ToCore(to), seconds, arcHeight, 0);
+        (Animator.IsSliding, Animator.IsDashing, Animator.IsAirborne) = (false, false, true);
+    }
+
+    // Un passo del balzo: la velocità a metà del passo, il volo, e l'arrivo alla fine del tempo o contro un muro.
+    private void FlyLeap(float seconds)
+    {
+        if (IsDead || IsDown)
+        {
+            EndLeap();
+            return;
+        }
+
+        var from = Position;
+        var velocity = GuardianLeap.Velocity(_leapFrom, _leapTo, _leapSeconds, _leapArc, _leapElapsed + (seconds / 2f));
+        var across = new CoreVector2(velocity.X, velocity.Z);
+        Fly(across, velocity.Y, seconds);
+        StayOut(from, seconds);
+        _leapElapsed += seconds;
+        if (across.LengthSquared() > 1e-6f)
+        {
+            Rotation = new Vector3(0f, Mathf.Atan2(-across.X, -across.Y), 0f);
+        }
+
+        var (asked, moved) = (across.Length() * seconds, ((Position - from) with { Y = 0f }).Length());
+        if (_leapElapsed >= _leapSeconds - 1e-6 || (asked > LeastStep && moved < asked * LeapStopShare))
+        {
+            EndLeap();
+        }
+    }
+
+    private void EndLeap()
+    {
+        _isLeaping = false;
+        Velocity = Velocity with { X = 0f, Z = 0f };
+        Animator.IsAirborne = _jump.IsAirborne;
     }
 
     // Verso il punto, al più a passo, senza passarlo.
@@ -677,7 +758,7 @@ public partial class PlayerController : CharacterBody3D
     /// </summary>
     public AimDirection? FaceAim(float height = 0f)
     {
-        if (_impulse.Kind != ImpulseKind.None || GetViewport().GetCamera3D() is not ThirdPersonCamera camera || camera.TakeAim(GlobalPosition + (Vector3.Up * height)) is not { } aim)
+        if (_impulse.Kind != ImpulseKind.None || _isLeaping || GetViewport().GetCamera3D() is not ThirdPersonCamera camera || camera.TakeAim(GlobalPosition + (Vector3.Up * height)) is not { } aim)
         {
             return null;
         }
@@ -693,6 +774,7 @@ public partial class PlayerController : CharacterBody3D
     /// <summary>L'ospite lo rimette dove dice lui: fermo, e senza finire lo slancio (SNZ-119) o il salto (SNZ-118) che aveva.</summary>
     public void PutBack(Vector3 at)
     {
+        _isLeaping = false;
         GlobalPosition = at;
         Velocity = Vector3.Zero;
         _impulse.Stop();
@@ -735,4 +817,6 @@ public partial class PlayerController : CharacterBody3D
     }
 
     private static CoreVector2 ToCore(Vector2 vector) => new(vector.X, vector.Y);
+
+    private static System.Numerics.Vector3 ToCore(Vector3 vector) => new(vector.X, vector.Y, vector.Z);
 }

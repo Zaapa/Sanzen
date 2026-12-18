@@ -15,6 +15,8 @@ namespace Sanzen.Core.Data.Definitions.Effects;
 [JsonDerivedType(typeof(HealEffectDef), HealEffectDef.Name)]
 [JsonDerivedType(typeof(ModifierEffectDef), ModifierEffectDef.Name)]
 [JsonDerivedType(typeof(KnockbackEffectDef), KnockbackEffectDef.Name)]
+[JsonDerivedType(typeof(TauntEffectDef), TauntEffectDef.Name)]
+[JsonDerivedType(typeof(GuardAllyEffectDef), GuardAllyEffectDef.Name)]
 public abstract record EffectDef
 {
     /// <summary>Il campo che dice il tipo dell'effetto.</summary>
@@ -29,6 +31,13 @@ public abstract record EffectDef
     /// <paramref name="pulses"/>: di solito a ognuno. Un'abilità senza colpi è un colpo solo, lo 0 di 1.
     /// </summary>
     public virtual bool AppliesOn(int pulse, int pulses) => true;
+
+    /// <summary>
+    /// Fin dove arriva attorno al punto in cui si cercano i bersagli, in metri (SNZ-300: la provocazione e la protezione del balzo, attorno
+    /// all'atterraggio); 0 se non arriva attorno a un punto, e i bersagli li dà la forma.
+    /// </summary>
+    [JsonIgnore]
+    public virtual double Reach => 0;
 
     /// <summary>Le regole del tipo; <paramref name="field"/> è il percorso dell'effetto (es. <c>effects[0]</c>).</summary>
     public virtual void Validate(ValidationScope scope, string field)

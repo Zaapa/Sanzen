@@ -57,6 +57,24 @@ public sealed record AbilityDef(AbilityId Id, TargetingDef Targeting, double Coo
     /// <summary>Vero se colpisce a istanti suoi (<see cref="Pulses"/>) invece che quando parte.</summary>
     public bool IsPulsed => Pulses is { Count: > 0 };
 
+    /// <summary>
+    /// Fin dove arrivano gli effetti attorno al punto in cui si cercano i bersagli (SNZ-300, la forma <c>ally</c>: dall'atterraggio), in metri: il più
+    /// lontano fra quelli dei suoi effetti (<see cref="EffectDef.Reach"/>); 0 se nessuno arriva attorno.
+    /// </summary>
+    public double Reach
+    {
+        get
+        {
+            var most = 0.0;
+            for (var index = 0; index < Effects.Count; index++)
+            {
+                most = Math.Max(most, Effects[index]?.Reach ?? 0);
+            }
+
+            return most;
+        }
+    }
+
     /// <summary>Oltre, non è più un colpo ma uno stato.</summary>
     public const double MostDurationSeconds = 10;
 
@@ -121,6 +139,11 @@ public sealed record AbilityDef(AbilityId Id, TargetingDef Targeting, double Coo
 
         if (Pulses is null)
         {
+            if (Targeting.IsLeap)
+            {
+                scope.Report("pulses", ContentErrorCodes.MissingField, "ally vuole il colpo dell'atterraggio: durationSeconds e pulses");
+            }
+
             if (DurationSeconds != 0 || PaceShare != 1)
             {
                 scope.Report("pulses", ContentErrorCodes.MissingField, "durationSeconds e paceShare valgono solo con pulses");

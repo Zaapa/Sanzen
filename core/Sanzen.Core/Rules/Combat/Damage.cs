@@ -40,7 +40,9 @@ public static class Damage
     /// (SNZ-190, <see cref="ShieldGuard"/>) para i colpi da davanti: ne toglie una parte, o con la parata perfetta tutto, e allora chi ha colpito
     /// barcolla e il prossimo colpo di chi ha parato è un contrattacco (<see cref="Combatant.Riposte"/>); <see cref="CombatantDamaged.Guard"/> lo dice. Il colpo su un giocatore
     /// lontano si decide quando lo vede lui (<see cref="Combatant.BlowDelaySeconds"/>). Un personaggio che può andare KO (SNZ-203, <see cref="Combatant.CanGoDown"/>)
-    /// a vita zero non muore: va KO, e si pubblica <see cref="PlayerDowned"/>; se è già KO, il colpo lo uccide. L'esito dice i punti persi adesso.
+    /// a vita zero non muore: va KO, e si pubblica <see cref="PlayerDowned"/>; se è già KO, il colpo lo uccide. Il colpo su chi un compagno protegge
+    /// (SNZ-300, il balzo del protettore) lo prende chi protegge, parato da qualunque lato e senza spendere stamina (<see cref="Shield"/>). L'esito dice i
+    /// punti persi adesso.
     /// </summary>
     public static int Deal(Combatant attacker, Combatant target, int amount, Action<IDomainEvent> publish)
     {
@@ -66,6 +68,14 @@ public static class Damage
     {
         if (target.Health.IsDead)
         {
+            return 0;
+        }
+
+        // Protetto (SNZ-300): anche a terra da KO, ma non mentre schiva, che non lo prenderebbe.
+        if (target.DodgeSecondsLeft <= 0 && target.Statuses.CoverOf(target, attacker) is { } guardian)
+        {
+            Covered(attacker, target, publish);
+            Shield(attacker, guardian, amount, publish);
             return 0;
         }
 
@@ -149,6 +159,24 @@ public static class Damage
         {
             publish(new CombatantDamaged(sheltered.Id, attacker.Id, 0, sheltered.Health.Current) { Guard = GuardOutcome.Covered });
         }
+    }
+
+    /// <summary>
+    /// Il colpo di <paramref name="attacker"/> diretto a un compagno lo prende <paramref name="guardian"/>, che lo protegge (SNZ-300, docs/ABILITA_CLASSE.md
+    /// §2.3): come un colpo parato dallo scudo (<see cref="GuardDef.Reduction"/>), ma da qualunque lato e senza costo di stamina (l'ha pagata il balzo);
+    /// senza scudo lo prende intero. Chi è protetto (D-42) non perde niente. L'esito dice i punti persi.
+    /// </summary>
+    public static int Shield(Combatant attacker, Combatant guardian, int amount, Action<IDomainEvent> publish)
+    {
+        ArgumentNullException.ThrowIfNull(attacker);
+        ArgumentNullException.ThrowIfNull(guardian);
+        ArgumentNullException.ThrowIfNull(publish);
+        if (guardian.Health.IsDead || guardian.ProtectedSeconds > 0)
+        {
+            return 0;
+        }
+
+        return Wound(attacker, guardian, guardian.Guard?.Reduce(amount) ?? amount, GuardOutcome.None, burn: false, publish);
     }
 
     // Il colpo arriva: la vita, il KO o la morte, e il fatto. Chi non si rompe (il manichino, SNZ-252) non perde vita, ma il colpo dice il danno vero.

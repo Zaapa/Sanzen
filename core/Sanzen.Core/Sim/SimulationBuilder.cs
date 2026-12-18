@@ -39,11 +39,15 @@ public sealed class SimulationBuilder(ContentDb content)
         builder.AddStrategy<IEffectHandler>(HealEffectDef.Name, new HealEffectHandler());
         builder.AddStrategy<IEffectHandler>(ModifierEffectDef.Name, new ModifierEffectHandler());
         builder.AddStrategy<IEffectHandler>(KnockbackEffectDef.Name, new KnockbackEffectHandler());
+        builder.AddStrategy<IEffectHandler>(GuardAllyEffectDef.Name, new GuardAllyEffectHandler());
 
         // SNZ-21: i cervelli dei nemici, ognuno col nome che lo stadio di specie.json scrive in brain. Senza parametri non ci sono nemici.
         if (content.HasParameters)
         {
             builder.AddStrategy<IEnemyBrain>(ChaserBrain.Name, new ChaserBrain(content.Parameters.Enemies, content.Parameters.Noise));
+
+            // SNZ-300: la provocazione del balzo del protettore, che sul boss vale meno (status in parametri.json).
+            builder.AddStrategy<IEffectHandler>(TauntEffectDef.Name, new TauntEffectHandler(content.Parameters.Status));
 
             // SNZ-39: i compositori dei piani del dungeon, ognuno col nome che il bioma scrive in composer.
             builder.AddStrategy<IDungeonComposer>(RoomGraphComposer.Name, new RoomGraphComposer(content.Parameters.Dungeon.Floor));

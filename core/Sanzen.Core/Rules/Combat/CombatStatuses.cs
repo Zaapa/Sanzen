@@ -29,6 +29,12 @@ public sealed class CombatStatuses
     private double _burnTickSeconds;
     private double _burnTickLeft;
 
+    // Chi ha provocato e chi protegge (SNZ-300), dove gli stati si decidono: la provocazione finisce se lui va KO o muore, la protezione anche se si
+    // allontana oltre _shelterKeep o smette di proteggere. Su chi guarda soltanto restano null.
+    private Combatant? _tauntBy;
+    private Combatant? _shelterBy;
+    private double _shelterKeep = double.PositiveInfinity;
+
     // Quanto resterà temprato alla fine del congelamento, e quanto toglie ogni carica del gelo.
     private double _temperAfter;
     private double _chillShare;
@@ -116,7 +122,7 @@ public sealed class CombatStatuses
             return false;
         }
 
-        (TauntSeconds, TauntedBy) = (lasts, by.Id);
+        (TauntSeconds, TauntedBy, _tauntBy) = (lasts, by.Id, by);
         Version++;
         return true;
     }
@@ -126,7 +132,7 @@ public sealed class CombatStatuses
     {
         if (IsTaunted)
         {
-            (TauntSeconds, TauntedBy) = (0, null);
+            (TauntSeconds, TauntedBy, _tauntBy) = (0, null, null);
             Version++;
         }
     }
@@ -197,27 +203,40 @@ public sealed class CombatStatuses
         return outcome;
     }
 
-    /// <summary><paramref name="by"/> lo protegge per <paramref name="seconds"/> secondi: una protezione nuova riparte da capo, con chi l'ha messa.</summary>
-    public void Shelter(Combatant by, double seconds)
+    /// <summary>
+    /// <paramref name="by"/> lo protegge per <paramref name="seconds"/> secondi, finché i due restano entro <paramref name="keepMetres"/> metri e
+    /// <paramref name="by"/> protegge (<see cref="Combatant.IsWarding"/>, SNZ-300): una protezione nuova riparte da capo, con chi l'ha messa. Messa da
+    /// chi la porta, è la sua: lo scudo alzato da solo, e la protezione dei compagni dura finché dura questa.
+    /// </summary>
+    public void Shelter(Combatant by, double seconds, double keepMetres = double.PositiveInfinity)
     {
         ArgumentNullException.ThrowIfNull(by);
         ArgumentOutOfRangeException.ThrowIfNegative(seconds);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(keepMetres);
         if (seconds > 0)
         {
-            (ShelterSeconds, ShelteredBy) = (seconds, by.Id);
+            (ShelterSeconds, ShelteredBy, _shelterBy, _shelterKeep) = (seconds, by.Id, by, keepMetres);
             Version++;
         }
     }
 
-    /// <summary>La protezione finisce prima (il compagno si allontana, chi protegge attacca o va KO).</summary>
+    /// <summary>La protezione finisce prima (il compagno si allontana, chi protegge attacca, scatta o va KO).</summary>
     public void EndShelter()
     {
         if (IsSheltered)
         {
-            (ShelterSeconds, ShelteredBy) = (0, null);
+            (ShelterSeconds, ShelteredBy, _shelterBy, _shelterKeep) = (0, null, null, double.PositiveInfinity);
             Version++;
         }
     }
+
+    /// <summary>
+    /// Chi prende al suo posto un colpo di <paramref name="attacker"/> su <paramref name="owner"/> (SNZ-300): chi lo protegge, se protegge ancora, è in
+    /// piedi, è entro la distanza e il colpo lo può ferire; se no <c>null</c>. Lo sa solo dove gli stati si decidono.
+    /// </summary>
+    internal Combatant? CoverOf(Combatant owner, Combatant attacker) =>
+        IsSheltered && _shelterBy is { } guardian && guardian != owner && guardian.IsWarding && !guardian.Health.IsDead && !guardian.Health.IsDown
+        && Flat(guardian.Position - owner.Position) <= _shelterKeep && Damage.CanHurt(attacker, guardian) ? guardian : null;
 
     /// <summary>Gli stati come sono adesso, per chi guarda.</summary>
     public StatusSnapshot Snapshot() =>
@@ -229,14 +248,14 @@ public sealed class CombatStatuses
     public void Show(StatusSnapshot shown)
     {
         TauntSeconds = Math.Max(0, shown.Taunt);
-        TauntedBy = null;
+        (TauntedBy, _tauntBy) = (null, null);
         (BurnSeconds, _burnBy, _burnPublish) = (Math.Max(0, shown.Burn), null, null);
         FrozenSeconds = Math.Max(0, shown.Frozen);
         _temperAfter = 0; // il temprato che segue lo dirà chi decide
         TemperedSeconds = Math.Max(0, shown.Tempered);
         SlowSeconds = Math.Max(0, shown.Slowed);
         (ChillStacks, ChillSeconds) = (Math.Max(0, shown.Chill), Math.Max(0, shown.Chilled));
-        (ShelterSeconds, ShelteredBy) = (Math.Max(0, shown.Sheltered), shown.ShelteredBy);
+        (ShelterSeconds, ShelteredBy, _shelterBy, _shelterKeep) = (Math.Max(0, shown.Sheltered), shown.ShelteredBy, null, double.PositiveInfinity);
         Version++;
     }
 
@@ -266,15 +285,20 @@ public sealed class CombatStatuses
             BurnFor(deltaSeconds, owner);
         }
 
+        if (owner is not null)
+        {
+            EndEarly(owner);
+        }
+
         var changed = false;
         if (IsTaunted && (TauntSeconds -= deltaSeconds) <= Instant)
         {
-            (TauntSeconds, TauntedBy, changed) = (0, null, true);
+            (TauntSeconds, TauntedBy, _tauntBy, changed) = (0, null, null, true);
         }
 
         if (IsSheltered && (ShelterSeconds -= deltaSeconds) <= Instant)
         {
-            (ShelterSeconds, ShelteredBy, changed) = (0, null, true);
+            (ShelterSeconds, ShelteredBy, _shelterBy, _shelterKeep, changed) = (0, null, null, double.PositiveInfinity, true);
         }
 
         // Prima il temprato, poi il congelamento: il temprato che comincia adesso non perde questo passo.
@@ -304,6 +328,49 @@ public sealed class CombatStatuses
             Version++;
         }
     }
+
+    // SNZ-300: la provocazione finisce se chi l'ha messa va KO o muore; la protezione propria se chi la porta va KO; quella di un compagno se chi
+    // protegge smette, va KO o muore, o se i due si allontanano oltre la distanza: allora smette anche chi protegge (docs/ABILITA_CLASSE.md §2.3).
+    private void EndEarly(Combatant owner)
+    {
+        if (_tauntBy is { } taunter && (taunter.Health.IsDead || taunter.Health.IsDown))
+        {
+            EndTaunt();
+        }
+
+        if (!IsSheltered || _shelterBy is not { } guardian)
+        {
+            return;
+        }
+
+        if (guardian == owner)
+        {
+            if (owner.Health.IsDown)
+            {
+                EndShelter();
+            }
+
+            return;
+        }
+
+        // Solo la protezione del balzo (con la sua distanza) dipende da chi protegge: quella messa da altre regole dura il suo tempo.
+        if (double.IsPositiveInfinity(_shelterKeep))
+        {
+            return;
+        }
+
+        var isFar = Flat(guardian.Position - owner.Position) > _shelterKeep;
+        if (isFar || !guardian.IsWarding || guardian.Health.IsDead || guardian.Health.IsDown)
+        {
+            EndShelter();
+            if (isFar && guardian.IsWarding)
+            {
+                guardian.Statuses.EndShelter();
+            }
+        }
+    }
+
+    private static double Flat(System.Numerics.Vector3 offset) => Math.Sqrt((offset.X * offset.X) + (offset.Z * offset.Z));
 
     // I colpi della bruciatura che cadono in questo passo, finché dura; poi il tempo.
     private void BurnFor(double deltaSeconds, Combatant? owner)

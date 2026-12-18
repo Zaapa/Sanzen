@@ -11,4 +11,7 @@ public sealed record EffectContext(Combatant Caster, Combatant Target, Action<ID
 {
     /// <summary>Da dove parte il colpo, se lo dice chi ha trovato i bersagli (SNZ-299: il centro del cerchio); <c>null</c> se non lo dice.</summary>
     public Vector3? From { get; init; }
+
+    /// <summary>Tutti quelli su cui si applica, con <see cref="Target"/> (SNZ-300: la protezione sceglie fra loro il compagno più vicino); vuoto se non lo dice.</summary>
+    public IReadOnlyList<Combatant> Among { get; init; } = [];
 }
