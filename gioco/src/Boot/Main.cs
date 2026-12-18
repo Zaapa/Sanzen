@@ -406,6 +406,12 @@ public partial class Main : Node3D
             TrackSaved(simulation, character);
         }
 
+        if (!_remoteCharacter)
+        {
+            // I diari delle quest (SNZ-367) li tiene chi decide; un client sa il suo dall'ospite.
+            LoadQuests(simulation, campaign);
+        }
+
         if (!_remoteCharacter && _match?.Items is { Stores: { } stores } hosted && _storesOf != campaign.CampaignId)
         {
             // I depositi delle strutture (SNZ-216) li tiene chi decide: si rileggono dalla partita una volta, poi vivono nella scena.
@@ -633,6 +639,8 @@ public partial class Main : Node3D
         }
 
         var progression = Simulation.State.Progression;
+
+        // SNZ-367: il diario delle quest di ogni personaggio lo scrive chi lo tiene, chi decide; su un client la simulazione non ne ha.
         var current = Campaign with
         {
             Time = TimeNow(Campaign),
@@ -648,6 +656,7 @@ public partial class Main : Node3D
                     }
                     : character)
                 .Select(character => _carried is not null && character.CharacterId == _carriedBy ? _carried.WriteTo(character) with { Location = PlaceNow(character) } : character)
+                .Select(character => Simulation.State.Quests.JournalOf(character.CharacterId) is { } journal ? character with { Quests = QuestDiaries.ToSave(journal) } : character)
                 .ToList(),
             // I depositi (SNZ-216) li scrive chi li tiene, se sono quelli di questa partita.
             StructureStores = !_remoteCharacter && _storesOf == Campaign.CampaignId && _match?.Items?.Stores is { } stores ? StoredItems.ToSave(stores) : Campaign.StructureStores,
@@ -870,6 +879,11 @@ public partial class Main : Node3D
                 match.Classes = new MatchClasses(match, GameEvents, simulation.Content, simulation.State.Progression, () => _carried?.CharacterId, SaveCampaign);
                 // SNZ-347: a fine run, «‹Classe›: +N punti» nel banner in alto, a chi gioca quel personaggio.
                 match.Classes.RunEnded += notice => ClassRunText.Show(testPlay.LevelNotice, notice);
+                // SNZ-367: la bacheca della gilda la decide chi decide, sui diari della simulazione, e salva; la settimana è quella del dungeon.
+                var quests = match.Quests = new MatchQuests(match, simulation, () => _carried?.CharacterId,
+                    id => Campaign?.Characters.FirstOrDefault(character => character.CharacterId == id)?.CharacterClass, () => DungeonFloorPlaces.Week, SaveCampaign);
+                GameEvents.QuestsCounted += quests.OnCounted;
+                testPlay.TreeExiting += () => GameEvents.QuestsCounted -= quests.OnCounted;
                 match.Items = new MatchItems(match, rules, () => _carried, SaveCampaign)
                 {
                     Crafting = new CraftingRules(simulation.Content.Recipes, rules, Guid.NewGuid, simulation.Events.Publish),
@@ -1052,6 +1066,8 @@ public partial class Main : Node3D
             {
                 TrackSaved(Simulation, character);
             }
+
+            LoadQuests(Simulation, loaded.Value);
         }
 
         var deaths = Simulation.State.Deaths;
@@ -1088,6 +1104,18 @@ public partial class Main : Node3D
     /// l'albero della classe non ha più, col rimborso) va nel registro.
     /// </summary>
     private static CampaignStore Store(ContentDb content) => new(SaveLocation.OpenStorage(), content, line => GD.Print(line));
+
+    /// <summary>I diari delle quest salvati (SNZ-367, <c>characters[].quests</c>) nella simulazione di chi decide; chi non ha mai guardato la bacheca non ne ha.</summary>
+    private static void LoadQuests(Simulation simulation, Campaign campaign)
+    {
+        foreach (var character in campaign.Characters)
+        {
+            if (QuestDiaries.Of(character.Quests) is { } journal)
+            {
+                simulation.State.Quests.Load(character.CharacterId, journal);
+            }
+        }
+    }
 
     /// <summary>La crescita salvata del personaggio: livello, esperienze e, dalla SNZ-345, le classi coi punti e i nodi sbloccati.</summary>
     private static CharacterProgress SavedProgress(CampaignCharacter character) =>

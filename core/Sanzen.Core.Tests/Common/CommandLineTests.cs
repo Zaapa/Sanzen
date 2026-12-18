@@ -13,7 +13,8 @@ public sealed class CommandLineTests
     private static readonly CommandSpec Day = new("giorno", "help.day", [new("n", CommandArgumentKind.Day)]);
     private static readonly CommandSpec Heal = new("vita piena", "help.heal", []);
     private static readonly CommandSpec Help = new("aiuto", "help.help", []);
-    private static readonly CommandSpec[] Table = [Go, Enemy, Give, Clock, Day, Heal, Help];
+    private static readonly CommandSpec Take = new("prendi", "help.take", [new("annuncio", CommandArgumentKind.Quest)]);
+    private static readonly CommandSpec[] Table = [Go, Enemy, Give, Clock, Day, Heal, Help, Take];
 
     private static IReadOnlyCollection<string> Names(CommandArgumentKind kind) => kind switch
     {
@@ -21,6 +22,7 @@ public sealed class CommandLineTests
         CommandArgumentKind.Species => ["goblin", "pit_grub"],
         CommandArgumentKind.Item => ["iron_sword", "health_potion"],
         CommandArgumentKind.Grade => ["common", "good", "fine", "masterwork"],
+        CommandArgumentKind.Quest => ["hunt_pit_grub", "depth_3"],
         _ => [],
     };
 
@@ -62,6 +64,19 @@ public sealed class CommandLineTests
         Assert.True(common.IsSuccess);
         Assert.Null(common.Value.Values[2]);
         Assert.Equal("dai iron_sword 1 masterwork ", CommandLine.Complete("dai iron_sword 1 ma", Table, Names).Line);
+    }
+
+    // SNZ-367: «prendi» e «consegna» nominano un annuncio di quest.json; uno che i dati non hanno ha il suo errore, e il Tab lo completa.
+    [Fact]
+    public void AQuest_IsANameOfTheData()
+    {
+        var take = Parse("prendi HUNT_pit_grub");
+        var unknown = Parse("prendi drago");
+
+        Assert.True(take.IsSuccess);
+        Assert.Equal("hunt_pit_grub", take.Value.Text(0));
+        Assert.Equal((CommandErrorCodes.UnknownQuest, "drago"), (unknown.Errors[0].Code, unknown.Errors[0].Detail));
+        Assert.Equal("prendi depth_3 ", CommandLine.Complete("prendi de", Table, Names).Line);
     }
 
     [Fact]

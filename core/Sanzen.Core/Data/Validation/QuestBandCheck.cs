@@ -1,5 +1,6 @@
 using System.Globalization;
 using Sanzen.Core.Data.Definitions;
+using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Data.Registries;
 
 namespace Sanzen.Core.Data.Validation;
@@ -9,9 +10,25 @@ namespace Sanzen.Core.Data.Validation;
 /// annunci normali, <c>guild.boardBounties</c> taglie e <c>guild.boardContracts</c> contratti, scelti fra quelli di <c>quest.json</c>; con meno
 /// annunci di un posto nel file la bacheca resterebbe con un buco. È un errore di <c>quest.json</c>, senza annuncio (il file intero), sul campo
 /// <c>band</c>. Senza parametri, senza <c>quest.json</c> nel catalogo o senza nessun annuncio (nessuna bacheca) non c'è niente da contare.
+/// <para>SNZ-367: le monete del premio il bancone le paga nell'oggetto <c>guild.coinItem</c>, che <c>oggetti.json</c> deve avere; se no è un
+/// errore di <c>parametri.json</c> sul campo <c>guild.coinItem</c>.</para>
 /// </summary>
 internal static class QuestBandCheck
 {
+    /// <summary>
+    /// SNZ-367: l'oggetto delle monete del bancone c'è fra quelli dei dati; se no l'errore è del file dei parametri <paramref name="parametersFile"/>. Senza
+    /// annunci il bancone non paga niente, e non c'è niente da controllare.
+    /// </summary>
+    public static void CheckCoin(ContentDb content, string parametersFile, List<ContentError> errors)
+    {
+        if (content.HasParameters && content.HasRegistry<ItemDef>() && content.HasRegistry<QuestDef>() && content.Quests.All.Count > 0
+            && content.Parameters.Guild.CoinItem is { Length: > 0 } coin
+            && !content.Items.TryGet(new ItemId(coin), out _))
+        {
+            errors.Add(new ContentError(parametersFile, string.Empty, "guild.coinItem", ContentErrorCodes.UnknownReference, coin));
+        }
+    }
+
     public static void Check(ContentDb content, List<ContentError> errors)
     {
         if (!content.HasParameters || !content.HasRegistry<QuestDef>() || content.Quests.All.Count == 0)

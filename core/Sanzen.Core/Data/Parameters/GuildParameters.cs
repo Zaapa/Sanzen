@@ -12,10 +12,12 @@ namespace Sanzen.Core.Data.Parameters;
 /// da 0.</param>
 /// <param name="DeliverPriceShare">Una quest di raccolta paga almeno questa volta il prezzo di vendita degli oggetti che chiede (si controllerà
 /// quando gli oggetti avranno un prezzo, ND-14); da 1.</param>
+/// <param name="CoinItem">L'oggetto di <c>oggetti.json</c> in cui il bancone paga le monete del premio (SNZ-367): un ID che i dati hanno.</param>
 public sealed record GuildParameters(
     int BoardNotices,
     int BoardBounties,
     int BoardContracts,
     int ActivePerPlayer,
     double CoinsPerDifficultyLevel,
-    double DeliverPriceShare);
+    double DeliverPriceShare,
+    string CoinItem);
