@@ -43,6 +43,7 @@ public sealed class SimulationBuilder(ContentDb content)
         builder.AddStrategy<IEffectHandler>(ModifierEffectDef.Name, new ModifierEffectHandler());
         builder.AddStrategy<IEffectHandler>(KnockbackEffectDef.Name, new KnockbackEffectHandler());
         builder.AddStrategy<IEffectHandler>(GuardAllyEffectDef.Name, new GuardAllyEffectHandler());
+        builder.AddStrategy<IEffectHandler>(BurnEffectDef.Name, new BurnEffectHandler()); // SNZ-301: la freccia di fuoco
 
         // SNZ-21: i cervelli dei nemici, ognuno col nome che lo stadio di specie.json scrive in brain. Senza parametri non ci sono nemici.
         if (content.HasParameters)
@@ -51,6 +52,9 @@ public sealed class SimulationBuilder(ContentDb content)
 
             // SNZ-300: la provocazione del balzo del protettore, che sul boss vale meno (status in parametri.json).
             builder.AddStrategy<IEffectHandler>(TauntEffectDef.Name, new TauntEffectHandler(content.Parameters.Status));
+
+            // SNZ-301: il ghiaccio della freccia, che dopo tempra e sul boss mette il gelo (status in parametri.json).
+            builder.AddStrategy<IEffectHandler>(FreezeEffectDef.Name, new FreezeEffectHandler(content.Parameters.Status));
 
             // SNZ-39: i compositori dei piani del dungeon, ognuno col nome che il bioma scrive in composer.
             builder.AddStrategy<IDungeonComposer>(RoomGraphComposer.Name, new RoomGraphComposer(content.Parameters.Dungeon.Floor));

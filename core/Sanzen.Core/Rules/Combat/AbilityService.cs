@@ -175,6 +175,32 @@ public sealed class AbilityService(Registry<AbilityId, AbilityDef> abilities, Fu
         return caster.Abilities.Abilities.Contains(abilityId) ? WhyNotNow(caster, abilityId, _abilities.Get(abilityId), earlySeconds) : CombatErrorCodes.AbilityUnknown;
     }
 
+    /// <summary>
+    /// Sull'ospite, per la carica del tiro di un client (SNZ-20): i secondi passati dall'ultimo uso di <paramref name="abilityId"/>, e per un tiro
+    /// (la forma <c>projectile</c>) dall'ultimo tiro di <paramref name="caster"/> con qualunque freccia (SNZ-301): la freccia speciale e quella normale si
+    /// tendono sulla stessa corda. <see cref="double.PositiveInfinity"/> se non ha mai tirato.
+    /// </summary>
+    public double SinceShot(Combatant caster, AbilityId abilityId)
+    {
+        ArgumentNullException.ThrowIfNull(caster);
+        var since = caster.Abilities.SinceUse(abilityId);
+        if (_abilities.Get(abilityId).Targeting.Shape != TargetShape.Projectile)
+        {
+            return since;
+        }
+
+        var known = caster.Abilities.Abilities;
+        for (var index = 0; index < known.Count; index++)
+        {
+            if (_abilities.TryGet(known[index], out var other) && other.Targeting.Shape == TargetShape.Projectile)
+            {
+                since = Math.Min(since, caster.Abilities.SinceUse(known[index]));
+            }
+        }
+
+        return since;
+    }
+
     private static string? WhyNotNow(Combatant caster, AbilityId abilityId, AbilityDef ability, double earlySeconds) =>
         caster.Health.IsDead ? CombatErrorCodes.CasterDead
         : caster.Health.IsDown ? CombatErrorCodes.CasterDown

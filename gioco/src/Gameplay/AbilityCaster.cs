@@ -98,6 +98,16 @@ public partial class AbilityCaster : Node3D
     /// <summary>Il gesto di un'abilità, dai dati (SNZ-299, <c>gesture</c>); <c>null</c> se non ne ha uno o il corpo non è in partita.</summary>
     public string? GestureOf(AbilityId abilityId) => _simulation is not null && _simulation.Content.Abilities.TryGet(abilityId, out var ability) ? ability.Gesture : null;
 
+    /// <summary>Se <paramref name="abilityId"/> è una freccia da incoccare (SNZ-301, <c>nocks</c>); falso se non lo è o il corpo non è in partita.</summary>
+    public bool NocksOf(AbilityId abilityId) => _simulation is not null && _simulation.Content.Abilities.TryGet(abilityId, out var ability) && ability.Nocks;
+
+    /// <summary>
+    /// Perché adesso non si potrebbe usare <paramref name="abilityId"/> (SNZ-301, <see cref="AbilityService.WhyNot"/>: in ricarica, senza stamina…);
+    /// <c>null</c> se si può. Fuori partita, <see cref="CombatErrorCodes.AbilityUnknown"/>.
+    /// </summary>
+    public string? WhyNot(AbilityId abilityId) =>
+        _simulation is not null && Caster is not null ? _simulation.Abilities.WhyNot(Caster, abilityId) : CombatErrorCodes.AbilityUnknown;
+
     /// <summary>Un tipo di proiettile, dal registro; <c>null</c> finché il corpo non è in partita.</summary>
     public ProjectileDef? ProjectileOf(ProjectileId projectileId) => _simulation?.Content.Projectiles.Get(projectileId);
 

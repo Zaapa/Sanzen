@@ -1292,7 +1292,7 @@ public partial class CombatProbe : Node
             // Una classe che colpisce in mischia (SNZ-20: il tiro lo provano ShotCheck e test-membri); senza l'arma in mano (SNZ-5) se c'è, così
             // si vedono i pugni. Carla invece ce l'ha: un colpo la estrae.
             var classes = _main.Simulation!.Content.Classes.All.ToList();
-            screen.ClassButtons[classes.IndexOf(name == Carla ? WithWeapon : BareHanded)].ButtonPressed = true;
+            screen.ClassButtons[classes.IndexOf(name == Carla ? WithWeapon : name == Enea ? Shooter : BareHanded)].ButtonPressed = true;
             screen.CreateButton.EmitSignal(BaseButton.SignalName.Pressed);
         }
 
@@ -1306,6 +1306,9 @@ public partial class CombatProbe : Node
     private ClassDef BareHanded => Melee.OrderBy(definition => definition.ShowsWeapon).First();
 
     private ClassDef WithWeapon => Melee.OrderByDescending(definition => definition.ShowsWeapon).First();
+
+    // La classe di Enea (SNZ-301): quella che tira, con le frecce da incoccare.
+    private ClassDef Shooter => _main.Simulation!.Content.Classes.All.First(definition => !CombatCheck.IsMelee(_main.Simulation.Content, definition));
 
     private IEnumerable<ClassDef> Melee => _main.Simulation!.Content.Classes.All.Where(definition => CombatCheck.IsMelee(_main.Simulation.Content, definition));
 

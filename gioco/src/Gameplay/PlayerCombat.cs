@@ -38,6 +38,9 @@ namespace Sanzen.Gameplay;
 /// chi decide come l'attacco base, verso la mira; quella rifiutata per la stamina ha il suo segno (<see cref="AbilityRefused"/>). Che cosa fanno lo dicono
 /// i dati e i gestori degli effetti: qui nessuna abilità per nome. Un'abilità col suo gesto (SNZ-299, <c>gesture</c>) lo mostra; finché dura un'abilità a
 /// colpi (il turbine) si va al suo passo, senza correre e con lo scudo giù.</para>
+/// <para>Una freccia da incoccare (SNZ-301, <c>nocks</c>: le frecce di fuoco e di ghiaccio dell'arciere) il comando del suo posto non la chiede: la mette
+/// sull'arco (<see cref="ArrowNock"/>), e il tiro seguente chiede lei al posto dell'attacco base, per un tiro solo (D3). Ripremendo torna la freccia
+/// normale; riponendo l'arco, da KO, da morti o con la stamina finita torna nella faretra. La carica resta com'è.</para>
 /// </summary>
 public partial class PlayerCombat : Node
 {
@@ -57,6 +60,7 @@ public partial class PlayerCombat : Node
 
     private BowAim? _bow;
     private ShotCharge? _charge;
+    private readonly ArrowNock _nock = new();
     private bool _wasAiming;
 
     /// <summary>Se l'attacco base della classe è un tiro: lo dice la sua forma, nei dati.</summary>
@@ -189,6 +193,9 @@ public partial class PlayerCombat : Node
     /// <summary>Vero finché tenendo premuto l'attacco i colpi proseguono da soli (SNZ-221).</summary>
     public bool IsHoldingAttack => _held?.IsOn ?? false;
 
+    /// <summary>La freccia speciale incoccata (SNZ-301); <c>null</c> se sull'arco c'è quella normale.</summary>
+    public AbilityId? Nocked => _nock.Nocked;
+
     /// <summary>La carica del tiro che si sta tendendo, da 0 a 1 (<see cref="ShotCharge"/>).</summary>
     public double Charge => _charge?.Value ?? 0;
 
@@ -227,6 +234,11 @@ public partial class PlayerCombat : Node
         {
             _bow = new BowAim { Nocked = NockedLook() };
             GetParent().AddChild(_bow);
+        }
+
+        if (Combatant is not null && _nock.Keep(Combatant))
+        {
+            ShowNocked(); // la stamina è finita, o è a terra: la freccia speciale torna nella faretra (SNZ-301)
         }
 
         if (_wasAiming && !IsAiming && !holds && !IsHelpless && !UiHasFocus)
@@ -363,6 +375,12 @@ public partial class PlayerCombat : Node
         else if (@event.IsActionPressed(DrawAction) && !IsHelpless && !GetTree().Paused)
         {
             _weapon?.Toggle();
+            if (_weapon is { IsDrawn: false } && _nock.Nocked is not null)
+            {
+                _nock.Drop(); // riponendo l'arco la freccia speciale torna nella faretra (SNZ-301)
+                ShowNocked();
+            }
+
             GetViewport().SetInputAsHandled();
         }
     }
@@ -441,6 +459,12 @@ public partial class PlayerCombat : Node
             return null;
         }
 
+        if (Caster.NocksOf(ability))
+        {
+            Nock(ability);
+            return null;
+        }
+
         var leap = Caster.LeapOf(ability) is not null ? Caster.PlanLeap(ability, aim) : null; // dove porta il balzo, visto da qui prima di partire (SNZ-300)
         var use = _authority?.Use(Caster, ability, aim);
         if (use is { IsSuccess: true })
@@ -460,6 +484,28 @@ public partial class PlayerCombat : Node
 
         return use;
     }
+
+    // Il comando di una freccia da incoccare (SNZ-301): sull'arco, o di nuovo nella faretra; se adesso non si potrebbe tirare resta quella di prima, e
+    // senza la stamina che costa lo dice il segno di sempre.
+    private void Nock(AbilityId ability)
+    {
+        var why = Caster.WhyNot(ability);
+        var pressed = _nock.Press(ability, why);
+        if (pressed == NockPress.Refused)
+        {
+            AbilityRefused?.Invoke(why!);
+            return;
+        }
+
+        ShowNocked();
+        if (pressed == NockPress.Nocked)
+        {
+            _bow?.Nock();
+        }
+    }
+
+    // La freccia in cocca prende l'aspetto di quella che partirà.
+    private void ShowNocked() => _bow?.Nocked = NockedLook();
 
     // Il gesto dell'abilità, se i dati gliene danno uno (SNZ-299): le armi escono e parte la sua animazione, o il colpo di sempre per chi non la ha.
     private void ShowGesture(AbilityId ability)
@@ -520,8 +566,23 @@ public partial class PlayerCombat : Node
     {
         var charge = _charge?.Release();
         var player = GetParent<PlayerController>();
-        if (charge is not { } draw || _bow is not { IsHeld: true, HasBow: true } || _class?.BasicAttack is not { } basicAttack
-            || Caster.TargetingOf(basicAttack) is not { } targeting || player.FaceAim((float)targeting.LaunchHeight) is not { } aim)
+        if (charge is not { } draw || _bow is not { IsHeld: true, HasBow: true } || _class?.BasicAttack is not { } basicAttack)
+        {
+            LastShot = null;
+            return;
+        }
+
+        // La freccia incoccata parte se si può ancora tirare (SNZ-301); se no torna nella faretra, col segno, e parte quella normale.
+        var nocked = _nock.Nocked;
+        var why = nocked is { } special ? Caster.WhyNot(special) : null;
+        var shot = _nock.Choose(basicAttack, why);
+        if (why is not null)
+        {
+            AbilityRefused?.Invoke(why);
+            ShowNocked();
+        }
+
+        if (Caster.TargetingOf(shot) is not { } targeting || player.FaceAim((float)targeting.LaunchHeight) is not { } aim)
         {
             LastShot = null;
             return;
@@ -529,24 +590,26 @@ public partial class PlayerCombat : Node
 
         var launched = Caster.Launched;
         Caster.Draw = (float)draw;
-        LastShot = _authority?.Use(Caster, basicAttack, aim);
+        LastShot = _authority?.Use(Caster, shot, aim);
         Caster.Draw = 1f;
         if (LastShot is { IsSuccess: true })
         {
             if (Caster.Launched == launched)
             {
-                Caster.Show(basicAttack, aim, (float)draw);
+                Caster.Show(shot, aim, (float)draw);
             }
 
+            _nock.Shot(shot); // un tiro solo (D3): poi l'arco torna normale
+            ShowNocked();
             _weapon?.Strike();
             _bow.Loose((float)draw);
         }
     }
 
-    // La freccia in cocca ha l'aspetto del proiettile dell'attacco base.
+    // La freccia in cocca ha l'aspetto del proiettile che partirà: quello della freccia incoccata (SNZ-301), o dell'attacco base.
     private PackedScene? NockedLook() =>
-        _class?.BasicAttack is { } basicAttack && Caster.TargetingOf(basicAttack)?.Projectile is { } projectile && Caster.ProjectileOf(projectile) is { } definition
-        && ResourceLoader.Exists(ProjectileShot.VisualPath(definition.Visual)) ? GD.Load<PackedScene>(ProjectileShot.VisualPath(definition.Visual)) : null;
+        (_nock.Nocked ?? _class?.BasicAttack) is { } ability && Caster.TargetingOf(ability)?.Projectile is { } projectile && Caster.ProjectileOf(projectile) is { } definition
+        && ProjectileShot.LookPath(definition) is { } path ? GD.Load<PackedScene>(path) : null;
 
     /// <summary>Beve la prima pozione dell'inventario; senza pozioni non succede niente.</summary>
     public Result<ItemId>? DrinkPotion() => Combatant is null || InventoryHeld || NextPotion is not { } potion ? null : _authority?.Drink(Combatant, potion);

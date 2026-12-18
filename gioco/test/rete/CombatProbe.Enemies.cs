@@ -56,6 +56,7 @@ public partial class CombatProbe
         await StatusesOnTheHost();
         await WhirlwindOnTheHost();
         await LeapOnTheHost();
+        await ArrowsOnTheHost();
 
         // Uno stadio che lascia sempre qualcosa: il bottino si vede di sicuro.
         var content = _main.Simulation!.Content;
@@ -147,6 +148,7 @@ public partial class CombatProbe
     {
         await Enter(Enea);
         await WalkTo(EneaAside);
+        await ArrowsOfEnea();
         Step("n-enea-fermo");
         var loot = await WaitStep("n-ucciso");
         Check(await WaitUntil(() => EnemyCorpses() is [var corpse] && Signature(corpse) == loot, 3), $"Enea vede il corpo col bottino ({string.Join("; ", EnemyCorpses().Select(Signature))}, atteso {loot})");

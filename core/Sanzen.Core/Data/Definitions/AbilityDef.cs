@@ -54,6 +54,13 @@ public sealed record AbilityDef(AbilityId Id, TargetingDef Targeting, double Coo
     /// </summary>
     public string? Gesture { get; init; }
 
+    /// <summary>
+    /// Una freccia da incoccare (SNZ-301, docs/ABILITA_CLASSE.md §6): il comando del suo posto non la usa ma la mette sull'arco
+    /// (<see cref="Rules.Combat.ArrowNock"/>), e parte col tiro seguente al posto dell'attacco base, per un tiro solo (la persona, 18/12, D3). La ricarica
+    /// e la stamina partono col tiro. Solo con la forma <c>projectile</c>.
+    /// </summary>
+    public bool Nocks { get; init; }
+
     /// <summary>Vero se colpisce a istanti suoi (<see cref="Pulses"/>) invece che quando parte.</summary>
     public bool IsPulsed => Pulses is { Count: > 0 };
 
@@ -106,6 +113,11 @@ public sealed record AbilityDef(AbilityId Id, TargetingDef Targeting, double Coo
         }
 
         ValidatePulses(scope);
+        if (Nocks && Targeting.Shape != TargetShape.Projectile)
+        {
+            scope.Report("nocks", ContentErrorCodes.InvalidValue, "si incocca solo una freccia: vuole la forma projectile");
+        }
+
         if (Gesture is { } gesture && string.IsNullOrWhiteSpace(gesture))
         {
             scope.Report("gesture", ContentErrorCodes.InvalidValue, "il gesto vuoto: manca il nome dell'animazione");
