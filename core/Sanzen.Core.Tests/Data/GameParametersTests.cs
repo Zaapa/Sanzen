@@ -419,7 +419,7 @@ public class GameParametersTests
         var handwork = crafting.Handwork;
         Assert.Equal(new HandworkGrindParameters(0.8, 0.08, 0.18, 1.0, 3, 1), handwork.Grind);
         var brew = handwork.Brew;
-        Assert.Equal((14.0, 0.10, 0.12, 0.5, 2), (brew.StageSeconds, brew.HeatPerPress, brew.HeatLossPerSecond, brew.HeatShare, brew.Weight));
+        Assert.Equal((14.0, 0.10, 0.12, 0.0, 2), (brew.StageSeconds, brew.HeatPerPress, brew.HeatLossPerSecond, brew.HeatShare, brew.Weight));
         Assert.Equal([0.30, 0.50], brew.Bands.Low);
         Assert.Equal([0.50, 0.70], brew.Bands.Medium);
         Assert.Equal([0.70, 0.90], brew.Bands.High);

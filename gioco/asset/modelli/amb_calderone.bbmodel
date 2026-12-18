@@ -1033,24 +1033,6 @@
 			],
 			"type": "cube",
 			"uuid": "25421357-5825-5a83-b4cb-71fa006f769b"
-		},
-		{
-			"ignore_inherited_scale": false,
-			"locked": false,
-			"name": "socket_luce",
-			"position": [
-				0,
-				20,
-				0
-			],
-			"rotation": [
-				0,
-				0,
-				0
-			],
-			"type": "locator",
-			"uuid": "2cf85c11-4f10-5b1b-935c-634385bf43a6",
-			"visibility": true
 		}
 	],
 	"groups": [
@@ -1094,8 +1076,7 @@
 				"763c20f5-8999-5074-9e3c-889a6c327c81",
 				"0e969ce3-7b98-56f5-9df8-2b1b3e1f3335",
 				"0f877fab-5460-5f65-aad7-810bfe43c25e",
-				"25421357-5825-5a83-b4cb-71fa006f769b",
-				"2cf85c11-4f10-5b1b-935c-634385bf43a6"
+				"25421357-5825-5a83-b4cb-71fa006f769b"
 			],
 			"uuid": "87e63349-9790-5258-8b8d-677a701a3636"
 		}

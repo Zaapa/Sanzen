@@ -15,9 +15,9 @@ mouse_filter = 2
 script = ExtResource("1_screen")
 StationPieces = PackedStringArray("mantice", "incudine", "vasca,secchio", "mola", "banco_lavoro", "mortaio", "calderone", "alambicco")
 PieceStands = Dictionary[String, Vector3]({
-"alambicco": Vector3(1.046, 0, -0.7),
+"alambicco": Vector3(1.046, 0, -0.9),
 "banco_lavoro": Vector3(0.5, 0, -0.75),
-"calderone": Vector3(0, 0, -0.75),
+"calderone": Vector3(0, 0, -0.95),
 "incudine": Vector3(0, 0, -0.75),
 "mantice": Vector3(-1.18, 0, 0),
 "mola": Vector3(-0.6, 0, -0.14),
@@ -41,31 +41,52 @@ PathSize = Vector4(0.25, 0.3, 1.6, 4)
 StationReach = 14.0
 PosePitchDegrees = PackedFloat32Array(-66, -62, -66, -69, -60, -67, -60, -51, -60, -74, -61)
 PoseYawDegrees = PackedFloat32Array(-2, -10, 3, 11, 21, -12, 56, 16, -15, 32, 2)
-GlideMetersPerSecond = 6.0
+TurnDegreesPerSecond = 360.0
+WalkPitchDegrees = -12.0
 LookSeconds = 0.25
 LookAroundDegrees = PackedFloat32Array(70, 45, 20, 0.12, 120)
 FrontlessPieces = "mortaio,calderone"
 StirMouse = Vector3(6, 100, 0.5)
-BeatHitSeconds = 0.4
 
 [node name="Top" type="PanelContainer" parent="."]
 layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
-offset_left = -260.0
-offset_top = 32.0
-offset_right = 260.0
-offset_bottom = 88.0
+offset_left = -300.0
+offset_top = 24.0
+offset_right = 300.0
+offset_bottom = 96.0
 grow_horizontal = 2
 mouse_filter = 2
 theme_type_variation = &"HudFrame"
 
-[node name="Title" type="Label" parent="Top"]
+[node name="Box" type="VBoxContainer" parent="Top"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Head" type="HBoxContainer" parent="Top/Box"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 16
+
+[node name="Title" type="Label" parent="Top/Box/Head"]
+layout_mode = 2
+size_flags_horizontal = 3
+auto_translate_mode = 2
+theme_type_variation = &"HudLabel"
+
+[node name="Quality" type="Label" parent="Top/Box/Head"]
 layout_mode = 2
 auto_translate_mode = 2
 theme_type_variation = &"HudLabel"
-horizontal_alignment = 1
+horizontal_alignment = 2
+
+[node name="Steps" type="HBoxContainer" parent="Top/Box"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
 
 [node name="Notice" type="PanelContainer" parent="."]
 visible = false
@@ -74,9 +95,9 @@ anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
 offset_left = -440.0
-offset_top = 112.0
+offset_top = 120.0
 offset_right = 440.0
-offset_bottom = 192.0
+offset_bottom = 200.0
 grow_horizontal = 2
 mouse_filter = 2
 theme_type_variation = &"HudFrame"
@@ -261,3 +282,65 @@ layout_mode = 2
 auto_translate_mode = 2
 theme_type_variation = &"HudLabel"
 horizontal_alignment = 2
+
+[node name="Tutorial" type="PanelContainer" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"InventoryPanel"
+
+[node name="Box" type="VBoxContainer" parent="Tutorial"]
+custom_minimum_size = Vector2(1040, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 18
+
+[node name="Title" type="Label" parent="Tutorial/Box"]
+layout_mode = 2
+auto_translate_mode = 2
+theme_type_variation = &"HeaderLabel"
+horizontal_alignment = 1
+
+[node name="Phases" type="GridContainer" parent="Tutorial/Box"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/h_separation = 32
+theme_override_constants/v_separation = 18
+columns = 2
+
+[node name="Foot" type="HBoxContainer" parent="Tutorial/Box"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="StartKey" type="Label" parent="Tutorial/Box/Foot"]
+layout_mode = 2
+auto_translate_mode = 2
+theme_type_variation = &"InviteKey"
+vertical_alignment = 1
+
+[node name="Start" type="Label" parent="Tutorial/Box/Foot"]
+layout_mode = 2
+auto_translate_mode = 2
+theme_type_variation = &"ValueLabel"
+
+[node name="HideKey" type="Label" parent="Tutorial/Box/Foot"]
+layout_mode = 2
+auto_translate_mode = 2
+theme_type_variation = &"InviteKey"
+vertical_alignment = 1
+
+[node name="Hide" type="CheckBox" parent="Tutorial/Box/Foot"]
+layout_mode = 2
+focus_mode = 0
+mouse_filter = 2
+auto_translate_mode = 2
+

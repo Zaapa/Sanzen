@@ -2301,7 +2301,7 @@ combattente di `Sim/EnemyCombatants` (vita, danno, riduzione e abilità dello st
   rosso sta al posto dell'icona dell'attenzione. Quali e quanto è pieno l'arco li dice `Core/Rules/Combat/StatusDial` dagli stati del combattente (`CombatStatuses`, che
   sul client arrivano con `StatusUpdate`): l'arco si svuota dal tempo visto alla partenza (`Drain`), perché chi guarda sa solo quanto resta. Le disegna
   `UI/StatusPainter` (tipo di tema `StatusPainter`) con le icone di `asset/icone/abilita/stato_*.png`, o un tondo del colore dello stato finché mancano. Lo stesso
-  pittore mostra nell'HUD, sotto la vita di chi gioca, «protetto» quando un compagno lo protegge (non lo scudo che uno alza da sé). L'HUD ha a sinistra della vita le due
+  pittore mostra nell'HUD, sotto la vita di chi gioca, «protetto» quando un compagno lo protegge (non lo scudo che uno alza da sé). L'HUD ha subito sopra la vita, in una riga allineata a sinistra con lei che si nasconde con le barre (SNZ-379), le due
   abilità dei posti (`UI/CombatHud.Abilities`, tipi `HudAbilities` e `HudAbility…`): l'immagine di `asset/icone/abilita/<id>.png` (o un quadrato del colore
   dell'effetto), il tasto sotto, dal dispositivo usato per ultimo (col controller `hud.ability.chord`, «LB+X»), l'ombra della ricarica dal basso coi secondi, grigia
   se non partirebbe, il bordo arancio o azzurro sulla freccia incoccata (`Core/Rules/Combat/AbilityDial`); col dorsale tenuto le icone si ingrandiscono.
@@ -3023,6 +3023,9 @@ valore che non si riconosce, vuol dire «quello del livello», e un `level` che 
 versione 5, `quickBars`, facoltativo: per ogni personaggio che l'ha sistemato, `characterId` e i quattro `items` del rombo delle
 scorciatoie, su, destra, giù, sinistra, `null` per un posto vuoto; dalla SNZ-225, versione 6, `damageNumbers`: se si vedono i numeri del
 danno sopra nemici e alleati, `true` per chi viene dalla 5).
+Accanto, `tutorials.json` (SNZ-377, versione 1, con la stessa scrittura atomica e le stesse regole di versione): `hidden`, gli
+identificatori delle strutture il cui minigioco del lavoro a mano non mostra più la spiegazione prima di cominciare. Sta fuori da
+`settings.json` perché una build che lo conosce non ne cambi la versione: le altre build continuano a leggere le impostazioni.
 Schema (le liste sono array di oggetti):
 
 ```text

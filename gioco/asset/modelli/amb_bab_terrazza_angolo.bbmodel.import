@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://cvrywku06ymdy"
+path="res://.godot/imported/amb_bab_terrazza_angolo.bbmodel-680ac214a7d9f3892c98b20a10878c34.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bab_terrazza_angolo.bbmodel"
+dest_files=["res://.godot/imported/amb_bab_terrazza_angolo.bbmodel-680ac214a7d9f3892c98b20a10878c34.scn"]
+
+[params]
+

@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://cql78ya5b35gd"
+path="res://.godot/imported/amb_bab_tavolo.bbmodel-6a4bd86da67db371d719858c7c8422e5.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bab_tavolo.bbmodel"
+dest_files=["res://.godot/imported/amb_bab_tavolo.bbmodel-6a4bd86da67db371d719858c7c8422e5.scn"]
+
+[params]
+

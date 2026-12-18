@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://dco14vvmavns3"
+path="res://.godot/imported/amb_bab_gradini_strada.bbmodel-35514a72fb2cbc48926844dd1b4eba5d.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bab_gradini_strada.bbmodel"
+dest_files=["res://.godot/imported/amb_bab_gradini_strada.bbmodel-35514a72fb2cbc48926844dd1b4eba5d.scn"]
+
+[params]
+

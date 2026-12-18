@@ -96,6 +96,13 @@ mescolare piano fa attaccare sul fondo (bolle scure), troppo forte fa **trabocca
 il tempo con il calore nella fascia, 50% il tempo con la mescolata nella sua, su tutti gli stadi. È il cuore della pozione e
 **pesa il doppio** delle altre due fasi.
 
+> **SNZ-377, un gesto solo** (la persona: «troppo complicato cliccare e ruotare il mouse contemporaneamente»). Lavora al calderone
+> non fa più niente: il fuoco si tiene da sé al centro della fascia dello stadio, e il termometro lo mostra. Si gira e basta (il
+> mouse, la levetta destra o W D S A in giro), e la mescolata giusta **segue il fuoco**: 0,8-1,4 giri al secondo col *vivo*, la
+> stessa fascia nella misura del centro della fascia di calore col *dolce* (due terzi, 0,53-0,93) e col *forte* (quattro terzi,
+> 1,07-1,87). Il punteggio è il tempo con la mescolata nella fascia del suo stadio (`heatShare` a 0 in `parametri.json`). Ogni giro
+> del giocatore è un giro del mestolo, anche per chi guarda.
+
 ### 3.3 Distillare e imbottigliare (`distill`) — all'alambicco, circa 11 s
 
 Si vede la boccia dell'alambicco col liquido che bolle e, al becco, **le gocce** che cadono. Le gocce cambiano aspetto da sole:

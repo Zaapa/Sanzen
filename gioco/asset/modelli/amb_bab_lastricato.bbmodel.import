@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://c6etrbmmjnymx"
+path="res://.godot/imported/amb_bab_lastricato.bbmodel-f256cef43a0cd5528489f890f946895a.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bab_lastricato.bbmodel"
+dest_files=["res://.godot/imported/amb_bab_lastricato.bbmodel-f256cef43a0cd5528489f890f946895a.scn"]
+
+[params]
+

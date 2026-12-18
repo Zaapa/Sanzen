@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://b3a62j65w8003"
+path="res://.godot/imported/amb_bab_vaso_fiori.bbmodel-4276ea6b6292ff91636e47a0e7b7ef6e.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bab_vaso_fiori.bbmodel"
+dest_files=["res://.godot/imported/amb_bab_vaso_fiori.bbmodel-4276ea6b6292ff91636e47a0e7b7ef6e.scn"]
+
+[params]
+

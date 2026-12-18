@@ -87,7 +87,7 @@ public static class ForgeThemeCheck
             failures.AddRange(await ErrorsScreen(host, shots));
             failures.AddRange(await ToastsScreen(host, shots));
             failures.AddRange(await Screens(host, mainScene, shots));
-            failures.AddRange(await AbilityHudCheck.Run(host, mainScene, (root, name) => shots.Take(root, name)));
+            failures.AddRange(await AbilityHudCheck.Run(host, mainScene, (root, name, output) => shots.Take(root, name, output: output)));
         }
         finally
         {
@@ -913,7 +913,8 @@ public static class ForgeThemeCheck
     // Le catture, se c'è una cartella: il mondo 3D non si disegna, al suo posto una sfumatura.
     private sealed class Shots(Node host, string? folder)
     {
-        public async Task Take(Node root, string name, string? view = null)
+        // output: la misura dello schermo della cattura; il disegno è sempre a 1920×1080 (lo schermo di base, canvas_items) e si riduce a quella misura.
+        public async Task Take(Node root, string name, string? view = null, Vector2I? output = null)
         {
             if (folder is null)
             {
@@ -934,7 +935,13 @@ public static class ForgeThemeCheck
 
             picture.Paint(root);
             var path = Path.Combine(folder, $"{name}.png");
-            var error = picture.ToImage().SavePng(path);
+            var image = picture.ToImage();
+            if (output is { } screen && screen != Base)
+            {
+                image.Resize(screen.X, screen.Y, Image.Interpolation.Lanczos);
+            }
+
+            var error = image.SavePng(path);
             GD.Print($"[test-interfaccia] cattura {path}: {error}");
         }
     }

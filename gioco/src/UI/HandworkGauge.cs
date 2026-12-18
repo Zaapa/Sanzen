@@ -97,6 +97,7 @@ public partial class HandworkGauge : Control
     private Panel _brewHeat = null!;
     private StyleBoxFlat _brewHeatBox = null!;
     private Panel _brewBand = null!;
+    private Panel _dialBand = null!;
     private Panel _dialNeedle = null!;
     private StyleBoxFlat _dialNeedleBox = null!;
     private float _dialMost;
@@ -186,6 +187,10 @@ public partial class HandworkGauge : Control
             _brewStage = stage;
             var band = _numbers!.Brew.Bands.Of((BrewHeat)stage);
             Fit(_brewBand, Up(_brewTubeRect, (float)band[0], (float)band[1]));
+
+            // SNZ-377: la mescolata giusta segue il fuoco dello stadio.
+            var stir = BrewCauldron.StirBandOf(_numbers.Brew, (BrewHeat)stage);
+            Fit(_dialBand, Up(_dialRect, (float)stir[0] / _dialMost, (float)stir[1] / _dialMost));
         }
 
         var at = Up(_dialRect, 0f, Mathf.Clamp(_b / _dialMost, 0f, 1f));
@@ -352,13 +357,14 @@ public partial class HandworkGauge : Control
         var cauldron = _groups[(int)HandworkGaugeKind.Brew];
         _brewTubeRect = _tubeRect;
         _dialRect = _mouldRect;
-        _dialMost = (float)brew.StirTurnsPerSecond[1] * 1.5f;
+        _dialMost = (float)BrewCauldron.StirBandOf(brew, BrewHeat.High)[1] * 1.2f;
         Make(cauldron, _brewTubeRect, _track, _light);
         (_brewHeat, _brewHeatBox) = Make(cauldron, Up(_brewTubeRect, 0f, 0f), _cold);
         (_brewBand, _) = Make(cauldron, Up(_brewTubeRect, 0f, 0f), null, _perfect);
         Make(cauldron, _dialRect, _track, _light);
-        Make(cauldron, Up(_dialRect, (float)brew.StirTurnsPerSecond[0] / _dialMost, (float)brew.StirTurnsPerSecond[1] / _dialMost), _perfect with { A = 0.45f });
+        (_dialBand, _) = Make(cauldron, Up(_dialRect, 0f, 0f), _perfect with { A = 0.45f });
         (_dialNeedle, _dialNeedleBox) = Make(cauldron, new Rect2(_dialRect.Position, new Vector2(_dialRect.Size.X, _line)), _cold);
+        _brewStage = -1;
 
         // L'alambicco: in alto a sinistra le gocce (torbide o limpide), a destra la boccetta con la linea buona, la perfetta e il pieno.
         var distill = _numbers.Distill;

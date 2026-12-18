@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://dlcqospnmdaok"
+path="res://.godot/imported/amb_bab_parapetto.bbmodel-653dca06ce4a2f837ec898abb4a1104c.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bab_parapetto.bbmodel"
+dest_files=["res://.godot/imported/amb_bab_parapetto.bbmodel-653dca06ce4a2f837ec898abb4a1104c.scn"]
+
+[params]
+

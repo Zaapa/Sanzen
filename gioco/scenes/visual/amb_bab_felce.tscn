@@ -1,0 +1,10 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_bab_felce.bbmodel" id="1_model"]
+[ext_resource type="Material" path="res://asset/materiali/babilonia_piante.tres" id="2_wind"]
+
+[node name="Fern" instance=ExtResource("1_model")]
+
+[node name="Mesh" parent="." index="0"]
+material_override = ExtResource("2_wind")
+extra_cull_margin = 0.3

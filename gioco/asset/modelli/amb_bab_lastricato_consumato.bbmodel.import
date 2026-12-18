@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://dq4tvnfubbq73"
+path="res://.godot/imported/amb_bab_lastricato_consumato.bbmodel-d68ce2e671b0b5890982dfcb6dd18808.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bab_lastricato_consumato.bbmodel"
+dest_files=["res://.godot/imported/amb_bab_lastricato_consumato.bbmodel-d68ce2e671b0b5890982dfcb6dd18808.scn"]
+
+[params]
+
