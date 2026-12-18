@@ -6,10 +6,10 @@ using Sanzen.Core.Rules.Time;
 namespace Sanzen.World;
 
 /// <summary>
-/// La luce dell'ora (SNZ-23, ARCHITETTURA §7.6): nei luoghi all'aperto il sole, il cielo e la luce d'ambiente del luogo cambiano
-/// col calendario, come dice <c>luce.json</c> (<see cref="Daylight"/>); di notte il sole fa da luna. Parte sempre da ciò che il
-/// luogo ha di suo e lo modula, quindi a metà giornata il luogo è quello disegnato. Al chiuso, dove il sole non c'è, non fa niente.
-/// Le ombre e le distanze restano di <see cref="LocationGraphics"/>.
+/// La luce dell'ora (SNZ-23, ARCHITETTURA §7.6): nei luoghi all'aperto il sole e la luce d'ambiente del luogo cambiano col calendario,
+/// come dice <c>luce.json</c> (<see cref="Daylight"/>); di notte il sole fa da luna. Parte sempre da ciò che il luogo ha di suo e lo
+/// modula, quindi a metà giornata il luogo è quello disegnato. Il cielo (SNZ-271) è lo shader <c>materiali/cielo.tres</c>, coi colori,
+/// le stelle, il disco e le nuvole dipinte dell'ora. Al chiuso, dove il sole non c'è, non fa niente. Le ombre e le distanze restano di <see cref="LocationGraphics"/>.
 /// </summary>
 public partial class DayLight : Node
 {
@@ -21,13 +21,24 @@ public partial class DayLight : Node
     private double _wait;
     private IReadOnlyList<(OmniLight3D Light, float Energy)> _openings = [];
 
+    private static readonly StringName TopName = "alto";
+    private static readonly StringName HorizonName = "orizzonte";
+    private static readonly StringName GroundName = "terra";
+    private static readonly StringName CloudLightName = "nuvola_luce";
+    private static readonly StringName CloudShadeName = "nuvola_ombra";
+    private static readonly StringName StarsName = "stelle";
+    private static readonly StringName MoonName = "luna";
+    private static readonly StringName GlowName = "bagliore";
+    private static readonly StringName CoverName = "copertura";
+    private static readonly StringName SoftnessName = "morbidezza";
+    private static readonly StringName DriftName = "scorre";
+
     private DirectionalLight3D? _sun;
     private Environment? _environment;
-    private ProceduralSkyMaterial? _sky;
+    private ShaderMaterial? _sky;
 
     // Ciò che il luogo ha di suo.
     private (float Turn, float Height, Color Color, float Energy) _ownSun;
-    private (Color Top, Color Horizon, Color GroundBottom, Color GroundHorizon, float SunAngle) _ownSky;
     private float _ownAmbient;
 
     [Export]
@@ -42,6 +53,7 @@ public partial class DayLight : Node
     public void Follow(GameCalendar calendar, Daylight? light)
     {
         (_calendar, _light) = (calendar, light);
+        Cloud();
         Apply();
     }
 
@@ -69,17 +81,14 @@ public partial class DayLight : Node
         _ownAmbient = _environment.AmbientLightEnergy;
         var towards = _sun.Basis.Z.Normalized();
         _ownSun = (Mathf.Atan2(towards.X, towards.Z), Mathf.Asin(towards.Y), _sun.LightColor, _sun.LightEnergy);
-        _sky = _environment.Sky?.SkyMaterial as ProceduralSkyMaterial;
-        if (_sky is not null)
-        {
-            _ownSky = (_sky.SkyTopColor, _sky.SkyHorizonColor, _sky.GroundBottomColor, _sky.GroundHorizonColor, _sky.SunAngleMax);
-        }
-
+        _sky = _environment.Sky?.SkyMaterial as ShaderMaterial;
+        Cloud();
         Apply();
     }
 
     public override void _Process(double delta)
     {
+        Drift();
         _wait -= delta;
         if (_wait <= 0)
         {
@@ -113,15 +122,45 @@ public partial class DayLight : Node
         _sun.LightColor = Colors.White.Lerp(_ownSun.Color, look.PlaceColor) * ToColor(look.SunColor);
         _sun.LightEnergy = _ownSun.Energy * look.SunEnergy;
         _environment.AmbientLightEnergy = _ownAmbient * look.AmbientEnergy;
+        var sky = look.Sky;
         if (_sky is not null)
         {
-            var tint = ToColor(look.Sky);
-            _sky.SkyTopColor = _ownSky.Top * tint;
-            _sky.SkyHorizonColor = _ownSky.Horizon * tint;
-            _sky.GroundBottomColor = _ownSky.GroundBottom * tint;
-            _sky.GroundHorizonColor = _ownSky.GroundHorizon * tint;
-            _sky.SunAngleMax = _ownSky.SunAngle * look.SunGlow;
+            _sky.SetShaderParameter(TopName, ToColor(sky.Top));
+            _sky.SetShaderParameter(HorizonName, ToColor(sky.Horizon));
+            _sky.SetShaderParameter(GroundName, ToColor(sky.Ground));
+            _sky.SetShaderParameter(CloudLightName, ToColor(sky.CloudLight));
+            _sky.SetShaderParameter(CloudShadeName, ToColor(sky.CloudShade));
+            _sky.SetShaderParameter(StarsName, sky.Stars);
+            _sky.SetShaderParameter(MoonName, look.IsMoon ? 1f : 0f);
+            _sky.SetShaderParameter(GlowName, look.SunGlow);
         }
+    }
+
+    // Le nuvole dipinte: quante e quanto vanno non cambiano con l'ora.
+    private void Cloud()
+    {
+        if (_sky is null || _light is null)
+        {
+            return;
+        }
+
+        var clouds = _light.Clouds;
+        _sky.SetShaderParameter(CoverName, (float)clouds.PaintedCover);
+        _sky.SetShaderParameter(SoftnessName, (float)clouds.PaintedSoftness);
+        Drift();
+    }
+
+    // A ogni fotogramma, perché le nuvole scorrano lisce: di quanto si sono mosse dipende solo dall'ora di gioco, che è di tutti, quindi
+    // alla stessa ora stanno nello stesso punto su ogni PC e non saltano mai (il TIME degli shader ricomincia ogni ora). Non crea memoria.
+    private void Drift()
+    {
+        if (_light is null || _calendar is not { IsRunning: true } || _sun is not { Visible: true })
+        {
+            return;
+        }
+
+        var painted = _light.Clouds.PaintedShift(_calendar.ElapsedMinutes);
+        _sky?.SetShaderParameter(DriftName, new Vector2(painted.X, painted.Y));
     }
 
     private static Color ToColor(System.Numerics.Vector3 color) => new(color.X, color.Y, color.Z);
