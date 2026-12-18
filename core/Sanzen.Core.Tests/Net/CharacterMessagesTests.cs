@@ -23,11 +23,11 @@ public sealed class CharacterMessagesTests
          new NetWornItem("offhand", new NetItem(Guid.Parse("c3d4e5f6-a7b8-4901-8cde-f01234567890"), "wooden_shield", 1, "common"))]);
 
     [Fact]
-    public void TheProtocolVersion_IsThirtyNine_AndAClientOfThirtyEightIsRefused()
+    public void TheProtocolVersion_IsForty_AndAClientOfThirtyNineIsRefused()
     {
-        Assert.Equal(39, NetProtocol.Version);
+        Assert.Equal(40, NetProtocol.Version);
         var host = new HostIdentity("0.1.0", NetProtocol.Version, "impronta");
-        var before = new JoinRequest("0.1.0", 38, "impronta", Character.MemberId, "Aiko");
+        var before = new JoinRequest("0.1.0", 39, "impronta", Character.MemberId, "Aiko");
 
         Assert.Equal(JoinRejection.VersionMismatch, JoinPolicy.Check(before, host, playersInSession: 1));
         Assert.Null(JoinPolicy.Check(before with { ProtocolVersion = NetProtocol.Version }, host, playersInSession: 1));

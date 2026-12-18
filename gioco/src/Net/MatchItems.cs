@@ -614,6 +614,14 @@ public sealed partial class MatchItems(MatchSync match, ItemRules rules, Func<Ca
             return;
         }
 
+        // SNZ-275: mentre qualcuno ci lavora a mano la struttura è sua.
+        if (Crafting.RecipeOf(recipe) is { } busy && _works.ContainsKey(busy.StructureId))
+        {
+            match.LogRefusal(peer, $"{Tag} il peer {peer} non lavora {recipe.Value}: {busy.StructureId.Value} è occupata");
+            Answer(peer, CraftingErrorCodes.StructureBusy);
+            return;
+        }
+
         // SNZ-230: la struttura deve essere costruita e chi chiede vicino al suo lotto; lo giudica l'ospite, non la schermata.
         if (Crafting.RecipeOf(recipe) is { } where && Unreachable(peer, where.StructureId) is { } far)
         {
@@ -683,6 +691,14 @@ public sealed partial class MatchItems(MatchSync match, ItemRules rules, Func<Ca
         {
             match.LogRefusal(peer, $"{Tag} il peer {peer} non prende da un deposito che non c'è ({take?.StructureId})");
             Answer(peer, CraftingErrorCodes.StoreChanged);
+            return;
+        }
+
+        // SNZ-275: mentre qualcuno ci lavora a mano, il deposito è suo.
+        if (_works.ContainsKey(structure))
+        {
+            match.LogRefusal(peer, $"{Tag} il peer {peer} non prende dal deposito di {take.StructureId}: è occupato");
+            Answer(peer, CraftingErrorCodes.StructureBusy);
             return;
         }
 

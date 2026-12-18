@@ -14,4 +14,10 @@ public sealed record ItemCrafted(RecipeId Recipe, StructureId Structure, ItemId 
 {
     /// <summary>Il personaggio che l'ha lavorata, se chi la chiama lo dice.</summary>
     public Guid? CrafterId { get; init; }
+
+    /// <summary>
+    /// L'esperienza del job per chi l'ha lavorata, se non è quella del lavoro col clic (SNZ-275: il lavoro a mano dà quella del suo grado,
+    /// <c>crafting.gradeExperience</c>); <c>null</c> per il clic, <c>crafting.quickCraftExperience</c>.
+    /// </summary>
+    public int? Experience { get; init; }
 }

@@ -881,6 +881,30 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
   l'icona e «posseduti/richiesti» (in rosso dove mancano), i valori del prodotto confrontati con ciò che si indossa
   (`Rules/Inventory/ItemComparison`), il deposito e lo zaino: dal deposito si trascina nello zaino, o «Nello zaino».
 
+  **Il lavoro a mano** (SNZ-275, `protocolVersion` 40, MINIGIOCO_FABBRO §6). Decide l'ospite, come per la lavorazione; da soli questo PC,
+  con lo stesso codice (`Net/MatchItems.Handwork`). L'interfaccia del minigioco (SNZ-276) chiama `Gameplay/IHandwork`: `StartHandwork`,
+  `Pour`, `FinishHandwork`, `AbortHandwork` e `ShowGesture`, e ascolta `HandworkAnswered`, `GestureSeen` e `WorkChanged` (`WorkAt` dice chi
+  lavora a una struttura). Il client giudica i gesti col suo orologio (`HandworkRules`, un colpo a ±0,08 s non regge il ritardo) e li manda
+  come numeri, fase per fase (`NetHandworkPhase`: i gesti e i secondi della fase); l'ospite calcola i punteggi (`HandworkRules.ScoreOf`), il
+  grado e l'esperienza, e controlla col suo orologio, da quando ha risposto alla richiesta prima, che le fasi siano durate almeno il loro
+  minimo (`HandworkRules.LeastSeconds`, contando ogni gesto riuscito al primo istante della sua finestra): il client comincia la fase dopo
+  alla risposta, così il ritardo della rete allunga e non accorcia. Gesti in più o in meno, numeri impossibili o fasi troppo brevi hanno il
+  no `crafting_handwork_rejected` e il lavoro resta com'era (`HandworkWork.Pour`/`Finish`). I messaggi: `HandworkStart` (32: l'ospite
+  controlla job, portata, materiali con la grande cassa, deposito con posto e struttura libera, `CraftingRules.CanStartHandwork`, e risponde
+  col seme dei segni; niente si toglie), `HandworkPour` (33: la prima fase, la colata; `CraftingRules.TakeMaterials` toglie i materiali meno
+  il risparmio dallo zaino e poi dalla grande cassa, e si salva una volta sola col lavoro aperto; se i materiali non ci sono più il lavoro si
+  chiude con `crafting_missing_materials`), `HandworkFinish` (34: le fasi dopo la colata; `CraftingRules.Deliver` mette il prodotto col suo
+  grado nel deposito e pubblica `ItemCrafted` con l'`Experience` del grado), `HandworkAbort` (35: prima della colata niente, dopo un Comune
+  con l'esperienza del clic), `HandworkAnswer` (36: la risposta, col passo, il no, se il lavoro è ancora aperto, il seme, il grado, il
+  punteggio, l'esperienza e i materiali tolti) e `HandworkBusy` (37: chi lavora a una struttura e che cosa, a tutti a ogni cambio e a chi
+  entra, `MatchItems.WelcomeHandwork`). Finché uno lavora, la struttura e il suo deposito sono suoi: la lavorazione col clic, il deposito e un
+  secondo lavoro a mano hanno il no `crafting_structure_busy`, e chi lavora ha un lavoro alla volta. I gesti che vedono gli altri (il mantice,
+  la colata, i colpi, l'immersione, i segni, col loro esito: `Rules/Crafting/HandworkGesture`) sono due numeri su RPC senza conferma
+  (`ShowHandworkGesture` verso l'ospite, `SeeHandworkGesture` verso gli altri): l'ospite li passa solo da chi ha un lavoro aperto e solo a chi
+  è nello stesso luogo. Chi esce o cade col lavoro aperto lo chiude come *Smetti* (`MatchItems.ForgetHandwork`); quello dopo la colata sta
+  nella partita (`openHandwork`, §8.2) e, se l'ospite chiude prima, al prossimo avvio diventa un Comune nel deposito
+  (`MatchItems.CloseSavedHandwork`). La prova è `strumenti/test-fucina` (§9.6).
+
   **La console di prova** (SNZ-213, `protocolVersion` 26, dopo il 25 della lavorazione). Coi comandi di prova il tasto sotto Esc apre la
   riga di `UI/DebugConsole`; i comandi stanno in una tabella sola, `World/DebugCommands` (una riga e una funzione), e la riga la legge
   `Core/Common/Commands` (`CommandLine`, il completamento e `CommandHistory`), sui nomi che ci sono: i `.livello` letti all'avvio, le specie
@@ -2809,6 +2833,7 @@ Campaign
   baseCampGround: [ItemStack]                                                (SNZ-198)
   spentSpots: [ { key, readyDay } ]                                          (SNZ-34)
   chests: [ { key, gatheringId, week: long|null, items: [ { x, y, item: ItemStack } ] } ]  (SNZ-241)
+  openHandwork: [ { structureId, recipeId, characterId } ]                  (SNZ-275, i lavori a mano aperti dopo la colata)
   structureStores: [ { structureId, items: [ { x, y, item: ItemStack } ] } ] (SNZ-216, strutture non costruite)
   baseCamp:   { plots: [ { plotId, structureId|null, store?: [ { x, y, item } ] } ], sharedChest: [ItemStack] }  (T-025, T-026, SNZ-216)
   town:       { reputation: [ { merchantId, points } ] }                      (D-41)
@@ -2924,6 +2949,10 @@ numero negativo rende la partita illeggibile. Si conta soltanto (livelli e sbloc
 all'esperienza, e `CharacterProgression.OnItemCrafted` (sottoscritto in `SimulationBuilder` all'`ItemCrafted` col suo `CrafterId`) dà `crafting.quickCraftExperience`
 a chi ha lavorato una ricetta, alla Fucina come al Laboratorio; `crafting.gradeExperience` (10/15/20/30 per grado) aspetta il lavoro a mano. In rete la decide l'ospite:
 viaggia in `NetCharacter.JobExperience` e in `ProgressUpdate.JobExperience` (`protocolVersion` 39). La scheda del personaggio la mostra (`inventory.job_experience`).
+**La versione 18 (SNZ-275)** aggiunge i lavori a mano rimasti aperti dopo la colata, `openHandwork: [ { structureId, recipeId, characterId } ]`
+(`Save/CampaignHandwork`, MINIGIOCO_FABBRO §6): la migrazione dalla 17 mette la lista vuota; una struttura o una ricetta che i dati non hanno rende la partita
+illeggibile. Li scrive chi decide a ogni salvataggio, coi depositi; alla lettura li chiude come un Comune nel deposito della struttura, con l'esperienza del clic per
+il personaggio, e quello il cui prodotto non entra resta aperto. Un lavoro prima della colata non si salva: non ha tolto niente.
 **La versione 3 (T-015)** aggiunge `equipment: { weapon, armor }` (due `ItemStack|null`; la
 migrazione dalla 2 li mette a `null`) e la lettura rifiuta una pila con `quantity` ≤ 0, una pila da più
 di uno di un oggetto che non si impila, e nell'equipaggiamento una pila che non sia un oggetto solo del
@@ -3015,7 +3044,7 @@ giudica nel **collaudo fra case** della persona (R-6), con una lista.
 
 ### 9.6 Comandi (in `strumenti/`, uno script per verbo)
 
-`build` (esportazione Windows in `build/`), `test-core`, `test-game`, `test-net`, `test-oggetti`, `test-combattimento`, `test-incastri`, `test-tempo`, `test-quote` (SNZ-143), `test-gruppo` (SNZ-130), `test-console` (SNZ-213), `test-costruire` (SNZ-26), `test-interfaccia` (SNZ-75: il tema «Forgia» su ogni schermata e, con `-Catture`, le catture in `build/da-guardare/forgia/`, ridipinte senza finestra), `import`, `format`,
+`build` (esportazione Windows in `build/`), `test-core`, `test-game`, `test-net`, `test-oggetti`, `test-combattimento`, `test-incastri`, `test-tempo`, `test-quote` (SNZ-143), `test-gruppo` (SNZ-130), `test-console` (SNZ-213), `test-costruire` (SNZ-26), `test-fucina` (SNZ-275: il lavoro a mano fra l'ospite e un client che bara), `test-interfaccia` (SNZ-75: il tema «Forgia» su ogni schermata e, con `-Catture`, le catture in `build/da-guardare/forgia/`, ridipinte senza finestra), `import`, `format`,
 `verifica_modelli` (dalla T-063; non usa Godot), `icone` (SNZ-199; non usa Godot).
 Ogni script lancia Godot solo con `--headless`, legge il percorso da `SANZEN_GODOT`, termina col codice
 d'uscita del test e scrive l'uscita lunga in un file sotto `build/log/`.

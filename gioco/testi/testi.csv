@@ -456,6 +456,10 @@ error.crafting_store_changed,"Nel deposito non c'è più","It is no longer in th
 error.building_structure_not_built,"La struttura non è ancora costruita","The structure is not built yet"
 error.building_structure_too_far,"Sei troppo lontano dalla struttura","You are too far from the structure"
 error.crafting_taken,Nello zaino,In the bag
+error.crafting_no_handwork,Questa ricetta non si lavora a mano,This recipe cannot be worked by hand
+error.crafting_structure_busy,"Occupata: qualcuno ci sta lavorando","Busy: someone is working here"
+error.crafting_handwork_rejected,"Il lavoro non torna: riprova o smetti","The work does not add up: try again or stop"
+error.crafting_handwork_not_open,Non c'è un lavoro in corso,There is no work in progress
 error.chest_changed,"Nel baule non c'è più","It is no longer in the chest"
 error.chest_full,Il baule è pieno,The chest is full
 error.chest_unreachable,Il baule è troppo lontano,The chest is too far away

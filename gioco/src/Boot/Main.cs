@@ -393,7 +393,7 @@ public partial class Main : Node3D
             progression.Track(character.CharacterId, new CharacterProgress(character.Level, character.Experience, character.JobExperience));
         }
 
-        if (!_remoteCharacter && _match?.Items is { Stores: { } stores } && _storesOf != campaign.CampaignId)
+        if (!_remoteCharacter && _match?.Items is { Stores: { } stores } hosted && _storesOf != campaign.CampaignId)
         {
             // I depositi delle strutture (SNZ-216) li tiene chi decide: si rileggono dalla partita una volta, poi vivono nella scena.
             if (StoredItems.Load(stores, campaign.StructureStores ?? []) > 0)
@@ -401,6 +401,8 @@ public partial class Main : Node3D
                 GD.PrintErr("[Sanzen] un deposito salvato non sta nella sua griglia: resta com'era");
             }
 
+            // SNZ-275: i lavori a mano rimasti aperti dopo la colata si chiudono come un Comune nel deposito, ora che c'è.
+            hosted.CloseSavedHandwork(campaign.OpenHandwork ?? []);
             _storesOf = campaign.CampaignId;
         }
 
@@ -606,6 +608,8 @@ public partial class Main : Node3D
             // I depositi (SNZ-216) li scrive chi li tiene, se sono quelli di questa partita.
             StructureStores = !_remoteCharacter && _storesOf == Campaign.CampaignId && _match?.Items?.Stores is { } stores ? StoredItems.ToSave(stores) : Campaign.StructureStores,
             Chests = !_remoteCharacter && _chestsOf == Campaign.CampaignId && _match?.Items?.Chests is { } chests ? StoredItems.ToSave(chests) : Campaign.Chests,
+            // SNZ-275: il lavoro a mano aperto dopo la colata lo tiene chi decide, coi depositi.
+            OpenHandwork = !_remoteCharacter && _storesOf == Campaign.CampaignId && _match?.Items is { } items ? items.OpenHandworkToSave() : Campaign.OpenHandwork,
         };
         if (_remoteCharacter)
         {
@@ -819,6 +823,7 @@ public partial class Main : Node3D
                 match.Items = new MatchItems(match, rules, () => _carried, SaveCampaign)
                 {
                     Crafting = new CraftingRules(simulation.Content.Recipes, rules, Guid.NewGuid, simulation.Events.Publish),
+                    HandworkRules = new HandworkRules(simulation.Content.Parameters.Crafting),
                     Stores = NewStores(simulation.Content),
                     Building = new BuildingRules(simulation.Content.Structures, rules),
                     BaseCamp = match.BaseCamp,

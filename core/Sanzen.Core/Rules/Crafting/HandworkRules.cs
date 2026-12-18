@@ -227,6 +227,97 @@ public sealed class HandworkRules(CraftingParameters crafting)
             ingredient with { Quantity = Math.Max(1, ingredient.Quantity - (int)Math.Ceiling(ingredient.Quantity * share)) })];
     }
 
+    /// <summary>
+    /// Il punteggio di una fase dai gesti che dice chi gioca (SNZ-275, §6): lo calcola chi decide, con le regole di ogni tipo di fase.
+    /// <c>null</c> se i numeri non sono possibili: i gesti non sono quanti ne ha la fase, un gesto che non esiste, i secondi che non sono un
+    /// numero, negativi o (nella fusione) più lunghi del mantice.
+    /// </summary>
+    public int? ScoreOf(HandworkPhaseDef phase, HandworkPhaseReport report)
+    {
+        ArgumentNullException.ThrowIfNull(phase);
+        if (report?.Hits is not { } hits || !IsPossible(phase, report))
+        {
+            return null;
+        }
+
+        return phase switch
+        {
+            SmeltPhaseDef => SmeltScore(report.Seconds, hits[0]),
+            HammerPhaseDef hammer => HammerScore(hammer, hits),
+            QuenchPhaseDef => QuenchScore(hits[0], report.Seconds),
+            SequencePhaseDef sequence => SequenceScore(sequence, hits),
+            _ => null,
+        };
+    }
+
+    /// <summary>
+    /// Quanto dura almeno una fase giocata coi gesti di <paramref name="report"/> (SNZ-275, §6: niente fasi saltate). È il meno che serve
+    /// a chi gioca davvero, contando ogni gesto riuscito al primo istante della sua finestra:
+    /// <list type="bullet">
+    /// <item>fusione: tutto il mantice, e per una colata non fuori il tempo di riempire lo stampo fino all'inizio di <c>pourGood</c>;</item>
+    /// <item>martellatura: ogni colpo non fuori dopo <c>ringSeconds − good</c> dal suo anello, e le pause fra i segni;</item>
+    /// <item>tempra: un'immersione non fuori all'inizio della finestra buona, e i secondi tenuti giù, fino a <c>holdSeconds</c>;</item>
+    /// <item>sequenza: le pause fra i segni (un segno si può premere appena compare).</item>
+    /// </list>
+    /// Chi decide misura col suo orologio, da quando ha risposto alla fase prima: il ritardo della rete allunga, non accorcia.
+    /// </summary>
+    public double LeastSeconds(HandworkPhaseDef phase, HandworkPhaseReport report)
+    {
+        ArgumentNullException.ThrowIfNull(phase);
+        ArgumentNullException.ThrowIfNull(report);
+        var hits = report.Hits ?? [];
+        switch (phase)
+        {
+            case SmeltPhaseDef:
+                var smelt = Handwork.Smelt;
+                var poured = hits.Count > 0 && hits[0] != HandworkHit.Miss ? smelt.PourGood[0] / smelt.PourPerSecond : 0;
+                return smelt.BellowsSeconds + poured;
+            case HammerPhaseDef hammerPhase:
+                var hammer = Handwork.Hammer;
+                var struck = 0.0;
+                for (var index = 0; index < hits.Count; index++)
+                {
+                    struck += hits[index] == HandworkHit.Miss ? 0 : hammer.RingSeconds - hammer.Good;
+                }
+
+                return struck + (Math.Max(0, hammerPhase.Strikes - 1) * hammer.PauseSeconds);
+            case QuenchPhaseDef:
+                var quench = Handwork.Quench;
+                var dipped = hits.Count > 0 && hits[0] != HandworkHit.Miss ? Math.Max(0, quench.StrawSeconds - (quench.PerfectSeconds / 2) - quench.GoodSeconds) : 0;
+                var held = double.IsFinite(report.Seconds) ? Math.Clamp(report.Seconds, 0, quench.HoldSeconds) : 0;
+                return dipped + held;
+            case SequencePhaseDef sequencePhase:
+                return Math.Max(0, sequencePhase.Prompts - 1) * Handwork.Sequence.PauseSeconds;
+            default:
+                throw new ArgumentException($"Una fase senza durata: {phase.TypeName}.", nameof(phase));
+        }
+    }
+
+    // I gesti sono quanti ne ha la fase, ognuno un gesto che esiste, e i secondi un numero possibile.
+    private bool IsPossible(HandworkPhaseDef phase, HandworkPhaseReport report)
+    {
+        var expected = phase switch
+        {
+            HammerPhaseDef hammer => hammer.Strikes,
+            SequencePhaseDef sequence => sequence.Prompts,
+            _ => 1,
+        };
+        if (report.Hits.Count != expected || !double.IsFinite(report.Seconds) || report.Seconds < 0)
+        {
+            return false;
+        }
+
+        for (var index = 0; index < report.Hits.Count; index++)
+        {
+            if (!Enum.IsDefined(report.Hits[index]))
+            {
+                return false;
+            }
+        }
+
+        return phase is not SmeltPhaseDef || report.Seconds <= Handwork.Smelt.BellowsSeconds + Tolerance;
+    }
+
     private int MeanOf(IReadOnlyList<HandworkHit> hits, int count, string name)
     {
         ArgumentNullException.ThrowIfNull(hits, name);
