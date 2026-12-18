@@ -94,7 +94,8 @@ public static class ShieldCheck
         var parry = guard.Definition;
         foreach (var species in content.Species.All)
         {
-            foreach (var stage in species.Stages)
+            // Il boss no (SNZ-40): non ha «attack», ha le sue mosse; lo scudo contro la Giravolta lo prova BossCheck.
+            foreach (var stage in species.Stages.Where(stage => stage.Boss is null))
             {
                 var name = $"{species.Id}/{stage.Id}";
                 play.Player.PutBack(Start);

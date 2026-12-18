@@ -9,6 +9,7 @@ using Sanzen.Core.Data.Definitions.Handwork;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Data.Localization;
 using Sanzen.Core.Data.Registries;
+using Sanzen.Core.Levels;
 using Sanzen.Core.Models;
 using Sanzen.Core.Rules.Characters;
 using Sanzen.Core.Rules.Crafting;
@@ -31,6 +32,9 @@ namespace Sanzen.UI;
 /// materiali risparmiati e l'esperienza. «Smetti» (Esc, Start) chiede conferma, in ogni momento, e dice che cosa succede: prima della colata i
 /// materiali restano, dopo il pezzo esce Comune. Mentre si lavora la schermata tiene il focus: il personaggio non si muove, non colpisce, e il
 /// rombo delle scorciatoie non si vede. Le postazioni, le distanze e gli sguardi stanno in <c>handwork_screen.tscn</c>.
+/// <para>SNZ-338: andando alla postazione e all'inizio di ogni fase, e fra il mantice e la colata, l'avviso in alto dice che cosa viene e
+/// come si fa (<see cref="HandworkMoment.Notice"/>: per <c>noticeSeconds</c> i comandi non contano, e Sanzen.Core lo decide); prima della
+/// colata il corpo alza il crogiolo e la vista ci va sopra (la posa della colata).</para>
 /// </summary>
 public partial class HandworkScreen : Control
 {
@@ -62,8 +66,13 @@ public partial class HandworkScreen : Control
     private HandworkStep _step;
     private IReadOnlyList<RecipeItem>? _taken;
     private Vector3? _structureAt;
+    private PlacedPiece?[] _stations = [];
+    private HandworkTools? _tools;
     private Vector3 _from;
     private Vector3 _to;
+    private Vector3[] _path = [];
+    private float[] _pathAt = [];
+    private LookAround _around = new();
     private float _fromYaw;
     private float _toYaw;
     private float _glide;
@@ -73,6 +82,8 @@ public partial class HandworkScreen : Control
     private double _resultSeconds;
     private bool _isPouringShown;
     private HandworkPose? _bodyPose;
+    private HandworkPose? _clipPose;
+    private HandworkMoment _shownComing = HandworkMoment.None;
     private HandworkPiece _bodyPiece;
     private bool _bodyPouring;
     private string _actGlyph = string.Empty;
@@ -96,13 +107,34 @@ public partial class HandworkScreen : Control
         Result,
     }
 
-    /// <summary>Quali pezzi d'arredo fanno ogni postazione, nell'ordine di <see cref="HandworkStation"/>: nomi separati da virgole, il più vicino alla struttura.</summary>
+    /// <summary>
+    /// Quali pezzi d'arredo fanno ogni postazione, nell'ordine di <see cref="HandworkStation"/>: nomi separati da virgole, in ordine di
+    /// preferenza; di un nome, la copia più vicina alla struttura.
+    /// </summary>
     [Export]
     public string[] StationPieces { get; set; } = [];
 
-    /// <summary>A che distanza dal pezzo, in metri, sta chi lavora a ogni postazione, nell'ordine di <see cref="HandworkStation"/>.</summary>
+    /// <summary>
+    /// Dove sta chi lavora a ogni pezzo d'una postazione, nella misura del pezzo (in metri, prima del suo giro): il lato da cui il pezzo si
+    /// lavora (SNZ-334).
+    /// </summary>
     [Export]
-    public float[] StationDistances { get; set; } = [];
+    public Godot.Collections.Dictionary<string, Vector3> PieceStands { get; set; } = [];
+
+    /// <summary>Dove guarda chi lavora a ogni pezzo d'una postazione, nella misura del pezzo: il punto che si lavora.</summary>
+    [Export]
+    public Godot.Collections.Dictionary<string, Vector3> PieceTargets { get; set; } = [];
+
+    /// <summary>I pezzi della forgia, il cui fuoco segue il mantice (separati da virgole, in ordine di preferenza).</summary>
+    [Export]
+    public string ForgePieces { get; set; } = string.Empty;
+
+    /// <summary>
+    /// La strada fra due postazioni, attorno a ciò che ferma (SNZ-334): il lato delle celle, il raggio e l'altezza del corpo, e quanto attorno
+    /// ai due punti si cerca, in metri (<see cref="WalkPathSize"/>). Celle di lato 0: la retta.
+    /// </summary>
+    [Export]
+    public Vector4 PathSize { get; set; }
 
     /// <summary>Quanto lontano dalla struttura, in metri, si cerca il pezzo di una postazione: oltre, si lavora dove si è.</summary>
     [Export]
@@ -119,6 +151,13 @@ public partial class HandworkScreen : Control
     /// <summary>A che velocità al più, in metri al secondo, il corpo scivola da una postazione all'altra (non oltre la corsa, che l'ospite controlla).</summary>
     [Export]
     public float GlideMetersPerSecond { get; set; }
+
+    /// <summary>
+    /// Guardarsi intorno mentre si lavora (SNZ-334, <see cref="LookAround"/>): quanti gradi a destra e a sinistra, in su e ancora in giù dallo
+    /// sguardo della posa, e i gradi per pixel del mouse e al secondo della levetta.
+    /// </summary>
+    [Export]
+    public float[] LookAroundDegrees { get; set; } = [];
 
     /// <summary>In quanti secondi, più o meno, lo sguardo arriva dove la posa lo vuole.</summary>
     [Export]
@@ -142,6 +181,42 @@ public partial class HandworkScreen : Control
     /// <summary>Vero mentre si chiede la conferma di «Smetti».</summary>
     public bool IsConfirming => ConfirmPanel.Visible;
 
+    /// <summary>Gli attrezzi della Fucina che si muovono, mentre si lavora; <c>null</c> fuori dal lavoro.</summary>
+    public HandworkTools? Tools => _tools;
+
+    /// <summary>
+    /// Dove si mette chi lavora alla postazione <paramref name="station"/> della struttura che sta in <paramref name="structure"/>, nel luogo
+    /// <paramref name="level"/>, e il pezzo a cui lavora; <c>null</c> se il luogo non ha il pezzo (e si lavora dove si è).
+    /// </summary>
+    public (Vector3 At, float Yaw, PlacedPiece Piece)? StationAt(LevelPlace level, Vector3 structure, HandworkStation station)
+    {
+        ArgumentNullException.ThrowIfNull(level);
+        var index = (int)station;
+        return index < StationPieces.Length && HandworkStations.Piece(level, structure, StationPieces[index], StationReach) is { } piece
+            ? Stand(level, piece)
+            : null;
+    }
+
+    /// <summary>La strada a piedi fra due punti del luogo <paramref name="level"/>, come la fa chi lavora fra due postazioni.</summary>
+    public Vector3[] PathBetween(LevelPlace level, Vector3 from, Vector3 to) => HandworkStations.Path(level, from, to, WalkSize);
+
+    /// <summary>Gli attrezzi della postazione che si muovono per chi lavora alla struttura <paramref name="structure"/> vicino a <paramref name="near"/>,
+    /// in un nodo col nome <paramref name="name"/>; <c>null</c> se il luogo non ha la struttura. Per chi guarda un altro che lavora (SNZ-334).</summary>
+    public HandworkTools? TakeTools(StructureId structure, Vector3 near, string name)
+    {
+        if (_level?.Invoke() is not { } level || HandworkStations.StructureAt(level, structure, near) is not { } at)
+        {
+            return null;
+        }
+
+        var tools = HandworkTools.Attach(level, name);
+        TakeStationsInto(tools, level, at, null);
+        return tools;
+    }
+
+    /// <summary>Lo sguardo intorno di chi lavora, sopra quello della posa.</summary>
+    public LookAround Around => _around;
+
     /// <summary>La struttura del lavoro.</summary>
     public StructureId Structure => _structure;
 
@@ -160,6 +235,12 @@ public partial class HandworkScreen : Control
 
     /// <summary>«Esc Smetti», col simbolo del tasto.</summary>
     public Label StopLabel => GetNode<Label>("Stop/Text");
+
+    /// <summary>L'avviso di che cosa viene (SNZ-338): andando alla postazione, all'inizio di ogni fase e prima della colata.</summary>
+    public PanelContainer NoticePanel => GetNode<PanelContainer>("Notice");
+
+    /// <summary>Il testo dell'avviso, col simbolo del tasto.</summary>
+    public Label NoticeLabel => GetNode<Label>("Notice/Text");
 
     public PanelContainer ConfirmPanel => GetNode<PanelContainer>("Confirm");
 
@@ -240,6 +321,8 @@ public partial class HandworkScreen : Control
         FocusMode = FocusModeEnum.All;
         StopButton.Pressed += ConfirmStop;
         KeepButton.Pressed += KeepWorking;
+        float Degrees(int index) => index < LookAroundDegrees.Length ? LookAroundDegrees[index] : 0f;
+        _around = new LookAround { YawDegrees = Degrees(0), UpDegrees = Degrees(1), DownDegrees = Degrees(2), MouseDegreesPerPixel = Degrees(3), StickDegreesPerSecond = Degrees(4) };
         SetProcess(false);
     }
 
@@ -257,8 +340,10 @@ public partial class HandworkScreen : Control
 
     /// <summary>
     /// Per le prove dell'interfaccia e le catture (SNZ-276): la schermata ferma nella fase <paramref name="phase"/> della ricetta
-    /// <paramref name="recipe"/>, <paramref name="seconds"/> secondi dopo il suo inizio, con <paramref name="presses"/> pressioni di Lavora
-    /// all'inizio; le fasi prima sono lasciate scadere. Niente va a chi decide, e il corpo e la camera restano come sono.
+    /// <paramref name="recipe"/>, <paramref name="seconds"/> secondi dopo la fine del suo avviso, con <paramref name="presses"/> pressioni di
+    /// Lavora all'inizio; le fasi prima sono lasciate scadere. Con <paramref name="seconds"/> negativo, quei secondi (in valore) dall'inizio
+    /// dell'avviso (SNZ-338: l'avviso stesso, o quello della colata dopo il mantice). Niente va a chi decide, e il corpo e la camera restano
+    /// come sono.
     /// </summary>
     public void ShowSample(RecipeId recipe, int phase, double seconds, int presses)
     {
@@ -277,14 +362,15 @@ public partial class HandworkScreen : Control
         }
 
         _play.Begin();
+        _play.Advance(seconds < 0 ? 0 : _rules!.Parameters.Handwork.NoticeSeconds);
         for (var press = 0; press < presses; press++)
         {
             _play.Press();
             _play.Release();
         }
 
-        _play.Advance(seconds);
-        (_shownPhase, _shownMoment, _shownDone, _shownSign, _textsStale) = (-1, HandworkMoment.None, -1, -1, true);
+        _play.Advance(Math.Abs(seconds));
+        (_shownPhase, _shownMoment, _shownDone, _shownSign, _shownComing, _textsStale) = (-1, HandworkMoment.None, -1, -1, HandworkMoment.None, true);
         _step = HandworkStep.Playing;
         ResultPanel.Visible = false;
         ConfirmPanel.Visible = false;
@@ -332,8 +418,19 @@ public partial class HandworkScreen : Control
 
     public override void _Input(InputEvent @event)
     {
-        if (!Visible || _play is null || @event is InputEventMouseMotion || @event.IsEcho())
+        if (!Visible || _play is null || @event.IsEcho())
         {
+            return;
+        }
+
+        // Il mouse che si muove gira lo sguardo (nessun comando del minigioco lo usa); con la conferma aperta è del puntatore.
+        if (@event is InputEventMouseMotion)
+        {
+            if (!ConfirmPanel.Visible && _step != HandworkStep.Result && _around.Input(@event))
+            {
+                GetViewport().SetInputAsHandled();
+            }
+
             return;
         }
 
@@ -410,6 +507,12 @@ public partial class HandworkScreen : Control
         else if (_step == HandworkStep.Playing && !ConfirmPanel.Visible)
         {
             _play.Advance(delta);
+            // La posa cambia anche dentro una fase (SNZ-338: finito il mantice, il crogiolo si alza e la vista ci va sopra).
+            if (_play.Pose != _clipPose && _play.State == HandworkPlayState.Playing)
+            {
+                PlayPose(_play.Pose);
+            }
+
             ShowGestures();
             if (_play.State == HandworkPlayState.Over)
             {
@@ -422,6 +525,11 @@ public partial class HandworkScreen : Control
         }
 
         Look(seconds);
+        if (_tools is not null && IsInstanceValid(_tools))
+        {
+            _tools.Work(_play.Pose, _step == HandworkStep.Playing, (float)_play.Heat, seconds);
+        }
+
         Refresh();
     }
 
@@ -486,11 +594,12 @@ public partial class HandworkScreen : Control
         _taken = null;
         var player = _player!;
         _structureAt = _level?.Invoke() is { } level ? HandworkStations.StructureAt(level, _structure, player.GlobalPosition) : null;
+        TakeStations();
         _body = HandworkBody.Attach(player.GetNode<Node3D>("Body"));
         _body.Prepare(recipe.Product.ItemId);
         (_lookYaw, _lookPitch) = (_camera!.LookYaw, _camera.LookPitch);
         _camera.IsAtWork = true;
-        (_shownPhase, _shownMoment, _shownDone, _shownSign, _textsStale) = (-1, HandworkMoment.None, -1, -1, true);
+        (_shownPhase, _shownMoment, _shownDone, _shownSign, _shownComing, _textsStale) = (-1, HandworkMoment.None, -1, -1, HandworkMoment.None, true);
         ResultPanel.Visible = false;
         ConfirmPanel.Visible = false;
         Side.Visible = true;
@@ -510,28 +619,104 @@ public partial class HandworkScreen : Control
         var player = _player!;
         var station = (int)play.Station;
         (_from, _fromYaw) = player.WorkPose ?? (player.GlobalPosition, player.Rotation.Y);
-        var found = _level?.Invoke() is { } level && _structureAt is { } structure && station < StationPieces.Length && station < StationDistances.Length
-            ? HandworkStations.Station(level, structure, StationPieces[station], StationDistances[station], StationReach)
-            : null;
-        (_to, _toYaw) = found ?? (_from, _fromYaw);
+        (_to, _toYaw) = _level?.Invoke() is { } level && station < _stations.Length && _stations[station] is { } piece && Stand(level, piece) is { } found
+            ? (found.At, found.Yaw)
+            : (_from, _fromYaw);
+        _path = _level?.Invoke() is { } place ? HandworkStations.Path(place, _from, _to, WalkSize) : [_from, _to];
+        _pathAt = new float[_path.Length];
+        for (var point = 1; point < _path.Length; point++)
+        {
+            _pathAt[point] = _pathAt[point - 1] + _path[point - 1].DistanceTo(_path[point]);
+        }
+
         _glide = 0f;
-        _glideSeconds = Mathf.Max((float)_rules!.Parameters.Handwork.StepSeconds, _from.DistanceTo(_to) / Mathf.Max(0.1f, GlideMetersPerSecond));
+        _glideSeconds = Mathf.Max((float)_rules!.Parameters.Handwork.StepSeconds, _pathAt[^1] / Mathf.Max(0.1f, GlideMetersPerSecond));
         _step = HandworkStep.Moving;
         _isPouringShown = false;
+        // La vista torna sul pezzo, dolce: lo scarto passa nello sguardo, che poi va dove la posa lo vuole.
+        (_lookYaw, _lookPitch) = (_lookYaw - _around.Yaw, _lookPitch + _around.Pitch);
+        _around.Reset();
         PlayPose(play.Pose);
         player.WorkPose = (_from, _fromYaw);
+    }
+
+    // I pezzi delle postazioni, una volta all'inizio: le loro parti che si muovono prendono il posto delle copie del luogo, e il fuoco della
+    // forgia segue il mantice.
+    private void TakeStations()
+    {
+        _tools?.Release();
+        _tools = null;
+        _stations = new PlacedPiece?[StationPieces.Length];
+        if (_level?.Invoke() is not { } level || _structureAt is not { } structure)
+        {
+            return;
+        }
+
+        _tools = HandworkTools.Attach(level);
+        TakeStationsInto(_tools, level, structure, _stations);
+    }
+
+    private void TakeStationsInto(HandworkTools tools, LevelPlace level, Vector3 structure, PlacedPiece?[]? stations)
+    {
+        for (var station = 0; station < StationPieces.Length; station++)
+        {
+            var found = HandworkStations.Piece(level, structure, StationPieces[station], StationReach);
+            if (stations is not null)
+            {
+                stations[station] = found;
+            }
+
+            if (found is { } piece)
+            {
+                tools.Take(level, piece);
+            }
+        }
+
+        if (HandworkStations.Piece(level, structure, ForgePieces, StationReach) is { } forge && level.SceneOf(forge) is { } fire)
+        {
+            tools.TakeFire(fire);
+        }
+    }
+
+    private WalkPathSize WalkSize => new(PathSize.X, PathSize.Y, PathSize.Z, PathSize.W);
+
+    private (Vector3 At, float Yaw, PlacedPiece Piece)? Stand(LevelPlace level, PlacedPiece piece)
+    {
+        var name = piece.Piece.Id.Value;
+        if (!PieceStands.TryGetValue(name, out var stand) || !PieceTargets.TryGetValue(name, out var target))
+        {
+            return null;
+        }
+
+        var (at, yaw) = HandworkStations.Station(level, piece, stand, target);
+        return (at, yaw, piece);
     }
 
     private void Glide(float seconds)
     {
         _glide += seconds;
         var share = Mathf.SmoothStep(0f, 1f, Mathf.Min(1f, _glide / _glideSeconds));
-        _player!.WorkPose = (_from.Lerp(_to, share), Mathf.LerpAngle(_fromYaw, _toYaw, share));
+        _player!.WorkPose = (Along(share * _pathAt[^1]), Mathf.LerpAngle(_fromYaw, _toYaw, share));
         if (_glide >= _glideSeconds)
         {
             _play!.Begin();
             _step = HandworkStep.Playing;
         }
+    }
+
+    // Il punto della strada a distance metri dall'inizio.
+    private Vector3 Along(float distance)
+    {
+        for (var point = 1; point < _path.Length; point++)
+        {
+            if (distance <= _pathAt[point] || point == _path.Length - 1)
+            {
+                var length = _pathAt[point] - _pathAt[point - 1];
+                return length <= 0f ? _path[point] : _path[point - 1].Lerp(_path[point], Mathf.Clamp((distance - _pathAt[point - 1]) / length, 0f, 1f));
+            }
+        }
+
+        return _to;
     }
 
     // Lo sguardo va dolce dove la posa lo vuole, dal corpo.
@@ -544,7 +729,13 @@ public partial class HandworkScreen : Control
         var share = LookSeconds > 0f ? 1f - Mathf.Exp(-seconds / LookSeconds) : 1f;
         _lookYaw = Mathf.LerpAngle(_lookYaw, yaw, share);
         _lookPitch = Mathf.Lerp(_lookPitch, pitch, share);
-        _camera!.SetWorkLook(_lookYaw, _lookPitch);
+        if (!ConfirmPanel.Visible && _step != HandworkStep.Result)
+        {
+            _around.Stick(seconds);
+        }
+
+        // Lo scarto di chi si guarda intorno va subito, senza la dolcezza della posa: a destra è meno yaw.
+        _camera!.SetWorkLook(_lookYaw - _around.Yaw, _lookPitch + _around.Pitch);
     }
 
     private void PhaseOver()
@@ -583,6 +774,15 @@ public partial class HandworkScreen : Control
         while (play.TryTakeGesture(out var gesture, out var hit))
         {
             _work!.ShowGesture(gesture, hit);
+            if (gesture == HandworkGesture.Bellows)
+            {
+                _tools?.Pump();
+            }
+            else if (gesture == HandworkGesture.Dip)
+            {
+                _tools?.Dip();
+            }
+
             HandworkLook.Gesture(_player!.Animator, _body, gesture, hit, play.Pose);
         }
 
@@ -609,6 +809,7 @@ public partial class HandworkScreen : Control
 
     private void PlayPose(HandworkPose pose)
     {
+        _clipPose = pose;
         _player!.Animator.PlayForge(HandworkLook.RestClip(pose));
         ShowBody(pose, _play!.Piece, false);
     }
@@ -652,9 +853,13 @@ public partial class HandworkScreen : Control
         var grade = reply.Grade ?? ItemGrade.Common;
         ResultTitle.Text = Fill("handwork.result.title", ("item", ItemName(item.Id)), ("grade", Tr($"handwork.grade.{ItemGrades.Name(grade)}")));
         var stat = ItemComparison.Against(item, _carried!.Equipment, _content.Items, _content.Parameters.Inventory.Grades, grade).FirstOrDefault();
+        var values = ItemText.Effects(item, grade, _content.Parameters.Inventory.Grades)
+            .Prepend(stat is null ? null : Fill($"crafting.stat.{stat.Stat.ToString().ToLowerInvariant()}", ("value", Number(stat.Value))))
+            .OfType<string>()
+            .ToList();
         var saved = Saved(recipe);
         ShowResultLines(
-            stat is null ? null : Fill($"crafting.stat.{stat.Stat.ToString().ToLowerInvariant()}", ("value", Number(stat.Value))),
+            values.Count == 0 ? null : string.Join("\n", values),
             reply.Score is { } score ? Fill("handwork.result.score", ("score", Number(score))) : null,
             saved.Count == 0 ? Tr("handwork.result.saved_none") : Fill("handwork.result.saved", ("items", string.Join(", ", saved))),
             Fill("handwork.result.experience", ("value", Number(reply.Experience)), ("job", Tr(ContentTextKeys.NameKey(ContentTextKeys.JobType, recipe.Job.Value)))),
@@ -690,6 +895,7 @@ public partial class HandworkScreen : Control
         ConfirmPanel.Visible = false;
         Side.Visible = false;
         StopHint.Visible = false;
+        (NoticePanel.Visible, _shownComing) = (false, HandworkMoment.None);
         ResultClose.Text = Fill("handwork.result.close", ("key", _actGlyph));
         ResultPanel.Visible = true;
         GrabFocus();
@@ -730,7 +936,13 @@ public partial class HandworkScreen : Control
         }
 
         _body?.Clear();
-        _bodyPose = null;
+        (_bodyPose, _clipPose) = (null, null);
+        if (_tools is not null && IsInstanceValid(_tools))
+        {
+            _tools.Release();
+        }
+
+        _tools = null;
         ResultPanel.Visible = false;
         ConfirmPanel.Visible = false;
         if (IsInsideTree() && GetViewport().GuiGetFocusOwner() is { } owner && (owner == this || IsAncestorOf(owner)))
@@ -762,6 +974,18 @@ public partial class HandworkScreen : Control
         {
             _shownMoment = moment;
             HintLabel.Text = HintOf(moment);
+        }
+
+        // L'avviso: che cosa viene, andando alla postazione e nell'avviso della fase o della colata.
+        var coming = _step is HandworkStep.Moving or HandworkStep.Playing ? play.Coming : HandworkMoment.None;
+        if (_shownComing != coming || _textsStale)
+        {
+            _shownComing = coming;
+            NoticeLabel.Text = coming == HandworkMoment.None ? string.Empty : Fill(
+                $"handwork.notice.{coming.ToString().ToLowerInvariant()}",
+                ("key", _actGlyph),
+                ("phase", play.Phase is { } next ? Tr(PhaseKey(next)) : string.Empty));
+            NoticePanel.Visible = coming != HandworkMoment.None;
         }
 
         if (_shownDone != play.Done || _textsStale)
@@ -805,6 +1029,7 @@ public partial class HandworkScreen : Control
         HandworkMoment.Cool => Fill("handwork.do.cool", ("key", _actGlyph)),
         HandworkMoment.Steam => Fill("handwork.do.steam", ("key", _actGlyph)),
         HandworkMoment.Prompt or HandworkMoment.Rest => Tr("handwork.do.prompt"),
+        HandworkMoment.Notice => Tr("handwork.do.notice"),
         _ => Tr("handwork.do.wait"),
     };
 

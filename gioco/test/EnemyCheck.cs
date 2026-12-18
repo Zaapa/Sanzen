@@ -82,7 +82,9 @@ public static class EnemyCheck
             {
                 var look = GameScenes.Instantiate<Node3D>($"res://scenes/visual/{stage.Visual}.tscn");
                 var player = look.GetNodeOrNull<AnimationPlayer>("Model/AnimationPlayer");
-                var missing = new[] { "idle", "walk", "attack", "death" }.Where(clip => player?.HasAnimation(clip) != true).ToList();
+                // SNZ-40: il boss non ha «attack», ha le clip delle sue mosse (le controlla BossCheck).
+                var clips = stage.Boss is null ? new[] { "idle", "walk", "attack", "death" } : ["idle", "walk", "death"];
+                var missing = clips.Where(clip => player?.HasAnimation(clip) != true).ToList();
                 if (missing.Count > 0)
                 {
                     failures.Add($"nemici: {species.Id}/{stage.Id} ({stage.Visual}) non ha le animazioni {string.Join(", ", missing)}");
@@ -138,7 +140,7 @@ public static class EnemyCheck
             enemy.Patrol = []; // fermi: chi fa la pattuglia girandosi potrebbe vederlo
         }
 
-        var stages = content.Species.All.Sum(species => species.Stages.Count);
+        var stages = content.Species.All.Sum(species => species.Stages.Count(stage => stage.Boss is null)); // il boss no (SNZ-40)
         Expect(born == stages && enemies.Count == stages, $"il comando di prova fa nascere {born} nemici, e ne pensano {enemies.Count}, attesi {stages}");
         if (enemies.Count < 2)
         {

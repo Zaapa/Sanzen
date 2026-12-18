@@ -61,11 +61,17 @@ public class StageStatusDataTests
     }
 
     [Fact]
-    public void RealData_TodayNoSpeciesIsABossOrResists()
+    public void RealData_OnlyTheBossOfADungeonIsABoss_AndOnlyHeResists()
     {
+        // SNZ-40: il Re dei Lumi è il boss del primo dungeon, e resiste alla spinta; gli altri sono nemici normali che non resistono a niente.
         var real = ContentLoader.Load(new DirectoryContentSource(RepositoryPaths.GameData)).Value;
+        var bosses = real.Biomes.All.Select(biome => biome.Boss).OfType<SpeciesId>().ToHashSet();
 
-        Assert.All(real.Species.All.SelectMany(species => species.Stages), stage => Assert.Equal((StageRank.Normal, (StatusResistDef?)null), (stage.Rank, stage.StatusResist)));
+        Assert.NotEmpty(bosses);
+        Assert.All(real.Species.All.Where(species => !bosses.Contains(species.Id)).SelectMany(species => species.Stages),
+            stage => Assert.Equal((StageRank.Normal, (StatusResistDef?)null), (stage.Rank, stage.StatusResist)));
+        Assert.All(real.Species.All.Where(species => bosses.Contains(species.Id)).SelectMany(species => species.Stages),
+            stage => Assert.Equal((StageRank.Boss, true), (stage.Rank, stage.Boss is not null)));
     }
 
     private static Sanzen.Core.Common.Result<ContentDb> Read(string stageFields)

@@ -1,6 +1,6 @@
 using Sanzen.Core.Common;
 using Sanzen.Core.Data.Definitions;
-using Sanzen.Core.Data.Definitions.Effects;
+using Sanzen.Core.Data.Parameters;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Data.Registries;
 using Sanzen.Core.Rules.Inventory;
@@ -12,7 +12,8 @@ namespace Sanzen.Core.Rules.Combat;
 /// un oggetto <c>potion</c> con <c>heal</c> maggiore di 0 o con degli <c>effects</c> (SNZ-28), e ne consuma una. Cura con
 /// l'effetto <c>heal</c> (il suo gestore registrato), della quantità scritta nell'oggetto: un numero in un posto solo (E-3);
 /// poi fa gli altri effetti della pozione, coi gestori delle abilità. Senza pozioni, da morti o da KO non succede niente e
-/// non si consuma niente; a vita piena nemmeno, se la pozione cura soltanto.
+/// non si consuma niente; a vita piena nemmeno, se la pozione cura soltanto. Cura ed effetti sono quelli del grado della pila (SNZ-282,
+/// <see cref="ItemGradeParameters.PotionEffects"/>).
 /// </summary>
 public sealed class Potions(Registry<ItemId, ItemDef> items, ItemRules rules, AbilityService abilities)
 {
@@ -89,7 +90,10 @@ public sealed class Potions(Registry<ItemId, ItemDef> items, ItemRules rules, Ab
         return count;
     }
 
-    /// <summary>Il primo posto di <paramref name="container"/> con una <paramref name="item"/> da bere; −1 se non ce n'è.</summary>
+    /// <summary>
+    /// Il posto di <paramref name="container"/> con la <paramref name="item"/> da bere più forte (SNZ-282, D-2: quella del grado più alto, e fra
+    /// due dello stesso grado la prima); −1 se non ce n'è. Senza allocare: l'HUD lo chiede a ogni fotogramma.
+    /// </summary>
     public int FirstSlot(IItemContainer container, ItemId item)
     {
         ArgumentNullException.ThrowIfNull(container);
@@ -98,15 +102,16 @@ public sealed class Potions(Registry<ItemId, ItemDef> items, ItemRules rules, Ab
             return -1;
         }
 
+        var best = -1;
         for (var slot = 0; slot < container.Slots.Count; slot++)
         {
-            if (container.Slots[slot]?.ItemId == item)
+            if (container.Slots[slot] is { } pile && pile.ItemId == item && (best < 0 || pile.Grade > container.Slots[best]!.Grade))
             {
-                return slot;
+                best = slot;
             }
         }
 
-        return -1;
+        return best;
     }
 
     /// <summary>Se <paramref name="drinker"/> può bere adesso proprio <paramref name="item"/>: le stesse regole di <see cref="CanDrink(Combatant, IItemContainer)"/>.</summary>
@@ -142,18 +147,14 @@ public sealed class Potions(Registry<ItemId, ItemDef> items, ItemRules rules, Ab
             return Result<ItemId>.Failure([new Error(CombatErrorCodes.CasterDown, "da KO non si beve")]);
         }
 
-        var potion = _items.Get(container.Slots[slot]!.ItemId);
+        var pile = container.Slots[slot]!;
+        var potion = _items.Get(pile.ItemId);
         if (drinker.Health.Current >= drinker.Health.Max && potion.Effects.Count == 0)
         {
             return Result<ItemId>.Failure([new Error(CombatErrorCodes.HealthFull, "a vita piena la pozione non si beve")]);
         }
 
-        if (potion.Heal > 0)
-        {
-            _abilities.ApplyEffect(drinker, drinker, new HealEffectDef(potion.Heal));
-        }
-
-        foreach (var effect in potion.Effects)
+        foreach (var effect in _rules.Grades.PotionEffects(potion, pile.Grade))
         {
             _abilities.ApplyEffect(drinker, drinker, effect);
         }

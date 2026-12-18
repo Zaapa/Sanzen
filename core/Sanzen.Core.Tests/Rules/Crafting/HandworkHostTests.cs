@@ -17,6 +17,9 @@ namespace Sanzen.Core.Tests.Rules.Crafting;
 // fase sia durata almeno il suo minimo. La colata toglie i materiali meno il risparmio; la fine mette il prodotto col suo grado nel deposito.
 public class HandworkHostTests
 {
+    // Il seme dell'ospite: il fabbro non imbottiglia, quindi qui non decide niente.
+    private const long Seed = 42;
+
     private static readonly ContentDb Content = RealContent();
     private static readonly HandworkRules Rules = new(Content.Parameters.Crafting);
     private static readonly ItemId Ore = new("iron_ore");
@@ -73,7 +76,7 @@ public class HandworkHostTests
     [Fact]
     public void APourTooSoon_IsRefused_AndTheWorkStaysAsItWas()
     {
-        var work = new HandworkWork(HelmetDef, Rules);
+        var work = new HandworkWork(HelmetDef, Rules, Seed);
 
         var fast = work.Pour(Report(8.0, HandworkHit.Perfect), 2.0);
         var impossible = work.Pour(Report(9.0, HandworkHit.Perfect), 20.0);
@@ -86,7 +89,7 @@ public class HandworkHostTests
     [Fact]
     public void APourInTime_TakesTheMaterialsLessTheSaving_AndOnlyOnce()
     {
-        var work = new HandworkWork(HelmetDef, Rules);
+        var work = new HandworkWork(HelmetDef, Rules, Seed);
 
         var poured = work.Pour(Report(8.0, HandworkHit.Perfect), 10.2);
         var again = work.Pour(Report(8.0, HandworkHit.Perfect), 10.2);
@@ -100,7 +103,7 @@ public class HandworkHostTests
     [Fact]
     public void AFinishBeforeThePour_IsNotOpen()
     {
-        var finished = new HandworkWork(HelmetDef, Rules).Finish([], 60);
+        var finished = new HandworkWork(HelmetDef, Rules, Seed).Finish([], 60);
 
         Assert.Equal(CraftingErrorCodes.HandworkNotOpen, Assert.Single(finished.Errors).Code);
     }
@@ -227,7 +230,7 @@ public class HandworkHostTests
 
     private static HandworkWork Poured()
     {
-        var work = new HandworkWork(HelmetDef, Rules);
+        var work = new HandworkWork(HelmetDef, Rules, Seed);
         Assert.True(work.Pour(Report(8.0, HandworkHit.Perfect), 11).IsSuccess);
         return work;
     }

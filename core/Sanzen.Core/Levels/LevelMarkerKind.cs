@@ -23,4 +23,7 @@ public enum LevelMarkerKind
 
     /// <summary>La grande cassa del gruppo (SNZ-254), che si apre e raccoglie le cose comuni di chi arriva: <c>grande_cassa &lt;x&gt; &lt;strato&gt; &lt;z&gt;</c>.</summary>
     GroupChest,
+
+    /// <summary>Un punto con un nome (SNZ-40), che il gioco cerca per nome, come quelli della sala del boss (<see cref="BossPoints"/>): <c>punto &lt;x&gt; &lt;strato&gt; &lt;z&gt; &lt;nome&gt;</c>.</summary>
+    Point,
 }

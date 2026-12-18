@@ -33,6 +33,10 @@ public partial class HandworkBody : Node3D
     private Node3D _stream = null!;
     private Node3D _sparks = null!;
     private Node3D _steam = null!;
+    private Node3D _string = null!;
+    private Node3D? _held;
+    private float _stringLength;
+    private bool _isStringing;
     private Node3D? _pieceSocket;
     private Node3D? _leftHand;
     private Node3D? _face;
@@ -61,7 +65,7 @@ public partial class HandworkBody : Node3D
     [Export]
     public string FaceSocket { get; set; } = string.Empty;
 
-    /// <summary>Il nome del pezzo di ogni prodotto (l'oggetto della ricetta), nei nomi dei modelli: <c>iron_sword</c> → <c>spada</c>.</summary>
+    /// <summary>Il nome del pezzo di ogni prodotto (l'oggetto della ricetta), nei nomi dei modelli: <c>forged_sword</c> → <c>spada</c>.</summary>
     [Export]
     public Godot.Collections.Dictionary<string, string> Pieces { get; set; } = [];
 
@@ -72,6 +76,17 @@ public partial class HandworkBody : Node3D
     /// <summary>Gli stadi nei nomi dei modelli, nell'ordine di <see cref="HandworkPiece"/> dal lingotto al temprato.</summary>
     [Export]
     public string[] Stages { get; set; } = [];
+
+    /// <summary>Dove si lega la corda all'arco, nella misura del pezzo (il ricciolo di sotto, SNZ-334): da lì va alla mano destra.</summary>
+    [Export]
+    public Vector3 StringFrom { get; set; }
+
+    /// <summary>Quanto è sottile la corda rispetto al suo modello (come in <c>short_bow.tscn</c>).</summary>
+    [Export]
+    public float StringWidth { get; set; }
+
+    /// <summary>Per le prove: la corda dell'arco, che nell'incordatura va dal ricciolo alla mano destra.</summary>
+    public Node3D BowString => _string;
 
     /// <summary>Quanto si vedono le scintille di un colpo, in secondi: poi si nascondono.</summary>
     [Export]
@@ -100,18 +115,26 @@ public partial class HandworkBody : Node3D
         _steam = GetNode<Node3D>("Steam");
         _sparkPlayer = _sparks.GetNodeOrNull<AnimationPlayer>("AnimationPlayer");
         _steamPlayer = _steam.GetNodeOrNull<AnimationPlayer>("AnimationPlayer");
+        _string = GetNode<Node3D>("String");
+        _stringLength = _string.GetNodeOrNull<MeshInstance3D>("Mesh")?.GetAabb().Size.Z ?? 0f;
         Clear();
         SetProcess(false);
     }
 
     public override void _Process(double delta)
     {
-        _sparkLeft -= (float)delta;
-        if (_sparkLeft <= 0f)
+        if (_sparks.Visible)
         {
-            _sparks.Visible = false;
-            SetProcess(false);
+            _sparkLeft -= (float)delta;
+            _sparks.Visible = _sparkLeft > 0f;
         }
+
+        if (_isStringing)
+        {
+            Stretch();
+        }
+
+        SetProcess(_sparks.Visible || _isStringing);
     }
 
     /// <summary>Il pezzo che si lavora: quello del prodotto <paramref name="product"/>, se la scena ne sa il nome; senza, niente pezzo.</summary>
@@ -123,6 +146,7 @@ public partial class HandworkBody : Node3D
         }
 
         _product = product;
+        (_held, _isStringing) = (null, false);
         for (var stage = 0; stage < _pieces.Length; stage++)
         {
             _pieces[stage]?.QueueFree();
@@ -164,14 +188,23 @@ public partial class HandworkBody : Node3D
             }
         }
 
-        // L'arco si incorda in mano, senza la pinza.
-        if (_pieceSocket is not null && _leftHand is not null && shown >= 0 && _pieces[shown] is { } held)
+        // L'arco si incorda in mano, senza la pinza; la corda va dal ricciolo di sotto alla mano destra, e si tende con lei.
+        _held = shown >= 0 ? _pieces[shown] : null;
+        if (_pieceSocket is not null && _leftHand is not null && _held is { } held)
         {
             var parent = pose == HandworkPose.String ? _leftHand : _pieceSocket;
             if (held.GetParent() != parent)
             {
                 held.Reparent(parent, false);
             }
+        }
+
+        _isStringing = pose == HandworkPose.String && _held is not null && _stringLength > 0f;
+        _string.Visible = _isStringing;
+        if (_isStringing)
+        {
+            Stretch();
+            SetProcess(true);
         }
     }
 
@@ -217,6 +250,8 @@ public partial class HandworkBody : Node3D
         Visible = false;
         _sparks.Visible = false;
         _steam.Visible = false;
+        _string.Visible = false;
+        _isStringing = false;
     }
 
     // Le due mani: la destra col martello, la sinistra con la pinza; il crogiolo e il pezzo fra le ganasce, il getto sotto il becco.
@@ -251,6 +286,29 @@ public partial class HandworkBody : Node3D
         };
         right.Visible = false;
         left.Visible = false;
+    }
+
+    // La corda tesa dal ricciolo dell'arco alla presa della mano destra (dove starebbe il martello): solo trasformazioni, niente si alloca.
+    private void Stretch()
+    {
+        if (_held is null)
+        {
+            return;
+        }
+
+        var from = _held.GlobalTransform * StringFrom;
+        var to = _hammer.GlobalPosition;
+        var way = to - from;
+        var length = way.Length();
+        if (length < 0.001f)
+        {
+            return;
+        }
+
+        var along = way / length;
+        var side = along.Cross(Mathf.Abs(along.Y) > 0.9f ? Vector3.Right : Vector3.Up).Normalized();
+        var up = along.Cross(side);
+        _string.GlobalTransform = new Transform3D(new Basis(side * StringWidth, up * StringWidth, along * (length / _stringLength)), (from + to) / 2f);
     }
 
     private static Node3D Move(Node3D node, Node3D to)

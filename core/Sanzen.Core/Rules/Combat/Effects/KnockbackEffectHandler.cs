@@ -18,6 +18,13 @@ public sealed class KnockbackEffectHandler : EffectHandler<KnockbackEffectDef>
             return;
         }
 
-        context.Publish(new CombatantKnockedBack(target.Id, context.Caster.Id, effect.Metres, effect.Seconds, context.From ?? context.Caster.Position));
+        // Chi resiste alla spinta (SNZ-40, statusResist.push: il boss) fa meno strada, nello stesso tempo; chi resiste del tutto non si sposta.
+        var metres = effect.Metres * (1 - target.StatusResist.Push);
+        if (metres <= 0)
+        {
+            return;
+        }
+
+        context.Publish(new CombatantKnockedBack(target.Id, context.Caster.Id, metres, effect.Seconds, context.From ?? context.Caster.Position));
     }
 }

@@ -30,8 +30,71 @@ public class HandworkPlayTests
         Assert.Equal((HandworkPlayState.Ready, 0.0), (play.State, play.Heat));
         Assert.False(play.TryTakeGesture(out _, out _));
 
+        Assert.Equal(HandworkMoment.Bellows, play.Coming);
         play.Begin();
-        Assert.Equal((HandworkPlayState.Playing, HandworkMoment.Bellows), (play.State, play.Moment));
+        Assert.Equal((HandworkPlayState.Playing, HandworkMoment.Notice, HandworkMoment.Bellows), (play.State, play.Moment, play.Coming));
+        Run(play, Numbers.NoticeSeconds);
+        Assert.Equal((HandworkMoment.Bellows, HandworkMoment.None), (play.Moment, play.Coming));
+    }
+
+    // SNZ-338: ogni fase comincia con l'avviso di che cosa viene; per noticeSeconds Lavora e i segni non contano.
+    [Theory]
+    [InlineData("forged_sword")]
+    [InlineData("reinforced_bow")]
+    [InlineData("iron_helmet")]
+    public void EveryPhaseBeginsWithANotice_WhereNoCommandCounts(string recipeId)
+    {
+        var recipe = Recipe(recipeId);
+        var play = new HandworkPlay(Rules, recipe, 5);
+        HandworkMoment[] firsts = [.. recipe.Handwork!.Phases.Select(phase => phase switch
+        {
+            SmeltPhaseDef => HandworkMoment.Bellows,
+            HammerPhaseDef => HandworkMoment.Ring,
+            QuenchPhaseDef => HandworkMoment.Cool,
+            _ => HandworkMoment.Prompt,
+        })];
+        for (var index = 0; index < firsts.Length; index++)
+        {
+            while (play.TryTakeGesture(out _, out _))
+            {
+            }
+
+            play.Begin();
+            Assert.Equal((HandworkMoment.Notice, firsts[index]), (play.Moment, play.Coming));
+            Run(play, Numbers.NoticeSeconds / 2);
+            play.Press();
+            for (var sign = 0; sign < 4; sign++)
+            {
+                play.PressSign((SequenceSign)sign);
+            }
+
+            Run(play, Numbers.NoticeSeconds / 2);
+            play.Release();
+            Assert.Equal((firsts[index], 0, false, 0.0), (play.Moment, play.Done, play.IsHolding, play.Phase is SmeltPhaseDef ? play.Heat : 0.0));
+            Assert.False(play.TryTakeGesture(out _, out _));
+            PlayWell(play);
+            play.Next();
+        }
+    }
+
+    // SNZ-338 (la persona, 18/12): finito il mantice non si passa subito alla colata. C'è l'avviso, con la posa della colata (la vista va sul
+    // crogiolo); un clic per la fiamma che cade nell'avviso, anche tenuto giù oltre, non versa: la colata parte solo con una pressione nuova.
+    [Fact]
+    public void AfterTheBellows_ANoticeComesFirst_AndOnlyANewPressPours()
+    {
+        var play = Begun("forged_sword");
+        Run(play, Numbers.BellowsSeconds + 0.001);
+        Assert.Equal((HandworkMoment.Notice, HandworkMoment.Pour, HandworkPose.Pour), (play.Moment, play.Coming, play.Pose));
+        play.Press();
+        Run(play, Numbers.NoticeSeconds);
+        Assert.Equal((HandworkMoment.Pour, false, 0.0), (play.Moment, play.IsHolding, play.PourLevel));
+        Run(play, 0.5);
+        play.Release();
+        Assert.Equal((HandworkMoment.Pour, 0.0), (play.Moment, play.PourLevel));
+        play.Press();
+        Run(play, 2.4);
+        play.Release();
+        Assert.Equal(HandworkHit.Perfect, play.Report!.Hits[0]);
     }
 
     // §3.1-§3.4 giocati bene: ogni gesto è perfetto e ogni fase dura almeno il minimo che controlla l'ospite.
@@ -73,7 +136,7 @@ public class HandworkPlayTests
         Assert.True(play.TryTakeGesture(out var gesture, out _));
         Assert.Equal(HandworkGesture.Bellows, gesture);
 
-        Run(play, Numbers.BellowsSeconds);
+        Run(play, Numbers.BellowsSeconds + Numbers.NoticeSeconds);
         Assert.Equal(HandworkMoment.Pour, play.Moment);
         Assert.Equal(0.0, play.PourLevel);
 
@@ -93,12 +156,12 @@ public class HandworkPlayTests
     public void ThePour_NeverStarted_OrHeldTooLong_IsAMiss()
     {
         var never = Begun("forged_sword");
-        Run(never, Numbers.BellowsSeconds + Numbers.PourSeconds + 0.1);
+        Run(never, Numbers.BellowsSeconds + Numbers.NoticeSeconds + Numbers.PourSeconds + 0.1);
         Assert.Equal(HandworkPlayState.Over, never.State);
         Assert.Equal(HandworkHit.Miss, never.Report!.Hits[0]);
 
         var spilled = Begun("forged_sword");
-        Run(spilled, Numbers.BellowsSeconds + 0.1);
+        Run(spilled, Numbers.BellowsSeconds + Numbers.NoticeSeconds + 0.1);
         spilled.Press();
         Run(spilled, Numbers.PourSeconds + 0.1);
         Assert.Equal(HandworkPlayState.Over, spilled.State);
@@ -112,7 +175,7 @@ public class HandworkPlayTests
     {
         var play = AtPhase("forged_sword", 1);
         Assert.Equal((HandworkStation.Anvil, HandworkPose.Hammer, HandworkPiece.Raw), (play.Station, play.Pose, play.Piece));
-        play.Begin();
+        Begin(play);
         Assert.Equal((HandworkMoment.Ring, 8, 0, 1.0), (play.Moment, play.Count, play.Done, play.RingLeft));
 
         Run(play, Numbers.RingSeconds - 0.12);
@@ -144,7 +207,7 @@ public class HandworkPlayTests
     public void ThePieceChangesShapeWithTheGoodStrikes()
     {
         var play = AtPhase("forged_sword", 1);
-        play.Begin();
+        Begin(play);
         var pieces = new List<HandworkPiece> { play.Piece };
         while (play.State == HandworkPlayState.Playing)
         {
@@ -166,7 +229,7 @@ public class HandworkPlayTests
     {
         var play = AtPhase("forged_sword", 2);
         Assert.Equal((HandworkStation.Tub, HandworkPose.Quench), (play.Station, play.Pose));
-        play.Begin();
+        Begin(play);
         Assert.Equal(HandworkMoment.Cool, play.Moment);
         Run(play, Numbers.StrawSeconds);
         Assert.Equal(Numbers.StrawSeconds, play.CooledSeconds, 6);
@@ -182,7 +245,7 @@ public class HandworkPlayTests
         Assert.Equal(85, Rules.ScoreOf(Recipe("forged_sword").Handwork!.Phases[2], play.Report));
 
         var early = AtPhase("forged_sword", 2);
-        early.Begin();
+        Begin(early);
         Run(early, 0.5);
         early.Press();
         Run(early, Numbers.HoldSeconds + 0.1);
@@ -191,7 +254,7 @@ public class HandworkPlayTests
         Assert.Equal(Numbers.HoldSeconds, early.Report.Seconds, 1);
 
         var never = AtPhase("forged_sword", 2);
-        never.Begin();
+        Begin(never);
         Run(never, Numbers.CoolSeconds + 0.1);
         Assert.Equal(HandworkPlayState.Over, never.State);
         Assert.Equal((HandworkHit.Miss, 0.0), (never.Report!.Hits[0], never.Report.Seconds));
@@ -206,7 +269,7 @@ public class HandworkPlayTests
         var signs = HandworkRules.SignsOf(phase, 99);
         var play = AtPhase("forged_sword", 3, 99);
         Assert.Equal((HandworkStation.Grindstone, HandworkPose.Grind), (play.Station, play.Pose));
-        play.Begin();
+        Begin(play);
         Assert.Equal((HandworkMoment.Prompt, signs[0], 1.0), (play.Moment, play.Sign, play.BarLeft));
 
         play.Press();
@@ -324,8 +387,15 @@ public class HandworkPlayTests
     private static HandworkPlay Begun(string recipe)
     {
         var play = new HandworkPlay(Rules, Recipe(recipe), 1);
-        play.Begin();
+        Begin(play);
         return play;
+    }
+
+    // Comincia la fase e lascia passare l'avviso (SNZ-338).
+    private static void Begin(HandworkPlay play)
+    {
+        play.Begin();
+        Run(play, Numbers.NoticeSeconds);
     }
 
     // Le fasi prima di quella data giocate bene, e la fase data pronta da cominciare.
@@ -354,6 +424,8 @@ public class HandworkPlayTests
     // I numeri del lavoro, coi nomi corti delle prove.
     private sealed record HandworkParametersView(Sanzen.Core.Data.Parameters.HandworkParameters Handwork)
     {
+        public double NoticeSeconds => Handwork.NoticeSeconds;
+
         public double BellowsSeconds => Handwork.Smelt.BellowsSeconds;
 
         public double PourSeconds => Handwork.Smelt.PourSeconds;

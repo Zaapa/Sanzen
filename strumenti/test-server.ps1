@@ -15,6 +15,7 @@
 #   Ctrl+Break al server (il segnale di chiusura, come Ctrl+C o systemctl stop): salva ed esce;
 #   server-2 la stessa cartella con "acceptNewMembers": false: riprende la partita di server.json;
 #   carla    un giocatore nuovo: resta nel menu con "Questa partita non accoglie nuovi giocatori";
+#   dario    una copia della versione 0.0.1 (SNZ-342): resta nel menu con "Versione diversa" e la versione del server;
 #   aldo-3   un membro: entra e resta; al Ctrl+Break del server torna al menu con "Il server si e' fermato", e il server lo salva.
 # La partita del server e' la partita fissa del relay (SNZ-295): numero e segreto nella configurazione del relay, chiave del server
 # diversa da quella del gruppo; il codice d'invito e' lo stesso dopo il riavvio del relay e dopo quello del server.
@@ -92,14 +93,21 @@ $configurazione = [ordered]@{
 $fileConfigurazione = Join-Path $Cartella 'relay.json'
 [System.IO.File]::WriteAllText($fileConfigurazione, ($configurazione | ConvertTo-Json -Depth 4))
 
-# server.json, come lo scrive la persona: la partita nuova, il relay di prova, il loopback e i tempi corti della prova.
+# server.json, come lo scrive la persona dal modello del pacchetto (server/server.esempio.json, SNZ-293): i due valori da
+# riempire (relayMatch e relayAddress), e poi le porte di prova, il loopback e i tempi corti della prova. Il resto resta del
+# modello: la partita nuova, la chiave in chiave-server, le iscrizioni aperte, il mondo fermo senza giocatori.
 $fileServerJson = Join-Path $cartellaServer 'server.json'
 $copieTenute = 3
-$impostazioniServer = [ordered]@{
-    schemaVersion = 1; campaign = 'nuova'; campaignName = 'Sanzen di prova'; port = $portaServer; bindAddress = '127.0.0.1'
-    relayKeyFile = 'chiave-server'; relayMatch = $partitaFissa; relayAddress = '127.0.0.1'; relayClientPort = $portaClientRelay; relayControlPort = $portaControllo
-    acceptNewMembers = $true; autosaveMinutes = 0.1; backupsKept = $copieTenute; pauseWhenEmpty = $true
-}
+$impostazioniServer = [System.IO.File]::ReadAllText((Join-Path $script:Radice 'server/server.esempio.json')) | ConvertFrom-Json
+$impostazioniServer.relayMatch = $partitaFissa
+$impostazioniServer.relayAddress = '127.0.0.1'
+$impostazioniServer.campaignName = 'Sanzen di prova'
+$impostazioniServer.port = $portaServer
+$impostazioniServer.bindAddress = '127.0.0.1'
+$impostazioniServer.relayClientPort = $portaClientRelay
+$impostazioniServer.relayControlPort = $portaControllo
+$impostazioniServer.autosaveMinutes = 0.1
+$impostazioniServer.backupsKept = $copieTenute
 [System.IO.File]::WriteAllText($fileServerJson, ($impostazioniServer | ConvertTo-Json))
 
 $progettoRelay = Join-Path $script:Radice 'relay/Sanzen.Relay/Sanzen.Relay.csproj'
@@ -148,12 +156,12 @@ function Get-Codice { return (Get-Content -LiteralPath $fileInvito -Raw).Trim() 
 function Get-Righe([object]$Voce, [string]$Testo) { return @(Select-String -LiteralPath (Join-Path $script:Log $Voce.Log) -SimpleMatch $Testo -ErrorAction SilentlyContinue).Count }
 
 # Il client: la sua cartella dei salvataggi (quindi il suo memberId) e il file del suo stato restano uguali quando rientra.
-function Start-Client([string]$Nome, [string]$Personaggio, [string]$Altro, [string]$AltroPersonaggio, [int]$Lato, [int]$PortaLocale, [bool]$Prima, [string]$Modo = 'gioca') {
+function Start-Client([string]$Nome, [string]$Personaggio, [string]$Altro, [string]$AltroPersonaggio, [int]$Lato, [int]$PortaLocale, [bool]$Prima, [string]$Modo = 'gioca', [string[]]$Altri = @()) {
     $chi = $Nome -replace '-\d$', ''
     return Start-ProcessoProva $prefisso $Nome $sonda (@("--name=$chi", "--character=$Personaggio", "--other=$Altro", "--other-character=$AltroPersonaggio",
         "--side=$Lato", "--port=$portaServer", "--local-port=$PortaLocale", "--timeout=$TimeoutSec", "--steps-dir=$passi", "--mode=$Modo",
         "--invite-file=$fileInvito", ('--state-file=' + (Join-Path $Cartella "$chi-stato.txt")), "--first-time=$($Prima.ToString().ToLowerInvariant())",
-        ('--saves-dir=' + (Join-Path $Cartella "$chi/salvataggi"))) + $relayClient)
+        ('--saves-dir=' + (Join-Path $Cartella "$chi/salvataggi"))) + $relayClient + $Altri)
 }
 
 # Il server parte quando il suo codice d'invito e' nel file: di formato 2, e col solo relay (0.0.0.0:0 come indirizzo di rete locale).
@@ -390,6 +398,9 @@ try {
     $script:controlli += [pscustomobject]@{ Ok = $ripresa -and $chiuse; Testo = "al riavvio il server riprende la partita di server.json ($ripresa), con le iscrizioni chiuse ($chiuse)" }
     $giro = @((Start-Client 'carla' 'Carla' 'aldo' 'Aldo' 0 ($PortaBase + 5) $true 'rifiutato'), (Start-Client 'aldo-3' 'Aldo' 'carla' 'Carla' 0 ($PortaBase + 6) $false 'resta'))
     $client += $giro
+    # SNZ-342: una copia di un'altra versione del gioco legge «Versione diversa» con la versione del server.
+    $dario = Start-Client 'dario' 'Dario' 'aldo' 'Aldo' 0 ($PortaBase + 7) $true 'versione' @('--game-version=0.0.1')
+    $client += $dario
     $dentro = Join-Path $passi 'aldo-dentro-resta.txt'
     $inizioAttesa = Get-Date
     while (-not (Test-Path -LiteralPath $dentro)) {
@@ -397,7 +408,7 @@ try {
         if (((Get-Date) - $inizioAttesa).TotalSeconds -gt 180) { throw 'aldo-3 non e'' entrato entro 180 s.' }
         Start-Sleep -Milliseconds 300
     }
-    Wait-Uscita @($giro[0])
+    Wait-Uscita @($giro[0], $dario)
     $primaDelSegnale = Get-Partita
     Send-CtrlC $server2
     Wait-Uscita $giro
@@ -436,7 +447,7 @@ foreach ($voce in $client) {
     Write-Host "$($voce.Nome): codice $uscita, $($errori.Count) righe d'errore del motore"
     if ($uscita -ne 0 -or $errori.Count -gt 0) { $codice = 1 }
 }
-if ($client.Count -lt 6) { $codice = 1 }
+if ($client.Count -lt 7) { $codice = 1 }
 
 # I server: le loro righe, nessun errore del motore, la partita senza personaggio proprio, niente UPnP.
 foreach ($voce in @($server, $server2)) {

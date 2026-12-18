@@ -309,6 +309,44 @@ destra, 1,13 m da terra. La camera ferma che tiene in vista mani e pezzo, dagli 
 −2°; colata 62°, −10°; martellata 66°, 3°; tempra 69°, 11°; mola 60°, 21°; ribattini 67°, −12°; incordatura 60°, 56°. Il martello alzato esce
 dall'inquadratura in alto, e rientra col colpo.
 
+### Il lavoro a mano nel Laboratorio (SNZ-285)
+
+Da `docs/MINIGIOCO_ALCHIMISTA.md` §10 riga 5. Li scrive `prova/genera_alchimia.py`, modelli e clip insieme, con i conti di
+`prova/genera_fucina.py`; `--misure` stampa prese, pieghe, dove batte il pestello, dove gira il mestolo, dove sta la bocca della boccetta e che
+cosa vede la prima persona, senza scrivere. `prova/guarda_alchimia.py` monta le pose ferme in `build/da-guardare/laboratorio/`, coi toni «tinta»
+già colorati per guardarli. Misure nelle unità del corpo, a scala 0,75. Nessuno di questi modelli è ancora usato dal gioco: li monta la card
+dell'interfaccia del lavoro a mano.
+
+Il liquido del calderone, le bolle, le gocce limpide e il liquido della boccetta sono dipinti coi quattro toni **tinta** (`#a0a0aa`,
+`#babac2`, `#d2d2d8`, `#e8e8ec`): il gioco li cambia col colore della pozione (`brewColors`), come fa coi vestiti.
+
+| File | Uso |
+|---|---|
+| `mod_pestello_alchimista` (`.png`) | Il pestello di bosso, nella destra: pomo, fusto, testa. Origine nel pugno, la testa verso −Z; `socket_punta` a 5 unità. |
+| `mod_mestolo_alchimista` (`.png`) | Il mestolo di legno, nella destra: manico lungo, coppa. Origine nel pugno, la coppa verso −Z; `socket_coppa` a 12,5 unità. |
+| `mod_soffietto_alchimista` (`.png`) | Il soffietto, nella sinistra: i due manici nel pugno, le tavole, il cuoio, il becco di rame verso −Z (`socket_becco`, a 9 unità). Ossa `fermo`, `mantice`, `asse_su`; clip `puff` (0,3 s, una volta: la tavola di sopra si chiude in 0,1 s e si riapre). |
+| `mod_boccetta_<vuota\|mezza\|piena>` (`.png`) | La boccetta di vetro, nella destra, nel palmo accanto al pugno (verso −X): vuota, piena per due terzi, piena e col tappo. La bocca verso −Z (`socket_bocca`). La piena ha le ossa `vetro` e `tappo`, e la clip `cork` (0,2 s, una volta: il tappo scende di 2,5 unità sulla bocca). |
+| `mod_erbe_mortaio_<foglie\|poltiglia\|polvere>` (`.png`) | Le erbe nel mortaio nei tre stadi: un mucchio di foglie, la poltiglia coi grumi e due brandelli, la polvere col suo mucchietto. Origine al centro della bocca di `amb_mortaio`, dentro 7 unità; `socket_colpo` dove batte il pestello. |
+| `mod_liquido_calderone` (`_emissivo.png`) | Il liquido sul brodo di `amb_calderone` (origine al centro della sua cima), largo 17: fa luce da sé. Osso `gorgo` con otto ricci di schiuma; clip `swirl` (1 s, in ciclo: un quarto di giro, la figura torna uguale), mentre si mescola. |
+| `mod_bolle_calderone` (`_emissivo.png`) | 8 bolle, un osso ciascuna, sotto il pelo; clip `boil` (1,2 s, in ciclo: 5 bolle, piano) e `boil_strong` (0,6 s, in ciclo: tutte, alte: il fuoco troppo forte). |
+| `mod_vapore_calderone` (`.png`) | 8 sbuffi, un osso ciascuno; `steam` (2,4 s, in ciclo): salgono di 18 unità e si allargano. Origine come il liquido. |
+| `mod_becco_alambicco` (`.png`) | Il becco di rame che esce dal tubo di `amb_alambicco` verso chi lavora e piega in giù: senza, il tubo copre la boccetta dagli occhi. Origine al centro della fine del tubo (14,5; 15,5; 0 nelle unità del pezzo), −Z il davanti dell'alambicco; `socket_goccia`. |
+| `mod_gocce_torbide` (`.png`) e `mod_gocce_limpide` (`_emissivo.png`) | Tre gocce sotto `socket_goccia`: torbide (color fondale) o limpide (tinta, fanno luce). Clip `drip` (0,6 s, in ciclo: una goccia ogni 0,2 s, cade di 3 unità). |
+| `base_laboratorio.bbmodel` | Lo scheletro di `base_animazioni` senza cubi, con le pose del lavoro: solo busto, testa e braccia. `alch_grind` (0,8 s, in ciclo: il pestello su e giù nel mortaio, **il colpo a 0,4 s**; la sinistra tiene il bordo del mortaio), `alch_stir` (1 s, in ciclo: la coppa del mestolo fa un giro nel calderone, raggio 4,5, sotto il pelo; la sinistra tiene il soffietto puntato sotto il calderone), `alch_blow` (0,3 s, una volta, solo il braccio sinistro: la spinta sul soffietto, sopra `alch_stir`), `alch_distill_place` (0,4 s, si ferma: la boccetta sotto il becco, la bocca 2 unità più giù) e `alch_distill_remove` (lo stesso al contrario), `alch_cork` (0,6 s, si ferma: la boccetta davanti al petto, la sinistra mette il tappo). Tutto entro BendLimits. |
+
+Si montano con un `BoneAttachment3D`, 2,5 unità sotto il perno della mano come la spada. Pestello e mestolo su `hand_r` come un pugnale
+tenuto all'ingiù (la punta esce dal lato del mignolo): `Transform3D(-0.986286, 0, 0.165048, 0, 1, 0, -0.165048, 0, -0.986286, 0, -0.15625, 0)`
+(gradi (0; 170,5; 0)). La boccetta su `hand_r` dritta: `Transform3D(0.986286, 0, -0.165048, 0, 1, 0, 0.165048, 0, 0.986286, 0, -0.15625, 0)`
+(gradi (0; −9,5; 0)). Il soffietto su `hand_l` come la pinza del fabbro: `Transform3D(0.986286, -0.142935, 0.0825238, 0, 0.5, 0.866025, -0.165048, -0.854148, 0.493143, 0, -0.15625, 0)`
+(gradi (−60; 9,5; 0)). In `alch_grind` e `alch_cork` la sinistra non tiene niente; in `alch_distill_*` resta lungo il fianco.
+
+Dove stanno le postazioni rispetto al corpo, perché le mani ci arrivino: la bocca del mortaio a 0,59 m davanti e 1,25 m da terra (sul banco,
+0,05 m a destra); la cima del brodo del calderone a 0,75 m davanti e 0,97 m da terra; la fine del tubo dell'alambicco, girato col davanti
+verso chi lavora, a 0,70 m davanti, 0,14 m a destra, 0,97 m da terra, e la punta del becco a 0,45 m davanti e 1,02 m da terra. Il gioco
+nasconde ciò che questi modelli rimpiazzano: `pestello` di `amb_mortaio`; `brodo`, `bolla_1`, `bolla_2` e `mestolo` di `amb_calderone`;
+`boccia_a`, `boccia_b`, `boccia_c` di `amb_alambicco`. La camera ferma che tiene in vista mani e lavoro, dagli occhi della prima persona (in
+giù, verso destra): mortaio 51°, 16°; calderone 60°, −15°; alambicco 74°, 32°; tappo 61°, 2°.
+
 ### Barbe e baffi (SNZ-151)
 
 Li scrive `prova/genera_vestiti.py`; `prova/guarda_barbe.py` li controlla con ogni faccia, capigliatura e animazione, e li monta addosso in

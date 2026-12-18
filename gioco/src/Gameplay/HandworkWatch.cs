@@ -13,7 +13,9 @@ namespace Sanzen.Gameplay;
 /// Chi guarda un altro che lavora a mano (SNZ-276, MINIGIOCO_FABBRO §6, «Gli altri vedono»): finché quel peer ha un lavoro aperto
 /// (<see cref="IHandwork.WorkChanged"/>), ogni suo gesto (<see cref="IHandwork.GestureSeen"/>) fa sulla sua pedina la posa della Fucina, con
 /// martello, pinza e pezzo, le scintille e il vapore (<see cref="HandworkLook"/>); a lavoro chiuso la posa esce e le mani si vuotano. Il
-/// termometro, l'anello e i segni non si vedono: solo il corpo.
+/// termometro, l'anello e i segni non si vedono: solo il corpo. Dalla SNZ-334 anche gli attrezzi della sua Fucina si muovono come per lui
+/// (<see cref="HandworkTools.Watch"/>: il martello appoggiato nascosto, la mola, il mantice e il fuoco, l'acqua), dal primo gesto visto fino
+/// alla chiusura del lavoro.
 /// </summary>
 public sealed class HandworkWatch
 {
@@ -21,10 +23,16 @@ public sealed class HandworkWatch
     private readonly ContentDb _content;
     private readonly Func<int, Node3D?> _avatarOf;
     private readonly Dictionary<int, (StructureId Structure, RecipeDef Recipe)> _workers = [];
+    private readonly Dictionary<int, HandworkTools> _tools = [];
+    private readonly Func<StructureId, Vector3, string, HandworkTools?>? _takeTools;
 
-    /// <summary>Guarda i lavori di <paramref name="work"/>; <paramref name="avatarOf"/> dà la pedina di un peer (una <see cref="PlayerAvatar"/>), o <c>null</c>.</summary>
-    public HandworkWatch(IHandwork work, ContentDb content, Func<int, Node3D?> avatarOf)
+    /// <summary>
+    /// Guarda i lavori di <paramref name="work"/>; <paramref name="avatarOf"/> dà la pedina di un peer (una <see cref="PlayerAvatar"/>), o
+    /// <c>null</c>; <paramref name="takeTools"/> prende gli attrezzi della struttura vicino a un punto, in un nodo col nome dato.
+    /// </summary>
+    public HandworkWatch(IHandwork work, ContentDb content, Func<int, Node3D?> avatarOf, Func<StructureId, Vector3, string, HandworkTools?>? takeTools = null)
     {
+        _takeTools = takeTools;
         _work = work ?? throw new ArgumentNullException(nameof(work));
         _content = content ?? throw new ArgumentNullException(nameof(content));
         _avatarOf = avatarOf ?? throw new ArgumentNullException(nameof(avatarOf));
@@ -35,6 +43,11 @@ public sealed class HandworkWatch
     /// <summary>Smette di guardare.</summary>
     public void Stop()
     {
+        foreach (var peer in new List<int>(_tools.Keys))
+        {
+            Release(peer);
+        }
+
         _work.WorkChanged -= OnWorkChanged;
         _work.GestureSeen -= OnGesture;
     }
@@ -59,14 +72,32 @@ public sealed class HandworkWatch
 
     private void OnGesture(int peer, HandworkGesture gesture, HandworkHit hit)
     {
-        if (!_workers.TryGetValue(peer, out var work) || _avatarOf(peer) is not PlayerAvatar avatar || !GodotObject.IsInstanceValid(avatar))
+        if (!_workers.TryGetValue(peer, out var work))
+        {
+            return;
+        }
+
+        var avatar = _avatarOf(peer) as PlayerAvatar;
+        var seen = avatar is not null && GodotObject.IsInstanceValid(avatar);
+        var pose = HandworkLook.PoseOf(gesture, SequencePose(work.Recipe));
+        if ((!_tools.TryGetValue(peer, out var tools) || !GodotObject.IsInstanceValid(tools)) && _takeTools is not null
+            && _takeTools(work.Structure, seen ? avatar!.GlobalPosition : Vector3.Zero, $"{HandworkTools.NodeName}_{peer}") is { } taken)
+        {
+            _tools[peer] = tools = taken;
+        }
+
+        if (tools is not null && GodotObject.IsInstanceValid(tools))
+        {
+            tools.Watch(pose, gesture);
+        }
+
+        if (!seen || avatar is null)
         {
             return;
         }
 
         var body = HandworkBody.Attach(avatar.GetNode<Node3D>("Body"));
         body.Prepare(work.Recipe.Product.ItemId);
-        var pose = HandworkLook.PoseOf(gesture, SequencePose(work.Recipe));
         body.Show(pose, PieceOf(pose), false);
         if (gesture != HandworkGesture.Dip)
         {
@@ -78,6 +109,12 @@ public sealed class HandworkWatch
 
     private void Release(int peer)
     {
+        if (_tools.Remove(peer, out var tools) && GodotObject.IsInstanceValid(tools))
+        {
+            tools.Release();
+            tools.QueueFree();
+        }
+
         if (_avatarOf(peer) is PlayerAvatar avatar && GodotObject.IsInstanceValid(avatar))
         {
             avatar.Animator.StopForge();

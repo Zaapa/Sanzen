@@ -79,7 +79,7 @@ public sealed class ServerSeatsTests
     {
         Assert.Equal("join.closed_to_new", JoinRejection.ClosedToNewMembers.Code());
         Assert.Equal(JoinRejection.ClosedToNewMembers, JoinRejectionCodes.Parse("join.closed_to_new"));
-        Assert.Equal(JoinRejection.ClosedToNewMembers, JoinReply.FromBytes(JoinReply.For(JoinRejection.ClosedToNewMembers).ToBytes()).Reason);
+        Assert.Equal(JoinRejection.ClosedToNewMembers, JoinReply.FromBytes(JoinReply.For(JoinRejection.ClosedToNewMembers, Host).ToBytes()).Reason);
     }
 
     [Fact]

@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://src/Gameplay/HandworkBody.cs" id="1_body"]
 [ext_resource type="PackedScene" path="res://asset/modelli/mod_martello_fabbro.bbmodel" id="2_hammer"]
@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" path="res://asset/modelli/mod_getto_colata.bbmodel" id="5_stream"]
 [ext_resource type="PackedScene" path="res://asset/modelli/mod_scintille_fucina.bbmodel" id="6_sparks"]
 [ext_resource type="PackedScene" path="res://asset/modelli/mod_vapore_tempra.bbmodel" id="7_steam"]
+[ext_resource type="PackedScene" path="res://asset/modelli/mod_corda_arco.bbmodel" id="8_string"]
 
 [node name="HandworkBody" type="Node3D"]
 script = ExtResource("1_body")
@@ -16,14 +17,16 @@ PieceSocket = "socket_pezzo"
 SpoutSocket = "socket_becco"
 FaceSocket = "socket_bocca"
 Pieces = Dictionary[String, String]({
+"forged_sword": "spada",
 "iron_breastplate": "corazza",
 "iron_helmet": "elmo",
-"iron_sword": "spada",
 "reinforced_bow": "arco"
 })
 PiecePath = "res://asset/modelli/mod_pezzo_{0}_{1}.bbmodel"
 Stages = PackedStringArray("grezzo", "rovente", "paglia", "temprato")
 SparkSeconds = 0.45
+StringFrom = Vector3(0, 0.0625, 0.03125)
+StringWidth = 0.25
 
 [node name="Hammer" parent="." instance=ExtResource("2_hammer")]
 transform = Transform3D(1, 0, 0, 0, 0.0348995, 0.999391, 0, -0.999391, 0.0348995, 0, -0.15625, 0)
@@ -40,5 +43,9 @@ top_level = true
 visible = false
 
 [node name="Steam" parent="." instance=ExtResource("7_steam")]
+top_level = true
+visible = false
+
+[node name="String" parent="." instance=ExtResource("8_string")]
 top_level = true
 visible = false

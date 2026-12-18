@@ -32,12 +32,15 @@ public static class Damage
         return target.Team != CombatTeam.Objects && CanHurt(attacker, target) && !target.Health.IsDead && target.ProtectedSeconds <= 0 && target.DodgeSecondsLeft <= 0;
     }
 
-    /// <summary>I punti di un colpo di <paramref name="attacker"/> su <paramref name="target"/>, col moltiplicatore <paramref name="scale"/>.</summary>
+    /// <summary>
+    /// I punti di un colpo di <paramref name="attacker"/> su <paramref name="target"/>, col moltiplicatore <paramref name="scale"/> e, se il bersaglio è
+    /// scoperto (SNZ-40, <see cref="Combatant.TakenScale"/>), col suo.
+    /// </summary>
     public static int Amount(Combatant attacker, Combatant target, double scale)
     {
         ArgumentNullException.ThrowIfNull(attacker);
         ArgumentNullException.ThrowIfNull(target);
-        var dealt = (int)Math.Round(attacker.Stats.Value(StatId.Damage) * scale, MidpointRounding.AwayFromZero);
+        var dealt = (int)Math.Round(attacker.Stats.Value(StatId.Damage) * scale * target.TakenScale, MidpointRounding.AwayFromZero);
         return Math.Max(0, dealt - target.Stats.Rounded(StatId.DamageReduction));
     }
 

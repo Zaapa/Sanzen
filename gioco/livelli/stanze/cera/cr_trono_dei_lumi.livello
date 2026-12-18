@@ -1,326 +1,462 @@
 sanzen-livello 1
-// SNZ-38: l'arena del boss, tema «Cera», tipologia arena. La scrive prova/genera_stanze_dungeon.py.
-// Si apre coi comandi di prova: --luogo=cr_trono_dei_lumi.
+// SNZ-353: la sala del trono del Re dei Lumi, l'arena del boss del tema «Cera» (l'ultimo piano). La scrive prova/genera_trono_dei_lumi.py.
+// Si apre coi comandi di prova: --luogo=cr_trono_dei_lumi, o «vai cr_trono_dei_lumi» nella console.
+// In mezzo 34 m liberi e piani; a nord l'abside col trono; a est e a ovest le quattro rientranze dei goblin dell'Editto; a sud l'unico arco.
 nome cr_trono_dei_lumi
 tipo stanza_boss arena
 ambiente chiuso cera
 seme 3912
-dimensioni 44 12 44
+dimensioni 48 12 52
 
 legenda
 g grotta_pavimento
 
 strato 0
-.....................gg.....................
-...................ggggggg..................
-...................ggggggg..................
-...................ggggggg..................
-......gggggggggggggggggggggggggggggggg......
-......gggggggggggggggggggggggggggggggg......
-....gggggggggggggggggggggggggggggggggggg....
-....gggggggggggggggggggggggggggggggggggg....
-....gggggggggggggggggggggggggggggggggggg....
-....gggggggggggggggggggggggggggggggggggg....
-....gggggggggggggggggggggggggggggggggggg....
-....gggggggggggggggggggggggggggggggggggg....
-....gggggggggggggggggggggggggggggggggggggg..
-....gggggggggggggggggggggggggggggggggggggg..
-....gggggggggggggggggggggggggggggggggggggg..
-....gggggggggggggggggggggggggggggggggggggg..
-....gggggggggggggggggggggggggggggggggggggg..
-....gggggggggggggggggggggggggggggggggggggg..
-....gggggggggggggggggggggggggggggggggggggg..
-....gggggggggggggggggggggggggggggggggggg....
-....gggggggggggggggggggggggggggggggggggg....
-....gggggggggggggggggggggggggggggggggggg....
-....gggggggggggggggggggggggggggggggggggg....
-....gggggggggggggggggggggggggggggggggggg....
-....gggggggggggggggggggggggggggggggggggg....
-..gggggggggggggggggggggggggggggggggggggg....
-..gggggggggggggggggggggggggggggggggggggg....
-..gggggggggggggggggggggggggggggggggggggg....
-..gggggggggggggggggggggggggggggggggggggg....
-..gggggggggggggggggggggggggggggggggggggg....
-..gggggggggggggggggggggggggggggggggggggg....
-..gggggggggggggggggggggggggggggggggggggg....
-....gggggggggggggggggggggggggggggggggggg....
-....gggggggggggggggggggggggggggggggggggg....
-....gggggggggggggggggggggggggggggggggggg....
-....gggggggggggggggggggggggggggggggggggg....
-....gggggggggggggggggggggggggggggggggggg....
-....gggggggggggggggggggggggggggggggggggg....
-......gggggggggggggggggggggggggggggggg......
-......gggggggggggggggggggggggggggggggg......
-...................ggggggg..................
-...................ggggggg..................
-...................ggggggg..................
-.....................gg.....................
+................................................
+................................................
+.................gggggggggggggg.................
+.................gggggggggggggg.................
+.................gggggggggggggg.................
+.................gggggggggggggg.................
+.................gggggggggggggg.................
+.................gggggggggggggg.................
+.................gggggggggggggg.................
+.......gggggggggggggggggggggggggggggggggg.......
+.......gggggggggggggggggggggggggggggggggg.......
+.....gggggggggggggggggggggggggggggggggggggg.....
+.....gggggggggggggggggggggggggggggggggggggg.....
+.....gggggggggggggggggggggggggggggggggggggg.....
+.....gggggggggggggggggggggggggggggggggggggg.....
+..gggggggggggggggggggggggggggggggggggggggggggg..
+..gggggggggggggggggggggggggggggggggggggggggggg..
+..gggggggggggggggggggggggggggggggggggggggggggg..
+..gggggggggggggggggggggggggggggggggggggggggggg..
+..gggggggggggggggggggggggggggggggggggggggggggg..
+..gggggggggggggggggggggggggggggggggggggggggggg..
+.....gggggggggggggggggggggggggggggggggggggg.....
+.....gggggggggggggggggggggggggggggggggggggg.....
+.....gggggggggggggggggggggggggggggggggggggg.....
+.....gggggggggggggggggggggggggggggggggggggg.....
+.....gggggggggggggggggggggggggggggggggggggg.....
+.....gggggggggggggggggggggggggggggggggggggg.....
+.....gggggggggggggggggggggggggggggggggggggg.....
+.....gggggggggggggggggggggggggggggggggggggg.....
+.....gggggggggggggggggggggggggggggggggggggg.....
+.....gggggggggggggggggggggggggggggggggggggg.....
+.....gggggggggggggggggggggggggggggggggggggg.....
+.....gggggggggggggggggggggggggggggggggggggg.....
+.....gggggggggggggggggggggggggggggggggggggg.....
+.....gggggggggggggggggggggggggggggggggggggg.....
+..gggggggggggggggggggggggggggggggggggggggggggg..
+..gggggggggggggggggggggggggggggggggggggggggggg..
+..gggggggggggggggggggggggggggggggggggggggggggg..
+..gggggggggggggggggggggggggggggggggggggggggggg..
+..gggggggggggggggggggggggggggggggggggggggggggg..
+..gggggggggggggggggggggggggggggggggggggggggggg..
+.....gggggggggggggggggggggggggggggggggggggg.....
+.....gggggggggggggggggggggggggggggggggggggg.....
+.....gggggggggggggggggggggggggggggggggggggg.....
+.....gggggggggggggggggggggggggggggggggggggg.....
+.......gggggggggggggggggggggggggggggggggg.......
+.......gggggggggggggggggggggggggggggggggg.......
+....................ggggggg.....................
+....................ggggggg.....................
+....................ggggggg.....................
+....................ggggggg.....................
+.......................gg.......................
 
 copie
-grotta_parete_arena_media 26 0 2 90
-grotta_parete_arena_corta 26 0 3.5 90
-grotta_parete_arena_media 26 0 41 90
-grotta_parete_arena_corta 26 0 42.5 90
-grotta_parete_arena_media 38 0 5 90
-grotta_parete_arena_media 38 0 39 90
-grotta_parete_arena_a 40 0 8 90
-grotta_parete_arena_media 40 0 11 90
-grotta_parete_arena_a 40 0 21 90
-grotta_parete_arena_a 40 0 25 90
-grotta_parete_arena_a 40 0 29 90
-grotta_parete_arena_a 40 0 33 90
-grotta_parete_arena_media 40 0 36 90
-grotta_parete_arena_corta 40 0 37.5 90
-grotta_parete_arena_a 42 0 14 90
-grotta_parete_arena_media 42 0 17 90
-grotta_parete_arena_corta 42 0 18.5 90
-grotta_parete_arena_corta 19.5 0 1 180
-grotta_arco_arena 22 0 1 180
-grotta_parete_arena_media 25 0 1 180
-grotta_parete_arena_a 8 0 4 180
-grotta_parete_arena_a 12 0 4 180
-grotta_parete_arena_a 16 0 4 180
-grotta_parete_arena_corta 18.5 0 4 180
-grotta_parete_arena_a 28 0 4 180
-grotta_parete_arena_a 32 0 4 180
-grotta_parete_arena_a 36 0 4 180
-grotta_parete_arena_media 5 0 6 180
-grotta_parete_arena_media 39 0 6 180
-grotta_parete_arena_media 41 0 12 180
-grotta_parete_arena_media 3 0 25 180
-grotta_parete_arena_a 2 0 27 270
-grotta_parete_arena_media 2 0 30 270
-grotta_parete_arena_corta 2 0 31.5 270
-grotta_parete_arena_a 4 0 8 270
-grotta_parete_arena_a 4 0 12 270
-grotta_parete_arena_a 4 0 16 270
-grotta_parete_arena_a 4 0 20 270
-grotta_parete_arena_media 4 0 23 270
-grotta_parete_arena_corta 4 0 24.5 270
-grotta_parete_arena_a 4 0 34 270
-grotta_parete_arena_media 4 0 37 270
-grotta_parete_arena_media 6 0 5 270
-grotta_parete_arena_media 6 0 39 270
-grotta_parete_arena_media 19 0 2 270
-grotta_parete_arena_corta 19 0 3.5 270
-grotta_parete_arena_media 19 0 41 270
-grotta_parete_arena_corta 19 0 42.5 270
-grotta_parete_arena_media 41 0 19 0
-grotta_parete_arena_media 3 0 32 0
-grotta_parete_arena_media 5 0 38 0
-grotta_parete_arena_media 39 0 38 0
-grotta_parete_arena_a 8 0 40 0
-grotta_parete_arena_a 12 0 40 0
-grotta_parete_arena_a 16 0 40 0
-grotta_parete_arena_corta 18.5 0 40 0
-grotta_parete_arena_a 28 0 40 0
-grotta_parete_arena_a 32 0 40 0
-grotta_parete_arena_a 36 0 40 0
-grotta_parete_arena_corta 19.5 0 43 0
-grotta_arco_arena 22 0 43 0
-grotta_parete_arena_media 25 0 43 0
-grotta_angolo_dentro_arena 2 0 25 180
-grotta_angolo_dentro_arena 2 0 32 270
-grotta_angolo_dentro_arena 4 0 6 180
-grotta_angolo_fuori_arena 4 0 25 180
-grotta_angolo_fuori_arena 4 0 32 270
-grotta_angolo_dentro_arena 4 0 38 270
-grotta_angolo_dentro_arena 6 0 4 180
-grotta_angolo_fuori_arena 6 0 6 180
-grotta_angolo_fuori_arena 6 0 38 270
-grotta_angolo_dentro_arena 6 0 40 270
-grotta_angolo_dentro_arena 19 0 1 180
-grotta_angolo_fuori_arena 19 0 4 180
-grotta_angolo_fuori_arena 19 0 40 270
-grotta_angolo_dentro_arena 19 0 43 270
-grotta_angolo_dentro_arena 26 0 1 90
-grotta_angolo_fuori_arena 26 0 4 90
-grotta_angolo_fuori_arena 26 0 40 0
-grotta_angolo_dentro_arena 26 0 43 0
-grotta_angolo_dentro_arena 38 0 4 90
-grotta_angolo_fuori_arena 38 0 6 90
-grotta_angolo_fuori_arena 38 0 38 0
-grotta_angolo_dentro_arena 38 0 40 0
-grotta_angolo_dentro_arena 40 0 6 90
-grotta_angolo_fuori_arena 40 0 12 90
-grotta_angolo_fuori_arena 40 0 19 0
-grotta_angolo_dentro_arena 40 0 38 0
-grotta_angolo_dentro_arena 42 0 12 90
-grotta_angolo_dentro_arena 42 0 19 0
-grotta_soffitto 4 6 7 180
-grotta_soffitto 4 6 11 0
-grotta_soffitto 4 6 15 180
-grotta_soffitto 4 6 19 0
-grotta_soffitto 4 6 23 180
-grotta_soffitto 4 6 27 0
-grotta_soffitto 4 6 31 180
-grotta_soffitto 4 6 35 0
-grotta_soffitto 4 6 39 180
-grotta_soffitto 8 6 3 90
-grotta_soffitto 8 6 7 270
-grotta_soffitto 8 6 11 90
-grotta_soffitto 8 6 15 270
-grotta_soffitto 8 6 19 90
-grotta_soffitto 8 6 23 270
-grotta_soffitto 8 6 27 90
-grotta_soffitto 8 6 31 270
-grotta_soffitto 8 6 35 90
-grotta_soffitto 8 6 39 270
-grotta_soffitto 12 6 3 180
-grotta_soffitto 12 6 7 0
-grotta_soffitto 12 6 11 180
-grotta_soffitto 12 6 15 0
-grotta_soffitto 12 6 19 180
-grotta_soffitto 12 6 23 0
-grotta_soffitto 12 6 27 180
-grotta_soffitto 12 6 31 0
-grotta_soffitto 12 6 35 180
-grotta_soffitto 12 6 39 0
-grotta_soffitto 16 6 3 270
-grotta_soffitto 16 6 7 90
-grotta_soffitto 16 6 11 270
-grotta_soffitto 16 6 15 90
-grotta_soffitto 16 6 19 270
-grotta_soffitto 16 6 23 90
-grotta_soffitto 16 6 27 270
-grotta_soffitto 16 6 31 90
-grotta_soffitto 16 6 35 270
-grotta_soffitto 16 6 39 90
-grotta_soffitto 20 6 3 0
-grotta_soffitto 20 6 7 180
-grotta_soffitto 20 6 11 0
-grotta_soffitto 20 6 15 180
-grotta_soffitto 20 6 19 0
-grotta_soffitto 20 6 23 180
-grotta_soffitto 20 6 27 0
-grotta_soffitto 20 6 31 180
-grotta_soffitto 20 6 35 0
-grotta_soffitto 20 6 39 180
-grotta_soffitto 20 6 43 0
-grotta_soffitto 24 6 3 90
-grotta_soffitto 24 6 7 270
-grotta_soffitto 24 6 11 90
-grotta_soffitto 24 6 15 270
-grotta_soffitto 24 6 19 90
-grotta_soffitto 24 6 23 270
-grotta_soffitto 24 6 27 90
-grotta_soffitto 24 6 31 270
-grotta_soffitto 24 6 35 90
-grotta_soffitto 24 6 39 270
-grotta_soffitto 24 6 43 90
-grotta_soffitto 28 6 3 180
-grotta_soffitto 28 6 7 0
-grotta_soffitto 28 6 11 180
-grotta_soffitto 28 6 15 0
-grotta_soffitto 28 6 19 180
-grotta_soffitto 28 6 23 0
-grotta_soffitto 28 6 27 180
-grotta_soffitto 28 6 31 0
-grotta_soffitto 28 6 35 180
-grotta_soffitto 28 6 39 0
-grotta_soffitto 32 6 3 270
-grotta_soffitto 32 6 7 90
-grotta_soffitto 32 6 11 270
-grotta_soffitto 32 6 15 90
-grotta_soffitto 32 6 19 270
-grotta_soffitto 32 6 23 90
-grotta_soffitto 32 6 27 270
-grotta_soffitto 32 6 31 90
-grotta_soffitto 32 6 35 270
-grotta_soffitto 32 6 39 90
-grotta_soffitto 36 6 3 0
-grotta_soffitto 36 6 7 180
-grotta_soffitto 36 6 11 0
-grotta_soffitto 36 6 15 180
-grotta_soffitto 36 6 19 0
-grotta_soffitto 36 6 23 180
-grotta_soffitto 36 6 27 0
-grotta_soffitto 36 6 31 180
-grotta_soffitto 36 6 35 0
-grotta_soffitto 36 6 39 180
-grotta_soffitto 40 6 7 270
-grotta_soffitto 40 6 11 90
-grotta_soffitto 40 6 15 270
-grotta_soffitto 40 6 19 90
-grotta_soffitto 40 6 23 270
-grotta_soffitto 40 6 27 90
-grotta_soffitto 40 6 31 270
-grotta_soffitto 40 6 35 90
-grotta_soffitto 40 6 39 270
-candelabro_cera 41.1 0 14 90
-candele_gruppo 8 0 39.1 0
-candelabro_cera 3 0 31.1 0
-candele_gruppo 39.1 0 8 90
-candelabro_cera 28 0 39.1 0
-candelabro_cera 39 0 37.1 0
-candele_gruppo 39.1 0 25 90
-cera_colata_parete_alta 40 0 11 90
-cera_colata_parete_alta 4 0 37 270
-cera_colata_parete_alta 26 0 41 90
-cera_colata_parete_alta 3 0 25 180
-cera_colata_parete_alta 19 0 41 270
-cera_colata_parete_alta 12 0 4 180
-cera_colata_parete_alta 26 0 2 90
-cera_colata_parete_alta 39 0 6 180
-cera_colata_parete_alta 4 0 8 270
-cera_colata_parete_alta 40 0 29 90
-cera_colata_parete_alta 42 0 17 90
-cera_colata_parete_alta 12 0 40 0
-cera_colata_parete_alta 2 0 30 270
-cera_colata_parete_alta 6 0 5 270
-cera_colata_parete_alta 36 0 40 0
-cera_colata_parete_alta 40 0 33 90
-cera_colata_parete_alta 4 0 23 270
-cera_colata_parete_alta 41 0 12 180
-cera_colata_parete_alta 28 0 4 180
-cera_colata_parete_alta 41 0 19 0
-cera_colata_parete_alta 40 0 21 90
-cera_colata_parete_alta 19 0 2 270
-cera_colata_parete_alta 32 0 40 0
-cera_colata_parete_alta 2 0 27 270
-cera_colata_parete_alta 4 0 16 270
-cera_colata_parete_alta 32 0 4 180
-cera_colata_parete_alta 40 0 36 90
-cera_colata_parete_alta 16 0 4 180
-cera_mucchio 32.5 0 39.3 0
-cera_mucchio 39.3 0 11 90
-cera_mucchio 4.7 0 23 270
-cera_mucchio 4.7 0 20.5 270
-grotta_sassi 4.7 0 16.5 270
-cera_mucchio 37.3 0 5 90
-cera_mucchio 39.3 0 21.5 90
-cera_mucchio 27.5 0 4.7 180
-cera_mucchio 11.5 0 39.3 0
-cera_mucchio 6.7 0 5 270
-cera_mucchio 31.5 0 4.7 180
-cera_mucchio 5 0 37.3 0
-cera_mucchio 39.3 0 32.5 90
-cera_mucchio 4.7 0 34.5 270
-cera_mucchio 4.7 0 12.5 270
-grotta_sassi 3 0 25.7 180
-cera_colata_terra 24.5 0 23.5 180
-cera_colata_terra 16.5 0 25.5 270
-cera_colata_terra 11.5 0 35.5 180
-cera_colata_terra 28.5 0 7.5 90
-cera_colata_terra 25.5 0 29.5 90
-cera_colata_terra 6.5 0 8.5 90
-cera_colata_terra 9.5 0 29.5 0
-cera_colata_terra 16.5 0 15.5 90
-cera_colata_terra 11.5 0 21.5 270
-cera_colata_terra 35.5 0 19.5 180
-cera_colata_terra 16.5 0 9.5 180
-cera_colata_terra 18.5 0 20.5 90
-cera_colata_terra 22.5 0 11.5 270
-cera_colata_terra 33.5 0 33.5 270
-cera_colata_terra 20.5 0 34.5 180
+grotta_parete_arena_a 27 0 49 90
+grotta_parete_arena_a 31 0 4 90
+grotta_parete_arena_media 31 0 7 90
+grotta_parete_arena_corta 31 0 8.5 90
+grotta_parete_arena_media 41 0 10 90
+grotta_parete_arena_media 41 0 46 90
+grotta_parete_arena_a 43 0 13 90
+grotta_parete_arena_a 43 0 23 90
+grotta_parete_arena_a 43 0 27 90
+grotta_parete_arena_a 43 0 31 90
+grotta_parete_arena_media 43 0 34 90
+grotta_parete_arena_a 43 0 43 90
+grotta_parete_arena_a 46 0 17 90
+grotta_parete_arena_media 46 0 20 90
+grotta_parete_arena_a 46 0 37 90
+grotta_parete_arena_media 46 0 40 90
+grotta_parete_arena_a 19 0 2 180
+grotta_parete_arena_a 23 0 2 180
+grotta_parete_arena_a 27 0 2 180
+grotta_parete_arena_media 30 0 2 180
+grotta_parete_arena_a 9 0 9 180
+grotta_parete_arena_a 13 0 9 180
+grotta_parete_arena_media 16 0 9 180
+grotta_parete_arena_a 33 0 9 180
+grotta_parete_arena_a 37 0 9 180
+grotta_parete_arena_media 40 0 9 180
+grotta_parete_arena_media 6 0 11 180
+grotta_parete_arena_media 42 0 11 180
+grotta_parete_arena_media 3 0 15 180
+grotta_parete_arena_corta 4.5 0 15 180
+grotta_parete_arena_media 44 0 15 180
+grotta_parete_arena_corta 45.5 0 15 180
+grotta_parete_arena_media 3 0 35 180
+grotta_parete_arena_corta 4.5 0 35 180
+grotta_parete_arena_media 44 0 35 180
+grotta_parete_arena_corta 45.5 0 35 180
+grotta_parete_arena_a 2 0 17 270
+grotta_parete_arena_media 2 0 20 270
+grotta_parete_arena_a 2 0 37 270
+grotta_parete_arena_media 2 0 40 270
+grotta_parete_arena_a 5 0 13 270
+grotta_parete_arena_a 5 0 23 270
+grotta_parete_arena_a 5 0 27 270
+grotta_parete_arena_a 5 0 31 270
+grotta_parete_arena_media 5 0 34 270
+grotta_parete_arena_a 5 0 43 270
+grotta_parete_arena_media 7 0 10 270
+grotta_parete_arena_media 7 0 46 270
+grotta_parete_arena_a 17 0 4 270
+grotta_parete_arena_media 17 0 7 270
+grotta_parete_arena_corta 17 0 8.5 270
+grotta_parete_arena_a 20 0 49 270
+grotta_parete_arena_media 3 0 21 0
+grotta_parete_arena_corta 4.5 0 21 0
+grotta_parete_arena_media 44 0 21 0
+grotta_parete_arena_corta 45.5 0 21 0
+grotta_parete_arena_media 3 0 41 0
+grotta_parete_arena_corta 4.5 0 41 0
+grotta_parete_arena_media 44 0 41 0
+grotta_parete_arena_corta 45.5 0 41 0
+grotta_parete_arena_media 6 0 45 0
+grotta_parete_arena_media 42 0 45 0
+grotta_parete_arena_a 9 0 47 0
+grotta_parete_arena_a 13 0 47 0
+grotta_parete_arena_a 17 0 47 0
+grotta_parete_arena_corta 19.5 0 47 0
+grotta_parete_arena_a 29 0 47 0
+grotta_parete_arena_a 33 0 47 0
+grotta_parete_arena_a 37 0 47 0
+grotta_parete_arena_media 40 0 47 0
+grotta_parete_arena_media 21 0 51 0
+grotta_arco_arena 24 0 51 0
+grotta_parete_arena_corta 26.5 0 51 0
+grotta_angolo_dentro_arena 2 0 15 180
+grotta_angolo_dentro_arena 2 0 21 270
+grotta_angolo_dentro_arena 2 0 35 180
+grotta_angolo_dentro_arena 2 0 41 270
+grotta_angolo_dentro_arena 5 0 11 180
+grotta_angolo_fuori_arena 5 0 15 180
+grotta_angolo_fuori_arena 5 0 21 270
+grotta_angolo_fuori_arena 5 0 35 180
+grotta_angolo_fuori_arena 5 0 41 270
+grotta_angolo_dentro_arena 5 0 45 270
+grotta_angolo_dentro_arena 7 0 9 180
+grotta_angolo_fuori_arena 7 0 11 180
+grotta_angolo_fuori_arena 7 0 45 270
+grotta_angolo_dentro_arena 7 0 47 270
+grotta_angolo_dentro_arena 17 0 2 180
+grotta_angolo_fuori_arena 17 0 9 180
+grotta_angolo_fuori_arena 20 0 47 270
+grotta_angolo_dentro_arena 20 0 51 270
+grotta_angolo_fuori_arena 27 0 47 0
+grotta_angolo_dentro_arena 27 0 51 0
+grotta_angolo_dentro_arena 31 0 2 90
+grotta_angolo_fuori_arena 31 0 9 90
+grotta_angolo_dentro_arena 41 0 9 90
+grotta_angolo_fuori_arena 41 0 11 90
+grotta_angolo_fuori_arena 41 0 45 0
+grotta_angolo_dentro_arena 41 0 47 0
+grotta_angolo_dentro_arena 43 0 11 90
+grotta_angolo_fuori_arena 43 0 15 90
+grotta_angolo_fuori_arena 43 0 21 0
+grotta_angolo_fuori_arena 43 0 35 90
+grotta_angolo_fuori_arena 43 0 41 0
+grotta_angolo_dentro_arena 43 0 45 0
+grotta_angolo_dentro_arena 46 0 15 90
+grotta_angolo_dentro_arena 46 0 21 0
+grotta_angolo_dentro_arena 46 0 35 90
+grotta_angolo_dentro_arena 46 0 41 0
+grotta_soffitto 4 6 12 0
+grotta_soffitto 4 6 16 180
+grotta_soffitto 4 6 20 0
+grotta_soffitto 4 6 24 180
+grotta_soffitto 4 6 28 0
+grotta_soffitto 4 6 32 180
+grotta_soffitto 4 6 36 0
+grotta_soffitto 4 6 40 180
+grotta_soffitto 4 6 44 0
+grotta_soffitto 8 6 8 270
+grotta_soffitto 8 6 12 90
+grotta_soffitto 8 6 16 270
+grotta_soffitto 8 6 20 90
+grotta_soffitto 8 6 24 270
+grotta_soffitto 8 6 28 90
+grotta_soffitto 8 6 32 270
+grotta_soffitto 8 6 36 90
+grotta_soffitto 8 6 40 270
+grotta_soffitto 8 6 44 90
+grotta_soffitto 8 6 48 270
+grotta_soffitto 12 6 8 0
+grotta_soffitto 12 6 12 180
+grotta_soffitto 12 6 16 0
+grotta_soffitto 12 6 20 180
+grotta_soffitto 12 6 24 0
+grotta_soffitto 12 6 28 180
+grotta_soffitto 12 6 32 0
+grotta_soffitto 12 6 36 180
+grotta_soffitto 12 6 40 0
+grotta_soffitto 12 6 44 180
+grotta_soffitto 12 6 48 0
+grotta_soffitto 16 6 4 270
+grotta_soffitto 16 6 8 90
+grotta_soffitto 16 6 12 270
+grotta_soffitto 16 6 16 90
+grotta_soffitto 16 6 20 270
+grotta_soffitto 16 6 24 90
+grotta_soffitto 16 6 28 270
+grotta_soffitto 16 6 32 90
+grotta_soffitto 16 6 36 270
+grotta_soffitto 16 6 40 90
+grotta_soffitto 16 6 44 270
+grotta_soffitto 16 6 48 90
+grotta_soffitto 20 6 4 0
+grotta_soffitto 20 6 8 180
+grotta_soffitto 20 6 12 0
+grotta_soffitto 20 6 16 180
+grotta_soffitto 20 6 20 0
+grotta_soffitto 20 6 24 180
+grotta_soffitto 20 6 28 0
+grotta_soffitto 20 6 32 180
+grotta_soffitto 20 6 36 0
+grotta_soffitto 20 6 40 180
+grotta_soffitto 20 6 44 0
+grotta_soffitto 20 6 48 180
+grotta_soffitto 20 6 52 0
+grotta_soffitto 24 6 4 90
+grotta_soffitto 24 6 8 270
+grotta_soffitto 24 6 12 90
+grotta_soffitto 24 6 16 270
+grotta_soffitto 24 6 20 90
+grotta_soffitto 24 6 24 270
+grotta_soffitto 24 6 28 90
+grotta_soffitto 24 6 32 270
+grotta_soffitto 24 6 36 90
+grotta_soffitto 24 6 40 270
+grotta_soffitto 24 6 44 90
+grotta_soffitto 24 6 48 270
+grotta_soffitto 24 6 52 90
+grotta_soffitto 28 6 4 180
+grotta_soffitto 28 6 8 0
+grotta_soffitto 28 6 12 180
+grotta_soffitto 28 6 16 0
+grotta_soffitto 28 6 20 180
+grotta_soffitto 28 6 24 0
+grotta_soffitto 28 6 28 180
+grotta_soffitto 28 6 32 0
+grotta_soffitto 28 6 36 180
+grotta_soffitto 28 6 40 0
+grotta_soffitto 28 6 44 180
+grotta_soffitto 28 6 48 0
+grotta_soffitto 28 6 52 180
+grotta_soffitto 32 6 4 270
+grotta_soffitto 32 6 8 90
+grotta_soffitto 32 6 12 270
+grotta_soffitto 32 6 16 90
+grotta_soffitto 32 6 20 270
+grotta_soffitto 32 6 24 90
+grotta_soffitto 32 6 28 270
+grotta_soffitto 32 6 32 90
+grotta_soffitto 32 6 36 270
+grotta_soffitto 32 6 40 90
+grotta_soffitto 32 6 44 270
+grotta_soffitto 32 6 48 90
+grotta_soffitto 36 6 8 180
+grotta_soffitto 36 6 12 0
+grotta_soffitto 36 6 16 180
+grotta_soffitto 36 6 20 0
+grotta_soffitto 36 6 24 180
+grotta_soffitto 36 6 28 0
+grotta_soffitto 36 6 32 180
+grotta_soffitto 36 6 36 0
+grotta_soffitto 36 6 40 180
+grotta_soffitto 36 6 44 0
+grotta_soffitto 36 6 48 180
+grotta_soffitto 40 6 8 270
+grotta_soffitto 40 6 12 90
+grotta_soffitto 40 6 16 270
+grotta_soffitto 40 6 20 90
+grotta_soffitto 40 6 24 270
+grotta_soffitto 40 6 28 90
+grotta_soffitto 40 6 32 270
+grotta_soffitto 40 6 36 90
+grotta_soffitto 40 6 40 270
+grotta_soffitto 40 6 44 90
+grotta_soffitto 40 6 48 270
+grotta_soffitto 44 6 12 180
+grotta_soffitto 44 6 16 0
+grotta_soffitto 44 6 20 180
+grotta_soffitto 44 6 24 0
+grotta_soffitto 44 6 28 180
+grotta_soffitto 44 6 32 0
+grotta_soffitto 44 6 36 180
+grotta_soffitto 44 6 40 0
+grotta_soffitto 44 6 44 180
+cera_mucchio 24 0 3.1 0 scala 2.2
+sedia 24 0 2.85 180 scala 2.6
+candelabro_cera 20.5 0 2.45 0 scala 1.6 luce 1.4 8 gruppo buio
+candelabro_cera 27.5 0 2.45 0 scala 1.6 luce 1.4 8 gruppo buio
+cera_colata_parete_alta 19 0 2 180
+cera_colata_parete_alta 29 0 2 180
+cera_colata_parete_alta 17 0 5.5 270
+cera_colata_parete_alta 31 0 5.5 90
+candela 22.1 0 2.6 270
+candela 22.4 0 3.3 270
+candela 21.7 0 3.5 0
+candela 25.9 0 2.6 90
+candela 25.6 0 3.3 180
+candela 26.3 0 3.5 180
+candela 23.1 0 4.6 270
+candela 24.9 0 4.6 180
+candela 18.4 0 2.7 180
+candela 29.6 0 2.7 180
+candela 17.8 0 3.4 90
+candela 30.2 0 3.4 90
+candela 17.7 0 6 0
+candela 30.3 0 6 0
+cera_mucchio 18 0 4.6 90
+cera_mucchio 30 0 4.6 270
+tappeto_viola 23.5 0 7.5 90
+tappeto_viola 23.5 0 10.5 90
+tappeto_viola 23.5 0 13.5 90
+tappeto_viola 23.5 0 16.5 90
+tappeto_viola 23.5 0 19.5 90
+tappeto_viola 23.5 0 22.5 90
+tappeto_viola 23.5 0 25.5 90
+tappeto_viola 23.5 0 28.5 90
+tappeto_viola 23.5 0 31.5 90
+tappeto_viola 23.5 0 34.5 90
+tappeto_viola 23.5 0 37.5 90
+tappeto_viola 23.5 0 40.5 90
+tappeto_viola 23.5 0 43.5 90
+tappeto_viola 23.5 0 46.5 90
+cera_colata_terra 32.69 0 30.33 90
+cera_colata_terra 30.36 0 34.36 120
+cera_colata_terra 26.33 0 36.69 150
+cera_colata_terra 21.67 0 36.69 180
+cera_colata_terra 17.64 0 34.36 210
+cera_colata_terra 15.31 0 30.33 240
+cera_colata_terra 15.31 0 25.67 270
+cera_colata_terra 17.64 0 21.64 300
+cera_colata_terra 21.67 0 19.31 330
+cera_colata_terra 26.33 0 19.31 0
+cera_colata_terra 30.36 0 21.64 30
+cera_colata_terra 32.69 0 25.67 60
+candele_gruppo 5.425 0 28 270 luce 1.6 10 gruppo buio
+candele_gruppo 42.575 0 28 90 luce 1.6 10 gruppo buio
+candelabro_cera 10 0 9.3 0 luce 1.3 8 gruppo buio
+candelabro_cera 38 0 9.3 0 luce 1.3 8 gruppo buio
+candelabro_cera 10 0 46.7 180 luce 1.3 8 gruppo buio
+candelabro_cera 38 0 46.7 180 luce 1.3 8 gruppo buio
+colonna 17 0 9 0
+colonna 31 0 9 0
+colonna 5 0 15 0
+colonna 5 0 21 0
+colonna 5 0 35 0
+colonna 5 0 41 0
+colonna 43 0 15 0
+colonna 43 0 21 0
+colonna 43 0 35 0
+colonna 43 0 41 0
+cera_colata_parete_alta 2 0 18 270
+cera_mucchio 2.8 0 15.6 90
+candela 3.7 0 16.08 0
+cera_mucchio 2.8 0 20.4 90
+candela 3.7 0 19.92 0
+cera_colata_parete_alta 2 0 38 270
+cera_mucchio 2.8 0 35.6 90
+candela 3.7 0 36.08 0
+cera_mucchio 2.8 0 40.4 90
+candela 3.7 0 39.92 0
+cera_colata_parete_alta 46 0 18 90
+cera_mucchio 45.2 0 15.6 270
+candela 44.3 0 16.08 0
+cera_mucchio 45.2 0 20.4 270
+candela 44.3 0 19.92 0
+cera_colata_parete_alta 46 0 38 90
+cera_mucchio 45.2 0 35.6 270
+candela 44.3 0 36.08 0
+cera_mucchio 45.2 0 40.4 270
+candela 44.3 0 39.92 0
+cera_colata_parete_alta 43 0 13 90
+cera_mucchio 42.3 0 13.71 90
+candela 42.34 0.3 13.85 90
+candela 42.44 0.3 13.6 90
+cera_colata_parete_alta 43 0 23 90
+cera_mucchio 42.3 0 23.13 90
+candela 42.87 0.3 23.15 0
+candela 42.15 0.3 22.91 180
+candela 41.79 0.3 23.2 180
+cera_colata_parete_alta 43 0 34 90
+cera_colata_parete_alta 43 0 43 90
+cera_colata_parete_alta 13 0 9 180
+cera_mucchio 12.54 0 9.7 180
+candela 13.05 0.3 9.91 0
+candela 12.19 0.3 9.93 270
+cera_colata_parete_alta 16 0 9 180
+cera_mucchio 15.33 0 9.7 180
+candela 14.95 0.3 9.9 0
+candela 14.76 0.3 9.92 180
+cera_colata_parete_alta 33 0 9 180
+cera_mucchio 34.03 0 9.7 180
+candela 33.9 0.3 9.84 180
+candela 34 0.3 9.76 90
+candela 34.38 0.3 9.32 90
+candela 33.52 0.3 9.37 90
+cera_colata_parete_alta 5 0 13 270
+cera_mucchio 5.7 0 12.85 270
+candela 6.24 0.3 12.64 90
+candela 5.95 0.3 12.67 0
+candela 6.09 0.3 12.63 0
+candela 5.44 0.3 12.81 0
+cera_colata_parete_alta 5 0 23 270
+cera_mucchio 5.7 0 22.51 270
+candela 5.61 0.3 22.42 270
+candela 6.07 0.3 22.56 0
+cera_colata_parete_alta 5 0 31 270
+cera_colata_parete_alta 5 0 34 270
+cera_mucchio 5.7 0 33.27 270
+candela 5.85 0.3 33.51 0
+candela 6.21 0.3 33.05 270
+candela 5.95 0.3 33.25 90
+cera_colata_parete_alta 5 0 43 270
+cera_colata_parete_alta 13 0 47 0
+cera_mucchio 13.41 0 46.3 0
+candela 13.36 0.3 46.66 270
+candela 13.79 0.3 45.97 270
+cera_colata_parete_alta 17 0 47 0
+cera_mucchio 17.19 0 46.3 0
+candela 16.62 0.3 46.24 270
+candela 17.6 0.3 46.1 180
+candela 17.45 0.3 46.39 0
+cera_colata_parete_alta 29 0 47 0
+cera_colata_parete_alta 33 0 47 0
+cera_mucchio 32.28 0 46.3 0
+candela 31.92 0.3 46.45 0
+candela 32.54 0.3 46.14 90
+candela 31.9 0.3 45.97 270
+candela 32.51 0.3 45.99 180
 
 marcatori
-uscita sud 21 1 43
-uscita nord 21 1 0
-luce 21 1 40 0.45 8
-inizio 21 1 39
-nemico 35 1 19
-distruttibile 9 1 16
-distruttibile 27 1 29
-distruttibile 13 1 32
-distruttibile 35 1 24
+uscita sud 23 1 51
+luce 24 1 47 0.45 8
+inizio 23 1 44
+distruttibile 17 1 2
+distruttibile 30 1 2
+distruttibile 7 1 46
+distruttibile 40 1 46
+boss 24 1 8 0
+rinforzo 3 1 18
+rinforzo 3 1 38
+rinforzo 44 1 18
+rinforzo 44 1 38
+chiusura 23 1 51
+portale_vittoria 24 1 13

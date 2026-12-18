@@ -1031,7 +1031,12 @@ def gruppo(tema, base_seme):
         if ruolo == 'passage':
             bottino = 2                 # come prima di SNZ-226: la discesa la contano le prove (RealRoomGroupsTests)
         print(nome)
-        stanza(tema, nome, ruolo, tipo, p, tema, seme, nemici, bottino, distruttibili, portale=ruolo == 'passage', natura=carattere(0))
+        if tema == 'cera' and chiave == 'arena':
+            # SNZ-353: la sala del trono del Re dei Lumi ha il suo generatore, disegnato per lo scontro.
+            import genera_trono_dei_lumi
+            genera_trono_dei_lumi.scrivi()
+        else:
+            stanza(tema, nome, ruolo, tipo, p, tema, seme, nemici, bottino, distruttibili, portale=ruolo == 'passage', natura=carattere(0))
         voce = {'id': nome, 'role': ruolo, 'neighbors': VICINI}
         if ruolo == 'room':
             voce['fight'] = chiave not in QUIETE

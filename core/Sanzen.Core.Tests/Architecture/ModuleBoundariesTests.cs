@@ -43,6 +43,7 @@ public class ModuleBoundariesTests
     [InlineData("Net/Protocol/Join.cs", "Sanzen.Core.Net.Protocol", "Sanzen.Core.Data.Ids")]
     [InlineData("Models/Mesh.cs", "Sanzen.Core.Models", "Sanzen.Core.Common")]
     [InlineData("Levels/Level.cs", "Sanzen.Core.Levels", "Sanzen.Core.Data.Definitions")]
+    [InlineData("Update/ManifestVerifier.cs", "Sanzen.Core.Update", "Sanzen.Core.Common")]
     public void AllowedDependencies_PassTheCheck(string path, string ownNamespace, string used)
     {
         Assert.Empty(ModuleBoundaries.Check(path, $"using {used};\n\nnamespace {ownNamespace};\n"));
@@ -59,6 +60,8 @@ public class ModuleBoundariesTests
     [InlineData("Save/SaveFile.cs", "Sanzen.Core.Save", "Sanzen.Core.Events")]
     [InlineData("Net/Protocol/Join.cs", "Sanzen.Core.Net.Protocol", "Sanzen.Core.Data.Registries")]
     [InlineData("Levels/Level.cs", "Sanzen.Core.Levels", "Sanzen.Core.Models")]
+    [InlineData("Update/ManifestVerifier.cs", "Sanzen.Core.Update", "Sanzen.Core.Data.Parameters")]
+    [InlineData("Data/Parameters/UpdateParameters.cs", "Sanzen.Core.Data.Parameters", "Sanzen.Core.Update")]
     public void ForbiddenDependencies_AreViolations(string path, string ownNamespace, string used)
     {
         var violation = Assert.Single(ModuleBoundaries.Check(path, $"using {used};\n\nnamespace {ownNamespace};\n"));

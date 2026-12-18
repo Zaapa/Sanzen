@@ -6,6 +6,7 @@ using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Net.Protocol;
 using Sanzen.Core.Rules.Inventory;
 using Sanzen.Core.Save;
+using Sanzen.Gameplay;
 
 namespace Sanzen.Net;
 
@@ -28,7 +29,8 @@ public static class CharacterWire
         [.. character.Inventory.Select(placed => new NetPlacedItem(placed.X ?? 0, placed.Y ?? 0, ToNet(placed.Item)!))],
         [.. character.Equipment.Worn.Select(worn => new NetWornItem(EquipmentSlots.Name(worn.Slot), ToNet(worn.Stack)!))],
         character.Appearance,
-        character.JobExperience);
+        character.JobExperience,
+        ClassBooks.ToNet(character.Classes));
 
     public static NetPlace ToNet(CharacterLocation location) => new(location.LocationId, location.X, location.Y, location.Z);
 
@@ -52,7 +54,8 @@ public static class CharacterWire
         character.Level,
         character.Experience,
         character.Appearance,
-        character.JobExperience);
+        character.JobExperience,
+        ClassBooks.ToSave(character.Classes) ?? []);
 
     /// <summary>Vero se il personaggio arrivato indossa qualcosa in un posto che non esiste, o due pezzi nello stesso posto (SNZ-209).</summary>
     public static bool UnknownSlots(NetCharacter character)

@@ -8,9 +8,14 @@ namespace Sanzen.Core.Rules.Crafting;
 /// <item>fusione: un gesto, la colata; i secondi sono quelli del termometro nella fascia;</item>
 /// <item>martellatura: un gesto per colpo, quanti sono i colpi della fase; i secondi non contano (0);</item>
 /// <item>tempra: un gesto, l'immersione; i secondi sono quelli tenuti giù;</item>
-/// <item>sequenza: un gesto per segno, quanti sono i segni della fase; i secondi non contano (0).</item>
+/// <item>sequenza: un gesto per segno, quanti sono i segni della fase; i secondi non contano (0);</item>
+/// <item>mortaio (SNZ-281, MINIGIOCO_ALCHIMISTA §3.1): un gesto per battito, quanti sono i battiti della fase; i secondi non contano (0);</item>
+/// <item>calderone (§3.2): nessun gesto; i secondi sono quelli col calore nella fascia, <paramref name="StirSeconds"/> quelli con la mescolata
+/// nella sua;</item>
+/// <item>alambicco (§3.3): tre gesti, il taglio d'inizio, quello di fine e il riempimento; i secondi non contano (0).</item>
 /// </list>
 /// </summary>
 /// <param name="Hits">I gesti, in ordine.</param>
-/// <param name="Seconds">I secondi della fase, se ne ha (fusione e tempra); se no 0.</param>
-public sealed record HandworkPhaseReport(IReadOnlyList<HandworkHit> Hits, double Seconds);
+/// <param name="Seconds">I secondi della fase, se ne ha (fusione, tempra e calderone); se no 0.</param>
+/// <param name="StirSeconds">Del calderone, i secondi con la mescolata nella sua fascia; se no 0.</param>
+public sealed record HandworkPhaseReport(IReadOnlyList<HandworkHit> Hits, double Seconds, double StirSeconds = 0);

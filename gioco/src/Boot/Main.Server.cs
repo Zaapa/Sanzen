@@ -93,7 +93,7 @@ public partial class Main
             return;
         }
 
-        var store = new CampaignStore(SaveLocation.OpenStorage(), Simulation!.Content);
+        var store = Store(Simulation!.Content);
         var campaign = ServerCampaign(store, options, config);
         if (campaign is null)
         {

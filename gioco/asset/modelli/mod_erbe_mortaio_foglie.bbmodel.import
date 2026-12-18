@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://cp551pui8muix"
+path="res://.godot/imported/mod_erbe_mortaio_foglie.bbmodel-0149c418a0cb3a660618c186232f60f2.scn"
+
+[deps]
+
+source_file="res://asset/modelli/mod_erbe_mortaio_foglie.bbmodel"
+dest_files=["res://.godot/imported/mod_erbe_mortaio_foglie.bbmodel-0149c418a0cb3a660618c186232f60f2.scn"]
+
+[params]
+

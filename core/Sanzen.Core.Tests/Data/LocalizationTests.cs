@@ -157,7 +157,7 @@ public class LocalizationTests
     [Fact]
     public void ContentErrorCodeValues_AreAllTheCodesOfContentErrorCodes()
     {
-        Assert.Equal(11, TranslationCheck.ContentErrorCodeValues.Count);
+        Assert.Equal(12, TranslationCheck.ContentErrorCodeValues.Count); // SNZ-345: cycle
         Assert.Contains(ContentErrorCodes.UnknownField, TranslationCheck.ContentErrorCodeValues);
         Assert.Contains(ContentErrorCodes.OutOfRange, TranslationCheck.ContentErrorCodeValues);
     }

@@ -1,0 +1,74 @@
+# Sanzen, il server dedicato (docs/proposte/SERVER_DEDICATO.md §2.4; condizioni U-1 ... U-8 e I-1 di
+# docs/proposte/SERVER_DEDICATO_SICUREZZA.md §4.5 e §4.9). Si installa coi passi di ISTRUZIONI.md:
+#   - il programma sta in /opt/sanzen-server/<versione>, di root, col collegamento /opt/sanzen-server/attuale;
+#   - i dati stanno in /var/lib/sanzen-server (0700, dell'utente sanzen-server);
+#   - il server gira come utente di sistema sanzen-server, senza shell e senza gruppi in più, mai come root.
+
+[Unit]
+Description=Sanzen, server dedicato
+Documentation=file:/opt/sanzen-server/attuale/ISTRUZIONI.md
+Wants=network-online.target time-sync.target
+After=network-online.target time-sync.target
+# Niente cicli infiniti: al più 5 ripartenze in 10 minuti, poi il servizio resta fermo (U-4).
+StartLimitIntervalSec=600
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=sanzen-server
+Group=sanzen-server
+ExecStart=/opt/sanzen-server/attuale/avvia-server.sh /var/lib/sanzen-server
+WorkingDirectory=/var/lib/sanzen-server
+Restart=on-failure
+RestartSec=10
+# systemctl stop manda SIGTERM: il server dice ai giocatori che si ferma, salva ed esce (U-5).
+KillSignal=SIGTERM
+TimeoutStopSec=90
+
+# I dati (B-1): /var/lib/sanzen-server, 0700, file 0600.
+StateDirectory=sanzen-server
+StateDirectoryMode=0700
+UMask=0077
+Environment=HOME=/var/lib/sanzen-server
+Environment=XDG_DATA_HOME=/var/lib/sanzen-server/godot
+Environment=DOTNET_EnableDiagnostics=0
+
+# Isolamento (U-3). Niente MemoryDenyWriteExecute: il JIT di .NET ne ha bisogno.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+# Nessun accesso a Docker, ai suoi volumi (anche quelli di BroTeam) e ai file del relay (I-1). Le cartelle
+# di BroTeam fuori da Docker si aggiungono con «sudo systemctl edit sanzen-server» (ISTRUZIONI.md).
+InaccessiblePaths=-/run/docker.sock -/var/run/docker.sock -/var/lib/docker -/var/lib/containerd -/etc/sanzen-relay
+
+# Limiti (U-4), dalle misure di SNZ-291 (circa 325 MB e meno di un terzo di un processore con due
+# giocatori, su Windows): da rivedere con la misura su Linux nell'installazione.
+MemoryMax=1G
+CPUQuota=150%
+TasksMax=256
+
+# Solo verso il relay (U-6): qui tutto chiuso, anche il loopback, perché su questa macchina ci sono i servizi
+# di BroTeam. L'indirizzo del relay (e, col relay in Docker sulla stessa macchina, la rete del suo contenitore)
+# si permette con «sudo systemctl edit sanzen-server», passo 8 di ISTRUZIONI.md: senza, il server non lo raggiunge.
+IPAddressDeny=any
+
+[Install]
+WantedBy=multi-user.target
