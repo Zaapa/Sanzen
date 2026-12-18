@@ -39,6 +39,7 @@ public partial class LevelPlace : Node3D
 
     private readonly List<(OmniLight3D Light, float Energy)> _openings = [];
     private readonly Dictionary<Node3D, int> _zoned = [];
+    private readonly Dictionary<PlacedPiece, Node3D> _scenes = [];
     private IReadOnlySet<int>? _shown;
 
     public LevelPlan Plan { get; private init; } = null!;
@@ -84,6 +85,9 @@ public partial class LevelPlace : Node3D
 
     /// <summary>La scena dell'ambiente di un luogo: <c>WorldEnvironment</c> e, all'aperto, <c>Sun</c>.</summary>
     public static string SurroundingsScene(string name) => $"res://scenes/world/ambienti/{name}.tscn";
+
+    /// <summary>La copia <paramref name="placed"/> di un pezzo fatto da una scena (non in un blocco), o <c>null</c> (SNZ-334: il fuoco della forgia).</summary>
+    public Node3D? SceneOf(PlacedPiece placed) => _scenes.TryGetValue(placed, out var node) && IsInstanceValid(node) ? node : null;
 
     public IEnumerable<PieceBlock> Blocks() => GetChildren().OfType<PieceBlock>();
 
@@ -181,6 +185,7 @@ public partial class LevelPlace : Node3D
         var piece = GameScenes.Instantiate<Node3D>(look.Scene);
         piece.Transform = TransformOf(placed);
         AddChild(piece, true);
+        _scenes[placed] = piece;
         LimitSight(piece, placed.Piece);
         if (placed.Light is not null)
         {

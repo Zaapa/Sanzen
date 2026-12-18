@@ -575,7 +575,7 @@ public partial class Main : Node3D
             screen.HandworkRequested += handwork.Ask;
             handwork.Refused += screen.ShowRefusal;
             handwork.Entered += screen.Close;
-            var watch = new HandworkWatch(items, content, peer => match.Avatars.GetValueOrDefault(peer));
+            var watch = new HandworkWatch(items, content, peer => match.Avatars.GetValueOrDefault(peer), handwork.TakeTools);
             handwork.TreeExiting += watch.Stop;
         }
 

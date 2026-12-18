@@ -436,8 +436,8 @@ public partial class ThirdPersonCamera : Camera3D
 
     /// <summary>
     /// Vero durante il lavoro a mano alla Fucina (SNZ-276): si passa agli occhi anche dove di solito non si passa, e lo sguardo lo guida il
-    /// minigioco, postazione per postazione (<see cref="SetWorkLook"/>), senza i limiti della mira; il mouse e la levetta non girano la camera
-    /// perché il lavoro tiene il focus.
+    /// minigioco, postazione per postazione (<see cref="SetWorkLook"/>), senza i limiti della mira; il mouse e la levetta non girano la camera:
+    /// lo sguardo intorno lo aggiunge il minigioco (SNZ-334).
     /// </summary>
     public bool IsAtWork { get; set; }
 
@@ -823,8 +823,9 @@ public partial class ThirdPersonCamera : Camera3D
 
     private void Turn(Vector2 radians, double sensitivity)
     {
-        // Agganciati, lo sguardo lo porta il nemico: il mouse e la levetta non lo contrastano (SNZ-267).
-        if (LockedAt is not null && !FrontView)
+        // Agganciati, lo sguardo lo porta il nemico: il mouse e la levetta non lo contrastano (SNZ-267). Al lavoro a mano lo guida il
+        // minigioco, che col mouse e la levetta si guarda intorno da sé (SNZ-334).
+        if (IsAtWork || (LockedAt is not null && !FrontView))
         {
             return;
         }

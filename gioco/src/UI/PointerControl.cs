@@ -24,8 +24,14 @@ public partial class PointerControl : Node
     /// </summary>
     public bool Captured => IsInsideTree() && _windowFocused && !IsScreenOpen;
 
-    /// <summary>Se una schermata è aperta: un controllo dell'interfaccia ha il focus.</summary>
-    public bool IsScreenOpen => GetViewport().GuiGetFocusOwner() is { } focus && focus.IsVisibleInTree();
+    /// <summary>
+    /// Il gruppo delle schermate che tengono il focus ma lasciano il puntatore al gioco (SNZ-334: i minigiochi in prima persona, dove il mouse
+    /// gira lo sguardo): con una di loro il puntatore resta catturato.
+    /// </summary>
+    public const string CapturedGroup = "pointer_captured";
+
+    /// <summary>Se una schermata è aperta: un controllo dell'interfaccia ha il focus (non una del gruppo <see cref="CapturedGroup"/>).</summary>
+    public bool IsScreenOpen => GetViewport().GuiGetFocusOwner() is { } focus && focus.IsVisibleInTree() && !focus.IsInGroup(CapturedGroup);
 
     public override void _Ready()
     {
