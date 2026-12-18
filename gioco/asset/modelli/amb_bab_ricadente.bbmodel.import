@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://cuqoyegfnnuqm"
+path="res://.godot/imported/amb_bab_ricadente.bbmodel-6f535a1bf8dc4bd20ccd1f9e727de8af.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bab_ricadente.bbmodel"
+dest_files=["res://.godot/imported/amb_bab_ricadente.bbmodel-6f535a1bf8dc4bd20ccd1f9e727de8af.scn"]
+
+[params]
+

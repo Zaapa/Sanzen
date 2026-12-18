@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://2gvdqlh2yh3j"
+path="res://.godot/imported/amb_bab_arco.bbmodel-0e056063051dcb8cca1cb74214af2c84.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bab_arco.bbmodel"
+dest_files=["res://.godot/imported/amb_bab_arco.bbmodel-0e056063051dcb8cca1cb74214af2c84.scn"]
+
+[params]
+

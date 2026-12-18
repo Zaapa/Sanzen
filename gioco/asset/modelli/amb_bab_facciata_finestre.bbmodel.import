@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bk66fotge51jo"
+path="res://.godot/imported/amb_bab_facciata_finestre.bbmodel-bd2e1296ba42e61231989233973af170.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bab_facciata_finestre.bbmodel"
+dest_files=["res://.godot/imported/amb_bab_facciata_finestre.bbmodel-bd2e1296ba42e61231989233973af170.scn"]
+
+[params]
+

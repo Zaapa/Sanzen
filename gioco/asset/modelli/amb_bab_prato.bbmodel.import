@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://dwgh8lmq84x37"
+path="res://.godot/imported/amb_bab_prato.bbmodel-f42600c178a909c18f1a0406cdd363dc.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bab_prato.bbmodel"
+dest_files=["res://.godot/imported/amb_bab_prato.bbmodel-f42600c178a909c18f1a0406cdd363dc.scn"]
+
+[params]
+

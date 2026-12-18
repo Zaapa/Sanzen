@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://cwdunaopcs3rn"
+path="res://.godot/imported/amb_bab_cipresso.bbmodel-9813fce8d011162976337386096933b9.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bab_cipresso.bbmodel"
+dest_files=["res://.godot/imported/amb_bab_cipresso.bbmodel-9813fce8d011162976337386096933b9.scn"]
+
+[params]
+

@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://dis14hoob6eln"
+path="res://.godot/imported/amb_bab_mensola.bbmodel-524c07206a19e03733b31a4502c91285.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bab_mensola.bbmodel"
+dest_files=["res://.godot/imported/amb_bab_mensola.bbmodel-524c07206a19e03733b31a4502c91285.scn"]
+
+[params]
+
