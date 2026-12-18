@@ -63,9 +63,6 @@ public partial class ThirdPersonCamera : Camera3D
     private const float UnderEase = 25f;
     private const float UnderEnd = 0.05f;
 
-    // Sotto questa distanza in piano il nemico agganciato è sopra o sotto la testa: la direzione non si sa, e lo sguardo resta.
-    private const float LockNearMeters = 0.3f;
-
     private static readonly StringName SwapShoulderAction = "camera_swap_shoulder";
     private static readonly StringName FrontViewAction = "camera_front_view";
     private static readonly StringName AimLeft = "aim_left";
@@ -97,6 +94,12 @@ public partial class ThirdPersonCamera : Camera3D
     private float _side;
     private Arm _arm;
     private float _aimHold;
+
+    // Colpendo da vicino, il corpo voltato verso il nemico (SNZ-356): verso dove, a che velocità (rad/s) e per quanto ancora.
+    private float _turnYaw;
+    private float _turnRate;
+    private float _turnHold;
+
     private float _transparency;
 
     // La vista frontale: a che punto è il giro (0 dietro la spalla, 1 davanti), da che parte passa, e quanto il
@@ -295,26 +298,6 @@ public partial class ThirdPersonCamera : Camera3D
     /// <summary>Quanto dura il mezzo giro della vista frontale, e quello del ritorno.</summary>
     [Export]
     public float FrontSeconds { get; set; }
-
-    /// <summary>
-    /// In quanto la camera si porta sul nemico agganciato (SNZ-267), in 1/s: a ogni fotogramma copre la parte 1 − e^(−rate·Δt) di ciò che manca,
-    /// così l'aggancio arriva morbido e lo segue senza scatti.
-    /// </summary>
-    [Export]
-    public float LockTurnRate { get; set; }
-
-    /// <summary>
-    /// Quanto, al più, si guarda in basso verso il nemico agganciato, in gradi (<c>combat.lockOnMaxDownDegrees</c>, lo dice <see cref="LockOnKeeper"/>): il nemico sta
-    /// all'altezza del busto e l'orizzonte resta in vista, anche da vicino o se è più basso di chi lo guarda.
-    /// </summary>
-    public float LockMaxDownDegrees { get; set; }
-
-    /// <summary>
-    /// Il punto del nemico agganciato (SNZ-267), o <c>null</c>: lo dice <see cref="LockOnKeeper"/>. Finché c'è la camera lo segue da sé, e il mouse e
-    /// la levetta non la girano (nella vista frontale sì, come sempre); il corpo si gira con lo sguardo (<see cref="BodyYaw"/>). Tolto, la camera resta
-    /// dove si trova: torna libera senza scatti.
-    /// </summary>
-    public Vector3? LockedAt { get; set; }
 
     /// <summary>La spalla scelta: 1 la destra, -1 la sinistra.</summary>
     public int Shoulder { get; private set; } = 1;
@@ -668,6 +651,7 @@ public partial class ThirdPersonCamera : Camera3D
         }
 
         _aimHold = Mathf.Max(0f, _aimHold - (float)delta);
+        _turnHold = Mathf.Max(0f, _turnHold - (float)delta);
         if (!FirstPersonIndoors)
         {
             IsIndoors = false;
@@ -699,24 +683,32 @@ public partial class ThirdPersonCamera : Camera3D
             Turn(degrees * (Mathf.Pi / 180f), CameraOptions.Current.StickSensitivity);
         }
 
-        if (LockedAt is { } locked)
-        {
-            FollowLock(locked, (float)delta);
-        }
-
         Place((float)delta);
         Crosshair.Visible = HasCrosshair;
     }
 
     /// <summary>
-    /// Dove guarda il corpo adesso: dove guarda il giocatore; dopo un colpo, ancora verso la mira. Nella vista
-    /// frontale lo sguardo non cambia: il corpo finisce il giro che stava facendo e poi resta fermo, anche per gli altri.
+    /// Dove guarda il corpo adesso: dove guarda il giocatore; dopo un colpo, ancora verso la mira, o verso il nemico verso cui si è voltato
+    /// (<see cref="TurnBody"/>, alla sua velocità). Nella vista frontale lo sguardo non cambia: il corpo finisce il giro che stava facendo e poi resta
+    /// fermo, anche per gli altri.
     /// </summary>
     public float BodyYaw(float current, double delta)
     {
+        if (_turnHold > 0f)
+        {
+            return Mathf.Wrap(Mathf.RotateToward(current, _turnYaw, _turnRate * (float)delta), -Mathf.Pi, Mathf.Pi);
+        }
+
         var target = _aimHold > 0f ? AimFrom(_player!.GlobalPosition).Yaw : _yaw;
         return Mathf.Wrap(Mathf.RotateToward(current, target, Mathf.DegToRad(BodyTurnDegreesPerSecond) * (float)delta), -Mathf.Pi, Mathf.Pi);
     }
+
+    /// <summary>
+    /// Colpendo da vicino il corpo si volta verso il nemico (SNZ-356): verso <paramref name="yaw"/>, a <paramref name="degreesPerSecond"/> gradi al secondo, e ci
+    /// resta per <paramref name="seconds"/> secondi; poi torna a guardare dove guarda la camera. Lo sguardo non cambia.
+    /// </summary>
+    public void TurnBody(float yaw, float degreesPerSecond, float seconds) =>
+        (_turnYaw, _turnRate, _turnHold) = (yaw, Mathf.DegToRad(degreesPerSecond), seconds);
 
     /// <summary>
     /// Si colpisce ora da <paramref name="origin"/>: la direzione della mira, l'unica per ogni colpo, o <c>null</c> se
@@ -799,7 +791,7 @@ public partial class ThirdPersonCamera : Camera3D
     private void BeginFrontView()
     {
         FrontView = true;
-        _aimHold = 0f;
+        (_aimHold, _turnHold) = (0f, 0f);
         if (_front <= 0f)
         {
             // Sempre dalla parte della spalla. A metà del ritorno invece si riparte da dov'è.
@@ -823,9 +815,8 @@ public partial class ThirdPersonCamera : Camera3D
 
     private void Turn(Vector2 radians, double sensitivity)
     {
-        // Agganciati, lo sguardo lo porta il nemico: il mouse e la levetta non lo contrastano (SNZ-267). Al lavoro a mano lo guida il
-        // minigioco, che col mouse e la levetta si guarda intorno da sé (SNZ-334).
-        if (IsAtWork || (LockedAt is not null && !FrontView))
+        // Al lavoro a mano lo guida il minigioco, che col mouse e la levetta si guarda intorno da sé (SNZ-334).
+        if (IsAtWork)
         {
             return;
         }
@@ -844,22 +835,6 @@ public partial class ThirdPersonCamera : Camera3D
         {
             SetLook(_yaw + radians.X, _pitch + radians.Y);
         }
-    }
-
-    // Lo sguardo va verso il nemico agganciato (SNZ-267), dalla testa, mai più in basso di LockMaxDownDegrees; se è quasi sopra o sotto, resta com'è.
-    private void FollowLock(Vector3 at, float delta)
-    {
-        var way = at - Head;
-        var flat = new Vector2(way.X, way.Z).Length();
-        if (flat < LockNearMeters)
-        {
-            return;
-        }
-
-        var share = 1f - Mathf.Exp(-LockTurnRate * delta);
-        var yaw = Mathf.Atan2(-way.X, -way.Z);
-        var pitch = ClampPitch(Mathf.Max(Mathf.Atan2(way.Y, flat), -Mathf.DegToRad(LockMaxDownDegrees)));
-        SetLook(Mathf.LerpAngle(_yaw, yaw, share), Mathf.Lerp(_pitch, pitch, share));
     }
 
     private void Place(float delta)

@@ -39,10 +39,10 @@
     "heldAttackSeconds": 0.6,
     "heldAttackWindowSeconds": 0.25,
     "spentSlowdown": 2.0,
-    "lockOnRange": 7.0,
-    "lockOnKeepRange": 10.0,
-    "lockOnArcDegrees": 120.0,
-    "lockOnMaxDownDegrees": 4.0
+    "strikeTurnRange": 3.0,
+    "strikeTurnArcDegrees": 140.0,
+    "strikeTurnDegreesPerSecond": 720.0,
+    "strikeTurnHoldSeconds": 0.7
   },
   "progression": {
     "shareRadius": 15.0,

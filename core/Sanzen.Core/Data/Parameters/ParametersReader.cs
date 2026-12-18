@@ -128,23 +128,18 @@ internal static class ParametersReader
                     $"{parameters.Combat.SpentSlowdown.ToString(CultureInfo.InvariantCulture)} ∉ [1, {CombatParameters.MostSpentSlowdown.ToString(CultureInfo.InvariantCulture)}]");
             }
 
-            RequirePositive(parameters.Combat.LockOnRange, Path(nameof(GameParameters.Combat), nameof(CombatParameters.LockOnRange)), Report);
-            if (!(parameters.Combat.LockOnKeepRange >= parameters.Combat.LockOnRange && double.IsFinite(parameters.Combat.LockOnKeepRange)))
+            RequirePositive(parameters.Combat.StrikeTurnRange, Path(nameof(GameParameters.Combat), nameof(CombatParameters.StrikeTurnRange)), Report);
+            if (!(parameters.Combat.StrikeTurnArcDegrees is > 0 and <= 360))
             {
-                Report(Path(nameof(GameParameters.Combat), nameof(CombatParameters.LockOnKeepRange)), ContentErrorCodes.OutOfRange,
-                    $"{parameters.Combat.LockOnKeepRange.ToString(CultureInfo.InvariantCulture)} ∉ [lockOnRange, ∞)");
+                Report(Path(nameof(GameParameters.Combat), nameof(CombatParameters.StrikeTurnArcDegrees)), ContentErrorCodes.OutOfRange,
+                    $"{parameters.Combat.StrikeTurnArcDegrees.ToString(CultureInfo.InvariantCulture)} ∉ (0, 360]");
             }
 
-            if (!(parameters.Combat.LockOnArcDegrees is > 0 and <= 360))
+            RequirePositive(parameters.Combat.StrikeTurnDegreesPerSecond, Path(nameof(GameParameters.Combat), nameof(CombatParameters.StrikeTurnDegreesPerSecond)), Report);
+            if (!(parameters.Combat.StrikeTurnHoldSeconds is >= 0 and <= CombatParameters.MostHeldAttackSeconds))
             {
-                Report(Path(nameof(GameParameters.Combat), nameof(CombatParameters.LockOnArcDegrees)), ContentErrorCodes.OutOfRange,
-                    $"{parameters.Combat.LockOnArcDegrees.ToString(CultureInfo.InvariantCulture)} ∉ (0, 360]");
-            }
-
-            if (!(parameters.Combat.LockOnMaxDownDegrees is >= 0 and <= 60))
-            {
-                Report(Path(nameof(GameParameters.Combat), nameof(CombatParameters.LockOnMaxDownDegrees)), ContentErrorCodes.OutOfRange,
-                    $"{parameters.Combat.LockOnMaxDownDegrees.ToString(CultureInfo.InvariantCulture)} ∉ [0, 60]");
+                Report(Path(nameof(GameParameters.Combat), nameof(CombatParameters.StrikeTurnHoldSeconds)), ContentErrorCodes.OutOfRange,
+                    $"{parameters.Combat.StrikeTurnHoldSeconds.ToString(CultureInfo.InvariantCulture)} ∉ [0, {CombatParameters.MostHeldAttackSeconds.ToString(CultureInfo.InvariantCulture)}]");
             }
 
             void RequireWithin(double value, double most, string name)
