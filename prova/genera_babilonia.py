@@ -3012,6 +3012,7 @@ RIGHE.update({
     'amb_bab_soletta': '"blocksWalk": false', 'amb_bab_soletta_mosaico': '"blocksWalk": false', 'amb_bab_soletta_bordo': '"blocksWalk": false',
     'amb_bab_facciata_loggia': '"blocksCamera": false',
     'amb_bab_parapetto_angolo_dentro': '"blocksCamera": false', 'amb_bab_parapetto_fine': '"blocksCamera": false',
+    'amb_bab_ponte': '"blocksWalk": false',  # come in SNZ-363: si cammina sul piano, non sulle scatole
     'amb_bab_ponte_largo': '"blocksWalk": false',
     'amb_bab_soffitto': RIGHE['amb_bab_terrazza'],
     'amb_bab_prato': RIGHE['amb_bab_terrazza'], 'amb_bab_aiuola': RIGHE['amb_bab_terrazza'],
