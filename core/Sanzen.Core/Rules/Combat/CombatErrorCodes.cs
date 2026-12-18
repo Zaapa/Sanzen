@@ -12,6 +12,9 @@ public static class CombatErrorCodes
     /// <summary>Chi vuole usare l'abilità barcolla: una sua botta è stata parata alla perfezione (SNZ-190).</summary>
     public const string Staggered = "combat_caster_staggered";
 
+    /// <summary>Chi vuole usare l'abilità è congelato (SNZ-298, <see cref="CombatStatuses.IsFrozen"/>): non si muove e non attacca.</summary>
+    public const string Frozen = "combat_caster_frozen";
+
     /// <summary>L'abilità si sta ancora ricaricando.</summary>
     public const string AbilityNotReady = "ability_not_ready";
 
@@ -41,4 +44,10 @@ public static class CombatErrorCodes
 
     /// <summary>Chi vuole usare l'abilità tiene in mano la pergamena con la mappa del dungeon (SNZ-243): con lei non si attacca.</summary>
     public const string MapInHand = "combat_map_in_hand";
+
+    /// <summary>
+    /// Chi vuole attaccare sta girando nel turbine (SNZ-299, un'abilità a colpi in corso): l'attacco normale aspetta che il giro finisca. Lo rifiuta
+    /// l'ospite, e il client non lo manda.
+    /// </summary>
+    public const string Spinning = "combat_caster_spinning";
 }

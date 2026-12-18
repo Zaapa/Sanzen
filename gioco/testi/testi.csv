@@ -517,6 +517,8 @@ ability.basic_strike.name,Colpo,Strike
 ability.basic_strike.desc,L'attacco base: un colpo davanti a sé nella direzione dello sguardo.,The basic attack: a blow in front of you in the direction you face.
 ability.arrow_shot.name,Tiro con l'arco,Bow shot
 ability.arrow_shot.desc,"L'attacco base a distanza: tieni premuto per tendere la corda, rilascia per tirare la freccia verso il mirino.","The basic ranged attack: hold to draw the string, release to shoot the arrow towards the crosshair."
+ability.whirlwind.name,Turbine,Whirlwind
+ability.whirlwind.desc,"Il guerriero ruota con la spada tesa e colpisce due volte tutti i nemici attorno; il secondo colpo li spinge via.","The warrior spins with the sword held out and strikes every enemy around twice; the second blow pushes them away."
 ability.goblin_slash.name,Fendente del goblin,Goblin slash
 ability.goblin_slash.desc,"Il goblin alza la lama e la cala su chi ha davanti.","The goblin raises its blade and brings it down on whoever stands before it."
 ability.goblin_cleave.name,Squarcio del veterano,Veteran cleave
@@ -551,6 +553,7 @@ hud.knockout.reviving,Ti rianima {name},{name} is reviving you
 hud.damage.heal,+{amount},+{amount}
 hud.damage.parry,Parata!,Parried!
 hud.damage.dodge,Schivata,Dodged
+hud.damage.covered,Protetto,Protected
 controls.action.camera_swap_shoulder,Cambia spalla (LB: toccato e rilasciato),Swap shoulder (LB: tap and release)
 controls.action.camera_front_view,Vista frontale (tieni premuto),Front view (hold)
 debug.performance,{fps} fotogrammi/s · {calls} chiamate di disegno · {primitives} primitive,{fps} frames/s · {calls} draw calls · {primitives} primitives

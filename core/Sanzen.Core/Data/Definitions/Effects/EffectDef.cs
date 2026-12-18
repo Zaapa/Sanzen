@@ -14,6 +14,7 @@ namespace Sanzen.Core.Data.Definitions.Effects;
 [JsonDerivedType(typeof(DamageEffectDef), DamageEffectDef.Name)]
 [JsonDerivedType(typeof(HealEffectDef), HealEffectDef.Name)]
 [JsonDerivedType(typeof(ModifierEffectDef), ModifierEffectDef.Name)]
+[JsonDerivedType(typeof(KnockbackEffectDef), KnockbackEffectDef.Name)]
 public abstract record EffectDef
 {
     /// <summary>Il campo che dice il tipo dell'effetto.</summary>
@@ -22,6 +23,12 @@ public abstract record EffectDef
     /// <summary>Il nome del tipo, quello del campo <c>type</c> e del gestore registrato.</summary>
     [JsonIgnore]
     public abstract string TypeName { get; }
+
+    /// <summary>
+    /// In un'abilità a colpi (SNZ-299, <see cref="AbilityDef.Pulses"/>), se l'effetto vale al colpo <paramref name="pulse"/> (da 0) di
+    /// <paramref name="pulses"/>: di solito a ognuno. Un'abilità senza colpi è un colpo solo, lo 0 di 1.
+    /// </summary>
+    public virtual bool AppliesOn(int pulse, int pulses) => true;
 
     /// <summary>Le regole del tipo; <paramref name="field"/> è il percorso dell'effetto (es. <c>effects[0]</c>).</summary>
     public virtual void Validate(ValidationScope scope, string field)

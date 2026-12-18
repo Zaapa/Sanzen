@@ -12,17 +12,19 @@ using Sanzen.Core.Rules.Combat;
 namespace Sanzen.Tests.Net;
 
 /// <summary>
-/// SNZ-297: le abilità dei posti della classe in rete. Le abilità vere arrivano con le loro card: qui due abilità di prova, scritte solo nei dati di
-/// questa prova (le stesse per ogni processo, così l'ingresso le accetta), nei due posti di ogni classe. Aldo le chiede col controller (dorsale + X),
-/// l'ospite decide: ricarica e stamina le tiene lui. Rossa sul codice di prima: senza i posti della classe dorsale + X non usa niente.
+/// SNZ-297: le abilità dei posti della classe in rete. Nel primo posto di ogni classe un'abilità di prova, scritta solo nei dati di questa prova (le
+/// stesse per ogni processo, così l'ingresso le accetta); nel secondo il turbine vero (SNZ-299), che prova anche Dario nella partita dei nemici
+/// (<c>CombatProbe.Whirlwind.cs</c>). Aldo le chiede col controller (dorsale + X), l'ospite decide: ricarica e stamina le tiene lui. Rossa sul codice
+/// di prima: senza i posti della classe dorsale + X non usa niente.
 /// </summary>
 public partial class CombatProbe
 {
     private const string DataDirectory = "res://dati";
 
-    // Su di sé, con un modificatore, così non colpiscono nessuno; tutte e due costano quasi tutta la stamina, la prima ha una ricarica lunga.
+    // La prima su di sé, con un modificatore, così non colpisce nessuno, con una ricarica lunga. Tutte e due costano quasi tutta la stamina: il turbine
+    // qui costa come la prima, così l'ospite, che la stamina la fa tornare, non ne ha ancora abbastanza quando Aldo lo chiede.
     private static readonly AbilityId FirstAbility = new("test_ability_first");
-    private static readonly AbilityId SecondAbility = new("test_ability_second");
+    private static readonly AbilityId SecondAbility = new("whirlwind");
     private const int AbilityCost = 90;
     private const double FirstAbilityCooldown = 30;
 
@@ -30,13 +32,11 @@ public partial class CombatProbe
     private static IContentSource ContentWithTestAbilities()
     {
         var abilities = JsonNode.Parse(Godot.FileAccess.GetFileAsString($"{DataDirectory}/abilita.json"))!.AsObject();
-        foreach (var (id, cooldown) in new[] { (FirstAbility, FirstAbilityCooldown), (SecondAbility, 0.5) })
-        {
-            abilities["entries"]!.AsArray().Add(JsonNode.Parse($$"""
-                { "id": "{{id.Value}}", "targeting": { "shape": "self" }, "cooldownSeconds": {{cooldown.ToString(CultureInfo.InvariantCulture)}}, "staminaCost": {{AbilityCost}},
-                  "effects": [ { "type": "modifier", "stat": "damage", "kind": "add", "value": 1, "durationSeconds": 1 } ] }
-                """));
-        }
+        abilities["entries"]!.AsArray().Single(entry => entry!["id"]!.GetValue<string>() == SecondAbility.Value)!["staminaCost"] = AbilityCost;
+        abilities["entries"]!.AsArray().Add(JsonNode.Parse($$"""
+            { "id": "{{FirstAbility.Value}}", "targeting": { "shape": "self" }, "cooldownSeconds": {{FirstAbilityCooldown.ToString(CultureInfo.InvariantCulture)}}, "staminaCost": {{AbilityCost}},
+              "effects": [ { "type": "modifier", "stat": "damage", "kind": "add", "value": 1, "durationSeconds": 1 } ] }
+            """));
 
         var classes = JsonNode.Parse(Godot.FileAccess.GetFileAsString($"{DataDirectory}/classi.json"))!.AsObject();
         foreach (var entry in classes["entries"]!.AsArray())

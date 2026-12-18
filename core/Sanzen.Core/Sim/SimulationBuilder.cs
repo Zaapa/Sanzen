@@ -41,6 +41,7 @@ public sealed class SimulationBuilder(ContentDb content)
         builder.AddStrategy<IEffectHandler>(DamageEffectDef.Name, new DamageEffectHandler());
         builder.AddStrategy<IEffectHandler>(HealEffectDef.Name, new HealEffectHandler());
         builder.AddStrategy<IEffectHandler>(ModifierEffectDef.Name, new ModifierEffectHandler());
+        builder.AddStrategy<IEffectHandler>(KnockbackEffectDef.Name, new KnockbackEffectHandler());
 
         // SNZ-21: i cervelli dei nemici, ognuno col nome che lo stadio di specie.json scrive in brain. Senza parametri non ci sono nemici.
         if (content.HasParameters)

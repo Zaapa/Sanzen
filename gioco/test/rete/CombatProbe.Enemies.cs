@@ -53,6 +53,8 @@ public partial class CombatProbe
         await WaitUntil(() => IdOf(Dario) is { } id && Fighters.TryGet(id, out _), StepTimeoutSec);
         var dario = Fighter(Dario);
         await HearOnTheHost();
+        await StatusesOnTheHost();
+        await WhirlwindOnTheHost();
 
         // Uno stadio che lascia sempre qualcosa: il bottino si vede di sicuro.
         var content = _main.Simulation!.Content;
@@ -249,6 +251,8 @@ public partial class CombatProbe
         await WalkTo(DarioAt);
         Step("n-dario-fermo");
         await SeeHeardOnDario();
+        await SeeStatusesOnDario();
+        await WhirlwindOfDario();
         var born = (await WaitStep("n-nato")).Split(' ');
         var entity = int.Parse(born[0], CultureInfo.InvariantCulture);
         var id = Guid.Parse(born[1]);

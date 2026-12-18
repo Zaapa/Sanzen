@@ -567,6 +567,37 @@ public class GameParametersTests
         return root.ToJsonString();
     }
 
+    // SNZ-298: il gruppo degli stati (docs/ABILITA_CLASSE.md §8), con i valori proposti nei dati veri.
+    [Fact]
+    public void Load_ReadsTheStatusParameters_AndTheRealOnesAreTheProposedOnes()
+    {
+        Assert.Equal(new StatusParameters(6, 0.4, 3, 0.2, 3, 4, 1, 15, 0.5), LoadParameters(TestParameters.Valid).Status);
+
+        var real = ContentLoader.Load(new DirectoryContentSource(RepositoryPaths.GameData));
+        Assert.True(real.IsSuccess, string.Join("\n", real.Errors));
+        Assert.Equal(new StatusParameters(6, 0.4, 3, 0.2, 3, 4, 1, 15, 0.5), real.Value.Parameters.Status);
+    }
+
+    [Theory]
+    [InlineData("temperedSeconds", "0", "status.temperedSeconds")]
+    [InlineData("temperedSlow", "1.5", "status.temperedSlow")]
+    [InlineData("temperedSlowSeconds", "-1", "status.temperedSlowSeconds")]
+    [InlineData("chillSlowPerStack", "0", "status.chillSlowPerStack")]
+    [InlineData("chillSlowPerStack", "0.5", "status.chillSlowPerStack")]
+    [InlineData("chillMaxStacks", "0", "status.chillMaxStacks")]
+    [InlineData("chillSeconds", "0", "status.chillSeconds")]
+    [InlineData("bossFreezeSeconds", "0", "status.bossFreezeSeconds")]
+    [InlineData("bossTemperedSeconds", "0", "status.bossTemperedSeconds")]
+    [InlineData("bossTauntShare", "0", "status.bossTauntShare")]
+    public void Load_AStatusParameterOutOfRange_IsAnErrorNamingIt(string name, string value, string field)
+    {
+        var text = Edit(TestParameters.Valid, root => root["status"]![name] = JsonNode.Parse(value));
+
+        var error = Assert.Single(LoadErrors(text));
+
+        Assert.Equal((field, ContentErrorCodes.OutOfRange), (error.Field, error.Code));
+    }
+
     // R-3: il relay (indirizzo vuoto finché non c'è, porte, tempi di Ospita e Unisciti).
     [Fact]
     public void Load_ReadsTheRelayParameters()

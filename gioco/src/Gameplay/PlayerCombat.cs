@@ -36,7 +36,8 @@ namespace Sanzen.Gameplay;
 /// <para>Le abilità dei due posti della classe (SNZ-297, <c>abilities</c> in <c>classi.json</c>) le usano <c>ability_1</c> e <c>ability_2</c>: R e F, e sul
 /// controller X e Y solo tenendo il dorsale del cambio di spalla (<see cref="AbilityChord"/>), che toccato da solo cambia spalla al rilascio. Si chiedono a
 /// chi decide come l'attacco base, verso la mira; quella rifiutata per la stamina ha il suo segno (<see cref="AbilityRefused"/>). Che cosa fanno lo dicono
-/// i dati e i gestori degli effetti: qui nessuna abilità per nome.</para>
+/// i dati e i gestori degli effetti: qui nessuna abilità per nome. Un'abilità col suo gesto (SNZ-299, <c>gesture</c>) lo mostra; finché dura un'abilità a
+/// colpi (il turbine) si va al suo passo, senza correre e con lo scudo giù.</para>
 /// </summary>
 public partial class PlayerCombat : Node
 {
@@ -165,7 +166,10 @@ public partial class PlayerCombat : Node
     public float CrawlShare { get; set; } = 1f;
 
     /// <summary>A che parte dell'andatura si cammina adesso: da KO si striscia (SNZ-203), con lo scudo alzato quella della classe (SNZ-190), se no tutta.</summary>
-    public float PaceShare => IsDown ? CrawlShare : Combatant?.Guard?.PaceShare ?? 1f;
+    public float PaceShare => IsDown ? CrawlShare : (Combatant?.Guard?.PaceShare ?? 1f) * (Combatant?.Pulses.PaceShare ?? 1f);
+
+    /// <summary>Vero mentre dura un'abilità a colpi (SNZ-299, il turbine): si va al suo passo, e non si corre.</summary>
+    public bool IsPulsing => Combatant?.Pulses.IsOn ?? false;
 
     /// <summary>Quanti colpi sono partiti da qui (<see cref="Attack"/> riuscito), dal clic o tenendo premuto (SNZ-221).</summary>
     public int Strikes { get; private set; }
@@ -252,7 +256,7 @@ public partial class PlayerCombat : Node
         var animator = GetParent<PlayerController>().Animator;
         if (Combatant?.Guard is { } guard)
         {
-            guard.Hold(!IsHelpless && !UiHasFocus && Input.IsActionPressed(ShieldAction));
+            Combatant.HoldGuard(!IsHelpless && !UiHasFocus && Input.IsActionPressed(ShieldAction)); // durante il turbine resta giù (SNZ-299)
             if (guard.IsRaised)
             {
                 _weapon.Guard();
@@ -295,7 +299,8 @@ public partial class PlayerCombat : Node
 
     private void OnDamaged(CombatantDamaged damaged)
     {
-        if (damaged.TargetId == Combatant?.Id)
+        // Il colpo preso al suo posto da chi lo protegge (SNZ-298) non l'ha toccato.
+        if (damaged.TargetId == Combatant?.Id && damaged.Guard != GuardOutcome.Covered)
         {
             _weapon?.Hurt();
         }
@@ -441,6 +446,7 @@ public partial class PlayerCombat : Node
         {
             _held?.Stop();
             AbilityUses++;
+            ShowGesture(ability);
         }
         else if (use is { IsSuccess: false } refused)
         {
@@ -448,6 +454,16 @@ public partial class PlayerCombat : Node
         }
 
         return use;
+    }
+
+    // Il gesto dell'abilità, se i dati gliene danno uno (SNZ-299): le armi escono e parte la sua animazione, o il colpo di sempre per chi non la ha.
+    private void ShowGesture(AbilityId ability)
+    {
+        if (Caster.GestureOf(ability) is { } gesture)
+        {
+            _weapon?.Strike();
+            GetParent<PlayerController>().Animator.PlayAttack(gesture);
+        }
     }
 
     // Il tasto premuto: un colpo, e se lo si tiene la sequenza prosegue (SNZ-221).

@@ -264,6 +264,13 @@
 > col tipo `CraftingScreen` nel tema «Forgia».
 
 > **Versione 1.61** (17/12/2026, card SNZ-269): gli avvisi piccoli (§7.3, il tema «Forgia»): `UI/ToastStack` (scena `toast_stack.tscn` in `TestPlay`, tipo `ToastPanel` del tema), riusabile per ogni messaggio breve; la pila e il riassunto («e altri 5 oggetti») sono la regola `Core/Rules/Toasts` (area nuova di §11.4, senza dipendenze), i numeri `toasts.*` in `parametri.json`. Per ora li usa solo il deposito nella grande cassa, al posto del `LevelNotice`.
+>
+> **Versione 1.62** (18/12/2026, card SNZ-298, rete): gli stati sul combattente (docs/ABILITA_CLASSE.md §1.3, D5 per il boss; §6.1 «Gli stati»):
+> `Core/Rules/Combat/CombatStatuses` su ogni `Combatant` (provocato, in fiamme, congelato, temprato, rallentato, il gelo del boss, protetto), uno per
+> tipo, che si rinnovano; `rank` e `statusResist` nello stadio di `specie.json`, il gruppo `status` in `parametri.json`. La bruciatura colpisce con
+> `Damage.Scorch` (`CombatantDamaged.Burn`, il numero `DamageBurnLabel`), il colpo preso da chi protegge si dice con `Damage.Covered`
+> (`GuardOutcome.Covered`, la parola «Protetto», `DamageCoveredLabel`). Il nemico congelato sta fermo e non attacca, rallentato va e attacca più piano.
+> In rete `StatusUpdate` (32, RPC `ShowStatus`) a ogni cambio e a chi entra, e `HealthUpdate.Burn`: `protocolVersion` 38.
 
 > **Versione 1.62** (18/12/2026, card SNZ-290, SD-0 del server dedicato): la persona approva `docs/proposte/SERVER_DEDICATO.md` con le
 > risposte del 18/12 (server Linux con IPv4 fisso; mondo fermo senza giocatori; sul server una partita nuova; si entra sempre col relay,
@@ -439,6 +446,11 @@ Com'è fatto (`gioco/src/Net/MatchCombat`, uno per PC; le RPC sono di `MatchSync
   `HealthUpdate` (11: la vita di un combattente, la sua massima (SNZ-94, `protocolVersion` 7) e chi l'ha colpito se è un
   colpo, e dalla SNZ-190 che cosa ha fatto lo scudo, `Guard`), a tutti a ogni cambio e tutte a chi entra; `ProgressUpdate` (12: livello ed esperienza), a ognuno i suoi; `AbilityUsed` (13: chi ha usato che cosa, e dalla SNZ-20
   la mira e la carica con cui l'ospite l'ha decisa), agli altri client, solo per mostrare il gesto e il proiettile (§7.6 «I proiettili»).
+- **Gli stati** (SNZ-298, `protocolVersion` 38): li decide l'ospite (`CombatStatuses`, sul combattente). `StatusUpdate` (32, ospite → client, RPC
+  `ShowStatus`) dice i secondi che restano a ognuno, le cariche del gelo e chi protegge, a tutti quando uno è messo, rinnovato, finito o tolto
+  (`CombatStatuses.Version`), e quelli in corso a chi entra; il client li mette sul combattente (i nemici, il suo personaggio) o a parte per i
+  compagni (`MatchCombat.StatusesOf`) e li lascia scendere da sé, senza danno. I colpi della bruciatura arrivano con `HealthUpdate.Burn`; il colpo
+  preso da chi protegge con `HealthUpdate.Guard` a `Covered`.
 - **Le espressioni** (SNZ-147, `protocolVersion` 15): `FaceRequest` (15, client → ospite, RPC `AskFace`: espressione, per quanto, sguardo, per
   quanto parla) vale solo per il personaggio di chi chiede; l'ospite guarda ID, durata (al più `face.maxSeconds`) e sguardo, e non ne accetta una prima di
   `face.requestSeconds` dalla precedente (`FaceRequests`); `FaceShown` (16, ospite → client, RPC `ShowFace`) dice di chi è: il peer, o il numero dell'entità per
@@ -2697,6 +2709,16 @@ non lo fermano. Se non trova niente, il punto è in fondo al raggio. Da lì la d
   fianchi e le teste (non dalla camera), così chi sporge da uno spigolo o da un muretto si colpisce. La fermano le
   cose dello strato `camera` (§7.3); compagni, altri nemici, distruttibili e pezzi con `blocksCamera: false` no. Per un
   client parte dall'ultima posizione buona, come la portata. Ogni `Hurtbox` è una capsula in piedi nel figlio `Collision`.
+- **Attorno** (`circle`, SNZ-299, il turbine) la mira non conta: il cerchio è un cilindro col centro sul petto, largo `radius` e alto
+  `height` sopra e sotto, tutto il giro; il muro lo ferma come in mischia, e per un client ha la stessa portata in più (`remoteReachTolerance`).
+  **Le abilità a colpi** (`pulses`, `durationSeconds`, `paceShare` in `abilita.json`): all'uso partono ricarica, stamina e il loro tempo
+  (`Combatant.Pulses`, `AbilityPulses`), e lo scudo si abbassa; a ogni istante di `pulses`, chi decide (da soli questo PC, in rete l'ospite,
+  dall'ultima posizione buona della pedina: `AbilityCaster.Origin`) cerca di nuovo la forma e applica il colpo (`AbilityService.Pulse`), con gli
+  effetti che valgono a quel colpo (`EffectDef.AppliesOn`: `knockback` con `lastPulse` solo all'ultimo). Finché dura si va a `paceShare` del passo,
+  senza correre e senza scudo; lo scatto, il KO, la morte e il congelamento la fermano, e i colpi che restano non partono. Il client la mostra
+  col suo tempo, senza colpi, e la ferma se l'ospite la rifiuta. Gli altri la vedono da `AbilityUsed`, col gesto dei dati (`gesture`, o il colpo
+  di sempre per chi non ha la clip); i danni arrivano con `HealthUpdate`, e la spinta (`CombatantKnockedBack`, che muove il nemico sull'ospite) con
+  la posizione del nemico: nessun messaggio nuovo.
 - **A distanza** (`projectile`) la direzione ha anche l'**altezza**: va dal punto da cui parte il proiettile
   (sull'asse del corpo, a `launchHeight` metri dai piedi) al punto di mira. Dalla SNZ-20, per scelta della persona, il
   proiettile **cade per il suo peso**; si ferma al primo muro, pavimento o nemico, o dopo il suo tempo di volo; attraversa
@@ -2869,7 +2891,7 @@ Come sono fatti (SNZ-96):
 | `azioni_faccia.json` | Che faccia fa chi compie un'azione (SNZ-152, §7.4): `id` dell'azione, `priority`, `faces` (in fila, `expression` e `seconds`) |
 | `strutture.json`, `ricette.json` | Strutture costruibili (costo, job, deposito, le categorie delle ricette `categories`: SNZ-253), ricette di Fucina e Laboratorio (con la loro `category` e, facoltativo, il lavoro a mano `handwork` con le sue fasi `smelt`, `hammer`, `quench`, `sequence`: SNZ-274, MINIGIOCO_FABBRO §5.2) |
 | `mercanti.json` | Mercanti, cataloghi, soglie e premi di reputazione |
-| `specie.json` | Specie e stadi (dalla 1.39): per stadio `visual`, `brain`, `baseStats` (vita, danno, riduzione, velocità), `senses` (vista, sguardo, udito, rinuncia, avviso, rancore), `abilities` (la prima è l'attacco), `loot` (oggetto, quanti, probabilità), `evolveAt` dal secondo, `body` (la capsula e gli occhi, dalla 1.42), `tactics` (schivate e riposizionamento, dalla 1.56); poi la regola della memoria della specie (T-046) |
+| `specie.json` | Specie e stadi (dalla 1.39): per stadio `visual`, `brain`, `baseStats` (vita, danno, riduzione, velocità), `senses` (vista, sguardo, udito, rinuncia, avviso, rancore), `abilities` (la prima è l'attacco), `loot` (oggetto, quanti, probabilità), `evolveAt` dal secondo, `body` (la capsula e gli occhi, dalla 1.42), `tactics` (schivate e riposizionamento, dalla 1.56), `rank` e `statusResist` (il boss e la resistenza agli stati, facoltativi, dalla 1.62); poi la regola della memoria della specie (T-046) |
 >
 | `specie.json` | Specie e stadi (dalla 1.39): per stadio `visual`, `brain`, `baseStats` (vita, danno, riduzione, velocità), `senses` (vista, sguardo, udito, rinuncia, avviso, rancore), `abilities` (la prima è l'attacco), `loot` (oggetto, quanti, probabilità), `evolveAt` dal secondo; poi la regola della memoria della specie (T-046) |
 | `pezzi.json` | Pezzi d'ambiente: modello o scena, che cosa fermano, ombra, luce, quanto si diradano (§7.5). Non hanno un nome a schermo, quindi nessun testo |
@@ -3320,7 +3342,7 @@ un array di definizioni; ogni definizione ha `id` come primo campo. Chiavi `came
 | Punto | Dove | Nella MVP | Come si aggiunge un tipo nuovo |
 |---|---|---|---|
 | **Registri dei contenuti** | `Core/Data` | tutti i file di §8.1 | Una definizione nel file JSON: nessun codice |
-| **Effetti delle abilità** | `Core/Rules/Combat/Effects` | `damage`, `heal`, `modifier` (a tempo), `knockback`, `dash` (li conferma il Game designer con T-019/T-020) | Un record `XxxEffectDef : EffectDef` con discriminatore `type` (polimorfismo di `System.Text.Json`), un `IEffectHandler` e la registrazione; un test di livello 1 |
+| **Effetti delle abilità** | `Core/Rules/Combat/Effects` | `damage`, `heal`, `modifier` (a tempo), `knockback` (SNZ-299: `metres` in `seconds`, lontano dal centro del colpo; `lastPulse`), `dash` (li conferma il Game designer con T-019/T-020) | Un record `XxxEffectDef : EffectDef` con discriminatore `type` (polimorfismo di `System.Text.Json`), un `IEffectHandler` e la registrazione; un test di livello 1 |
 | **Bersagli delle abilità** | `gioco/src/Gameplay/Targeting` | `self`, `melee_arc`, `circle`, `projectile` | Una forma in più è codice Godot e un valore dell'enum: la fisica trova i bersagli, Core applica gli effetti (`AbilityService.Use(caster, abilityId, targets)`). Dalla 1.5 ogni forma riceve la **direzione della mira** (imbardata e inclinazione), non lo sguardo del corpo (§7.6) |
 | **Cervelli dell'IA** | `Core/Rules/Ai` (decisione) e `gioco/src/Gameplay/Enemies` (percezione ed esecuzione) | `chaser` (pattuglia, inseguimento, rinuncia, ritorno: T-021) | Un `IEnemyBrain.Decide(perception, self) → AiIntent` e la registrazione; lo stadio lo sceglie con `brain`; un test di livello 1 sulla decisione |
 | **Eventi di dominio** | `Core/Events` | `PlayerKilled`, `EnemyKilled`, `ItemCrafted`, `ItemsSold`, `DayStarted`, `DungeonEntered`, `DungeonReset` (si aggiungono con le card che li producono) | Un record `IDomainEvent`; chi reagisce si sottoscrive in `SimulationBuilder` |
@@ -3402,7 +3424,7 @@ regge: chi sviluppa si ferma e lo scrive nella nota della card per l'Architetto.
 
 **Una specie nuova (o uno stadio nuovo)**
 1. `gioco/dati/specie.json`: la definizione, con stadi (`evolveAt`, `visual`, `brain`, `baseStats`,
-   `senses`, `body` se non è un umanoide, `abilities`, `loot`) ed `evolutionPoints`.
+   `senses`, `body` se non è un umanoide, `abilities`, `loot`, e se serve `rank` e `statusResist`, SNZ-298) ed `evolutionPoints`.
 2. `gioco/dati/abilita.json`: le abilità nuove, se servono, con tipi di effetto esistenti, e per l'attacco `windupSeconds` (l'istante
    del colpo della clip) e, se si sposta, `lunge`.
 3. `gioco/dati/biomi.json`: la specie nell'elenco di uno o più biomi, col suo peso.

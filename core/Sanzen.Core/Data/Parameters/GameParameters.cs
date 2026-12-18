@@ -22,4 +22,5 @@ public sealed record GameParameters(
     DeathParameters Death,
     KnockoutParameters Knockout,
     ToastParameters Toasts,
-    CraftingParameters Crafting);
+    CraftingParameters Crafting,
+    StatusParameters Status);

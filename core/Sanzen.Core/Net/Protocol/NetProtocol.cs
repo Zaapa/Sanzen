@@ -59,9 +59,11 @@ public static class NetProtocol
     /// <c>0.0.0.0:0</c> e la RPC con cui il server dice ai client che si ferma), 40;
     /// quella del lavoro a mano (SNZ-275: <see cref="HandworkStart"/>, 32, <see cref="HandworkPour"/>, 33, <see cref="HandworkFinish"/>, 34,
     /// <see cref="HandworkAbort"/>, 35, <see cref="HandworkAnswer"/>, 36, <see cref="HandworkBusy"/>, 37, e le RPC dei gesti che vedono gli
-    /// altri, due numeri: il gesto e il suo esito), 41.
+    /// altri, due numeri: il gesto e il suo esito), 41;
+    /// quella degli stati sul combattente (SNZ-298: <see cref="StatusUpdate"/>, 38, e la RPC che lo porta, e il colpo della bruciatura in
+    /// <see cref="HealthUpdate.Burn"/>), 42.
     /// </summary>
-    public const int Version = 41;
+    public const int Version = 42;
 
     /// <summary>La porta UDP di default su cui l'ospite ascolta e che apre sul router.</summary>
     public const int DefaultPort = 27450;

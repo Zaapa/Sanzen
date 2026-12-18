@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Godot;
 using Sanzen.Boot;
+using Sanzen.Core.Common;
 using Sanzen.Core.Data.Parameters;
 using Sanzen.Core.Events;
 using Sanzen.Gameplay;
@@ -98,7 +99,8 @@ public partial class BlowShow : Node
 
     private bool Hold(CombatantDamaged damaged)
     {
-        if (damaged.SourceId == damaged.TargetId || BodyOf(damaged.SourceId)?.Motion is null)
+        // La bruciatura (SNZ-298) e il colpo preso da chi protegge non aspettano la lama di nessuno: si vedono subito, senza fermare le pose.
+        if (damaged.SourceId == damaged.TargetId || damaged.Burn || damaged.Guard == GuardOutcome.Covered || BodyOf(damaged.SourceId)?.Motion is null)
         {
             return false;
         }

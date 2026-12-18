@@ -22,6 +22,8 @@ internal sealed class HitMotion
     private readonly PoseClip _jabRight;
     private readonly PoseClip _jabLeft;
     private readonly int _pelvis;
+    private readonly PoseRig _rig;
+    private readonly Dictionary<PoseClip, SwordCut> _gestureCuts = [];
     private readonly Quaternion[] _rotations;
     private readonly Quaternion[] _from;
     private readonly Vector3[] _positions;
@@ -41,7 +43,7 @@ internal sealed class HitMotion
 
     public HitMotion(PoseRig rig, PoseClip[] attacks, PoseClip? drawing, PoseClip guard, PoseClip jabRight, PoseClip jabLeft, int pelvis, MotionSettings settings)
     {
-        (_attacks, _drawing, _guard, _jabRight, _jabLeft, _pelvis, _settings) = (attacks, drawing, guard, jabRight, jabLeft, pelvis, settings);
+        (_attacks, _drawing, _guard, _jabRight, _jabLeft, _pelvis, _settings, _rig) = (attacks, drawing, guard, jabRight, jabLeft, pelvis, settings, rig);
         _cuts = [.. attacks.Select(clip => SwordCut.Of(clip, rig))];
         _drawingCut = drawing is null ? default : SwordCut.Of(drawing, rig);
         _rotations = [.. attacks[0].Rotations.Select(_ => Quaternion.Identity)];
@@ -79,6 +81,22 @@ internal sealed class HitMotion
     /// <summary>Vero in un passo in cui la posa è ferma sul colpo andato a segno.</summary>
     public bool IsHeld => _held > 0f;
 
+    /// <summary>
+    /// Parte il gesto di un'abilità (SNZ-299), <paramref name="gesture"/>, con l'arma: come un colpo, dalla posa in cui si è, ma fuori dalla fila dei
+    /// tre; il prossimo colpo ricomincia la fila.
+    /// </summary>
+    public void PlayGesture(PoseClip gesture)
+    {
+        if (!_gestureCuts.TryGetValue(gesture, out var cut))
+        {
+            cut = SwordCut.Of(gesture, _rig);
+            _gestureCuts[gesture] = cut;
+        }
+
+        Begin(gesture, cut, armed: true);
+        (_next, _sinceStrike) = (0, 0f);
+    }
+
     public void Play(bool armed, bool isStowed)
     {
         Array.Copy(_rotations, _from, _from.Length);
@@ -99,7 +117,20 @@ internal sealed class HitMotion
         }
 
         _leftIsNext = !armed && !_leftIsNext;
-        _usesLegs = _hit.Rotations[_pelvis] is not null;
+        Enter();
+    }
+
+    private void Begin(PoseClip clip, SwordCut cut, bool armed)
+    {
+        Array.Copy(_rotations, _from, _from.Length);
+        Array.Copy(_positions, _fromPositions, _positions.Length);
+        (_isArmed, _hit, _cut, _leftIsNext) = (armed, clip, cut, false);
+        Enter();
+    }
+
+    private void Enter()
+    {
+        _usesLegs = _hit!.Rotations[_pelvis] is not null;
         (_time, _entered, _held) = (0f, 0f, 0f);
         if (Weight <= 0f)
         {

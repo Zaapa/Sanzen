@@ -17,7 +17,8 @@ namespace Sanzen.Core.Net.Protocol;
 /// Se è KO (SNZ-203), i secondi che gli restano prima di morire, più di 0 e solo a vita zero; 0 se non è KO. A vita zero e 0 qui, è morto.
 /// </param>
 /// <param name="RescuedBy">Da KO, chi lo sta rianimando secondo l'ospite (SNZ-203): tutti lo vedono in ginocchio su di lui; se no <c>null</c>.</param>
-public sealed record HealthUpdate(Guid CombatantId, int Health, int Max, Guid? HitBy, int Lost, bool Dodged = false, GuardOutcome Guard = GuardOutcome.None, double Down = 0, Guid? RescuedBy = null)
+/// <param name="Burn">Il colpo è della bruciatura (SNZ-298): si vede col suo numero, e non fa trasalire nessuno.</param>
+public sealed record HealthUpdate(Guid CombatantId, int Health, int Max, Guid? HitBy, int Lost, bool Dodged = false, GuardOutcome Guard = GuardOutcome.None, double Down = 0, Guid? RescuedBy = null, bool Burn = false)
 {
     /// <summary>Il numero di tipo stabile del messaggio.</summary>
     public const byte TypeId = 11;

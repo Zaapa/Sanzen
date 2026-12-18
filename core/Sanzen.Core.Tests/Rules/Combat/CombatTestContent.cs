@@ -32,6 +32,12 @@ internal static class CombatTestContent
 
     /// <summary>La seconda abilità della classe di prova (SNZ-297): su di sé, 15 di stamina, 2 secondi di ricarica.</summary>
     public static readonly AbilityId Brace = new("test_brace");
+
+    /// <summary>
+    /// Il turbine di prova (SNZ-299): un cerchio di 3 m, 40 di stamina, 10 s di ricarica; dura 1 s, coi colpi a 0,23 e 0,6 s da 0,9 volte il danno, e
+    /// l'ultimo spinge via di 1 m in 0,2 s; metà passo finché dura.
+    /// </summary>
+    public static readonly AbilityId Whirl = new("test_whirl");
     public static readonly ItemId Potion = new("test_potion");
     public static readonly ItemId Elixir = new("test_elixir");
 
@@ -56,7 +62,10 @@ internal static class CombatTestContent
           { "id": "test_burst", "targeting": { "shape": "self" }, "cooldownSeconds": 4, "staminaCost": 30,
             "effects": [ { "type": "modifier", "stat": "damage", "kind": "add", "value": 1, "durationSeconds": 2 } ] },
           { "id": "test_brace", "targeting": { "shape": "self" }, "cooldownSeconds": 2, "staminaCost": 15,
-            "effects": [ { "type": "modifier", "stat": "damage", "kind": "add", "value": 1, "durationSeconds": 1 } ] }
+            "effects": [ { "type": "modifier", "stat": "damage", "kind": "add", "value": 1, "durationSeconds": 1 } ] },
+          { "id": "test_whirl", "targeting": { "shape": "circle", "radius": 3, "height": 1.5 }, "cooldownSeconds": 10, "staminaCost": 40,
+            "durationSeconds": 1, "pulses": [0.23, 0.6], "paceShare": 0.5, "gesture": "test_spin",
+            "effects": [ { "type": "damage", "scale": 0.9 }, { "type": "knockback", "metres": 1, "seconds": 0.2, "lastPulse": true } ] }
         ] }
         """;
 

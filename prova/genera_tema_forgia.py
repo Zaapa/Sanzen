@@ -163,7 +163,7 @@ MARGINE_ICONA = 7
 
 MISURA = {'testo': 26, 'tasto': 28, 'titolo': 104, 'intestazione': 40, 'sotto': 30, 'piccola': 24, 'hud': 26, 'posto': 24,
           'segno': 24, 'codice': 28, 'annuncio': 56, 'invito': 30,
-          'invito_piccolo': 24, 'danno': 34}
+          'invito_piccolo': 24, 'danno': 34, 'danno_piccolo': 26}
 
 
 def tasti(normale, fuoco, premuto, spento, sopra=None, premuto_sopra=None):
@@ -415,6 +415,13 @@ def forgia():
                               ('DamageParryLabel', '#ffe08a', f_titolo), ('DamageDodgeLabel', '#dfe9f2', f_titolo)):
         t.tipo(nome, base='Label', carattere=font, misura=MISURA['danno'],
                colori={'font_color': colore(tinta), 'font_outline_color': SCURO, 'font_shadow_color': trasparente}, costanti={'outline_size': 8})
+
+    # Gli stati (SNZ-298): la bruciatura è un numero più piccolo, arancione; il colpo preso da chi protegge la parola «Protetto», d'oro, in Cinzel.
+    assert MISURA['danno_piccolo'] >= MINIMO
+    t.tipo('DamageBurnLabel', base='Label', carattere=grassetto, misura=MISURA['danno_piccolo'],
+           colori={'font_color': colore('#ff8a2a'), 'font_outline_color': SCURO, 'font_shadow_color': trasparente}, costanti={'outline_size': 6})
+    t.tipo('DamageCoveredLabel', base='Label', carattere=f_titolo, misura=MISURA['danno'],
+           colori={'font_color': colore('#f2b84b'), 'font_outline_color': SCURO, 'font_shadow_color': trasparente}, costanti={'outline_size': 8})
 
     # I segni dei compagni (MarkPainter li legge da qui).
     assert MISURA['segno'] >= MINIMO

@@ -74,6 +74,11 @@ public sealed class GameEvents
 
     internal void Raise(CombatantDodged dodged) => CombatantDodged?.Invoke(dodged);
 
+    /// <summary>Un colpo ha spinto via qualcuno (SNZ-299, il turbine): sul PC che decide, chi muove il suo corpo lo sposta.</summary>
+    public event Action<CombatantKnockedBack>? CombatantKnockedBack;
+
+    internal void Raise(CombatantKnockedBack knocked) => CombatantKnockedBack?.Invoke(knocked);
+
     /// <summary>Qualcuno ha ripreso vita da una cura (SNZ-225): il numero sopra di lui. Chi decide lo sa dalle regole, il client dalla vita detta dall'ospite.</summary>
     public event Action<CombatantHealed>? CombatantHealed;
 

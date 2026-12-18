@@ -1,3 +1,4 @@
+using System.Numerics;
 using Sanzen.Core.Common;
 using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Data.Definitions.Effects;
@@ -14,7 +15,8 @@ namespace Sanzen.Core.Rules.Combat;
 /// <c>SimulationBuilder</c>, e fa partire la ricarica. Con la forma <c>self</c> il bersaglio è chi la usa;
 /// con le altre i bersagli dati, senza chi la usa e senza i morti. Il codice non conosce le abilità: tutto
 /// ciò che le distingue sta in <c>abilita.json</c>. Con la forma <c>projectile</c> (SNZ-20) l'uso fa partire la ricarica e basta: gli effetti
-/// li porta il proiettile, quando arriva (<see cref="Land"/>).
+/// li porta il proiettile, quando arriva (<see cref="Land"/>). Un'abilità a colpi (SNZ-299, <see cref="AbilityDef.Pulses"/>) all'uso fa partire la ricarica
+/// e il suo tempo (<see cref="Combatant.Pulses"/>), e abbassa lo scudo: gli effetti arrivano coi colpi (<see cref="Pulse"/>).
 /// </summary>
 /// <param name="abilities">Il registro delle abilità.</param>
 /// <param name="handlers">Il gestore di un tipo di effetto, dal suo nome; <c>null</c> se non c'è.</param>
@@ -27,7 +29,8 @@ public sealed class AbilityService(Registry<AbilityId, AbilityDef> abilities, Fu
 
     /// <summary>
     /// <paramref name="caster"/> usa <paramref name="abilityId"/> su <paramref name="targets"/>. Non si usa da
-    /// morti (<see cref="CombatErrorCodes.CasterDead"/>), barcollando (<see cref="CombatErrorCodes.Staggered"/>, SNZ-190) né durante la ricarica
+    /// morti (<see cref="CombatErrorCodes.CasterDead"/>), barcollando (<see cref="CombatErrorCodes.Staggered"/>, SNZ-190), congelati (<see cref="CombatErrorCodes.Frozen"/>, SNZ-298), con l'attacco
+    /// normale mentre gira nel turbine (<see cref="CombatErrorCodes.Spinning"/>, SNZ-299, col margine della rete) né durante la ricarica
     /// (<see cref="CombatErrorCodes.AbilityNotReady"/>); un'abilità di un posto della classe nemmeno senza la stamina che costa o con la stamina finita
     /// (<see cref="CombatErrorCodes.NotEnoughStamina"/>, SNZ-297). Un'abilità che il registro non ha è un difetto. Usata, spende il suo <see cref="AbilityDef.StaminaCost"/>
     /// dalla stamina di chi la usa, se ne ha (SNZ-246); con la stamina finita non spende, e la sua ricarica dura <see cref="StaminaPool.Slowdown"/> volte tanto.
@@ -52,21 +55,57 @@ public sealed class AbilityService(Registry<AbilityId, AbilityDef> abilities, Fu
         }
 
         var steps = ability.Effects.Select(effect => (Effect: effect, Handler: HandlerOf(effect))).ToList();
-        IReadOnlyList<Combatant> affected = ability.Targeting.Shape switch
-        {
-            TargetShape.Self => [caster],
-            TargetShape.Projectile => [], // il bersaglio arriva col proiettile: Land
-            _ => [.. targets.Where(target => target != caster && !target.Health.IsDead).Distinct()],
-        };
+        IReadOnlyList<Combatant> affected = ability.IsPulsed ? [] // i bersagli arrivano coi colpi: Pulse
+            : ability.Targeting.Shape switch
+            {
+                TargetShape.Self => [caster],
+                TargetShape.Projectile => [], // il bersaglio arriva col proiettile: Land
+                _ => Living(caster, targets),
+            };
 
         var (cooldown, _) = Pay(caster, ability, earlySeconds);
         caster.Abilities.StartCooldown(abilityId, cooldown + caster.Abilities.RemainingCooldown(abilityId));
         caster.Abilities.MarkUsed(abilityId);
+        Spin(caster, ability, decides: true);
         foreach (var (effect, handler) in steps)
         {
             foreach (var target in affected)
             {
                 handler.Apply(effect, new EffectContext(caster, target, _publish));
+            }
+        }
+
+        return Result<AbilityUse>.Success(new AbilityUse(abilityId, [.. affected.Select(target => target.Id)]));
+    }
+
+    /// <summary>
+    /// Il colpo <paramref name="pulse"/> (da 0) di <paramref name="pulses"/> di un'abilità a colpi già usata (SNZ-299, <see cref="Use"/>), preso da
+    /// <see cref="AbilityPulses.TryTake"/>: gli effetti che valgono a quel colpo (<see cref="EffectDef.AppliesOn"/>), su chi c'è adesso nella sua forma,
+    /// senza chi la usa e senza i morti. <paramref name="from"/> è il centro della forma, da cui parte la spinta. La ricarica e la stamina le ha già
+    /// fatte l'uso. Da morti non colpisce: l'esito dice nessun bersaglio.
+    /// </summary>
+    public Result<AbilityUse> Pulse(Combatant caster, AbilityId abilityId, int pulse, int pulses, IReadOnlyList<Combatant> targets, Vector3? from = null)
+    {
+        ArgumentNullException.ThrowIfNull(caster);
+        ArgumentNullException.ThrowIfNull(targets);
+        var ability = _abilities.Get(abilityId);
+        if (caster.Health.IsDead || caster.Health.IsDown)
+        {
+            return Result<AbilityUse>.Success(new AbilityUse(abilityId, []));
+        }
+
+        var affected = Living(caster, targets);
+        foreach (var effect in ability.Effects)
+        {
+            if (!effect.AppliesOn(pulse, pulses))
+            {
+                continue;
+            }
+
+            var handler = HandlerOf(effect);
+            foreach (var target in affected)
+            {
+                handler.Apply(effect, new EffectContext(caster, target, _publish) { From = from });
             }
         }
 
@@ -98,7 +137,8 @@ public sealed class AbilityService(Registry<AbilityId, AbilityDef> abilities, Fu
 
     /// <summary>
     /// Sul client: <paramref name="caster"/> comincia a usare un'abilità che deciderà l'ospite. Gli stessi no di
-    /// <see cref="Use"/>, e la ricarica e la stamina partono subito, come le vedrà l'ospite; gli effetti no. L'esito dice la stamina spesa, da
+    /// <see cref="Use"/>, e la ricarica e la stamina partono subito, come le vedrà l'ospite; gli effetti no. Un'abilità a colpi (SNZ-299) tiene il suo
+    /// tempo e l'andatura, senza colpi. L'esito dice la stamina spesa, da
     /// restituire (<see cref="StaminaPool.Refund"/>) se l'ospite rifiuta.
     /// </summary>
     public Result<AbilityUse> Begin(Combatant caster, AbilityId abilityId)
@@ -112,6 +152,7 @@ public sealed class AbilityService(Registry<AbilityId, AbilityDef> abilities, Fu
 
         var (cooldown, spent) = Pay(caster, ability, 0);
         caster.Abilities.StartCooldown(abilityId, cooldown);
+        Spin(caster, ability, decides: false);
         return Result<AbilityUse>.Success(new AbilityUse(abilityId, []) { Stamina = spent });
     }
 
@@ -129,6 +170,8 @@ public sealed class AbilityService(Registry<AbilityId, AbilityDef> abilities, Fu
         caster.Health.IsDead ? CombatErrorCodes.CasterDead
         : caster.Health.IsDown ? CombatErrorCodes.CasterDown
         : caster.IsStaggered ? CombatErrorCodes.Staggered
+        : caster.Statuses.IsFrozen ? CombatErrorCodes.Frozen
+        : caster.Pulses.SecondsLeft > earlySeconds && !ability.IsPulsed && !caster.Abilities.IsSlotted(abilityId) ? CombatErrorCodes.Spinning
         : caster.Abilities.RemainingCooldown(abilityId) > earlySeconds ? CombatErrorCodes.AbilityNotReady
         : !Affords(caster, abilityId, ability, earlySeconds) ? CombatErrorCodes.NotEnoughStamina
         : null;
@@ -166,6 +209,19 @@ public sealed class AbilityService(Registry<AbilityId, AbilityDef> abilities, Fu
 
     private IEffectHandler HandlerOf(EffectDef effect) =>
         _handlers(effect.TypeName) ?? throw new InvalidOperationException($"Nessun gestore registrato per l'effetto '{effect.TypeName}'.");
+
+    private static List<Combatant> Living(Combatant caster, IReadOnlyList<Combatant> targets) =>
+        [.. targets.Where(target => target != caster && !target.Health.IsDead).Distinct()];
+
+    // Un'abilità a colpi parte col suo tempo, e lo scudo si abbassa finché dura (SNZ-299).
+    private static void Spin(Combatant caster, AbilityDef ability, bool decides)
+    {
+        if (ability.IsPulsed)
+        {
+            caster.Pulses.Start(ability, decides);
+            caster.Guard?.Hold(false);
+        }
+    }
 
     private static Result<AbilityUse> Refused(string code, AbilityId abilityId) =>
         Result<AbilityUse>.Failure([new Error(code, abilityId.Value)]);

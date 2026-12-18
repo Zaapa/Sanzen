@@ -23,12 +23,12 @@ public sealed class CharacterMessagesTests
          new NetWornItem("offhand", new NetItem(Guid.Parse("c3d4e5f6-a7b8-4901-8cde-f01234567890"), "wooden_shield", 1, "common"))]);
 
     [Fact]
-    public void TheProtocolVersion_IsFortyOne_AndAClientOfFortyIsRefused()
+    public void TheProtocolVersion_IsFortyTwo_AndAClientOfFortyOneIsRefused()
     {
-        // SNZ-292 porta la 40, il lavoro a mano (SNZ-275) la 41.
-        Assert.Equal(41, NetProtocol.Version);
+        // SNZ-292 porta la 40, il lavoro a mano (SNZ-275) la 41, gli stati delle abilità (SNZ-298) la 42.
+        Assert.Equal(42, NetProtocol.Version);
         var host = new HostIdentity("0.1.0", NetProtocol.Version, "impronta");
-        var before = new JoinRequest("0.1.0", 40, "impronta", Character.MemberId, "Aiko");
+        var before = new JoinRequest("0.1.0", 41, "impronta", Character.MemberId, "Aiko");
 
         Assert.Equal(JoinRejection.VersionMismatch, JoinPolicy.Check(before, host, playersInSession: 1));
         Assert.Null(JoinPolicy.Check(before with { ProtocolVersion = NetProtocol.Version }, host, playersInSession: 1));
@@ -195,6 +195,28 @@ public sealed class CharacterMessagesTests
         Assert.Null(ChestRequest.FromBytes((put with { Act = (ChestAct)9 }).ToBytes()));
         Assert.Null(ChestContents.FromBytes((contents with { Width = 0 }).ToBytes()));
         Assert.Null(ChestContents.FromBytes([ChestContents.TypeId, .. System.Text.Encoding.UTF8.GetBytes("{\"key\":\"a\",\"gatheringId\":\"crate\",\"width\":1,\"height\":1,\"items\":null}")]));
+    }
+
+    // SNZ-298: gli stati vanno e tornano col loro numero di tipo, e il colpo della bruciatura con la vita; tempi non numerici, negativi o troppo lunghi,
+    // cariche fuori misura, o chi protegge senza la protezione non si leggono.
+    [Fact]
+    public void TheStatusesGoAndComeBack_AndTheBurnTravelsWithTheHealth()
+    {
+        var protector = Guid.NewGuid();
+        var update = new StatusUpdate(Guid.NewGuid(), 2.5, 4, 0, 6, 1.5, 2, 3.5, 4, protector);
+
+        Assert.Equal(38, StatusUpdate.TypeId);
+        Assert.Equal(update, StatusUpdate.FromBytes(update.ToBytes()));
+        Assert.Null(StatusUpdate.FromBytes((update with { Burn = -1 }).ToBytes()));
+        Assert.Null(StatusUpdate.FromBytes((update with { Frozen = 1e9 }).ToBytes()));
+        Assert.Null(StatusUpdate.FromBytes((update with { Chill = -1 }).ToBytes()));
+        Assert.Null(StatusUpdate.FromBytes((update with { Sheltered = 0 }).ToBytes()));
+        Assert.Null(StatusUpdate.FromBytes(new HealthUpdate(Guid.NewGuid(), 1, 2, null, 0).ToBytes()));
+
+        var burn = new HealthUpdate(Guid.NewGuid(), 18, 30, protector, 2, Burn: true);
+        Assert.Equal(burn, HealthUpdate.FromBytes(burn.ToBytes()));
+        var covered = new HealthUpdate(Guid.NewGuid(), 30, 30, protector, 0, Guard: GuardOutcome.Covered);
+        Assert.Equal(covered, HealthUpdate.FromBytes(covered.ToBytes()));
     }
 
     // SNZ-254: l'avviso della grande cassa va e torna col suo numero di tipo; senza cassa, vuoto, o con un oggetto senza nome o senza

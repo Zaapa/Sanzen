@@ -25,11 +25,28 @@ public sealed record TargetingDef(TargetShape Shape, double Range = 0, double Ar
     /// <summary>Da che altezza sopra i piedi parte il proiettile, in metri: solo con <c>projectile</c>, fra 0 e <see cref="MostLaunchHeight"/>.</summary>
     public double LaunchHeight { get; init; }
 
+    /// <summary>Il raggio del cerchio, in metri: solo, e sempre, con <c>circle</c> (SNZ-299), maggiore di 0 e al più <see cref="MostCircle"/>.</summary>
+    public double Radius { get; init; }
+
     /// <summary>
-    /// La stessa forma con la portata più lunga di <paramref name="metres"/>, solo in mischia: è la tolleranza per
-    /// chi vede i nemici in ritardo (ARCHITETTURA §6.1). Le altre forme non cambiano.
+    /// Quanto il cerchio arriva sopra e sotto il petto di chi la usa, in metri: solo, e sempre, con <c>circle</c> (SNZ-299), maggiore di 0 e al più
+    /// <see cref="MostCircle"/>.
     /// </summary>
-    public TargetingDef WithMeleeReach(double metres) => Shape == TargetShape.MeleeArc ? this with { Range = Range + metres } : this;
+    public double Height { get; init; }
+
+    /// <summary>Oltre, il cerchio prenderebbe una stanza intera.</summary>
+    public const double MostCircle = 20;
+
+    /// <summary>
+    /// La stessa forma con la portata più lunga di <paramref name="metres"/>, solo in mischia (l'arco, e il cerchio attorno, SNZ-299): è la tolleranza
+    /// per chi vede i nemici in ritardo (ARCHITETTURA §6.1). Le altre forme non cambiano.
+    /// </summary>
+    public TargetingDef WithMeleeReach(double metres) => Shape switch
+    {
+        TargetShape.MeleeArc => this with { Range = Range + metres },
+        TargetShape.Circle => this with { Radius = Radius + metres },
+        _ => this,
+    };
 
     public void Validate(ValidationScope scope, string field)
     {
@@ -37,6 +54,11 @@ public sealed record TargetingDef(TargetShape Shape, double Range = 0, double Ar
         if (Shape != TargetShape.Projectile && (Projectile is not null || LaunchHeight != 0))
         {
             scope.Report(field, ContentErrorCodes.InvalidValue, "projectile e launchHeight valgono solo con la forma projectile");
+        }
+
+        if (Shape != TargetShape.Circle && (Radius != 0 || Height != 0))
+        {
+            scope.Report(field, ContentErrorCodes.InvalidValue, "radius e height valgono solo con la forma circle");
         }
 
         switch (Shape)
@@ -78,6 +100,23 @@ public sealed record TargetingDef(TargetShape Shape, double Range = 0, double Ar
                 if (!(ArcDegrees is > 0 and <= FullTurn))
                 {
                     scope.Report($"{field}.arcDegrees", ContentErrorCodes.OutOfRange, $"{Format(ArcDegrees)} ∉ (0, 360]");
+                }
+
+                break;
+            case TargetShape.Circle:
+                if (Range != 0 || ArcDegrees != 0)
+                {
+                    scope.Report(field, ContentErrorCodes.InvalidValue, "circle non ha range né arcDegrees: ha radius e height");
+                }
+
+                if (!(Radius is > 0 and <= MostCircle))
+                {
+                    scope.Report($"{field}.radius", ContentErrorCodes.OutOfRange, $"{Format(Radius)} ∉ (0, {Format(MostCircle)}]");
+                }
+
+                if (!(Height is > 0 and <= MostCircle))
+                {
+                    scope.Report($"{field}.height", ContentErrorCodes.OutOfRange, $"{Format(Height)} ∉ (0, {Format(MostCircle)}]");
                 }
 
                 break;

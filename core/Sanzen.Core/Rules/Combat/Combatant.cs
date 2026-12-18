@@ -1,4 +1,5 @@
 using System.Numerics;
+using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Rules.Stats;
 
@@ -29,6 +30,7 @@ public sealed class Combatant
         Health = new Health(stats);
         Abilities = new AbilitySlots(abilities);
         Effects = new ActiveEffects(stats);
+        Statuses = new CombatStatuses();
     }
 
     public Guid Id { get; }
@@ -43,6 +45,23 @@ public sealed class Combatant
 
     /// <summary>I modificatori a tempo.</summary>
     public ActiveEffects Effects { get; }
+
+    /// <summary>Gli stati (SNZ-298): provocato, in fiamme, congelato, temprato, rallentato, il gelo, protetto.</summary>
+    public CombatStatuses Statuses { get; }
+
+    /// <summary>Di un nemico, il rango del suo stadio (SNZ-298): un boss prende gli stati a modo suo. Gli altri sono <see cref="StageRank.Normal"/>.</summary>
+    public StageRank Rank
+    {
+        get => Statuses.Rank;
+        init => Statuses.Rank = value;
+    }
+
+    /// <summary>Di un nemico, quanto il suo stadio resiste agli stati (SNZ-298); gli altri non resistono.</summary>
+    public StatusResistDef StatusResist
+    {
+        get => Statuses.Resist;
+        init => Statuses.Resist = value ?? StatusResistDef.None;
+    }
 
     /// <summary>
     /// L'esperienza che dà a chi è vicino quando muore (solo i nemici): la mette chi crea il nemico, oggi il
@@ -108,12 +127,25 @@ public sealed class Combatant
     /// </summary>
     public Func<Combatant, double>? Evade { get; set; }
 
-    /// <summary>È cominciato un dash: da ora, per <paramref name="seconds"/> secondi, i colpi non gli fanno danno. Ciò che è già arrivato resta.</summary>
+    /// <summary>
+    /// È cominciato un dash: da ora, per <paramref name="seconds"/> secondi, i colpi non gli fanno danno. Ciò che è già arrivato resta. Lo scatto
+    /// interrompe l'abilità a colpi in corso (SNZ-299): i colpi che restano non partono.
+    /// </summary>
     public void Dodge(double seconds)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(seconds);
         DodgeSecondsLeft = seconds;
+        Pulses.Stop();
     }
+
+    /// <summary>L'abilità a colpi in corso (SNZ-299, il turbine): il suo tempo, i colpi dovuti e l'andatura.</summary>
+    public AbilityPulses Pulses { get; } = new();
+
+    /// <summary>
+    /// Il comando dello scudo è tenuto, o no (SNZ-190, <see cref="ShieldGuard.Hold"/>); durante un'abilità a colpi lo scudo resta giù (SNZ-299). Senza
+    /// scudo non fa niente.
+    /// </summary>
+    public void HoldGuard(bool isHeld) => Guard?.Hold(isHeld && !Pulses.IsOn);
 
     /// <summary>Lo scudo, se la sua classe para (SNZ-190, <c>guard</c> in <c>classi.json</c>); <c>null</c> se no. Spende <see cref="Stamina"/>.</summary>
     public ShieldGuard? Guard { get; init; }
@@ -178,7 +210,10 @@ public sealed class Combatant
         Position = position;
     }
 
-    /// <summary>Passano <paramref name="deltaSeconds"/> secondi: ricariche, effetti a tempo, protezione e schivata, scudo e stamina, barcollare e contrattacco, e i colpi che aspettavano.</summary>
+    /// <summary>
+    /// Passano <paramref name="deltaSeconds"/> secondi: ricariche, effetti a tempo, protezione e schivata, scudo e stamina, barcollare e contrattacco, i colpi
+    /// che aspettavano, gli stati (SNZ-298), coi colpi della bruciatura, e l'abilità a colpi in corso (SNZ-299).
+    /// </summary>
     public void Tick(double deltaSeconds)
     {
         Abilities.Tick(deltaSeconds);
@@ -207,6 +242,18 @@ public sealed class Combatant
             var blow = _blows[0];
             _blows.RemoveAt(0);
             Damage.Settle(blow.Attacker, this, blow.Amount, blow.Publish);
+        }
+
+        Statuses.Tick(deltaSeconds, this);
+
+        // L'abilità a colpi (SNZ-299) va avanti finché si sta in piedi, vivi e non congelati.
+        if (Health.IsDead || Health.IsDown || Statuses.IsFrozen)
+        {
+            Pulses.Stop();
+        }
+        else
+        {
+            Pulses.Tick(deltaSeconds);
         }
     }
 }

@@ -124,6 +124,15 @@ percorso (`sezione.campo`).
 | `toasts.seconds` | Quanto resta a schermo un avviso piccolo prima di svanire | secondi | numero > 0 | 4.0 | SNZ-269 |
 | `toasts.fadeSeconds` | Quanto dura la dissolvenza alla fine | secondi | da 0 a `toasts.seconds` | 0.6 | SNZ-269 |
 | `toasts.staggerSeconds` | Il ritardo fra un avviso e il successivo di uno stesso gruppo: compaiono uno dopo l'altro | secondi | numero ≥ 0 | 0.25 | SNZ-269 |
+| `status.temperedSeconds` | Dopo un congelamento, per quanto il nemico è temprato: un'altra freccia di ghiaccio lo rallenta soltanto | secondi | numero > 0 | 6.0 | SNZ-298 (gli stati, docs/ABILITA_CLASSE.md §1.3) |
+| `status.temperedSlow` | Quanto toglie al passo e al ritmo d'attacco una freccia di ghiaccio su un temprato | parte | da 0 (escluso) a 1 | 0.4 | SNZ-298 |
+| `status.temperedSlowSeconds` | Per quanto dura quel rallentamento | secondi | numero > 0 | 3.0 | SNZ-298 |
+| `status.chillSlowPerStack` | Il gelo sul boss (D5): quanto toglie al passo e al ritmo ogni carica; le cariche insieme non oltre 1 | parte | da 0 (escluso) a 1 | 0.2 | SNZ-298 |
+| `status.chillMaxStacks` | Le cariche del gelo: all'ultima il boss si congela per `bossFreezeSeconds`, e le cariche ripartono | cariche | intero ≥ 1 | 3 | SNZ-298 |
+| `status.chillSeconds` | Quanto dura il gelo, rinnovato da ogni freccia; finito, le cariche tornano a zero | secondi | numero > 0 | 4.0 | SNZ-298 |
+| `status.bossFreezeSeconds` | Per quanto si ferma il boss all'ultima carica del gelo | secondi | numero > 0 | 1.0 | SNZ-298 |
+| `status.bossTemperedSeconds` | Per quanto il boss resta temprato dopo: il ghiaccio gli dà solo le cariche del gelo, senza fermarlo | secondi | numero > 0 | 15.0 | SNZ-298 |
+| `status.bossTauntShare` | La parte della provocazione che vale su un boss | parte | da 0 (escluso) a 1 | 0.5 | SNZ-298 |
 
 Un parametro nuovo lo porta la card che lo usa: un campo nel record della sua sezione
 (`core/Sanzen.Core/Data/Parameters/`), il valore qui sopra e una riga in questa tabella, con unità,

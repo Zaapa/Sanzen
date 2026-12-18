@@ -36,7 +36,7 @@ internal static class ParametersReader
             var root = document.RootElement;
             if (root.ValueKind != JsonValueKind.Object)
             {
-                Report(string.Empty, ContentErrorCodes.InvalidShape, "{ \"time\": { … }, \"dungeon\": { … }, \"player\": { … }, \"combat\": { … }, \"progression\": { … }, \"inventory\": { … }, \"interaction\": { … }, \"relay\": { … }, \"face\": { … }, \"enemies\": { … }, \"noise\": { … }, \"death\": { … }, \"knockout\": { … } }");
+                Report(string.Empty, ContentErrorCodes.InvalidShape, "{ \"time\": { … }, \"dungeon\": { … }, \"player\": { … }, \"combat\": { … }, \"progression\": { … }, \"inventory\": { … }, \"interaction\": { … }, \"relay\": { … }, \"face\": { … }, \"enemies\": { … }, \"noise\": { … }, \"death\": { … }, \"knockout\": { … }, \"toasts\": { … }, \"status\": { … } }");
                 return null;
             }
 
@@ -171,7 +171,41 @@ internal static class ParametersReader
             CheckKnockout(parameters.Knockout, Report);
             CheckToasts(parameters.Toasts, Report);
             CheckCrafting(parameters.Crafting, Report);
+            CheckStatus(parameters.Status, Report);
             return errors.Count > before ? null : parameters;
+        }
+    }
+
+    /// <summary>SNZ-298: i tempi maggiori di 0, le parti in (0, 1], almeno una carica del gelo, e le cariche insieme non oltre tutto il passo.</summary>
+    private static void CheckStatus(StatusParameters status, Action<string, string, string> report)
+    {
+        string Field(string name) => Path(nameof(GameParameters.Status), name);
+
+        RequirePositive(status.TemperedSeconds, Field(nameof(StatusParameters.TemperedSeconds)), report);
+        RequireShare(status.TemperedSlow, Field(nameof(StatusParameters.TemperedSlow)));
+        RequirePositive(status.TemperedSlowSeconds, Field(nameof(StatusParameters.TemperedSlowSeconds)), report);
+        RequireShare(status.ChillSlowPerStack, Field(nameof(StatusParameters.ChillSlowPerStack)));
+        if (status.ChillMaxStacks < 1)
+        {
+            report(Field(nameof(StatusParameters.ChillMaxStacks)), ContentErrorCodes.OutOfRange, $"{status.ChillMaxStacks.ToString(CultureInfo.InvariantCulture)} < 1");
+        }
+        else if (status.ChillSlowPerStack * status.ChillMaxStacks > 1)
+        {
+            report(Field(nameof(StatusParameters.ChillSlowPerStack)), ContentErrorCodes.OutOfRange,
+                $"{status.ChillSlowPerStack.ToString(CultureInfo.InvariantCulture)} · {status.ChillMaxStacks.ToString(CultureInfo.InvariantCulture)} > 1");
+        }
+
+        RequirePositive(status.ChillSeconds, Field(nameof(StatusParameters.ChillSeconds)), report);
+        RequirePositive(status.BossFreezeSeconds, Field(nameof(StatusParameters.BossFreezeSeconds)), report);
+        RequirePositive(status.BossTemperedSeconds, Field(nameof(StatusParameters.BossTemperedSeconds)), report);
+        RequireShare(status.BossTauntShare, Field(nameof(StatusParameters.BossTauntShare)));
+
+        void RequireShare(double value, string field)
+        {
+            if (!(value > 0 && value <= 1))
+            {
+                report(field, ContentErrorCodes.OutOfRange, $"{value.ToString(CultureInfo.InvariantCulture)} ∉ (0, 1]");
+            }
         }
     }
 
