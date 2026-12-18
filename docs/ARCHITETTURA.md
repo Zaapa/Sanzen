@@ -2952,7 +2952,8 @@ viaggia in `NetCharacter.JobExperience` e in `ProgressUpdate.JobExperience` (`pr
 **La versione 18 (SNZ-275)** aggiunge i lavori a mano rimasti aperti dopo la colata, `openHandwork: [ { structureId, recipeId, characterId } ]`
 (`Save/CampaignHandwork`, MINIGIOCO_FABBRO §6): la migrazione dalla 17 mette la lista vuota; una struttura o una ricetta che i dati non hanno rende la partita
 illeggibile. Li scrive chi decide a ogni salvataggio, coi depositi; alla lettura li chiude come un Comune nel deposito della struttura, con l'esperienza del clic per
-il personaggio, e quello il cui prodotto non entra resta aperto. Un lavoro prima della colata non si salva: non ha tolto niente.
+il personaggio. La struttura resta libera anche col deposito pieno: il Comune che non entra aspetta un posto (e resta in `openHandwork`), ed entra, con
+l'esperienza, appena dal deposito si prende qualcosa (`MatchItems.DeliverWaiting`). Un lavoro prima della colata non si salva: non ha tolto niente.
 **La versione 3 (T-015)** aggiunge `equipment: { weapon, armor }` (due `ItemStack|null`; la
 migrazione dalla 2 li mette a `null`) e la lettura rifiuta una pila con `quantity` ≤ 0, una pila da più
 di uno di un oggetto che non si impila, e nell'equipaggiamento una pila che non sia un oggetto solo del

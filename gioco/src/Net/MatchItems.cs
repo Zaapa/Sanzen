@@ -718,6 +718,9 @@ public sealed partial class MatchItems(MatchSync match, ItemRules rules, Func<Ca
         }
 
         var added = to.Member?.Ledger.Added(taken.Value);
+
+        // SNZ-275: un Comune di un lavoro salvato che aspettava un posto entra ora, e si salva insieme.
+        DeliverWaiting(structure);
         var notSaved = to.Member is { } member ? match.Session!.Characters!.Store([member]) : SaveOwn();
         GD.Print($"{Tag} il peer {peer} prende dal deposito di {take.StructureId}: {taken.Value.ItemId.Value} ×{taken.Value.Quantity}");
         AnnounceStore(structure);

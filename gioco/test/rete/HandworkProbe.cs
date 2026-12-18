@@ -43,6 +43,9 @@ public partial class HandworkProbe : Node
     private static readonly StructureId Forge = new("forge");
     private static readonly RecipeId HelmetRecipe = new("iron_helmet");
 
+    // Un oggetto da una cella che riempie il deposito.
+    private static readonly ItemId Filler = new("coin");
+
     private ProbeOptions _options = null!;
     private string _role = "?";
     private string _steps = string.Empty;
@@ -181,6 +184,32 @@ public partial class HandworkProbe : Node
         var stopped = _replies.LastOrDefault();
         Check(started is { Refusal: null, IsOpen: true } && stopped is { Step: HandworkReplyStep.Abort, Refusal: null, Grade: null } && Count(Ore) == 5 && Items.WorkAt(Forge) is null,
             $"l'ospite comincia («{started?.Refusal}») e smette prima della colata («{stopped?.Refusal}», grado {stopped?.Grade}): minerali {Count(Ore)}");
+
+        // 7. Un lavoro salvato il cui Comune, alla lettura, non entra nel deposito pieno: la Fucina resta libera e il Comune aspetta un posto
+        // (resta nel salvataggio); appena dal deposito si prende qualcosa entra, con l'esperienza del clic, e non aspetta più.
+        var store = Items.Stores!.Of(Forge)!;
+        for (var cell = 0; cell < store.Slots.Count; cell++)
+        {
+            if (store.CoveredBy(cell) is null && store.Fits(cell, Filler))
+            {
+                store.Set(cell, new ItemPile(Guid.NewGuid(), Filler, 1));
+            }
+        }
+
+        var hostJob = JobOf(HostName);
+        Items.CloseSavedHandwork([new CampaignHandwork(Forge, HelmetRecipe, CharacterOf(HostName)!.Value)]);
+        Items.StartHandwork(HelmetRecipe);
+        var free = _replies.LastOrDefault();
+
+        // Il no è quello del deposito pieno, non della Fucina occupata.
+        Check(Items.WorkAt(Forge) is null && free is { Step: HandworkReplyStep.Start, Refusal: CraftingErrorCodes.StoreFull } && Items.OpenHandworkToSave().Count == 1 && InStore(Helmet, ItemGrade.Common) == 1,
+            $"col deposito pieno il Comune salvato aspetta: Fucina {Items.WorkAt(Forge)?.ToString() ?? "libera"}, a mano «{free?.Refusal}», in attesa {Items.OpenHandworkToSave().Count}, Comuni {InStore(Helmet, ItemGrade.Common)}");
+        _answers.Clear();
+        Items.TakeFromStore(Forge, store.Slots.ToList().FindIndex(pile => pile?.ItemId == Filler));
+        await WaitUntil(() => _answers.Count > 0, 5);
+        Check(_answers.FirstOrDefault() == IRecipeWork.Taken && InStore(Helmet, ItemGrade.Common) == 2 && Items.OpenHandworkToSave().Count == 0 && JobOf(HostName) == hostJob + 10
+              && Load(campaignId)?.OpenHandwork is { Count: 0 },
+            $"preso dal deposito («{_answers.FirstOrDefault()}»): Comuni {InStore(Helmet, ItemGrade.Common)}, in attesa {Items.OpenHandworkToSave().Count}, esperienza {hostJob} → {JobOf(HostName)}, aperti su disco {Load(campaignId)?.OpenHandwork?.Count}");
     }
 
     // ---------------------------------------------------------------- Aldo

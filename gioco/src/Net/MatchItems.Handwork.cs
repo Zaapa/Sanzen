@@ -30,6 +30,9 @@ public sealed partial class MatchItems : IHandwork
     // Chi lavora a mano a ogni struttura, come lo sa questo PC (su chi decide, gli stessi di _works).
     private readonly Dictionary<StructureId, HandworkTurn> _turns = [];
 
+    // I Comuni dei lavori salvati che alla lettura non sono entrati nel deposito: aspettano un posto, a struttura libera.
+    private readonly List<CampaignHandwork> _waiting = [];
+
     /// <summary>Le regole del lavoro a mano (SNZ-274); senza, nessuno lavora a mano.</summary>
     public HandworkRules? HandworkRules { get; set; }
 
@@ -323,39 +326,66 @@ public sealed partial class MatchItems : IHandwork
         }
     }
 
-    /// <summary>I lavori aperti dopo la colata, per il salvataggio: struttura, ricetta e personaggio.</summary>
+    /// <summary>
+    /// I lavori aperti dopo la colata, per il salvataggio: struttura, ricetta e personaggio. Ci sono anche i Comuni chiusi alla lettura che
+    /// aspettano un posto nel deposito (<see cref="CloseSavedHandwork"/>).
+    /// </summary>
     public IReadOnlyList<CampaignHandwork> OpenHandworkToSave() =>
         [.. _works.Where(pair => pair.Value.Work.IsPoured && pair.Value.Crafter is not null)
-            .Select(pair => new CampaignHandwork(pair.Key, pair.Value.Work.Recipe.Id, pair.Value.Crafter!.Value))];
+            .Select(pair => new CampaignHandwork(pair.Key, pair.Value.Work.Recipe.Id, pair.Value.Crafter!.Value)),
+         .. _waiting];
 
     /// <summary>
     /// Su chi decide, alla lettura della partita: i lavori rimasti aperti dopo la colata si chiudono come un Comune nel deposito della loro
-    /// struttura, con l'esperienza del clic per chi ci lavorava. Quello il cui prodotto non entra resta aperto, e torna nel salvataggio.
+    /// struttura, con l'esperienza del clic per chi ci lavorava. La struttura resta libera anche se il deposito è pieno: il Comune che non
+    /// entra aspetta un posto (e resta nel salvataggio), ed entra, con l'esperienza, appena dal deposito si prende qualcosa
+    /// (<see cref="DeliverWaiting"/>).
     /// </summary>
     public void CloseSavedHandwork(IEnumerable<CampaignHandwork> open)
     {
         ArgumentNullException.ThrowIfNull(open);
         foreach (var saved in open)
         {
-            if (Crafting?.RecipeOf(saved.RecipeId) is not { } recipe || HandworkRules is null || Stores?.Of(saved.StructureId) is not { } store)
+            if (!TryCloseSaved(saved))
             {
-                continue;
+                _waiting.Add(saved);
+                GD.Print($"{Tag} il lavoro a mano salvato di {saved.RecipeId.Value} non entra nel deposito di {saved.StructureId.Value}: il Comune aspetta un posto");
             }
-
-            var work = new HandworkWork(recipe, HandworkRules);
-            work.CompletePhase(0);
-            var outcome = work.Abandon();
-            var delivered = Crafting.Deliver(saved.RecipeId, outcome.Grade, store, saved.CharacterId, outcome.Experience);
-            if (!delivered.IsSuccess)
-            {
-                GD.PushError($"{Tag} il lavoro a mano salvato di {saved.RecipeId.Value} non entra nel deposito di {saved.StructureId.Value}: resta aperto");
-                _works[saved.StructureId] = new OpenWork(0, saved.CharacterId, work) { Since = Time.GetTicksMsec() };
-                continue;
-            }
-
-            GD.Print($"{Tag} il lavoro a mano salvato di {saved.RecipeId.Value} è chiuso: un Comune nel deposito di {saved.StructureId.Value}");
-            StoresChanged?.Invoke();
         }
+    }
+
+    // Su chi decide, quando nel deposito si è liberato un posto: i Comuni che aspettano entrano, nell'ordine in cui aspettano.
+    private void DeliverWaiting(StructureId structure)
+    {
+        for (var index = 0; index < _waiting.Count; index++)
+        {
+            if (_waiting[index].StructureId == structure && TryCloseSaved(_waiting[index]))
+            {
+                _waiting.RemoveAt(index--);
+            }
+        }
+    }
+
+    // Il Comune di un lavoro salvato nel deposito, con l'esperienza del clic; falso se non entra. Un lavoro di una ricetta o di una
+    // struttura che non c'è più (o senza le regole) si lascia: non c'è dove metterlo.
+    private bool TryCloseSaved(CampaignHandwork saved)
+    {
+        if (Crafting?.RecipeOf(saved.RecipeId) is not { } recipe || HandworkRules is null || Stores?.Of(saved.StructureId) is not { } store)
+        {
+            return true;
+        }
+
+        var work = new HandworkWork(recipe, HandworkRules);
+        work.CompletePhase(0);
+        var outcome = work.Abandon();
+        if (!Crafting.Deliver(saved.RecipeId, outcome.Grade, store, saved.CharacterId, outcome.Experience).IsSuccess)
+        {
+            return false;
+        }
+
+        GD.Print($"{Tag} il lavoro a mano salvato di {saved.RecipeId.Value} è chiuso: un Comune nel deposito di {saved.StructureId.Value}");
+        StoresChanged?.Invoke();
+        return true;
     }
 
     // ---------------------------------------------------------------- client: applica
