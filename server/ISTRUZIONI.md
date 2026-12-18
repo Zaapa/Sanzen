@@ -24,6 +24,8 @@ Tre regole che valgono sempre:
 | `Sanzen.x86_64`, `Sanzen.pck`, `data_Sanzen_linuxbsd_x86_64/` | Il gioco, lo stesso dei giocatori, con il suo .NET: sul server non si installa niente |
 | `avvia-server.sh` | Avvia il gioco in modalità server (lo usa il servizio di sistema) |
 | `togli-amico.sh` | Toglie un amico dalla partita (in fondo, «Togliere un amico dalla partita») |
+| `aggiorna-server.sh` | Aggiorna il server a questa versione, e se non va torna da solo a quella di prima («Aggiornare») |
+| `torna-indietro.sh` | Torna alla versione di prima con la sua copia della partita («Tornare indietro») |
 | `sanzen-server.service` | Il servizio di sistema: fa partire il server all'accensione e lo fa ripartire se cade |
 | `server.esempio.json` | Il modello delle impostazioni del server |
 | `ISTRUZIONI.md` | Queste istruzioni |
@@ -79,7 +81,7 @@ sudo install -d -o root -g root -m 0755 /opt/sanzen-server
 sudo cp -r . /opt/sanzen-server/@VERSIONE@
 sudo chown -R root:root /opt/sanzen-server/@VERSIONE@
 sudo chmod -R u=rwX,go=rX /opt/sanzen-server/@VERSIONE@
-sudo chmod 0755 /opt/sanzen-server/@VERSIONE@/Sanzen.x86_64 /opt/sanzen-server/@VERSIONE@/avvia-server.sh /opt/sanzen-server/@VERSIONE@/togli-amico.sh
+sudo chmod 0755 /opt/sanzen-server/@VERSIONE@/Sanzen.x86_64 /opt/sanzen-server/@VERSIONE@/avvia-server.sh /opt/sanzen-server/@VERSIONE@/togli-amico.sh /opt/sanzen-server/@VERSIONE@/aggiorna-server.sh /opt/sanzen-server/@VERSIONE@/torna-indietro.sh
 sudo ln -sfn /opt/sanzen-server/@VERSIONE@ /opt/sanzen-server/attuale
 ls -l /opt/sanzen-server
 ```
@@ -447,6 +449,50 @@ Una versione nuova del gioco vuol dire una versione nuova del server: chi gioca 
 la stessa. L'ordine è sempre: **prima il relay** (solo se cambia, «Aggiornare relay e server insieme»),
 **poi il server**, **poi i giocatori**.
 
+### Con lo script (il modo di sempre)
+
+Il pacchetto nuovo porta `aggiorna-server.sh`, che fa da solo i passi «A mano» qui sotto: controlla le
+impronte del pacchetto, ferma il server, fa la copia datata della partita, mette la versione nuova accanto
+alla vecchia, sposta `attuale`, rimette il servizio se è cambiato, avvia il server e aspetta nel registro
+`partita fissa aperta sul relay`. Poi tiene le **3** copie della partita più recenti e toglie le altre. Non
+scarica niente, non parla col relay e non tocca chiave, segreto e codice d'invito.
+
+1. Copia il pacchetto nuovo sul server ed estrailo in una cartella tua, come al passo 1:
+
+   ```sh
+   tar -xzf Sanzen-server-@VERSIONE@.tar.gz
+   cd Sanzen-server-@VERSIONE@
+   ```
+
+2. Lancia l'aggiornamento:
+
+   ```sh
+   sudo ./aggiorna-server.sh
+   ```
+
+   **Che cosa devi vedere**, in un paio di minuti: `Copia della partita: /var/backups/sanzen-server/…`,
+   `Installata in /opt/sanzen-server/@VERSIONE@ …`, `attuale -> …`, poi
+   `Fatto: il server va con @VERSIONE@ ed è aperto sul relay. Il codice d'invito non cambia.`
+
+   Se il server con la versione nuova non scrive `partita fissa aperta sul relay` entro **120 secondi**, o
+   un passo non riesce, lo script **torna da solo alla versione di prima**, con la sua copia della partita,
+   e lo dice: `AGGIORNAMENTO FALLITO: …` (il motivo), poi `TORNATO INDIETRO: il server va di nuovo con …`.
+   La partita che la versione nuova aveva già aperto resta da parte in
+   `/var/lib/sanzen-server/campaigns-scartata-<data>`. Leggi il registro (passo 9) e avvisa chi coordina
+   il gioco; quella cartella si toglie (`sudo rm -r` sul suo nome) quando chi coordina dice che non serve.
+   Se dice `le impronte non tornano` o un altro errore prima di `Fermo il server...`, non ha cambiato
+   niente: ricopia il pacchetto. Se dice `NON sono riuscito a tornare indietro da solo`, segui «Tornare
+   indietro», «A mano», con la versione e la copia che lo script ha scritto.
+
+   Se il relay risponde lento e ti serve più tempo: `sudo ./aggiorna-server.sh --attesa 300` (secondi, da
+   1 a 900).
+
+3. Gli amici aggiornano il gioco sul loro PC.
+
+### A mano (di riserva)
+
+Se lo script non si può usare, gli stessi passi uno per uno.
+
 1. Controlla il pacchetto nuovo come al passo 1, poi ferma il server:
 
    ```sh
@@ -493,13 +539,36 @@ la stessa. L'ordine è sempre: **prima il relay** (solo se cambia, «Aggiornare 
 
 ### Tornare indietro
 
-Se la versione nuova non va: il collegamento alla versione di prima **e** la copia del punto 2 (la partita
-che la versione nuova ha già aperto non torna indietro da sola). Al posto di `<versione di prima>` e
-`<copia>` i nomi veri (`ls /opt/sanzen-server` e `sudo ls /var/backups/sanzen-server`):
+Se la versione nuova non va: il collegamento alla versione di prima **e** la copia della partita fatta prima
+dell'aggiornamento (la partita che la versione nuova ha già aperto non torna indietro da sola).
+
+**Con lo script**, subito dopo un aggiornamento riuscito di `aggiorna-server.sh`, che si ricorda versione e
+copia:
+
+```sh
+sudo /opt/sanzen-server/attuale/torna-indietro.sh
+```
+
+Per tornare a un'altra versione, o con un'altra copia, dai i loro nomi (`ls /opt/sanzen-server` e
+`sudo ls /var/backups/sanzen-server`), al posto di `<versione di prima>` e `<copia>`:
+
+```sh
+sudo /opt/sanzen-server/attuale/torna-indietro.sh <versione di prima> <copia>
+```
+
+**Che cosa devi vedere**: `Fatto: il server è tornato a … con la partita della copia …, ed è aperto sul
+relay.` Lo script ferma il server, sposta `attuale`, rimette il servizio di quella versione se è diverso,
+mette la partita di adesso da parte in `/var/lib/sanzen-server/campaigns-scartata-<data>`, rimette la copia e
+aspetta nel registro `partita fissa aperta sul relay` (anche qui `--attesa <secondi>`). Se dice `non trovo
+l'ultimo aggiornamento`, dai tu versione e copia.
+
+**A mano** (di riserva), al posto di `<versione di prima>` e `<copia>` i nomi veri:
 
 ```sh
 sudo systemctl stop sanzen-server
 sudo ln -sfn /opt/sanzen-server/<versione di prima> /opt/sanzen-server/attuale
+sudo install -o root -g root -m 0644 /opt/sanzen-server/attuale/sanzen-server.service /etc/systemd/system/sanzen-server.service
+sudo systemctl daemon-reload
 sudo mv /var/lib/sanzen-server/campaigns "/var/lib/sanzen-server/campaigns-scartata-$(date +%Y%m%d-%H%M)"
 sudo tar -xzf /var/backups/sanzen-server/<copia> -C /var/lib/sanzen-server
 sudo systemctl start sanzen-server
@@ -513,11 +582,12 @@ di prima.
 Quando cambia la versione del relay (lo dice la nota della versione), relay, server e giochi si
 aggiornano **la stessa sera**, in quest'ordine:
 
-1. ferma il server (`sudo systemctl stop sanzen-server`) e fai la copia del punto 2 di «Aggiornare»;
+1. ferma il server (`sudo systemctl stop sanzen-server`) e fai la copia del punto 2 di «Aggiornare», «A mano»;
 2. aggiorna il relay coi passi di `relay/README.md` nel repository, «Costruire l'immagine» e «Aggiornare
    e tornare indietro» (e il paragrafo del passaggio fra le due versioni, se c'è), e controlla la riga
    `avvio:` del suo registro;
-3. aggiorna il server (punti 3 e 4 di «Aggiornare»): nel registro deve tornare `aperta sul relay`;
+3. aggiorna il server (`sudo ./aggiorna-server.sh` di «Aggiornare», o i punti 3 e 4 «A mano»): nel registro
+   deve tornare `partita fissa aperta sul relay`;
 4. gli amici aggiornano il gioco.
 
 Finché uno dei tre è indietro, il gioco o il server leggono «Relay da aggiornare». Per tornare indietro, al
@@ -577,7 +647,8 @@ non deve più nemmeno arrivare all'ingresso, cambia anche il codice (sotto) e ma
 
 Il suo personaggio resta nelle **copie di riserva** del server finché le copie nuove non le sostituiscono
 (le 48 recenti dopo circa 4 ore di gioco, quelle di ogni giorno dopo 7 giorni), nelle copie di
-`/var/backups/sanzen-server` finché non le togli (punto 6 di «Aggiornare»), e nelle copie della partita sui
+`/var/backups/sanzen-server` finché non le togli (`aggiorna-server.sh` ne tiene 3; a mano, punto 6 di
+«Aggiornare»), e nelle copie della partita sui
 PC degli amici che hanno giocato. Se ha chiesto di sparire del tutto, togli anche quelle del server, ma
 solo **dopo** aver visto nel registro che la partita si apre. A server fermo:
 
