@@ -26,8 +26,9 @@ prove del gioco aspettano il Balzo nel secondo posto: è una card del Developer,
 
 ## 2. Lista di collaudo (breve)
 
-Prima: una partita di prova coi comandi di prova accesi. La console si apre col tasto sotto Esc;
-`nemico goblin 3` fa nascere tre goblin davanti a te, `vita` ti rende la vita. Le abilità ci sono dal livello 1.
+Prima: una partita coi comandi di prova accesi (dall'editor, o col parametro `--debug-commands` dopo `--`). La console
+si apre col tasto sotto Esc (**\\** sulla tastiera italiana); `nemico goblin 3` fa nascere tre goblin davanti a te,
+`vita piena` ti rende tutta la vita, `aiuto` elenca i comandi. Le abilità ci sono dal livello 1.
 
 ### Guerriero
 
