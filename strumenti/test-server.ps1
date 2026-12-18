@@ -92,14 +92,21 @@ $configurazione = [ordered]@{
 $fileConfigurazione = Join-Path $Cartella 'relay.json'
 [System.IO.File]::WriteAllText($fileConfigurazione, ($configurazione | ConvertTo-Json -Depth 4))
 
-# server.json, come lo scrive la persona: la partita nuova, il relay di prova, il loopback e i tempi corti della prova.
+# server.json, come lo scrive la persona dal modello del pacchetto (server/server.esempio.json, SNZ-293): i due valori da
+# riempire (relayMatch e relayAddress), e poi le porte di prova, il loopback e i tempi corti della prova. Il resto resta del
+# modello: la partita nuova, la chiave in chiave-server, le iscrizioni aperte, il mondo fermo senza giocatori.
 $fileServerJson = Join-Path $cartellaServer 'server.json'
 $copieTenute = 3
-$impostazioniServer = [ordered]@{
-    schemaVersion = 1; campaign = 'nuova'; campaignName = 'Sanzen di prova'; port = $portaServer; bindAddress = '127.0.0.1'
-    relayKeyFile = 'chiave-server'; relayMatch = $partitaFissa; relayAddress = '127.0.0.1'; relayClientPort = $portaClientRelay; relayControlPort = $portaControllo
-    acceptNewMembers = $true; autosaveMinutes = 0.1; backupsKept = $copieTenute; pauseWhenEmpty = $true
-}
+$impostazioniServer = [System.IO.File]::ReadAllText((Join-Path $script:Radice 'server/server.esempio.json')) | ConvertFrom-Json
+$impostazioniServer.relayMatch = $partitaFissa
+$impostazioniServer.relayAddress = '127.0.0.1'
+$impostazioniServer.campaignName = 'Sanzen di prova'
+$impostazioniServer.port = $portaServer
+$impostazioniServer.bindAddress = '127.0.0.1'
+$impostazioniServer.relayClientPort = $portaClientRelay
+$impostazioniServer.relayControlPort = $portaControllo
+$impostazioniServer.autosaveMinutes = 0.1
+$impostazioniServer.backupsKept = $copieTenute
 [System.IO.File]::WriteAllText($fileServerJson, ($impostazioniServer | ConvertTo-Json))
 
 $progettoRelay = Join-Path $script:Radice 'relay/Sanzen.Relay/Sanzen.Relay.csproj'

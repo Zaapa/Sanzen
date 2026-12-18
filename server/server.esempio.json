@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "campaign": "nuova",
+  "campaignName": "Sanzen",
+  "port": 27480,
+  "bindAddress": "0.0.0.0",
+  "relayKeyFile": "chiave-server",
+  "relayMatch": 0,
+  "relayAddress": "IPv4 del relay",
+  "relayClientPort": 27450,
+  "relayControlPort": 27451,
+  "acceptNewMembers": true,
+  "autosaveMinutes": 5,
+  "backupsKept": 48,
+  "pauseWhenEmpty": true
+}
