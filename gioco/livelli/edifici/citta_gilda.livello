@@ -1,0 +1,139 @@
+sanzen-livello 1
+// La gilda degli avventurieri della città babilonese (SNZ-363): la sala coi tavoli, il bancone delle segretarie a nord,
+// la bacheca degli annunci accanto, il deposito personale. Il dojo è il cortile a ovest, in città. 29 × 14 m, soffitto a 5 m.
+// segnaposto: bancone, tavoli, panche e baule finché non ci sono gli arredi babilonesi.
+// Lo scrive prova/genera_citta_babilonese_interni.py: non si ritocca a mano.
+nome citta_gilda
+tipo edificio
+dimensioni 29 7 14
+
+legenda
+K bab_terrazza
+W bab_muro
+F bab_muro_basso
+
+strato 0
+KKKKKKKKKKKKKKKKKKKKKKKKKKKKK
+KKKKKKKKKKKKKKKKKKKKKKKKKKKKK
+KKKKKKKKKKKKKKKKKKKKKKKKKKKKK
+KKKKKKKKKKKKKKKKKKKKKKKKKKKKK
+KKKKKKKKKKKKKKKKKKKKKKKKKKKKK
+KKKKKKKKKKKKKKKKKKKKKKKKKKKKK
+KKKKKKKKKKKKKKKKKKKKKKKKKKKKK
+KKKKKKKKKKKKKKKKKKKKKKKKKKKKK
+KKKKKKKKKKKKKKKKKKKKKKKKKKKKK
+KKKKKKKKKKKKKKKKKKKKKKKKKKKKK
+KKKKKKKKKKKKKKKKKKKKKKKKKKKKK
+KKKKKKKKKKKKKKKKKKKKKKKKKKKKK
+KKKKKKKKKKKKKKKKKKKKKKKKKKKKK
+KKKKKKKKKKKKKKKKKKKKKKKKKKKKK
+
+strato 1
+WWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+W...........................W
+W...........................W
+W...........................W
+W...........................W
+W...........................W
+W...........................W
+W...........................W
+W...........................W
+W...........................W
+W...........................W
+W...........................W
+W...........................W
+WWWWWWWWWWWWW..WWWWWWWWWWWWWW
+
+strato 4
+FFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+F...........................F
+F...........................F
+F...........................F
+F...........................F
+F...........................F
+F...........................F
+F...........................F
+F...........................F
+F...........................F
+F...........................F
+F...........................F
+F...........................F
+FFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+
+strato 5
+FFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+F...........................F
+F...........................F
+F...........................F
+F...........................F
+F...........................F
+F...........................F
+F...........................F
+F...........................F
+F...........................F
+F...........................F
+F...........................F
+F...........................F
+FFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+
+strato 6
+KKKKKKKKKKKKKKKKKKKKKKKKKKKKK
+KKKKKKKKKKKKKKKKKKKKKKKKKKKKK
+KKKKKKKKKKKKKKKKKKKKKKKKKKKKK
+KKKKKKKKKKKKKKKKKKKKKKKKKKKKK
+KKKKKKKKKKKKKKKKKKKKKKKKKKKKK
+KKKKKKKKKKKKKKKKKKKKKKKKKKKKK
+KKKKKKKKKKKKKKKKKKKKKKKKKKKKK
+KKKKKKKKKKKKKKKKKKKKKKKKKKKKK
+KKKKKKKKKKKKKKKKKKKKKKKKKKKKK
+KKKKKKKKKKKKKKKKKKKKKKKKKKKKK
+KKKKKKKKKKKKKKKKKKKKKKKKKKKKK
+KKKKKKKKKKKKKKKKKKKKKKKKKKKKK
+KKKKKKKKKKKKKKKKKKKKKKKKKKKKK
+KKKKKKKKKKKKKKKKKKKKKKKKKKKKK
+
+copie
+// Il bancone delle segretarie, a U contro il muro a nord (segnaposto: bancone).
+bancone 10.5 0 3.5 180
+bancone 11.5 0 3.5 180
+bancone 12.5 0 3.5 180
+bancone 13.5 0 3.5 180
+bancone 14.5 0 3.5 180
+bancone 15.5 0 3.5 180
+bancone 16.5 0 3.5 180
+bancone 17.5 0 3.5 180
+bancone 18.5 0 3.5 180
+bancone 9.5 0 1.5 90
+bancone 18.5 0 1.5 270
+bancone 9.5 0 2.5 90
+bancone 18.5 0 2.5 270
+// La bacheca degli annunci accanto al bancone, contro il muro a nord.
+bacheca_incarichi 7.5 0 1.5 180
+bacheca_incarichi 21.5 0 1.5 180
+// Il deposito personale (segnaposto: il baule, che in città non si apre), contro il muro a nord-est.
+baule 25.5 0 1.5 180
+baule 26.5 0 1.5 180
+// I tavoli della sala, contro i muri a ovest e a est, con le panche.
+tavolo 1.5 0 6.4 0
+panca 1.5 0 5.55 0
+panca 2.5 0 7.25 180
+tavolo 25.5 0 6.4 0
+panca 25.5 0 5.55 0
+panca 26.5 0 7.25 180
+tavolo 1.5 0 10.4 0
+panca 1.5 0 9.55 0
+panca 2.5 0 11.25 180
+tavolo 25.5 0 10.4 0
+panca 25.5 0 9.55 0
+panca 26.5 0 11.25 180
+// Gli stendardi e la mappa sui muri; i bracieri fanno luce.
+stendardo_gilda 4.5 2.5 1 0
+stendardo_gilda 24.5 2.5 12.9 180
+mappa 14.5 2.6 0.95 0
+bab_braciere 6.5 0 8.5 0
+bab_braciere 22.5 0 8.5 0
+tappeto_blu 14 0 8 0
+
+marcatori
+uscita sud 13 1 13
+baule 25 1 1  // il deposito personale (segnaposto)

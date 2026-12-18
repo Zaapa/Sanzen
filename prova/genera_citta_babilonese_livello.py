@@ -42,14 +42,14 @@ BOTTEGHE = [
     ('citta_fabbro', 4, 78, 180, 3), ('citta_erborista', 18, 78, 180, 3),
     ('citta_bottega', 64, 78, 180, 3), ('citta_alchimista', 78, 78, 180, 3),
     ('citta_taverna', 8, 98, 270, 0),   # 16 × 21 girata: la porta guarda a est, sulla piazza
+    ('citta_gilda', 14, 40, 0, 9),      # 29 × 14, la porta a sud sulla piazza della gilda (prova/genera_citta_babilonese_interni.py)
+    ('citta_biblioteca', 18, 22, 0, 12),  # 14 × 14, la porta a sud
 ]
-# Le impronte delle botteghe (x0, z0, x1, z1 comprese), per non metterci altro.
-IMPRONTE = [(x, z, x + 13, z + 15) if giro in (0, 180) else (x, z, x + 15, z + 20) for _, x, z, giro, _ in BOTTEGHE]
+# I tetti piani di gilda e biblioteca, coi merli sul fronte: x0, x1, ultima riga, quota del tetto.
+TETTI = [(14, 42, 53, 9 + 6), (18, 31, 35, 12 + 6)]
 
 # I volumi segnaposto: x0, z0, x1, z1 (comprese), altezza in strati, nome. Muro babilonese, i merli in cima.
 VOLUMI = [
-    (14, 40, 42, 51, 9, 'Gilda degli avventurieri'),
-    (19, 22, 31, 30, 8, 'Biblioteca'),
     (68, 98, 90, 106, 5, 'Case del fondo'),
     (20, 60, 31, 68, 6, 'Case delle corti'),
     (4, 22, 16, 30, 6, 'Case alte'),
@@ -170,7 +170,7 @@ SOLIDI = PIENI | {'K', 'e'}
 
 
 def scolpisci(pieno):
-    """Toglie le celle piene che nessuno vede (tutte e sei le vicine sono piene), e veste quelle che restano."""
+    """Veste di muro babilonese le celle piene che si vedono (una delle sei vicine non è piena); le altre restano contenimento."""
     fuori = {}
     for (x, s, z), c in pieno.items():
         if c not in PIENI or c == 'B':
@@ -185,8 +185,8 @@ def scolpisci(pieno):
             if pieno.get((vx, vs, vz)) not in SOLIDI:
                 vista = True
                 break
-        if vista:
-            fuori[(x, s, z)] = 'B' if c == 'B' else 'F'
+        # Le celle nascoste restano (contenimento): un vuoto dentro una terrazza sarebbe un posto in cui finire, per la fisica.
+        fuori[(x, s, z)] = 'F' if vista else 'C'
     # Il bordo delle terrazze verso il vuoto: la lastra col bordo blu, girata verso il salto.
     for (x, s, z), c in list(fuori.items()):
         if c != 'K' or s == 0:
@@ -252,6 +252,13 @@ def acqua():
             else:
                 righe.append(f'bab_ruscello {x:g} {letto} {z + 0.5:g} 180')
     righe.append(f'cascata_stretta 48 15 {MONTE - 4} 0  // segnaposto: la cascata alta della parete')
+    righe.append('// Nel ruscello non si scende: un limite su ogni sua cella (fuori dai ponti), che non si vede e non ferma la camera.')
+    for z in range(PROFONDO):
+        if not ruscello(RUSCELLO[0], z) or ponte_di(z):
+            continue
+        q = quota_di(z)
+        for xr in RUSCELLO:
+            righe.append(f'limite {xr + 0.5:g} {max(q - 1, 0)} {z + 0.5:g} 0')
     righe.append('// I ponti ad arco: due bab_ponte affiancati, il piano alla quota della terrazza.')
     for z0, q in PONTI:
         if q == 0:
@@ -303,17 +310,15 @@ def edifici():
 
 def strutture():
     righe = []
-    righe.append('// La gilda (segnaposto: il volume e il portale; dentro la sala, il bancone, la bacheca, il deposito e il dojo verranno).')
-    righe.append('bab_portale 27.5 9 52.5 180')
-    righe.append('stendardo_gilda 22 9 52.4 0')
-    righe.append('stendardo_gilda 34 9 52.4 0')
-    righe.append('bacheca_incarichi 37.5 9 53 180  // segnaposto: la bacheca delle quest, fuori finché la sala non c\'è')
-    righe.append('baule 18.5 9 53.2 180  // segnaposto: il deposito personale')
+    righe.append('// La gilda: il portale blu davanti alla porta; dentro la sala, il bancone, la bacheca e il deposito (edifici/citta_gilda).')
+    righe.append('bab_portale 26.5 9 54.5 0')
+    righe.append('stendardo_gilda 22 9 54.4 0')
+    righe.append('stendardo_gilda 34 9 54.4 0')
     righe.append('// Il dojo della gilda: i manichini e lo spazio per i duelli.')
     for x, z in ((6.5, 42.5), (9.5, 42.5), (12.5, 42.5)):
         righe.append(f'manichino_allenamento {x:g} 9 {z:g} 180')
-    righe.append('// La biblioteca (segnaposto: il volume con la porta).')
-    righe.append('bab_porta 26.5 12 31.5 180')
+    righe.append('// La biblioteca: il portale blu davanti alla porta (edifici/citta_biblioteca).')
+    righe.append('bab_portale 23.5 12 36.5 0')
     righe.append('// L\'altare: il portale del dungeon contro la parete a est della cascata, i bracieri grandi in cerchio, le colonne.')
     righe.append('portale 64 15 7.7 180')
     for x, z in ((58, 9), (70, 9), (58, 16), (70, 16), (61, 18.5), (67, 18.5)):
@@ -351,6 +356,9 @@ def merli():
         q = quota_di(z0) + alto
         for x in range(x0, x1 + 1):
             righe.append(f'bab_merli {x + 0.5:g} {q} {z1 + 0.7:g} 180')
+    for x0, x1, z1, q in TETTI:
+        for x in range(x0, x1 + 1):
+            righe.append(f'bab_merli {x + 0.5:g} {q} {z1 + 0.7:g} 180')
     return righe
 
 
@@ -361,7 +369,7 @@ def testo():
         '// La città babilonese sulla parete della montagna (SNZ-363), dalla pianta approvata (SNZ-355, snz-355-citta-babilonese rev2).',
         '// Sei terrazze a quote di 3 m, dal fondo (0) all\'altare (+15); scalinate larghe 10 m ai due lati del ruscello, che scende in mezzo',
         '// alla città fino al fiume largo, che non si attraversa. Lo scrive prova/genera_citta_babilonese_livello.py: non si ritocca a mano.',
-        '// segnaposto: gli interni di gilda e biblioteca (volumi), la scalinata larga babilonese, la cascata alta, il banco del pescatore.',
+        '// segnaposto: gli arredi di gilda e biblioteca, la scalinata larga babilonese, la cascata alta, il banco del pescatore, i volumi delle case.',
         'nome citta',
         'tipo citta',
         'ambiente aperto autunno',
@@ -370,6 +378,7 @@ def testo():
         '',
         'legenda',
         'B contenimento',
+        'C contenimento',
         'F bab_muro_basso',
         'K bab_terrazza',
         '1 bab_terrazza_bordo 0',
@@ -403,7 +412,6 @@ def testo():
     righe.append(f'uscita ovest 0 1 {GALLERIA[0]}  // la galleria nel fianco ovest: il passaggio verso il campo base')
     righe.append('inizio 27 1 116  // sulla piazza, davanti alla taverna')
     righe.append('portale 64 16 10  // davanti al portale del dungeon, sulla terrazza dell\'altare')
-    righe.append('baule 18 10 53  // segnaposto: il deposito personale della gilda (in città non si apre)')
     righe.append(f'// lo spazio dell\'orologio (SNZ-135): x {OROLOGIO[0]}-{OROLOGIO[2]}, z {OROLOGIO[1]}-{OROLOGIO[3]}, sulla piazza; qui non va niente')
     return '\n'.join(righe) + '\n'
 

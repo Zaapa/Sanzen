@@ -1,0 +1,117 @@
+sanzen-livello 1
+// La biblioteca della città babilonese (SNZ-363): piena di libri, coi tavoli e il bancone della bibliotecaria, dove si
+// compreranno tomi magici e bastoni. 14 × 14 m, soffitto a 5 m.
+// segnaposto: scaffali, bancone e tavolo finché non ci sono gli arredi babilonesi.
+// Lo scrive prova/genera_citta_babilonese_interni.py: non si ritocca a mano.
+nome citta_biblioteca
+tipo edificio
+dimensioni 14 7 14
+
+legenda
+K bab_terrazza
+W bab_muro
+F bab_muro_basso
+
+strato 0
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
+
+strato 1
+WWWWWWWWWWWWWW
+W............W
+W............W
+W............W
+W............W
+W............W
+W............W
+W............W
+W............W
+W............W
+W............W
+W............W
+W............W
+WWWWWW..WWWWWW
+
+strato 4
+FFFFFFFFFFFFFF
+F............F
+F............F
+F............F
+F............F
+F............F
+F............F
+F............F
+F............F
+F............F
+F............F
+F............F
+F............F
+FFFFFFFFFFFFFF
+
+strato 5
+FFFFFFFFFFFFFF
+F............F
+F............F
+F............F
+F............F
+F............F
+F............F
+F............F
+F............F
+F............F
+F............F
+F............F
+F............F
+FFFFFFFFFFFFFF
+
+strato 6
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
+
+copie
+// Gli scaffali dei libri contro i muri (segnaposto: scaffale_alto_libri): a nord, a ovest e a est.
+scaffale_alto_libri 2.5 0 1.5 180
+scaffale_alto_libri 5.5 0 1.5 180
+scaffale_alto_libri 10.5 0 1.5 180
+scaffale_alto_libri 1.5 0 3.5 270
+scaffale_alto_libri 12.5 0 4.5 90
+scaffale_alto_libri 1.5 0 6.5 270
+scaffale_alto_libri 12.5 0 7.5 90
+scaffale_alto_libri 1.5 0 9.5 270
+scaffale_alto_libri 12.5 0 10.5 90
+// Il bancone della bibliotecaria (tomi magici e bastoni), al centro verso nord.
+bancone 6.5 0 4.5 180
+bancone 7.5 0 4.5 180
+bancone 8.5 0 4.5 180
+// Un tavolo di lettura.
+tavolo 9.5 0 9.4 0
+libri 10 0.75 9.4 30
+candela 9.8 0.75 9.2 0
+luce_lampada 7 3.6 7 0
+
+marcatori
+uscita sud 6 1 13
