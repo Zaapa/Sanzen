@@ -772,7 +772,14 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
 - A ogni salvataggio l'ospite serializza la partita (JSON, §8), la comprime (gzip), ne calcola lo
   SHA-256 e la invia a ogni client presente come messaggio affidabile, a blocchi da 32 KB. Il client
   ricompone, verifica l'hash e la scrive con la stessa scrittura atomica dell'ospite (temporaneo, poi
-  sostituzione, T-008); la partita compare così nel suo «Continua».
+  sostituzione, T-008); la partita compare così nel suo «Continua». **Questo invio è di T-012, che non è
+  ancora fatta**: oggi il client non riceve la partita e non la scrive sul suo disco (riceve solo il suo
+  personaggio, `CharacterOffer`). **Quando si farà** (decisione della persona del 18/12/2026, D-1 di
+  SNZ-305: «No, nascondili»), la copia data a un client **non porta il `memberId` degli altri
+  giocatori**, né in `members` né in `characters`: li tengono solo l'ospite e il server, e al client
+  arriva al più un alias che non serve a entrare al posto di un altro. Lo controlla già `test-membri`
+  (SNZ-306): ogni client scrive tutto ciò che riceve, e né lì né nella sua cartella dei salvataggi deve
+  comparire il `memberId` di un altro.
 - **Ingresso** (handshake, primo messaggio): il client manda `gameVersion`, `protocolVersion`,
   `contentHash` (§11.5), `memberId`, nome, `campaignId` e `revision` della sua copia (se ce l'ha).
   L'ospite risponde, nell'ordine: «Versione diversa» se `gameVersion` o `protocolVersion` non
