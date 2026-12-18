@@ -84,7 +84,7 @@ public sealed class SpecialArrowTests
     public void TheRealData_GiveTheArcherTheFireAndFrostArrows_WithTheNumbersOfTheDesign()
     {
         var real = ContentLoader.Load(new DirectoryContentSource(RepositoryPaths.GameData)).Value;
-        var archer = real.Classes.All.Single(each => each.BasicAttack is { } attack && real.Abilities.Get(attack).Targeting.Shape == TargetShape.Projectile);
+        var archer = real.Classes.All.Single(each => each.Parent is null && each.BasicAttack is { } attack && real.Abilities.Get(attack).Targeting.Shape == TargetShape.Projectile);
         var (fire, frost) = (real.Abilities.Get(archer.Abilities[0]), real.Abilities.Get(archer.Abilities[1]));
         var arrow = real.Projectiles.Get(real.Abilities.Get(archer.BasicAttack!.Value).Targeting.Projectile!.Value);
 
