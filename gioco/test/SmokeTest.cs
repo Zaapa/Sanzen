@@ -147,7 +147,8 @@ public partial class SmokeTest : Node
     private async Task<List<string>> Solo(string name, PackedScene scene) => name switch
     {
         "lavoro-a-mano" => await HandworkCheck.Run(this, scene),
-        _ => [$"--solo: nessuna prova si chiama «{name}» (ci sono: lavoro-a-mano)"],
+        "tiro" => await ShotCheck.Run(this, scene),
+        _ => [$"--solo: nessuna prova si chiama «{name}» (ci sono: lavoro-a-mano, tiro)"],
     };
 
     /// <summary>

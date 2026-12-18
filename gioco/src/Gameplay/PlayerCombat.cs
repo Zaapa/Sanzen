@@ -602,7 +602,7 @@ public partial class PlayerCombat : Node
 
             _nock.Shot(shot); // un tiro solo (D3): poi l'arco torna normale
             ShowNocked();
-            _weapon?.Strike();
+            _weapon?.Shot(); // l'arco resta in mano (SNZ-358)
             _bow.Loose((float)draw);
         }
     }

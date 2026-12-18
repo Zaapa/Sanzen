@@ -103,7 +103,8 @@ internal sealed class DrawMotion
         }
         else if (isHitting && !_strikesWithIt)
         {
-            Both(false, seconds, HurrySeconds);
+            // Per un pugno l'arma torna in fretta al suo posto; se va in mano resta lì: il colpo della pedina di chi tira è il tiro (SNZ-358).
+            Both(isDrawn, seconds, HurrySeconds);
         }
         else if (isHitting)
         {

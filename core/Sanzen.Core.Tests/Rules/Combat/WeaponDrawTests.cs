@@ -114,6 +114,28 @@ public class WeaponDrawTests
         Assert.False(bow.IsDrawn);
     }
 
+    // SNZ-358: l'arco è l'arma con cui si tira. Il tiro non lo ripone: tirato mirando (che lo estrae col comando) resta in mano finché non si
+    // ripreme il tasto; tirato senza averlo estratto, si ripone come la spada, 8 s dopo l'ultimo colpo.
+    [Fact]
+    public void TheBow_AfterAShot_StaysInHand()
+    {
+        var bow = new WeaponDraw(Parameters, strikesWithIt: false);
+        bow.Toggle();
+        bow.Shot();
+        Assert.True(bow.IsDrawn);
+        Wait(bow, 60);
+        Assert.True(bow.IsDrawn);
+        bow.Toggle();
+        Assert.False(bow.IsDrawn);
+
+        bow.Shot();
+        Assert.True(bow.IsDrawn);
+        Wait(bow, 7.9);
+        Assert.True(bow.IsDrawn);
+        Wait(bow, 0.2);
+        Assert.False(bow.IsDrawn);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
