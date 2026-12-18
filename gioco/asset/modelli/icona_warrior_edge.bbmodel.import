@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://co1ptmu4ispfp"
+path="res://.godot/imported/icona_warrior_edge.bbmodel-863beb2bdc15a8b7c49805901cc72f27.scn"
+
+[deps]
+
+source_file="res://asset/modelli/icona_warrior_edge.bbmodel"
+dest_files=["res://.godot/imported/icona_warrior_edge.bbmodel-863beb2bdc15a8b7c49805901cc72f27.scn"]
+
+[params]
+

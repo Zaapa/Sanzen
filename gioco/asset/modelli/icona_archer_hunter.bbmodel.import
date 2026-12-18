@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://c2o0m8hnqjiv0"
+path="res://.godot/imported/icona_archer_hunter.bbmodel-3bdf6025a1c6ea99c84746d490d6029d.scn"
+
+[deps]
+
+source_file="res://asset/modelli/icona_archer_hunter.bbmodel"
+dest_files=["res://.godot/imported/icona_archer_hunter.bbmodel-3bdf6025a1c6ea99c84746d490d6029d.scn"]
+
+[params]
+

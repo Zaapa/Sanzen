@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://47c7xic3y5up"
+path="res://.godot/imported/icona_hunter_breath.bbmodel-d8710b5842b2273ed05de66092e3fd41.scn"
+
+[deps]
+
+source_file="res://asset/modelli/icona_hunter_breath.bbmodel"
+dest_files=["res://.godot/imported/icona_hunter_breath.bbmodel-d8710b5842b2273ed05de66092e3fd41.scn"]
+
+[params]
+
