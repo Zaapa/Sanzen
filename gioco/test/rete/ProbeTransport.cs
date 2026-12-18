@@ -101,9 +101,9 @@ public sealed class ProbeTransport : ITransportFactory
         return error;
     }
 
-    public IRelayHost? OpenRelay(MultiplayerPeer hostPeer, RelayParameters relay, byte[] groupKey, string bindAddress)
+    public IRelayHost? OpenRelay(MultiplayerPeer hostPeer, RelayParameters relay, byte[] groupKey, string bindAddress, uint fixedMatch = 0)
     {
-        var host = _inner.OpenRelay(hostPeer, relay, groupKey, bindAddress);
+        var host = _inner.OpenRelay(hostPeer, relay, groupKey, bindAddress, fixedMatch);
         _gameRelay = host is not null;
         return host;
     }

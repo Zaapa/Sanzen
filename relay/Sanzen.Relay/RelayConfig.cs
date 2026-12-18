@@ -45,7 +45,44 @@ public static class RelayConfig
     /// La chiave del gruppo dal suo file: 32 cifre esadecimali (spazi e a capo intorno ammessi). L'errore
     /// non riporta mai il contenuto del file.
     /// </summary>
-    public static byte[]? LoadGroupKey(string path, out string? error)
+    public static byte[]? LoadGroupKey(string path, out string? error) => LoadHex(path, RelayOpenRequest.GroupKeyLength, "della chiave del gruppo", out error);
+
+    /// <summary>
+    /// Le partite fisse (SNZ-295): il segreto (16 cifre esadecimali) e la chiave del server (32) dai loro file. Un file che manca o non
+    /// è una chiave, o una chiave del server uguale a quella del gruppo (K-3), è un errore: il relay non parte. L'errore non riporta
+    /// mai il contenuto dei file.
+    /// </summary>
+    public static IReadOnlyList<FixedMatch>? LoadFixedMatches(RelayOptions options, byte[] groupKey, out string? error)
+    {
+        var loaded = new List<FixedMatch>();
+        foreach (var f in options.FixedMatches)
+        {
+            var secret = LoadHex(f.SecretFile, sizeof(ulong), $"del segreto della partita fissa {f.MatchNumber}", out error);
+            if (secret is null)
+            {
+                return null;
+            }
+
+            var key = LoadHex(f.ServerKeyFile, RelayFixedRequest.ServerKeyLength, $"della chiave del server della partita fissa {f.MatchNumber}", out error);
+            if (key is null)
+            {
+                return null;
+            }
+
+            if (System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(key, groupKey))
+            {
+                error = $"la chiave del server della partita fissa {f.MatchNumber} è uguale alla chiave del gruppo: crea una chiave del server sua (relay/README.md)";
+                return null;
+            }
+
+            loaded.Add(new FixedMatch(f.MatchNumber, System.Buffers.Binary.BinaryPrimitives.ReadUInt64BigEndian(secret), key, f.MaxLinks));
+        }
+
+        error = null;
+        return loaded;
+    }
+
+    private static byte[]? LoadHex(string path, int bytes, string what, out string? error)
     {
         string text;
         try
@@ -54,18 +91,57 @@ public static class RelayConfig
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
-            error = $"file della chiave del gruppo non leggibile ({e.GetType().Name})";
+            error = $"file {what} non leggibile ({e.GetType().Name})";
             return null;
         }
 
-        if (text.Length != RelayOpenRequest.GroupKeyLength * 2 || !text.All(char.IsAsciiHexDigit))
+        if (text.Length != bytes * 2 || !text.All(char.IsAsciiHexDigit))
         {
-            error = "il file della chiave del gruppo deve contenere 32 cifre esadecimali (128 bit)";
+            error = $"il file {what} deve contenere {bytes * 2} cifre esadecimali ({bytes * 8} bit)";
             return null;
         }
 
         error = null;
         return Convert.FromHexString(text);
+    }
+
+    /// <summary>Al più una partita fissa nella Versione 1 (S-5), col numero diverso da 0, i due file e i legami da 1 a 8.</summary>
+    private static string? ValidateFixedMatches(IReadOnlyList<FixedMatchOptions>? fixedMatches)
+    {
+        if (fixedMatches is null)
+        {
+            return "fixedMatches non può essere null";
+        }
+
+        if (fixedMatches.Count > 1)
+        {
+            return "fixedMatches: al più una partita fissa";
+        }
+
+        foreach (var f in fixedMatches)
+        {
+            if (f is null)
+            {
+                return "fixedMatches: una voce vuota";
+            }
+
+            if (f.MatchNumber == 0)
+            {
+                return "fixedMatches: matchNumber va da 1 a 4294967295";
+            }
+
+            if (string.IsNullOrWhiteSpace(f.SecretFile) || string.IsNullOrWhiteSpace(f.ServerKeyFile))
+            {
+                return "fixedMatches: secretFile e serverKeyFile sono obbligatori";
+            }
+
+            if (f.MaxLinks is < 1 or > RelayPending.MaxPorts)
+            {
+                return $"fixedMatches: maxLinks va da 1 a {RelayPending.MaxPorts}";
+            }
+        }
+
+        return null;
     }
 
     private static string? Validate(RelayOptions o)
@@ -102,6 +178,11 @@ public static class RelayConfig
             return "limits non può essere null";
         }
 
+        if (ValidateFixedMatches(o.FixedMatches) is { } fixedError)
+        {
+            return fixedError;
+        }
+
         return (l.MaxMatches, l.MaxMatchesPerHostAddress, l.MaxLinksPerMatch) switch
         {
             ( < 1, _, _) => "limits.maxMatches deve essere almeno 1",
@@ -115,6 +196,7 @@ public static class RelayConfig
             _ when l.FailureWindowSeconds < 1 => "limits.failureWindowSeconds deve essere almeno 1",
             _ when l.BlockMinutes < 1 => "limits.blockMinutes deve essere almeno 1",
             _ when l.ClockSkewSeconds is < 1 or > 600 => "limits.clockSkewSeconds va da 1 a 600",
+            _ when l.FixedLeaseHours is not (>= 2 and <= 168) => "limits.fixedLeaseHours va da 2 a 168 (il server rinnova ogni ora)",
             _ => null,
         };
     }

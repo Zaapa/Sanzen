@@ -33,6 +33,21 @@ public enum RelayMessageKind : byte
     /// <summary>Controllo: il client chiede se il suo <c>JOIN</c> è stato rifiutato per partita al completo (dalla versione 2).</summary>
     Ask = (byte)'A',
 
+    /// <summary>
+    /// Controllo: il server dedicato apre la partita fissa della configurazione del relay, con l'HMAC della chiave del server
+    /// (dalla versione 3, SNZ-295; <see cref="RelayFixedRequest"/>).
+    /// </summary>
+    Claim = (byte)'F',
+
+    /// <summary>Risposta a <see cref="Claim"/>: numero e segreto della partita fissa, gettone nuovo, durata dell'affitto (<see cref="RelayClaimed"/>).</summary>
+    Claimed = (byte)'f',
+
+    /// <summary>Controllo: il server dedicato rinnova l'affitto della partita fissa, col gettone e l'HMAC della chiave del server (dalla versione 3).</summary>
+    Renew = (byte)'N',
+
+    /// <summary>Risposta a <see cref="Renew"/>: la durata del nuovo affitto (<see cref="RelayRenewed"/>).</summary>
+    Renewed = (byte)'n',
+
     /// <summary>Controllo: chiunque chiede la versione del protocollo del relay («Relay da aggiornare»).</summary>
     Probe = (byte)'V',
 

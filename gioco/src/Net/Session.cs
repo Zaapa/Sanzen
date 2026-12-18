@@ -152,6 +152,12 @@ public partial class Session : Node
     /// </summary>
     public bool RelayOnly { get; set; }
 
+    /// <summary>
+    /// Il numero della partita fissa del relay (il server dedicato, SNZ-295), o 0. Con un numero la chiave di <see cref="GroupKeySource"/>
+    /// è quella del server, e la partita si prende con <c>CLAIM</c>: il codice d'invito non cambia fra un avvio e l'altro.
+    /// </summary>
+    public uint FixedMatch { get; set; }
+
     /// <summary>Sul client: l'ultima uscita dalla partita è stata del server dedicato che si è fermato, e l'ha detto prima.</summary>
     public bool HostStopped { get; private set; }
 
@@ -359,7 +365,7 @@ public partial class Session : Node
             return;
         }
 
-        var host = Transport.OpenRelay(peer, relay, key!, Settings.HostBindAddress);
+        var host = Transport.OpenRelay(peer, relay, key!, Settings.HostBindAddress, FixedMatch);
         if (host is null)
         {
             return;
@@ -389,6 +395,16 @@ public partial class Session : Node
 
         RelayFailure = _relayHost.Status == RelayHostStatus.Failed ? _relayHost.FailureCode : null;
         UpdateInvite();
+        if (RelayOnly)
+        {
+            // Il server dedicato: nel registro né il codice né l'indirizzo del relay (L-1, L-3).
+            GD.Print(_relayHost is { Status: RelayHostStatus.Open, Ticket: { } ticket }
+                ? $"{Tag} {ticket} aperta sul relay: codice d'invito solo dal relay"
+                : $"{Tag} partita non sul relay: chi gioca cade, e rientra con lo stesso codice quando torna");
+            RelayChanged?.Invoke();
+            return;
+        }
+
         GD.Print(RelayFailure is null
             ? $"{Tag} partita aperta sul relay: {Invite}"
             : $"{Tag} partita non sul relay ({RelayFailure}): {Invite}");

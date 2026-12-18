@@ -79,6 +79,12 @@ public partial class Main
             GD.Print($"{ServerTag} avviato senza --headless: il server non ha bisogno della finestra");
         }
 
+        if (config.RelayMatch is not { } fixedMatch)
+        {
+            StopServer("manca relayMatch in server.json: il numero della partita fissa (fixedMatches nella configurazione del relay)");
+            return;
+        }
+
         var session = Session;
         session.Relay = ServerOptions.RelayFrom(config, session.Relay);
         if (session.Relay is not { Address.Length: > 0 })
@@ -100,6 +106,7 @@ public partial class Main
         session.GroupKeySource = () => key;
         session.HostPlays = false;
         session.RelayOnly = true;
+        session.FixedMatch = fixedMatch;
         session.AdmitsMember = config.AcceptNewMembers ? null : IsMemberOfServerCampaign;
         session.RelayChanged += WriteInvite;
         session.PlayersChanged += OnServerPlayersChanged;
@@ -116,8 +123,7 @@ public partial class Main
         AddChild(ServerClock());
         GD.Print($"{ServerTag} partita {campaign.CampaignId:D} aperta senza personaggio proprio, porta locale {config.Port} (UDP) su {session.Settings.HostBindAddress}, "
             + $"{campaign.Characters.Count} personaggi, al più {NetProtocol.MaxPlayers} giocatori; salvataggio ogni {config.AutosaveMinutes} minuti, "
-            + $"{config.BackupsKept} copie di riserva; mondo fermo senza giocatori: {(config.PauseWhenEmpty ? "sì" : "no")}"
-            + (config.RelayMatch is { } match ? $"; partita fissa {match} del relay non ancora usata (SNZ-295)" : string.Empty));
+            + $"{config.BackupsKept} copie di riserva; mondo fermo senza giocatori: {(config.PauseWhenEmpty ? "sì" : "no")}; partita fissa {fixedMatch} del relay");
         TellEnrolment();
     }
 

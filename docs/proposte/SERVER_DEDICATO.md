@@ -345,6 +345,22 @@ e messaggi in `core/Sanzen.Core/Net/Relay/`):
 10. **Il log del relay**, come RELAY §5.3: `CLAIM` accettato o rifiutato (col motivo), ripresa, rinnovo,
     scadenza, chiusura; mai chiave, segreto, gettone né indirizzi interi.
 
+**Com'è stata fatta (SNZ-295)**, dove la forma precisa più dei punti di sopra (relay/README.md, «Il
+protocollo in breve», punto 8; i tipi in `core/Sanzen.Core/Net/Relay/`):
+
+- `CLAIM` e `RENEW` hanno la stessa forma di 64 byte: [intestazione][numero 4][gettone 8, a zero nel
+  `CLAIM`][nonce 8][istante 8][HMAC 32]. Il nonce è di **64 bit** (non 128 come in `OPEN`), perché `RENEW`
+  porta anche il gettone e la richiesta resta di 64 byte; l'HMAC copre l'intestazione, quindi il tipo.
+- Risposte: `CLAIMED` [numero][segreto][gettone][affitto in secondi], 28 byte; `RENEWED` [numero][affitto],
+  12 byte. Un rifiuto nuovo, `TakenOver` (7): lo riceve solo chi manda il gettone che la partita fissa
+  aveva prima dell'ultima ripresa, e non conta come credenziale sbagliata; così il server distingue
+  «ripresa da un altro» (S-8) da «il relay non la ha più».
+- Il server manda col `CLAIM` anche la domanda della versione (`PROBE`): se il relay risponde a quella e
+  tace al `CLAIM`, il registro dice «rifiutata» (chiave o numero), altrimenti «persa» (R-3). I tempi sono
+  in `FixedMatchPlan` (5 s raddoppiando fino a 60 s, `RENEW` ogni ora, 30 s senza risposte).
+- `relayMatch` in `server.json` è obbligatorio: senza, il server non parte. Il relay scrive ogni ora la
+  riga della partita fissa col contatore delle riprese (R-4); `limits.fixedLeaseHours` va da 2 a 168.
+
 **Le condizioni di sicurezza di SD-11** (le giudica il parere di SD-4, prima che il relay nuovo vada sul
 server):
 

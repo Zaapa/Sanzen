@@ -28,8 +28,8 @@ public sealed class RecordingTransport(ITransportFactory inner, string file) : I
         return error;
     }
 
-    public IRelayHost? OpenRelay(MultiplayerPeer hostPeer, RelayParameters relay, byte[] groupKey, string bindAddress) =>
-        inner.OpenRelay(hostPeer, relay, groupKey, bindAddress);
+    public IRelayHost? OpenRelay(MultiplayerPeer hostPeer, RelayParameters relay, byte[] groupKey, string bindAddress, uint fixedMatch = 0) =>
+        inner.OpenRelay(hostPeer, relay, groupKey, bindAddress, fixedMatch);
 
     public void Poll() => inner.Poll();
 

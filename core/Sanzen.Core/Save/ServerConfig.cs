@@ -17,8 +17,11 @@ namespace Sanzen.Core.Save;
 /// <param name="CampaignName">Il nome della partita nuova.</param>
 /// <param name="Port">La porta UDP locale del peer ENet, da cui il server parla col relay: non si apre nel firewall.</param>
 /// <param name="BindAddress">L'indirizzo locale del peer ENet (U-7): <c>0.0.0.0</c> (tutte le interfacce) o un IPv4, per esempio il loopback se il relay sta sulla stessa macchina.</param>
-/// <param name="RelayKeyFile">Il file con la chiave che apre la partita sul relay; relativo alla cartella del server.</param>
-/// <param name="RelayMatch">Il numero della partita fissa del relay (SD-11, SNZ-295); finché il relay non la conosce non si usa.</param>
+/// <param name="RelayKeyFile">Il file con la chiave del server, che prende la partita fissa sul relay (S-1); relativo alla cartella del server.</param>
+/// <param name="RelayMatch">
+/// Il numero della partita fissa del relay (<c>fixedMatches</c> nella sua configurazione; SD-11, SNZ-295). Il server non parte senza:
+/// si entra solo da lì, e il codice d'invito non cambia.
+/// </param>
 /// <param name="RelayAddress">L'IPv4 del relay; <c>null</c>: quello di <c>parametri.json</c>.</param>
 /// <param name="RelayClientPort">La porta dei client del relay; <c>null</c>: quella di <c>parametri.json</c>.</param>
 /// <param name="RelayControlPort">La porta di controllo del relay; <c>null</c>: quella di <c>parametri.json</c>.</param>

@@ -8,12 +8,16 @@
 #   aldo, bruna (res://test/rete/server_probe.tscn) entrano col codice via relay, creano il personaggio, controllano che il
 #            server non abbia un personaggio, si vedono, si muovono, chiedono un nemico dalla console e lo colpiscono, escono;
 #   poi il server resta vuoto -VuotoSec secondi: la partita non cambia (niente tempo, niente salvataggi);
+#   relay-2  il relay si ferma e riparte (SNZ-295): il server riprende da solo la partita fissa col CLAIM, e il codice d'invito
+#            resta lo stesso;
 #   aldo-2, bruna-2  le stesse cartelle (lo stesso memberId) rientrano: ritrovano il personaggio dov'erano usciti, e l'ora del
 #            gioco quasi uguale a quella dell'uscita (il mondo era fermo);
 #   Ctrl+Break al server (il segnale di chiusura, come Ctrl+C o systemctl stop): salva ed esce;
 #   server-2 la stessa cartella con "acceptNewMembers": false: riprende la partita di server.json;
 #   carla    un giocatore nuovo: resta nel menu con "Questa partita non accoglie nuovi giocatori";
 #   aldo-3   un membro: entra e resta; al Ctrl+Break del server torna al menu con "Il server si e' fermato", e il server lo salva.
+# La partita del server e' la partita fissa del relay (SNZ-295): numero e segreto nella configurazione del relay, chiave del server
+# diversa da quella del gruppo; il codice d'invito e' lo stesso dopo il riavvio del relay e dopo quello del server.
 # Lo script misura la memoria e il processore del server, controlla la partita e le copie di riserva sul disco del server, e cerca
 # nei registri del server memberId interi, la chiave e il codice d'invito (L-1).
 # Esce con 0 se ogni client chiude con 0, senza righe d'errore del motore, e i controlli passano.
@@ -58,21 +62,32 @@ $ultimoLegame = $PortaBase + 27
 $cartellaServer = Join-Path $Cartella 'server'
 New-Item -ItemType Directory -Force -Path $cartellaServer | Out-Null
 
-# La chiave di prova: 128 bit casuali, solo in un file sotto la cartella della prova. Il relay di oggi apre le partite con OPEN e la
-# chiave del gruppo: finche' la partita fissa (SNZ-295) non c'e', la chiave del server e' quella.
-$byte = New-Object byte[] 16
-$generatore = [System.Security.Cryptography.RandomNumberGenerator]::Create()
-$generatore.GetBytes($byte)
-$generatore.Dispose()
-$chiave = ([System.BitConverter]::ToString($byte) -replace '-', '').ToLowerInvariant()
+# Le chiavi di prova, casuali, solo in file sotto la cartella della prova: la chiave del gruppo (del relay), la chiave del server
+# (la stessa nel file del relay e in quello del server, qui uno solo) e il segreto della partita fissa (64 bit).
+function New-Esadecimale([int]$Quanti) {
+    $byte = New-Object byte[] $Quanti
+    $generatore = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+    $generatore.GetBytes($byte)
+    $generatore.Dispose()
+    return ([System.BitConverter]::ToString($byte) -replace '-', '').ToLowerInvariant()
+}
+$chiave = New-Esadecimale 16
 $fileChiave = Join-Path $cartellaServer 'chiave-server'
 [System.IO.File]::WriteAllText($fileChiave, $chiave)
+$chiaveGruppo = New-Esadecimale 16
+$fileChiaveGruppo = Join-Path $Cartella 'chiave-gruppo'
+[System.IO.File]::WriteAllText($fileChiaveGruppo, $chiaveGruppo)
+$segreto = New-Esadecimale 8
+$fileSegreto = Join-Path $Cartella 'segreto-server'
+[System.IO.File]::WriteAllText($fileSegreto, $segreto)
+$partitaFissa = 20260 + ($PortaBase % 1000)
 $configurazione = [ordered]@{
     enabled = $true; listenAddress = '127.0.0.1'; clientPort = $portaClientRelay; controlPort = $portaControllo
-    linkPortFirst = $primoLegame; linkPortLast = $ultimoLegame; groupKeyFile = $fileChiave
+    linkPortFirst = $primoLegame; linkPortLast = $ultimoLegame; groupKeyFile = $fileChiaveGruppo
+    fixedMatches = @([ordered]@{ matchNumber = $partitaFissa; secretFile = $fileSegreto; serverKeyFile = $fileChiave; maxLinks = 4 })
     limits = [ordered]@{ maxMatches = 4; maxMatchesPerHostAddress = 1; maxLinksPerMatch = 4; matchMbitPerSecond = 6.0
         idleSeconds = 30; maxMatchHours = 12; requestsPerSecond = 50; failuresBeforeBlock = 5; failureWindowSeconds = 60
-        blockMinutes = 10; clockSkewSeconds = 60 }
+        blockMinutes = 10; clockSkewSeconds = 60; fixedLeaseHours = 12 }
 }
 $fileConfigurazione = Join-Path $Cartella 'relay.json'
 [System.IO.File]::WriteAllText($fileConfigurazione, ($configurazione | ConvertTo-Json -Depth 4))
@@ -82,7 +97,7 @@ $fileServerJson = Join-Path $cartellaServer 'server.json'
 $copieTenute = 3
 $impostazioniServer = [ordered]@{
     schemaVersion = 1; campaign = 'nuova'; campaignName = 'Sanzen di prova'; port = $portaServer; bindAddress = '127.0.0.1'
-    relayKeyFile = 'chiave-server'; relayAddress = '127.0.0.1'; relayClientPort = $portaClientRelay; relayControlPort = $portaControllo
+    relayKeyFile = 'chiave-server'; relayMatch = $partitaFissa; relayAddress = '127.0.0.1'; relayClientPort = $portaClientRelay; relayControlPort = $portaControllo
     acceptNewMembers = $true; autosaveMinutes = 0.1; backupsKept = $copieTenute; pauseWhenEmpty = $true
 }
 [System.IO.File]::WriteAllText($fileServerJson, ($impostazioniServer | ConvertTo-Json))
@@ -102,8 +117,8 @@ $argomentiServer = @('--server', "--cartella=$cartellaServer")
 $sonda = 'res://test/rete/server_probe.tscn'
 $relayClient = @('--relay-address=127.0.0.1', "--relay-client-port=$portaClientRelay", "--relay-control-port=$portaControllo", '--relay-poll=0.5', '--lan=none')
 
-function Start-Relay {
-    $nomeLog = "$prefisso-relay.log"
+function Start-Relay([string]$Nome = 'relay') {
+    $nomeLog = "$prefisso-$Nome.log"
     $riga = (@('dotnet', $relayDll, '--config', $fileConfigurazione) | ForEach-Object { ConvertTo-ArgomentoCmd $_ }) -join ' '
     $info = New-Object System.Diagnostics.ProcessStartInfo
     $info.FileName = Join-Path $env:SystemRoot 'System32\cmd.exe'
@@ -112,9 +127,25 @@ function Start-Relay {
     $info.CreateNoWindow = $true
     $info.WorkingDirectory = $script:Radice
     $p = [System.Diagnostics.Process]::Start($info)
-    Write-Host "avviato relay (PID $($p.Id))"
-    return [pscustomobject]@{ Nome = 'relay'; Processo = $p; Log = $nomeLog }
+    Write-Host "avviato $Nome (PID $($p.Id))"
+    $voce = [pscustomobject]@{ Nome = $Nome; Processo = $p; Log = $nomeLog }
+    $inizio = Get-Date
+    while (-not (Select-String -LiteralPath (Join-Path $script:Log $nomeLog) -SimpleMatch 'avvio:' -Quiet -ErrorAction SilentlyContinue)) {
+        if ($p.HasExited) { throw "Il relay $Nome e' uscito all'avvio (build/log/$nomeLog)." }
+        if (((Get-Date) - $inizio).TotalSeconds -gt 30) { throw "Il relay $Nome non e' partito entro 30 s." }
+        Start-Sleep -Milliseconds 200
+    }
+    return $voce
 }
+
+# Ferma il relay per PID (il cmd e il suo dotnet), come un riavvio del servizio.
+function Stop-Relay([object]$Voce) {
+    & (Join-Path $env:SystemRoot 'System32\taskkill.exe') /PID $Voce.Processo.Id /T /F | Out-Null
+    $Voce.Processo.WaitForExit()
+    Write-Host "fermato $($Voce.Nome) (PID $($Voce.Processo.Id))"
+}
+function Get-Codice { return (Get-Content -LiteralPath $fileInvito -Raw).Trim() }
+function Get-Righe([object]$Voce, [string]$Testo) { return @(Select-String -LiteralPath (Join-Path $script:Log $Voce.Log) -SimpleMatch $Testo -ErrorAction SilentlyContinue).Count }
 
 # Il client: la sua cartella dei salvataggi (quindi il suo memberId) e il file del suo stato restano uguali quando rientra.
 function Start-Client([string]$Nome, [string]$Personaggio, [string]$Altro, [string]$AltroPersonaggio, [int]$Lato, [int]$PortaLocale, [bool]$Prima, [string]$Modo = 'gioca') {
@@ -284,21 +315,19 @@ function Wait-Uscita([object[]]$Giro) {
 }
 
 $relay = $null
+$relay2 = $null
+$codiceUno = ''
 $server = $null
 $server2 = $null
 $client = @()
 $script:controlli = @()
 $script:Inizio = Get-Date
 try {
-    $relay = Start-Relay
-    while (-not (Select-String -LiteralPath (Join-Path $script:Log $relay.Log) -SimpleMatch 'avvio:' -Quiet -ErrorAction SilentlyContinue)) {
-        if ($relay.Processo.HasExited) { throw "Il relay e' uscito all'avvio (build/log/$($relay.Log))." }
-        if (((Get-Date) - $script:Inizio).TotalSeconds -gt 30) { throw 'Il relay non e'' partito entro 30 s.' }
-        Start-Sleep -Milliseconds 200
-    }
+    $relay = Start-Relay 'relay'
 
     # Il server: il gioco vero, senza scena di prova. La partita nuova finisce in server.json.
     $server = Start-Server 'server'
+    $codiceUno = Get-Codice
     $idPartita = (Get-Content -LiteralPath $fileServerJson -Raw | ConvertFrom-Json).campaign
     $script:controlli += [pscustomobject]@{ Ok = ($idPartita -match '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'); Testo = "la partita nuova e' scritta in server.json: $idPartita" }
     Add-Fase 'vuoto, prima' (Watch-Server $server $VuotoSec $null)
@@ -321,6 +350,18 @@ try {
     $ferma = $null -ne $dopoGiro -and $null -ne $dopoVuoto -and $dopoVuoto.revision -eq $dopoGiro.revision -and (($dopoVuoto.time | ConvertTo-Json -Compress) -eq ($dopoGiro.time | ConvertTo-Json -Compress))
     $script:controlli += [pscustomobject]@{ Ok = $ferma; Testo = "a server vuoto la partita non cambia per $VuotoSec s: revisione $($dopoGiro.revision) -> $($dopoVuoto.revision), ora $($dopoGiro.time | ConvertTo-Json -Compress) -> $($dopoVuoto.time | ConvertTo-Json -Compress)" }
 
+    # Il relay si riavvia (SNZ-295): il server se ne accorge, riprende la partita fissa col CLAIM e il codice non cambia.
+    $aperteprima = Get-Righe $server 'aperta sul relay: codice'
+    Stop-Relay $relay
+    $relay2 = Start-Relay 'relay-2'
+    $persa = Wait-Riga $server 'partita fissa persa' 60
+    $inizioRipresa = Get-Date
+    while ((Get-Righe $server 'aperta sul relay: codice') -le $aperteprima -and ((Get-Date) - $inizioRipresa).TotalSeconds -lt 90) { Start-Sleep -Milliseconds 300 }
+    $ripresaRelay = (Get-Righe $server 'aperta sul relay: codice') -gt $aperteprima
+    $stessoCodice = (Get-Codice) -eq $codiceUno
+    $script:controlli += [pscustomobject]@{ Ok = $persa -and $ripresaRelay -and $stessoCodice
+        Testo = "al riavvio del relay il server perde la partita fissa ($persa), la riprende da solo ($ripresaRelay) e il codice d'invito e' lo stesso ($stessoCodice)" }
+
     # Rientrano con la stessa cartella: ritrovano il personaggio, e l'ora del gioco dell'uscita.
     # Si muovono verso l'esterno, come la prima volta: verso il centro ci sono i nemici uccisi.
     $giro = @((Start-Client 'aldo-2' 'Aldo' 'bruna' 'Bruna' 0 ($PortaBase + 3) $false), (Start-Client 'bruna-2' 'Bruna' 'aldo' 'Aldo' 1 ($PortaBase + 4) $false))
@@ -342,6 +383,8 @@ try {
     $json.acceptNewMembers = $false
     [System.IO.File]::WriteAllText($fileServerJson, ($json | ConvertTo-Json))
     $server2 = Start-Server 'server-2'
+    $stessoDopoServer = (Get-Codice) -eq $codiceUno
+    $script:controlli += [pscustomobject]@{ Ok = $stessoDopoServer; Testo = "al riavvio del server il codice d'invito e' lo stesso: $stessoDopoServer" }
     $ripresa = Test-Riga $server2 "partita $idPartita"
     $chiuse = Test-Riga $server2 'iscrizioni chiuse'
     $script:controlli += [pscustomobject]@{ Ok = $ripresa -and $chiuse; Testo = "al riavvio il server riprende la partita di server.json ($ripresa), con le iscrizioni chiuse ($chiuse)" }
@@ -369,7 +412,7 @@ catch {
 }
 finally {
     Stop-ProcessiProva $client
-    foreach ($voce in @($server2, $server, $relay)) {
+    foreach ($voce in @($server2, $server, $relay2, $relay)) {
         if ($null -ne $voce -and -not $voce.Processo.HasExited) {
             Write-Host "Chiudo $($voce.Nome) (PID $($voce.Processo.Id))."
             & (Join-Path $env:SystemRoot 'System32\taskkill.exe') /PID $voce.Processo.Id /T /F | Out-Null
@@ -424,18 +467,23 @@ $copie = @(Get-Copie).Count
 $fatte = @(foreach ($voce in @($server, $server2)) { if ($null -ne $voce) { Select-String -LiteralPath (Join-Path $script:Log $voce.Log) -SimpleMatch 'copia di riserva riserva/' } }).Count
 $script:controlli += [pscustomobject]@{ Ok = $copie -ge 1 -and $copie -le $copieTenute -and $fatte -gt $copieTenute; Testo = "copie di riserva: $fatte fatte, $copie restano (al piu' $copieTenute)" }
 
-# Il relay: la partita aperta dal server.
-$logRelay = Join-Path $script:Log "$prefisso-relay.log"
-$aperta = (Test-Path -LiteralPath $logRelay) -and [bool](Select-String -LiteralPath $logRelay -Pattern 'partita \d+ aperta' -Quiet)
-$script:controlli += [pscustomobject]@{ Ok = $aperta; Testo = "log del relay: partita aperta dal server $aperta" }
+# I relay: la partita fissa aperta dal server col CLAIM, prima e dopo il riavvio; nessuna partita aperta con OPEN.
+$aperta = @(foreach ($nome in 'relay', 'relay-2') {
+    $logRelay = Join-Path $script:Log "$prefisso-$nome.log"
+    (Test-Path -LiteralPath $logRelay) -and [bool](Select-String -LiteralPath $logRelay -SimpleMatch "partita fissa $partitaFissa aperta col CLAIM" -Quiet)
+    (Test-Path -LiteralPath $logRelay) -and -not [bool](Select-String -LiteralPath $logRelay -Pattern '^\S+ sanzen-relay: partita \d+ aperta' -Quiet)
+})
+$script:controlli += [pscustomobject]@{ Ok = @($aperta | Where-Object { -not $_ }).Count -eq 0; Testo = "log dei due relay: la partita fissa $partitaFissa aperta col CLAIM e nessuna con OPEN: $($aperta -join ', ')" }
 
-# L-1: la chiave e il codice di formato 2 (col segreto) in nessun log; nei registri del server nessun memberId intero.
+# L-1: le chiavi, il segreto e il codice di formato 2 (col segreto) in nessun log; nei registri del server nessun memberId intero.
 $codiceCorpo = if (Test-Path -LiteralPath $fileInvito) { (Get-Content -LiteralPath $fileInvito -Raw).Trim() -replace '^SNZ-', '' } else { '' }
 $trapelati = @(Get-ChildItem -LiteralPath $script:Log -Filter "$prefisso-*.log" | Where-Object {
     $testo = Get-Content -LiteralPath $_.FullName -Raw
-    ($null -ne $testo) -and ($testo.ToLowerInvariant().Contains($chiave) -or ($codiceCorpo -ne '' -and $testo.ToUpperInvariant().Contains($codiceCorpo)))
+    $segretoDecimale = [System.UInt64]::Parse($segreto, [System.Globalization.NumberStyles]::HexNumber).ToString([System.Globalization.CultureInfo]::InvariantCulture)
+    ($null -ne $testo) -and ($testo.ToLowerInvariant().Contains($chiave) -or $testo.ToLowerInvariant().Contains($chiaveGruppo) -or $testo.ToLowerInvariant().Contains($segreto) -or `
+        $testo.Contains($segretoDecimale) -or ($codiceCorpo -ne '' -and $testo.ToUpperInvariant().Contains($codiceCorpo)))
 } | ForEach-Object { $_.Name })
-$script:controlli += [pscustomobject]@{ Ok = $trapelati.Count -eq 0; Testo = "chiave e codice di formato 2 assenti dai log: $($trapelati.Count -eq 0) $($trapelati -join ', ')" }
+$script:controlli += [pscustomobject]@{ Ok = $trapelati.Count -eq 0; Testo = "chiavi, segreto e codice di formato 2 assenti dai log: $($trapelati.Count -eq 0) $($trapelati -join ', ')" }
 $membriClient = @(foreach ($chi in 'aldo', 'bruna', 'carla') {
     $file = Join-Path $Cartella "$chi/salvataggi/settings.json"
     if (Test-Path -LiteralPath $file) { (Get-Content -LiteralPath $file -Raw | ConvertFrom-Json).memberId }

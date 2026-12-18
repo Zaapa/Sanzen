@@ -15,9 +15,11 @@ public static class RelayWire
 {
     /// <summary>
     /// La versione del protocollo del relay, distinta da <c>protocolVersion</c> del gioco. 2 dalla SNZ-74
-    /// (<c>RELEASE</c>, <c>ASK</c> e il rifiuto <see cref="RelayRefusalCode.MatchFull"/>).
+    /// (<c>RELEASE</c>, <c>ASK</c> e il rifiuto <see cref="RelayRefusalCode.MatchFull"/>); 3 dalla SNZ-295 (<c>CLAIM</c>, <c>RENEW</c>,
+    /// le loro risposte e il rifiuto <see cref="RelayRefusalCode.TakenOver"/>: la partita fissa del server dedicato). I messaggi di
+    /// prima non cambiano forma.
     /// </summary>
-    public const byte ProtocolVersion = 2;
+    public const byte ProtocolVersion = 3;
 
     /// <summary>La lunghezza di ogni richiesta (controllo, <c>JOIN</c>, <c>BIND</c>).</summary>
     public const int RequestLength = 64;
