@@ -264,8 +264,49 @@ public class RecipeDefinitionTests
             errors);
     }
 
+    // SNZ-281, MINIGIOCO_ALCHIMISTA §6.2: il mortaio da 6 a 20 battiti e solo primo, il calderone da 1 a 3 stadi, l'alambicco senza numeri.
+    [Fact]
+    public void TheAlchemistPhases_HaveTheirNumbersInRange_AndTheMortarOnlyFirst()
+    {
+        using var data = new TestDataDirectory().WriteEmptyFiles(ContentCatalog.Standard)
+            .Write("oggetti.json", """{ "entries": [ { "id": "test_herb", "kind": "resource", "maxStack": 10 } ] }""")
+            .Write("job.json", """{ "entries": [ { "id": "test_alchemist" } ] }""")
+            .Write("strutture.json", """{ "entries": [ { "id": "test_lab", "job": "test_alchemist", "cost": [ { "itemId": "test_herb", "quantity": 1 } ], "visual": "test_lab", "categories": [ "test_potions" ] } ] }""")
+            .Write("ricette.json", """
+                { "entries": [
+                  { "id": "test_good", "structureId": "test_lab", "job": "test_alchemist", "category": "test_potions",
+                    "ingredients": [ { "itemId": "test_herb", "quantity": 1 } ], "product": { "itemId": "test_herb", "quantity": 1 },
+                    "handwork": { "phases": [ { "type": "grind", "beats": 6 }, { "type": "brew", "heat": [ "low", "medium", "high" ] }, { "type": "distill" } ] } },
+                  { "id": "test_bad", "structureId": "test_lab", "job": "test_alchemist", "category": "test_potions",
+                    "ingredients": [ { "itemId": "test_herb", "quantity": 1 } ], "product": { "itemId": "test_herb", "quantity": 1 },
+                    "handwork": { "phases": [ { "type": "grind", "beats": 21 }, { "type": "brew", "heat": [] },
+                                              { "type": "brew", "heat": [ "low", "low", "medium", "high" ] }, { "type": "grind", "beats": 12 } ] } },
+                  { "id": "test_short", "structureId": "test_lab", "job": "test_alchemist", "category": "test_potions",
+                    "ingredients": [ { "itemId": "test_herb", "quantity": 1 } ], "product": { "itemId": "test_herb", "quantity": 1 },
+                    "handwork": { "phases": [ { "type": "grind", "beats": 5 } ] } }
+                ] }
+                """);
+
+        var result = ContentLoader.Load(data.Source);
+
+        var errors = result.Errors.OfType<ContentError>().Select(error => $"{error.EntryId} {error.Field} {error.Code}").ToList();
+        Assert.Equal(
+            [
+                "test_bad handwork.phases[0].beats out_of_range",
+                "test_bad handwork.phases[1].heat out_of_range",
+                "test_bad handwork.phases[2].heat out_of_range",
+                "test_bad handwork.phases[3].type invalid_value",
+                "test_short handwork.phases[0].beats out_of_range",
+            ],
+            errors);
+    }
+
     [Theory]
     [InlineData("""{ "type": "polish" }""", "handwork.phases[0].type", ContentErrorCodes.InvalidValue)]
+    [InlineData("""{ "type": "brew", "heat": [ "boiling" ] }""", "handwork.phases[0].heat[0]", ContentErrorCodes.InvalidValue)]
+    [InlineData("""{ "type": "brew" }""", "handwork.phases[0].heat", ContentErrorCodes.MissingField)]
+    [InlineData("""{ "type": "grind" }""", "handwork.phases[0].beats", ContentErrorCodes.MissingField)]
+    [InlineData("""{ "type": "distill", "beats": 8 }""", "handwork.phases[0].beats", ContentErrorCodes.UnknownField)]
     [InlineData("""{ "type": "hammer", "strikes": 8 }""", "handwork.phases[0].stages", ContentErrorCodes.MissingField)]
     [InlineData("""{ "type": "smelt", "strikes": 8 }""", "handwork.phases[0].strikes", ContentErrorCodes.UnknownField)]
     [InlineData("""{ "type": "sequence", "tool": "chisel", "prompts": 5 }""", "handwork.phases[0].tool", ContentErrorCodes.InvalidValue)]

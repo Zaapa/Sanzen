@@ -9,7 +9,15 @@ namespace Sanzen.Core.Data.Parameters;
 /// </summary>
 /// <param name="WeaponDamage">Quanto danno aggiunge il grado di un'arma.</param>
 /// <param name="ArmorDamageReduction">Quanta riduzione del danno subito aggiunge il grado di un'armatura.</param>
-public sealed record ItemGradeParameters(IReadOnlyList<int> WeaponDamage, IReadOnlyList<int> ArmorDamageReduction)
+/// <param name="PotionPower">Per quanto si moltiplicano la cura e il valore degli effetti di una pozione del grado (SNZ-281, MINIGIOCO_ALCHIMISTA
+/// §5.1): da 1, mai sotto quello del grado prima. Lo applica chi fa bere (il grado delle pozioni, la card dopo).</param>
+/// <param name="PotionDuration">Per quanto si moltiplica la durata degli effetti a tempo di una pozione del grado (SNZ-281, §5.1): da 1, mai sotto
+/// quello del grado prima.</param>
+public sealed record ItemGradeParameters(
+    IReadOnlyList<int> WeaponDamage,
+    IReadOnlyList<int> ArmorDamageReduction,
+    IReadOnlyList<double> PotionPower,
+    IReadOnlyList<double> PotionDuration)
 {
     /// <summary>Il danno di <paramref name="item"/> di grado <paramref name="grade"/>: quello dei dati e, per un'arma, il bonus del grado.</summary>
     public int Damage(ItemDef item, ItemGrade grade)

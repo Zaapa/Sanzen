@@ -68,12 +68,30 @@ public class ItemDefinitionTests
     [InlineData("""{ "id": "x_item", "kind": "resource", "wear": [ { "socket": "socket_busto", "model": "m" } ] }""", "wear", ContentErrorCodes.InvalidValue)]
     [InlineData("""{ "id": "x_item", "kind": "armor", "slot": "chest", "wear": [ { "socket": "busto", "model": "m" } ] }""", "wear[0].socket", ContentErrorCodes.InvalidValue)]
     [InlineData("""{ "id": "x_item", "kind": "armor", "slot": "chest", "wear": [ { "socket": "socket_busto", "model": "" } ] }""", "wear[0].model", ContentErrorCodes.InvalidValue)]
+    [InlineData("""{ "id": "x_item", "kind": "resource", "brewColors": ["#5a8a3a"] }""", "brewColors", ContentErrorCodes.InvalidValue)]
+    [InlineData("""{ "id": "x_item", "kind": "potion", "brewColors": ["#5a8a3a", "#5a8a3a", "#5a8a3a", "#5a8a3a"] }""", "brewColors", ContentErrorCodes.OutOfRange)]
+    [InlineData("""{ "id": "x_item", "kind": "potion", "brewColors": ["#5a8a3a", "red"] }""", "brewColors[1]", ContentErrorCodes.InvalidValue)]
+    [InlineData("""{ "id": "x_item", "kind": "potion", "brewColors": ["5a8a3a"] }""", "brewColors[0]", ContentErrorCodes.InvalidValue)]
     public void Load_WrongItem_IsAnErrorNamingTheField(string entry, string field, string code)
     {
         var errors = LoadErrors($$"""{ "entries": [ {{entry}} ] }""", """{ "entries": [] }""");
 
         var error = Assert.Single(errors);
         Assert.Equal(("oggetti.json", "x_item", field, code), (error.File, error.EntryId, error.Field, error.Code));
+    }
+
+    // SNZ-281, MINIGIOCO_ALCHIMISTA §6.2: i colori del calderone di una pozione, uno per stadio.
+    [Fact]
+    public void Load_ReadsTheBrewColorsOfAPotion()
+    {
+        using var data = new TestDataDirectory().WriteEmptyFiles(ContentCatalog.Standard)
+            .Write("oggetti.json", """{ "entries": [ { "id": "x_potion", "kind": "potion", "brewColors": ["#5a8a3a", "#c8402e"] }, { "id": "x_plain", "kind": "potion" } ] }""");
+
+        var result = ContentLoader.Load(data.Source);
+
+        Assert.True(result.IsSuccess, string.Join("\n", result.Errors));
+        Assert.Equal(["#5a8a3a", "#c8402e"], result.Value.Items.Get(new ItemId("x_potion")).BrewColors);
+        Assert.Empty(result.Value.Items.Get(new ItemId("x_plain")).BrewColors);
     }
 
     [Fact]

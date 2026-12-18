@@ -1,3 +1,5 @@
+using Sanzen.Core.Data.Definitions.Handwork;
+
 namespace Sanzen.Core.Data.Parameters;
 
 /// <summary>
@@ -11,6 +13,9 @@ namespace Sanzen.Core.Data.Parameters;
 /// <param name="Hammer">La martellatura.</param>
 /// <param name="Quench">La tempra.</param>
 /// <param name="Sequence">La sequenza a tempo.</param>
+/// <param name="Grind">Il mortaio dell'alchimista (SNZ-281, MINIGIOCO_ALCHIMISTA §3.1).</param>
+/// <param name="Brew">Il calderone (§3.2).</param>
+/// <param name="Distill">L'alambicco (§3.3).</param>
 public sealed record HandworkParameters(
     double StepSeconds,
     double ResultSeconds,
@@ -18,7 +23,10 @@ public sealed record HandworkParameters(
     HandworkSmeltParameters Smelt,
     HandworkHammerParameters Hammer,
     HandworkQuenchParameters Quench,
-    HandworkSequenceParameters Sequence);
+    HandworkSequenceParameters Sequence,
+    HandworkGrindParameters Grind,
+    HandworkBrewParameters Brew,
+    HandworkDistillParameters Distill);
 
 /// <summary>La fusione (§3.1): il mantice tiene il termometro nella fascia, poi la colata riempie lo stampo fino alla tacca.</summary>
 /// <param name="BellowsSeconds">Quanto dura il mantice; maggiore di 0.</param>
@@ -74,3 +82,78 @@ public sealed record HandworkQuenchParameters(
 /// <param name="PerfectShare">La parte della barra, dall'inizio, in cui il segno è perfetto (dopo è buono); in (0, 1).</param>
 /// <param name="Weight">Il peso della fase nel punteggio del lavoro; da 1.</param>
 public sealed record HandworkSequenceParameters(double PromptSeconds, double PauseSeconds, double PerfectShare, int Weight);
+
+/// <summary>Il mortaio (SNZ-281, MINIGIOCO_ALCHIMISTA §3.1): il pestello batte a cadenza fissa e si preme Lavora sul battito.</summary>
+/// <param name="BeatSeconds">Il tempo fra due battiti; maggiore di 0.</param>
+/// <param name="Perfect">Lo scarto di un battito perfetto, in secondi, prima o dopo; maggiore di 0.</param>
+/// <param name="Good">Lo scarto di un battito buono; più largo di <paramref name="Perfect"/> e sotto metà di <paramref name="BeatSeconds"/>, così
+/// le finestre di due battiti non si toccano.</param>
+/// <param name="PourSeconds">Il versamento nel calderone, da solo, alla fine; maggiore di 0.</param>
+/// <param name="Stages">Quanti stadi a vista passano le erbe (foglie, poltiglia, polvere); da 1.</param>
+/// <param name="Weight">Il peso della fase nel punteggio del lavoro; da 1.</param>
+public sealed record HandworkGrindParameters(double BeatSeconds, double Perfect, double Good, double PourSeconds, int Stages, int Weight);
+
+/// <summary>
+/// Il calderone (SNZ-281, MINIGIOCO_ALCHIMISTA §3.2): il termometro, come il mantice della fusione, nella fascia dello stadio, e la mescolata
+/// nei suoi giri al secondo, uno stadio dopo l'altro.
+/// </summary>
+/// <param name="StageSeconds">Quanto dura uno stadio; maggiore di 0.</param>
+/// <param name="HeatPerPress">Quanto sale il termometro a ogni pressione, in parti della scala; in (0, 1].</param>
+/// <param name="HeatLossPerSecond">Quanto scende da solo, al secondo; maggiore di 0.</param>
+/// <param name="Bands">Le fasce di calore degli stadi.</param>
+/// <param name="StirTurnsPerSecond">La mescolata giusta, [da, a] giri al secondo, con 0 &lt; da &lt; a.</param>
+/// <param name="HeatShare">Quanto pesa nel punteggio il tempo col calore nella fascia (il resto è la mescolata); in [0, 1].</param>
+/// <param name="Colors">I colori del liquido degli stadi per una pozione senza <c>brewColors</c>, <c>#rrggbb</c>, uno per stadio fino a
+/// <see cref="BrewPhaseDef.MostStages"/>.</param>
+/// <param name="Weight">Il peso della fase nel punteggio del lavoro; da 1. È il cuore della pozione: 2.</param>
+public sealed record HandworkBrewParameters(
+    double StageSeconds,
+    double HeatPerPress,
+    double HeatLossPerSecond,
+    HandworkBrewBands Bands,
+    IReadOnlyList<double> StirTurnsPerSecond,
+    double HeatShare,
+    IReadOnlyList<string> Colors,
+    int Weight);
+
+/// <summary>Le fasce di calore del calderone (§3.2), ognuna [da, a] dentro [0, 1].</summary>
+/// <param name="Low">Dolce.</param>
+/// <param name="Medium">Vivo.</param>
+/// <param name="High">Forte.</param>
+public sealed record HandworkBrewBands(IReadOnlyList<double> Low, IReadOnlyList<double> Medium, IReadOnlyList<double> High)
+{
+    /// <summary>La fascia <paramref name="heat"/>.</summary>
+    public IReadOnlyList<double> Of(BrewHeat heat) => heat switch
+    {
+        BrewHeat.Low => Low,
+        BrewHeat.Medium => Medium,
+        BrewHeat.High => High,
+        _ => throw new ArgumentOutOfRangeException(nameof(heat), heat, "Una fascia che non c'è."),
+    };
+}
+
+/// <summary>
+/// L'alambicco (SNZ-281, MINIGIOCO_ALCHIMISTA §3.3): le gocce torbide della testa, limpide del cuore, torbide della coda; i due tagli e la
+/// boccetta riempita fino alla linea.
+/// </summary>
+/// <param name="HeadSeconds">Quanto dura la testa, [da, a] con 0 &lt; da ≤ a: la sceglie il seme dell'ospite.</param>
+/// <param name="HeartSeconds">Quanto dura il cuore; maggiore di <paramref name="CutGood"/>.</param>
+/// <param name="CutPerfect">Lo scarto di un taglio perfetto, in secondi; maggiore di 0.</param>
+/// <param name="CutGood">Lo scarto di un taglio buono; più largo di <paramref name="CutPerfect"/>.</param>
+/// <param name="CutTimeout">Dopo quanto dalla fine del cuore, senza il taglio di fine, la fase va avanti da sola; più di <paramref name="CutGood"/>.</param>
+/// <param name="FillPerSecond">Quanto si riempie la boccetta al secondo; maggiore di 0.</param>
+/// <param name="FillGood">Dove lasciare per un riempimento buono, [da, a], con 0 ≤ da &lt; a.</param>
+/// <param name="FillPerfect">Dove lasciare per un riempimento perfetto, [da, a] dentro <paramref name="FillGood"/>.</param>
+/// <param name="CutShare">Quanto pesa nel punteggio ognuno dei due tagli (il resto è il riempimento); in [0, 0,5].</param>
+/// <param name="Weight">Il peso della fase nel punteggio del lavoro; da 1.</param>
+public sealed record HandworkDistillParameters(
+    IReadOnlyList<double> HeadSeconds,
+    double HeartSeconds,
+    double CutPerfect,
+    double CutGood,
+    double CutTimeout,
+    double FillPerSecond,
+    IReadOnlyList<double> FillGood,
+    IReadOnlyList<double> FillPerfect,
+    double CutShare,
+    int Weight);
