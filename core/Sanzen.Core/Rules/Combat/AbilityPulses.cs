@@ -32,6 +32,9 @@ public sealed class AbilityPulses
     /// <summary>A che parte dell'andatura si va: quella dell'abilità mentre dura, se no tutta.</summary>
     public float PaceShare => IsOn ? (float)_ability!.PaceShare : 1f;
 
+    /// <summary>Quanti secondi mancano alla fine di quella in corso; 0 se non ce n'è una.</summary>
+    public double SecondsLeft => IsOn ? _ability!.DurationSeconds - _elapsed : 0;
+
     /// <summary>Vero se c'è un colpo dovuto da prendere (<see cref="TryTake"/>).</summary>
     public bool HasDue => _taken < _counted;
 

@@ -103,7 +103,8 @@ public partial class CombatProbe
             Input.FlushBufferedEvents();
         }
 
-        var spinning = (Uses: Play.PlayerCombat.AbilityUses - uses, Pulsing: Play.PlayerCombat.IsPulsing, Pace: Play.PlayerCombat.PaceShare);
+        var spinning = (Uses: Play.PlayerCombat.AbilityUses - uses, Pulsing: Play.PlayerCombat.IsPulsing, Pace: Play.PlayerCombat.PaceShare,
+            Struck: Play.PlayerCombat.Attack() is { IsSuccess: true });
         Step("w-usato");
         var lives = new List<int>();
         await WaitUntil(
@@ -122,6 +123,7 @@ public partial class CombatProbe
         var moved = await WaitUntil(() => ((foe.GlobalPosition - hostAt) with { Y = 0f }).Length() < 0.3f, 3);
         Log($"turbine di Dario: usato {spinning}, vite viste {string.Join(", ", lives)} (da {health}), il goblin da {start} a {foe.GlobalPosition}");
         Check(spinning.Uses == 1 && spinning.Pulsing && spinning.Pace < 0.99f, $"F usa il turbine e Dario gira a metà passo ({spinning})");
+        Check(!spinning.Struck, "girando, l'attacco normale di Dario parte e va all'ospite");
         Check(lives.Count == 2 && lives[^1] == hostHealth && lives[0] < health, $"Dario vede la vita del goblin scendere due volte come l'ha decisa l'ospite (viste {string.Join(", ", lives)}, da {health}; l'ospite {hostHealth})");
         Check(moved && ((foe.GlobalPosition - start) with { Y = 0f }).Length() >= 0.6f, $"Dario vede il goblin spinto via ({start} -> {foe.GlobalPosition}; sull'ospite {hostAt})");
         Step("w-visto");

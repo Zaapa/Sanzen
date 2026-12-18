@@ -130,6 +130,9 @@ public static class WhirlwindCheck
         Expect(motion?.Hit?.StartsWith(gesture!, StringComparison.Ordinal) == true, $"il gesto è {motion?.Hit}, non {gesture}");
         Expect(Math.Abs(combat.PaceShare - (float)ability.PaceShare) < 0.01f && combat.IsPulsing, $"durante il giro il passo è {combat.PaceShare:0.##}, non {ability.PaceShare:0.##}");
         Expect(!guard.IsRaised, "durante il giro lo scudo tenuto resta alzato");
+        var strikes = combat.Strikes;
+        Expect(combat.Attack() is { IsSuccess: false } && combat.Strikes == strikes && motion?.Hit?.StartsWith(gesture!, StringComparison.Ordinal) == true,
+            $"durante il giro l'attacco normale parte ({combat.Strikes - strikes} colpi, gesto {motion?.Hit})");
 
         // Prima del primo colpo nessuno perde vita; dopo il primo il goblin vicino sì, dopo il secondo due volte, ed è spinto via.
         await Physics(host, (int)(ability.Pulses![0] * 0.6 * Engine.PhysicsTicksPerSecond));

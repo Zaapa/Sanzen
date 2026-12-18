@@ -168,6 +168,23 @@ public sealed class WhirlwindTests
     }
 
     [Fact]
+    public void DuringTheSpin_TheBasicAttackIsRefused_OnTheHostAndOnTheClient_AndComesBackWhenItEnds()
+    {
+        _simulation.Abilities.Use(_player, Whirl, []);
+
+        Assert.Equal(CombatErrorCodes.Spinning, _simulation.Abilities.WhyNot(_player, Strike));
+        Assert.Equal(CombatErrorCodes.Spinning, Error(_simulation.Abilities.Use(_player, Strike, [_goblin])));
+        Assert.Empty(_events);
+        var client = Player(Id(5));
+        _simulation.Abilities.Begin(client, Whirl);
+        Assert.Equal(CombatErrorCodes.Spinning, Error(_simulation.Abilities.Begin(client, Strike)));
+        Assert.True(client.Abilities.IsReady(Strike));
+
+        _player.Tick(1.1);
+        Assert.True(_simulation.Abilities.Use(_player, Strike, [_goblin]).IsSuccess);
+    }
+
+    [Fact]
     public void AnAbilityWithoutPulses_HitsWhenUsed_AsAlways()
     {
         _simulation.Abilities.Use(_player, Strike, [_goblin]);
@@ -203,5 +220,11 @@ public sealed class WhirlwindTests
         Assert.Equal("whirlwind", whirlwind.Gesture);
         Assert.Equal(new DamageEffectDef(0.9), whirlwind.Effects[0]);
         Assert.Equal(new KnockbackEffectDef(1.0, whirlwind.Effects.OfType<KnockbackEffectDef>().Single().Seconds, LastPulse: true), whirlwind.Effects[1]);
+    }
+
+    private static string Error<T>(Sanzen.Core.Common.Result<T> result)
+    {
+        Assert.False(result.IsSuccess);
+        return result.Errors[0].Code;
     }
 }
