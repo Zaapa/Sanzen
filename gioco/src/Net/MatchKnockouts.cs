@@ -342,7 +342,7 @@ public sealed class MatchKnockouts(MatchSync match, Simulation simulation, GameE
                 continue;
             }
 
-            var spot = InteractionSpot.Held($"Rescue_{id:N}", () => Invitation(id, name), (isHolding, delta) => Hold(id, isHolding, delta));
+            var spot = RescueSpot(id, name);
             pawn.AddChild(spot);
             _spots[id] = spot;
             changed = true;
@@ -355,6 +355,11 @@ public sealed class MatchKnockouts(MatchSync match, Simulation simulation, GameE
             _invite.Spots = [.. _listed];
         }
     }
+
+    // Le funzioni stanno qui e non nel ciclo che le chiama: lì il compilatore crea l'oggetto delle variabili catturate a ogni giro, anche
+    // quando non c'è niente da creare, e quel ciclo gira a ogni passo di fisica (SNZ-296).
+    private InteractionSpot RescueSpot(Guid id, string name) =>
+        InteractionSpot.Held($"Rescue_{id:N}", () => Invitation(id, name), (isHolding, delta) => Hold(id, isHolding, delta));
 
     private string Invitation(Guid id, string name) =>
         _target == id

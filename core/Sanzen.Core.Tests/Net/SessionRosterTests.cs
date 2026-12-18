@@ -36,6 +36,24 @@ public sealed class SessionRosterTests
     }
 
     [Fact]
+    public void TheJoinedList_IsTheSameUntilASeatChanges()
+    {
+        // SNZ-296: l'ospite la legge a ogni passo di fisica; costruirla ogni volta allocava a ogni passo.
+        var roster = new SessionRoster();
+        var empty = roster.Joined;
+        Assert.Same(empty, roster.Joined);
+        Assert.Null(roster.Admit(2, Request(), Host));
+        Assert.Same(empty, roster.Joined);
+        Assert.True(roster.Confirm(2));
+        var one = roster.Joined;
+        Assert.Equal([2], one.Select(seat => seat.PeerId));
+        Assert.Same(one, roster.Joined);
+        Assert.True(roster.Release(2));
+        Assert.Empty(roster.Joined);
+        Assert.NotSame(one, roster.Joined);
+    }
+
+    [Fact]
     public void AnAcceptedClient_TakesItsSeatBeforeTheConnectionIsComplete()
     {
         var roster = new SessionRoster();
