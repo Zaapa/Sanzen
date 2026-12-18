@@ -167,6 +167,12 @@ percorso (`sezione.campo`).
 | `status.bossFreezeSeconds` | Per quanto si ferma il boss all'ultima carica del gelo | secondi | numero > 0 | 1.0 | SNZ-298 |
 | `status.bossTemperedSeconds` | Per quanto il boss resta temprato dopo: il ghiaccio gli dà solo le cariche del gelo, senza fermarlo | secondi | numero > 0 | 15.0 | SNZ-298 |
 | `status.bossTauntShare` | La parte della provocazione che vale su un boss | parte | da 0 (escluso) a 1 | 0.5 | SNZ-298 |
+| `guild.boardNotices` | Gli annunci normali (`notice` in `quest.json`) sulla bacheca di ogni giocatore: la bacheca è personale (D1 di SNZ-359) | annunci | intero ≥ 1 | 4 | SNZ-364 (i dati), SNZ-366 (le regole della bacheca) |
+| `guild.boardBounties` | Le taglie della settimana (`bounty`) sulla bacheca di ogni giocatore | annunci | intero ≥ 0 | 1 | SNZ-364 |
+| `guild.boardContracts` | I contratti della settimana (`contract`) sulla bacheca di ogni giocatore | annunci | intero ≥ 0 | 1 | SNZ-364 |
+| `guild.activePerPlayer` | Quante quest prese e non consegnate può avere un giocatore insieme | quest | intero ≥ 1 | 3 | SNZ-364 |
+| `guild.coinsPerDifficultyLevel` | Quanto cresce il premio in monete per ogni livello di difficoltà del dungeon oltre il primo (0.25 = +25%) | parte | numero ≥ 0 | 0.25 | SNZ-364 |
+| `guild.deliverPriceShare` | Una quest di raccolta paga almeno questa volta il prezzo di vendita degli oggetti che chiede; si controlla quando gli oggetti avranno un prezzo (ND-14) | volte | numero ≥ 1 | 1.5 | SNZ-364 |
 
 Un parametro nuovo lo porta la card che lo usa: un campo nel record della sua sezione
 (`core/Sanzen.Core/Data/Parameters/`), il valore qui sopra e una riga in questa tabella, con unità,

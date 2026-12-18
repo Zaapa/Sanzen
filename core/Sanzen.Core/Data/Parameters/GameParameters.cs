@@ -26,6 +26,7 @@ public sealed record GameParameters(
     ToastParameters Toasts,
     CraftingParameters Crafting,
     StatusParameters Status,
+    GuildParameters Guild,
     [property: JsonPropertyName(GameParameters.UpdatesGroup)] UpdateParameters Updates)
 {
     /// <summary>Il nome del gruppo degli aggiornamenti nel file, come lo fissa ARCHITETTURA §12.4.</summary>

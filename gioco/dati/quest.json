@@ -1,0 +1,16 @@
+{
+  "entries": [
+    { "id": "hunt_pit_grub", "kind": "hunt", "band": "notice", "stars": 1,
+      "goal": { "speciesId": "pit_grub", "count": 8 }, "floors": [1, 4],
+      "reward": { "coins": 25 } },
+    { "id": "gather_iron", "kind": "deliver", "band": "notice", "stars": 1,
+      "goal": { "itemId": "iron_ore", "count": 8 },
+      "reward": { "coins": 25 } },
+    { "id": "depth_6", "kind": "reach_floor", "band": "notice", "stars": 2,
+      "goal": { "floor": 6 },
+      "reward": { "coins": 50, "items": [ { "itemId": "healing_potion", "count": 2 } ] } },
+    { "id": "king_of_lights", "kind": "defeat_boss", "band": "contract", "stars": 4,
+      "goal": { "speciesId": "goblin_king" },
+      "reward": { "coins": 250, "classPoints": 1, "items": [ { "itemId": "greater_healing_potion", "count": 2 } ] } }
+  ]
+}

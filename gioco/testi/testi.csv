@@ -658,6 +658,14 @@ menu.loading,Caricamento…,Loading…
 hud.frames,{fps} fotogrammi/s,{fps} frames/s
 merchant.blacksmith.name,il fabbro,the blacksmith
 merchant.herbalist.name,l'erborista,the herbalist
+quest.hunt_pit_grub.name,Larve nelle fondamenta,Grubs in the foundations
+quest.hunt_pit_grub.desc,Le Larve di Pozzo rosicchiano le fondamenta della gilda: sfoltiscile nei primi piani.,Pit Grubs are gnawing at the guild's foundations: thin them out on the first floors.
+quest.gather_iron.name,La gilda ripara le armi,The guild mends its weapons
+quest.gather_iron.desc,"Le armi della guardia sono consumate: porta al bancone il minerale di ferro, e il fabbro farà il resto.","The guard's weapons are worn out: bring iron ore to the counter, and the blacksmith will do the rest."
+quest.depth_6.name,La cera,The wax
+quest.depth_6.desc,"Sotto la roccia viva le pareti si fanno di cera: scendi fin lì, e racconta che cosa hai visto.","Below the living rock the walls turn to wax: go down that far, and tell us what you saw."
+quest.king_of_lights.name,Contratto della settimana: il Re dei Lumi,Contract of the week: the King of Lights
+quest.king_of_lights.desc,"Spegni il Re dei Lumi nella sua sala, all'ultimo piano del dungeon.","Put out the King of Lights in his hall, on the last floor of the dungeon."
 interaction.talk,Parla con {name},Talk to {name}
 interaction.gather,Raccogli {name},Gather {name}
 interaction.work,Lavora: {name},Work: {name}

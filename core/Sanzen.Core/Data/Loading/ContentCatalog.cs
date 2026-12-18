@@ -41,6 +41,7 @@ public sealed class ContentCatalog
         new ContentFile<RoomTypeId, RoomTypeDef>("tipologie_stanze.json"),
         new ContentFile<FloorLootId, FloorLootDef>("bottino_piani.json"),
         new ContentFile<GatheringId, GatheringDef>("raccolta.json"),
+        new ContentFile<QuestId, QuestDef>("quest.json"),
     ]);
 
     public IReadOnlyList<ContentFile> Files { get; }

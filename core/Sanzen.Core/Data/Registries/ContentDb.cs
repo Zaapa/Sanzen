@@ -86,6 +86,9 @@ public sealed class ContentDb
     /// <summary>I nodi di risorse e gli oggetti distruttibili dei luoghi (SNZ-34).</summary>
     public Registry<GatheringId, GatheringDef> Gatherings => Registry<GatheringId, GatheringDef>();
 
+    /// <summary>Gli annunci della bacheca della gilda (SNZ-364), il catalogo da cui ogni giocatore ha i suoi.</summary>
+    public Registry<QuestId, QuestDef> Quests => Registry<QuestId, QuestDef>();
+
     /// <summary>Il registro delle definizioni <typeparamref name="TDef"/>; un tipo che il catalogo non ha è un difetto.</summary>
     public Registry<TId, TDef> Registry<TId, TDef>()
         where TId : struct, IContentId<TId>

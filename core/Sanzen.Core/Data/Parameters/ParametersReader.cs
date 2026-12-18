@@ -38,7 +38,7 @@ internal static class ParametersReader
             var root = document.RootElement;
             if (root.ValueKind != JsonValueKind.Object)
             {
-                Report(string.Empty, ContentErrorCodes.InvalidShape, "{ \"time\": { … }, \"dungeon\": { … }, \"player\": { … }, \"combat\": { … }, \"progression\": { … }, \"inventory\": { … }, \"interaction\": { … }, \"relay\": { … }, \"face\": { … }, \"enemies\": { … }, \"noise\": { … }, \"death\": { … }, \"knockout\": { … }, \"toasts\": { … }, \"status\": { … }, \"aggiornamenti\": { … } }");
+                Report(string.Empty, ContentErrorCodes.InvalidShape, "{ \"time\": { … }, \"dungeon\": { … }, \"player\": { … }, \"combat\": { … }, \"progression\": { … }, \"inventory\": { … }, \"interaction\": { … }, \"relay\": { … }, \"face\": { … }, \"enemies\": { … }, \"noise\": { … }, \"death\": { … }, \"knockout\": { … }, \"toasts\": { … }, \"status\": { … }, \"guild\": { … }, \"aggiornamenti\": { … } }");
                 return null;
             }
 
@@ -174,8 +174,41 @@ internal static class ParametersReader
             CheckToasts(parameters.Toasts, Report);
             CheckCrafting(parameters.Crafting, Report);
             CheckStatus(parameters.Status, Report);
+            CheckGuild(parameters.Guild, Report);
             CheckUpdates(parameters.Updates, Report);
             return errors.Count > before ? null : parameters;
+        }
+    }
+
+    /// <summary>SNZ-364: la bacheca ha almeno un annuncio normale e si prende almeno una quest; i premi non scendono.</summary>
+    private static void CheckGuild(GuildParameters guild, Action<string, string, string> report)
+    {
+        string Field(string name) => Path(nameof(GameParameters.Guild), name);
+
+        foreach (var (value, least, name) in new[]
+        {
+            (guild.BoardNotices, 1, nameof(GuildParameters.BoardNotices)),
+            (guild.BoardBounties, 0, nameof(GuildParameters.BoardBounties)),
+            (guild.BoardContracts, 0, nameof(GuildParameters.BoardContracts)),
+            (guild.ActivePerPlayer, 1, nameof(GuildParameters.ActivePerPlayer)),
+        })
+        {
+            if (value < least)
+            {
+                report(Field(name), ContentErrorCodes.OutOfRange, $"{value.ToString(CultureInfo.InvariantCulture)} ∉ [{least.ToString(CultureInfo.InvariantCulture)}, ∞)");
+            }
+        }
+
+        foreach (var (value, least, name) in new[]
+        {
+            (guild.CoinsPerDifficultyLevel, 0.0, nameof(GuildParameters.CoinsPerDifficultyLevel)),
+            (guild.DeliverPriceShare, 1.0, nameof(GuildParameters.DeliverPriceShare)),
+        })
+        {
+            if (!(value >= least && double.IsFinite(value)))
+            {
+                report(Field(name), ContentErrorCodes.OutOfRange, $"{value.ToString(CultureInfo.InvariantCulture)} ∉ [{least.ToString(CultureInfo.InvariantCulture)}, ∞)");
+            }
         }
     }
 
