@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://cxgjfwuuw2gvk"
+path="res://.godot/imported/mod_vapore_calderone.bbmodel-5ea7acd3ad62cebd571703de607b780d.scn"
+
+[deps]
+
+source_file="res://asset/modelli/mod_vapore_calderone.bbmodel"
+dest_files=["res://.godot/imported/mod_vapore_calderone.bbmodel-5ea7acd3ad62cebd571703de607b780d.scn"]
+
+[params]
+

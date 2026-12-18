@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bspd0hthstd76"
+path="res://.godot/imported/mod_boccetta_mezza.bbmodel-0332aaaaa8909101f977349f997f7022.scn"
+
+[deps]
+
+source_file="res://asset/modelli/mod_boccetta_mezza.bbmodel"
+dest_files=["res://.godot/imported/mod_boccetta_mezza.bbmodel-0332aaaaa8909101f977349f997f7022.scn"]
+
+[params]
+

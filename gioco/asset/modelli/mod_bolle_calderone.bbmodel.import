@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://do5p1vpec5a4w"
+path="res://.godot/imported/mod_bolle_calderone.bbmodel-07c02f2564f3e30575d0cad15968c22a.scn"
+
+[deps]
+
+source_file="res://asset/modelli/mod_bolle_calderone.bbmodel"
+dest_files=["res://.godot/imported/mod_bolle_calderone.bbmodel-07c02f2564f3e30575d0cad15968c22a.scn"]
+
+[params]
+

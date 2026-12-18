@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://ct31mrtedli5x"
+path="res://.godot/imported/mod_becco_alambicco.bbmodel-844813db83110eec71287db1316cc630.scn"
+
+[deps]
+
+source_file="res://asset/modelli/mod_becco_alambicco.bbmodel"
+dest_files=["res://.godot/imported/mod_becco_alambicco.bbmodel-844813db83110eec71287db1316cc630.scn"]
+
+[params]
+
