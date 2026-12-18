@@ -211,8 +211,8 @@ public partial class GroupProbe : Node
         var standing = saved.FirstOrDefault(entry => entry.Class == characterClass.Id);
         Check(book.Of(characterClass.Id).Has(root.Id) && !book.Of(characterClass.Id).Has(child.Id) && book.Of(characterClass.Id).Points == 0,
             $"l'ospite ha sbloccato a primo {root.Id.Value} e non {child.Id.Value}, con {book.Of(characterClass.Id).Points} punti ({told})");
-        Check(standing is { Points: 0 } && standing.Unlocked.SequenceEqual([root.Id]) && saved.Count == 1,
-            $"nella partita salvata dall'ospite primo ha {string.Join("; ", saved.Select(entry => $"{entry.Class.Value}: {entry.Points} punti, {string.Join("+", entry.Unlocked)}"))}");
+        Check(standing is { Points: 0 } && standing.Unlocked.Select(node => node.Node).SequenceEqual([root.Id]) && saved.Count == 1,
+            $"nella partita salvata dall'ospite primo ha {string.Join("; ", saved.Select(entry => $"{entry.Class.Value}: {entry.Points} punti, {string.Join("+", entry.Unlocked.Select(node => $"{node.Node.Value}({node.Cost})"))}"))}");
     }
 
     // Il personaggio di chi si chiama così, la sua classe e i due nodi dell'albero che la prova usa: il primo senza prerequisiti, e uno che lo richiede.

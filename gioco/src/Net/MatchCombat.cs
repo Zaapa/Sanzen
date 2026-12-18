@@ -61,6 +61,9 @@ public sealed class MatchCombat(
     private readonly Potions _potions = new(simulation.Content.Items, rules, simulation.Abilities);
     private readonly Dictionary<int, Member> _members = [];
 
+    // SNZ-345: dove si trova la classe madre, per i potenziamenti del suo albero nella sottoclasse; uno solo, così il passo non alloca.
+    private readonly Func<ClassId, ClassDef?> _classOf = id => simulation.Content.Classes.TryGet(id, out var found) ? found : null;
+
     // Chi c'è in questo passo: si riusa, perché si guarda a ogni passo.
     private readonly Dictionary<int, CampaignCharacter> _present = [];
 
@@ -466,7 +469,7 @@ public sealed class MatchCombat(
         var worn = new CarriedItems(character, simulation.Content);
         var entered = simulation.State.Progression.ProgressOf(character.CharacterId);
         var level = entered.Level;
-        var combatant = PlayerCombatants.Create(character.CharacterId, worn.CharacterClass, level, rules.BonusOf(worn.Equipment), simulation.Content.Parameters, entered.Book);
+        var combatant = PlayerCombatants.Create(character.CharacterId, worn.CharacterClass, level, rules.BonusOf(worn.Equipment), simulation.Content.Parameters, entered.Book, _classOf);
         combatant.Protect(protection(character));
         simulation.State.Combat.Add(combatant);
         avatar.GetNode<Hurtbox>("Hurtbox").Combatant = combatant;
@@ -497,7 +500,7 @@ public sealed class MatchCombat(
         }
 
         var progress = simulation.State.Progression.ProgressOf(character.CharacterId);
-        PlayerCombatants.Refresh(member.Combatant, progress.Level, rules.BonusOf(member.Worn.Equipment), simulation.Content.Parameters.Progression, member.Worn.CharacterClass, progress.Book);
+        PlayerCombatants.Refresh(member.Combatant, progress.Level, rules.BonusOf(member.Worn.Equipment), simulation.Content.Parameters.Progression, member.Worn.CharacterClass, progress.Book, _classOf);
         if (member.Told != progress)
         {
             member.Told = progress;

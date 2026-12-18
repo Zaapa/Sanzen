@@ -54,7 +54,7 @@ public static class CampaignCodec
     /// <see cref="Campaign.StructureStores"/>. Le casse (SNZ-241) sono di <c>raccolta.json</c>, con la chiave, e le loro pile vanno nella griglia
     /// della loro voce come quelle dell'inventario; quelle di una voce che non è più una cassa aspettano al campo base.
     /// </summary>
-    public static Result<Campaign> Read(string text, ContentDb content)
+    public static Result<Campaign> Read(string text, ContentDb content, Action<string>? log = null)
     {
         ArgumentNullException.ThrowIfNull(content);
         var read = VersionedJson.Read<Campaign>(text, CampaignMigrations.Chain, SaveErrorCodes.SaveUnreadable, SaveErrorCodes.SaveNewerVersion, DropBrokenAppearanceText);
@@ -251,7 +251,7 @@ public static class CampaignCodec
         var placedCharacters = characters.Select(character => InOwnSlots(content, character)).Select(character => character with
         {
             Appearance = Appearances.OrStarting(content, character.Appearance),
-            Classes = character.Classes ?? [],
+            Classes = RefundVanishedNodes(content, character, log),
             Inventory = InGrid(content, characterGrid, character.Inventory, leftOver),
         }).ToList();
         return Result<Campaign>.Success(read.Value with
@@ -513,8 +513,9 @@ public static class CampaignCodec
     }
 
     /// <summary>
-    /// SNZ-345: le classi di un personaggio. Una classe che i dati non hanno, ripetuta o con punti negativi, o un nodo che il suo albero non ha
-    /// o ripetuto, non li scrive il gioco: la partita è illeggibile.
+    /// SNZ-345: le classi di un personaggio. Una classe che i dati non hanno, ripetuta o con punti negativi, o un nodo ripetuto o con un costo
+    /// non positivo, non li scrive il gioco: la partita è illeggibile. Un nodo che l'albero non ha più sì (gli alberi cambiano con gli
+    /// aggiornamenti): lo toglie <see cref="RefundVanishedNodes"/>.
     /// </summary>
     private static void CheckClasses(ContentDb content, IReadOnlyList<CampaignClassStanding> classes, string field, List<Error> unknown)
     {
@@ -547,17 +548,56 @@ public static class CampaignCodec
             var tree = content.Classes.Get(standing.Class);
             for (var entry = 0; entry < standing.Unlocked.Count; entry++)
             {
-                var node = standing.Unlocked[entry];
-                if (tree.NodeOf(node) is null)
+                var place = $"{at}.unlocked[{entry.ToString(CultureInfo.InvariantCulture)}]";
+                if (standing.Unlocked[entry] is not { } unlocked)
                 {
-                    unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{at}.unlocked[{entry.ToString(CultureInfo.InvariantCulture)}]: nodo '{node.Value}' sconosciuto nell'albero di '{standing.Class.Value}'"));
+                    unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{place}: è null"));
+                    continue;
                 }
-                else if (standing.Unlocked.Take(entry).Contains(node))
+
+                var node = unlocked.Node;
+                if (unlocked.Cost <= 0)
                 {
-                    unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{at}.unlocked[{entry.ToString(CultureInfo.InvariantCulture)}]: nodo '{node.Value}' ripetuto"));
+                    unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{place}.cost: {unlocked.Cost.ToString(CultureInfo.InvariantCulture)} ∉ [1, ∞)"));
+                }
+
+                // Un nodo che l'albero non ha più non costa la partita: lo toglie, col rimborso, RefundVanishedNodes.
+                if (standing.Unlocked.Take(entry).Any(each => each?.Node == node))
+                {
+                    unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{place}: nodo '{node.Value}' ripetuto"));
                 }
             }
         }
+    }
+
+    /// <summary>
+    /// SNZ-345 (commento 2689): le classi del personaggio senza i nodi che l'albero della loro classe non ha più; il costo pagato per ognuno torna
+    /// ai punti non spesi di quella classe, e una riga nel registro lo dice. Le altre restano come sono.
+    /// </summary>
+    private static List<CampaignClassStanding> RefundVanishedNodes(ContentDb content, CampaignCharacter character, Action<string>? log)
+    {
+        var classes = new List<CampaignClassStanding>();
+        foreach (var standing in character.Classes ?? [])
+        {
+            var tree = content.Classes.Get(standing.Class);
+            var vanished = standing.Unlocked.Where(node => tree.NodeOf(node.Node) is null).ToList();
+            if (vanished.Count == 0)
+            {
+                classes.Add(standing);
+                continue;
+            }
+
+            var refund = (int)Math.Min(vanished.Sum(node => (long)node.Cost) + standing.Points, int.MaxValue);
+            foreach (var node in vanished)
+            {
+                log?.Invoke(string.Create(CultureInfo.InvariantCulture,
+                    $"[Sanzen] salvataggio: il personaggio {character.CharacterId:D} aveva il nodo '{node.Node.Value}' di '{standing.Class.Value}', che l'albero non ha più: tolto, i suoi {node.Cost} punti tornano alla classe"));
+            }
+
+            classes.Add(standing with { Points = refund, Unlocked = [.. standing.Unlocked.Except(vanished)] });
+        }
+
+        return classes;
     }
 
     private static void Check<TId>(ContentDb content, TId id, string field, List<Error> unknown)

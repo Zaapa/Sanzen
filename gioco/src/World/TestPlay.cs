@@ -4,7 +4,10 @@ using System.Linq;
 using Godot;
 using Sanzen.Boot;
 using Sanzen.Core.Common;
+using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Data.Graphics;
+using Sanzen.Core.Data.Ids;
+using Sanzen.Core.Data.Registries;
 using Sanzen.Core.Events;
 using Sanzen.Core.Levels;
 using Sanzen.Core.Rules.Characters;
@@ -91,6 +94,8 @@ public partial class TestPlay : Node3D
     private const double ThreatSeconds = 2;
 
     private PlayerController? _player;
+    private Func<ClassId, ClassDef?>? _classOf;
+    private ContentDb? _classesOf;
     private ItemRules? _itemRules;
 
     // Fino a quale cambio dell'equipaggiamento i pezzi addosso sono mostrati (SNZ-209); -1, nessuno.
@@ -489,7 +494,7 @@ public partial class TestPlay : Node3D
         var content = play.Simulation.Content;
         _itemRules = new ItemRules(content.Items, content.Parameters.Inventory, Guid.NewGuid);
         var progress = play.Simulation.State.Progression.ProgressOf(play.CharacterId);
-        var combatant = PlayerCombatants.Create(play.CharacterId, carried.CharacterClass, progress.Level, _itemRules.BonusOf(carried.Equipment), content.Parameters, progress.Book);
+        var combatant = PlayerCombatants.Create(play.CharacterId, carried.CharacterClass, progress.Level, _itemRules.BonusOf(carried.Equipment), content.Parameters, progress.Book, ClassOf(content));
         combatant.Protect(play.ProtectionSeconds);
         play.Simulation.State.Combat.Add(combatant);
         Player.GetNode<Hurtbox>("Hurtbox").Combatant = combatant;
@@ -668,8 +673,20 @@ public partial class TestPlay : Node3D
             Player.Animator.ShowHealth(health, most);
             // SNZ-345: anche i potenziamenti sbloccati nell'albero della classe con cui gioca.
             var progress = play.Simulation.State.Progression.ProgressOf(play.CharacterId);
-            PlayerCombatants.Refresh(combatant, progress.Level, _itemRules.BonusOf(carried.Equipment), play.Simulation.Content.Parameters.Progression, carried.CharacterClass, progress.Book);
+            PlayerCombatants.Refresh(combatant, progress.Level, _itemRules.BonusOf(carried.Equipment), play.Simulation.Content.Parameters.Progression, carried.CharacterClass, progress.Book, ClassOf(play.Simulation.Content));
         }
+    }
+
+    // SNZ-345: dove si trova la classe madre, per i potenziamenti del suo albero nella sottoclasse; uno per i dati, così il passo non alloca.
+    private Func<ClassId, ClassDef?> ClassOf(ContentDb content)
+    {
+        if (_classOf is null || !ReferenceEquals(_classesOf, content))
+        {
+            _classesOf = content;
+            _classOf = id => content.Classes.TryGet(id, out var found) ? found : null;
+        }
+
+        return _classOf;
     }
 
     private static CoreVector3 ToCore(Vector3 vector) => new(vector.X, vector.Y, vector.Z);

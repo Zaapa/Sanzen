@@ -12,6 +12,9 @@ namespace Sanzen.Core.Tests.Save;
 /// </summary>
 public class ClassTreeSaveTests
 {
+    // Le classi del personaggio del campione v19, dopo «"class": "warrior", ».
+    private const string Standing = "\"points\": 2, \"unlocked\": [ { \"node\": \"tough_skin\", \"cost\": 1 } ]";
+
     private static string SampleText(int version) =>
         File.ReadAllText(Path.Combine(RepositoryPaths.Root, "core", "Sanzen.Core.Tests", "Save", "Campioni", $"campaign.v{version}.json"));
 
@@ -61,14 +64,14 @@ public class ClassTreeSaveTests
         var standing = Assert.Single(Assert.Single(Read(SampleText(19)).Characters).Classes!);
 
         Assert.Equal(new CampaignClassStanding(new ClassId("warrior"), 2, standing.Unlocked), standing);
-        Assert.Equal([new ClassNodeId("tough_skin")], standing.Unlocked);
+        Assert.Equal([new CampaignUnlockedNode(new ClassNodeId("tough_skin"), 1)], standing.Unlocked);
     }
 
     [Fact]
     public void TheClasses_AreWrittenAndReadBack()
     {
         var sample = Read(SampleText(19));
-        var classes = new[] { new CampaignClassStanding(new ClassId("warrior"), 0, [new ClassNodeId("tough_skin"), new ClassNodeId("iron_will")]) };
+        var classes = new[] { new CampaignClassStanding(new ClassId("warrior"), 0, [new CampaignUnlockedNode(new ClassNodeId("tough_skin"), 1), new CampaignUnlockedNode(new ClassNodeId("iron_will"), 2)]) };
         var campaign = sample with { Characters = [sample.Characters[0] with { Classes = classes }] };
 
         var text = CampaignCodec.Write(campaign);
@@ -91,22 +94,53 @@ public class ClassTreeSaveTests
     }
 
     [Theory]
-    [InlineData("\"points\": -1, \"unlocked\": [ \"tough_skin\" ]")]
-    [InlineData("\"points\": 2, \"unlocked\": [ \"nowhere\" ]")]
-    [InlineData("\"points\": 2, \"unlocked\": [ \"tough_skin\", \"tough_skin\" ]")]
+    [InlineData("\"points\": -1, \"unlocked\": [ { \"node\": \"tough_skin\", \"cost\": 1 } ]")]
+    [InlineData("\"points\": 2, \"unlocked\": [ { \"node\": \"tough_skin\", \"cost\": 0 } ]")]
+    [InlineData("\"points\": 2, \"unlocked\": [ { \"node\": \"tough_skin\", \"cost\": 1 }, { \"node\": \"tough_skin\", \"cost\": 1 } ]")]
     public void ABrokenStanding_IsUnreadable(string standing)
     {
-        var text = SampleText(19).Replace("\"points\": 2, \"unlocked\": [ \"tough_skin\" ]", standing, StringComparison.Ordinal);
+        var text = SampleText(19).Replace(Standing, standing, StringComparison.Ordinal);
 
         Assert.False(CampaignCodec.Read(text, SaveTestContent.Load()).IsSuccess);
     }
 
+    // Commento 2689: gli alberi cambiano con gli aggiornamenti. Un nodo salvato che l'albero non ha più si toglie all'apertura, e il suo costo
+    // torna ai punti non spesi di quella classe, con una riga nel registro; la partita si legge.
+    [Fact]
+    public void ANodeTheTreeNoLongerHas_IsRemovedAndRefunded_WithALogLine()
+    {
+        var text = SampleText(19).Replace(Standing,
+            "\"points\": 2, \"unlocked\": [ { \"node\": \"tough_skin\", \"cost\": 1 }, { \"node\": \"old_rage\", \"cost\": 3 } ]", StringComparison.Ordinal);
+        var lines = new List<string>();
+
+        var read = CampaignCodec.Read(text, SaveTestContent.Load(), lines.Add);
+
+        Assert.True(read.IsSuccess, string.Join("; ", read.Errors));
+        var standing = Assert.Single(Assert.Single(read.Value.Characters).Classes!);
+        Assert.Equal(5, standing.Points);
+        Assert.Equal([new CampaignUnlockedNode(new ClassNodeId("tough_skin"), 1)], standing.Unlocked);
+        var line = Assert.Single(lines);
+        Assert.Contains("old_rage", line, StringComparison.Ordinal);
+        Assert.Contains("warrior", line, StringComparison.Ordinal);
+        Assert.Contains("3", line, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ASaveWhoseNodesAreAllInTheTree_WritesNoLogLine()
+    {
+        var lines = new List<string>();
+
+        Assert.True(CampaignCodec.Read(SampleText(19), SaveTestContent.Load(), lines.Add).IsSuccess);
+
+        Assert.Empty(lines);
+    }
+
     [Theory]
     [InlineData("{ \"class\": \"mage\", \"points\": 2, \"unlocked\": [] }")]
-    [InlineData("{ \"class\": \"warrior\", \"points\": 2, \"unlocked\": [ \"tough_skin\" ] }, { \"class\": \"warrior\", \"points\": 1, \"unlocked\": [] }")]
+    [InlineData("{ \"class\": \"warrior\", \"points\": 2, \"unlocked\": [] }, { \"class\": \"warrior\", \"points\": 1, \"unlocked\": [] }")]
     public void AnUnknownOrRepeatedClass_IsUnreadable(string classes)
     {
-        var text = SampleText(19).Replace("{ \"class\": \"warrior\", \"points\": 2, \"unlocked\": [ \"tough_skin\" ] }", classes, StringComparison.Ordinal);
+        var text = SampleText(19).Replace("{ \"class\": \"warrior\", " + Standing + " }", classes, StringComparison.Ordinal);
 
         Assert.False(CampaignCodec.Read(text, SaveTestContent.Load()).IsSuccess);
     }

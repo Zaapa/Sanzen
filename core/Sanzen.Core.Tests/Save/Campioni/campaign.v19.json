@@ -81,7 +81,7 @@
       "experience": 260,
       "jobExperience": 45,
       "classes": [
-        { "class": "warrior", "points": 2, "unlocked": [ "tough_skin" ] }
+        { "class": "warrior", "points": 2, "unlocked": [ { "node": "tough_skin", "cost": 1 } ] }
       ],
       "appearance": {
         "skin": "skin_dark",

@@ -60,6 +60,15 @@ public sealed record ClassDef(ClassId Id) : IContentDef<ClassId>
     /// </summary>
     public IReadOnlyList<ClassNodeDef> Tree { get; init; } = [];
 
+    /// <summary>
+    /// La classe madre, per una sottoclasse (SNZ-345, D5 di SNZ-346): i potenziamenti sbloccati nell'albero della madre (e della madre di
+    /// lei) valgono anche nelle run fatte con questa. <c>null</c> per una classe base.
+    /// </summary>
+    public ClassId? Parent { get; init; }
+
+    /// <summary>Quante classi madri si risalgono al più (SNZ-345): la validazione esclude i giri, questo tetto è solo una cintura.</summary>
+    public const int MaxLineage = 16;
+
     /// <summary>Il nodo <paramref name="node"/> dell'albero; <c>null</c> se l'albero non l'ha.</summary>
     public ClassNodeDef? NodeOf(ClassNodeId node)
     {
@@ -98,6 +107,7 @@ public sealed record ClassDef(ClassId Id) : IContentDef<ClassId>
             Modifiers[index].Validate(scope, $"modifiers[{index}]");
         }
 
+        ValidateParent(scope);
         ClassTreeCheck.Validate(scope, Id, Tree);
         Stamina?.Validate(scope, "stamina");
         if (Guard is { } guard)
@@ -106,6 +116,33 @@ public sealed record ClassDef(ClassId Id) : IContentDef<ClassId>
             if (Stamina is null)
             {
                 scope.Report("stamina", ContentErrorCodes.MissingField, "lo scudo spende la stamina della classe");
+            }
+        }
+    }
+
+    // SNZ-345: la classe madre esiste, non è questa, e risalendo le madri non si torna qui.
+    private void ValidateParent(ValidationScope scope)
+    {
+        if (Parent is not { } parent)
+        {
+            return;
+        }
+
+        if (parent == Id)
+        {
+            scope.Report("parent", ContentErrorCodes.Cycle, $"{Id.Value} → {Id.Value}");
+            return;
+        }
+
+        scope.RequireReference(parent, "parent");
+        var lineage = new List<ClassId> { Id, parent };
+        for (var current = scope.ClassOf(parent); current?.Parent is { } next && lineage.Count <= MaxLineage; current = scope.ClassOf(next))
+        {
+            lineage.Add(next);
+            if (next == Id)
+            {
+                scope.Report("parent", ContentErrorCodes.Cycle, string.Join(" → ", lineage.Select(each => each.Value)));
+                return;
             }
         }
     }

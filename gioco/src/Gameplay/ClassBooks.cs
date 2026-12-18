@@ -18,21 +18,25 @@ public static class ClassBooks
     public static ClassBook Of(IReadOnlyList<CampaignClassStanding>? classes) =>
         classes is null || classes.Count == 0
             ? ClassBook.Empty
-            : new ClassBook(classes.Select(standing => new KeyValuePair<ClassId, ClassStanding>(standing.Class, new ClassStanding(standing.Points, standing.Unlocked))));
+            : new ClassBook(classes.Select(standing => new KeyValuePair<ClassId, ClassStanding>(standing.Class,
+                new ClassStanding(standing.Points, standing.Unlocked.Select(node => new UnlockedNode(node.Node, node.Cost))))));
 
     /// <summary>Il libro come si salva, una voce per classe con punti o nodi, in ordine di ID.</summary>
     public static List<CampaignClassStanding> ToSave(ClassBook book) =>
-        [.. book.Standings.Select(pair => new CampaignClassStanding(pair.Key, pair.Value.Points, [.. pair.Value.Unlocked]))];
+        [.. book.Standings.Select(pair => new CampaignClassStanding(pair.Key, pair.Value.Points, [.. pair.Value.Paid.Select(node => new CampaignUnlockedNode(node.Node, node.Cost))]))];
 
     /// <summary>Il libro come viaggia.</summary>
     public static List<NetClassStanding> ToNet(ClassBook book) =>
-        [.. book.Standings.Select(pair => new NetClassStanding(pair.Key.Value, pair.Value.Points, [.. pair.Value.Unlocked.Select(node => node.Value)]))];
+        [.. book.Standings.Select(pair => new NetClassStanding(pair.Key.Value, pair.Value.Points, [.. pair.Value.Paid.Select(node => new NetUnlockedNode(node.Node.Value, node.Cost))]))];
 
     /// <summary>Le classi salvate come viaggiano (il personaggio offerto, T-011).</summary>
     public static List<NetClassStanding> ToNet(IReadOnlyList<CampaignClassStanding>? classes) =>
-        [.. (classes ?? []).Select(standing => new NetClassStanding(standing.Class.Value, standing.Points, [.. standing.Unlocked.Select(node => node.Value)]))];
+        [.. (classes ?? []).Select(standing => new NetClassStanding(standing.Class.Value, standing.Points, [.. standing.Unlocked.Select(node => new NetUnlockedNode(node.Node.Value, node.Cost))]))];
 
-    /// <summary>Le classi arrivate come si salvano; <c>null</c> se non si leggono (punti negativi, un ID vuoto, una classe ripetuta).</summary>
+    /// <summary>
+    /// Le classi arrivate come si salvano; <c>null</c> se non si leggono (punti negativi, un ID vuoto, un costo non positivo, una classe o un
+    /// nodo ripetuti).
+    /// </summary>
     public static List<CampaignClassStanding>? ToSave(IReadOnlyList<NetClassStanding>? classes)
     {
         if (classes is null)
@@ -41,13 +45,15 @@ public static class ClassBooks
         }
 
         if (classes.Any(standing => standing is null || standing.Points < 0 || string.IsNullOrEmpty(standing.Class) || standing.Unlocked is null
-                || standing.Unlocked.Any(string.IsNullOrEmpty))
+                || standing.Unlocked.Any(node => node is null || string.IsNullOrEmpty(node.Node) || node.Cost <= 0)
+                || standing.Unlocked.Select(node => node.Node).Distinct().Count() != standing.Unlocked.Count)
             || classes.Select(standing => standing.Class).Distinct().Count() != classes.Count)
         {
             return null;
         }
 
-        return [.. classes.Select(standing => new CampaignClassStanding(new ClassId(standing.Class), standing.Points, [.. standing.Unlocked.Select(node => new ClassNodeId(node))]))];
+        return [.. classes.Select(standing => new CampaignClassStanding(new ClassId(standing.Class), standing.Points,
+            [.. standing.Unlocked.Select(node => new CampaignUnlockedNode(new ClassNodeId(node.Node), node.Cost))]))];
     }
 
     /// <summary>Le classi arrivate come libro delle regole; <c>null</c> se non si leggono.</summary>

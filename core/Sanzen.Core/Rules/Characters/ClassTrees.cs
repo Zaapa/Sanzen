@@ -47,7 +47,7 @@ public static class ClassTrees
             return Refuse(ClassTreeErrorCodes.NotEnoughPoints, node);
         }
 
-        return Result<ClassBook>.Success(book.With(characterClass.Id, new ClassStanding(standing.Points - wanted.Cost, [.. standing.Unlocked, node])));
+        return Result<ClassBook>.Success(book.With(characterClass.Id, new ClassStanding(standing.Points - wanted.Cost, [.. standing.Paid, new UnlockedNode(node, wanted.Cost)])));
     }
 
     /// <summary><paramref name="book"/> con <paramref name="points"/> punti in più per <paramref name="characterClass"/>, e per nessun'altra.</summary>
@@ -57,26 +57,38 @@ public static class ClassTrees
         ArgumentOutOfRangeException.ThrowIfNegative(points);
         var standing = book.Of(characterClass);
         var total = (int)Math.Min((long)standing.Points + points, int.MaxValue);
-        return book.With(characterClass, new ClassStanding(total, standing.Unlocked));
+        return book.With(characterClass, new ClassStanding(total, standing.Paid));
     }
 
     /// <summary>
-    /// I potenziamenti sbloccati nell'albero di <paramref name="runClass"/>, la classe della run, sommati in <paramref name="sums"/> per
-    /// statistica e modo: quelli degli alberi delle altre classi non valgono. Si chiede a ogni passo: non alloca niente.
+    /// I potenziamenti sbloccati nell'albero di <paramref name="runClass"/>, la classe della run, e in quelli delle sue classi madri
+    /// (<see cref="ClassDef.Parent"/>, D5 di SNZ-346: valgono anche nella sottoclasse), sommati in <paramref name="sums"/> per statistica e
+    /// modo; quelli degli alberi delle altre classi non valgono. <paramref name="classOf"/> trova la madre fra le classi dei dati; senza, conta
+    /// solo l'albero della classe della run. Si chiede a ogni passo: non alloca niente.
     /// </summary>
-    public static void AddModifiers(ClassBook book, ClassDef runClass, ref ClassTreeBonus sums)
+    public static void AddModifiers(ClassBook book, ClassDef runClass, Func<ClassId, ClassDef?>? classOf, ref ClassTreeBonus sums)
     {
         ArgumentNullException.ThrowIfNull(book);
         ArgumentNullException.ThrowIfNull(runClass);
-        var standing = book.Of(runClass.Id);
+        var current = runClass;
+        for (var step = 0; current is not null && step < ClassDef.MaxLineage; step++)
+        {
+            AddOwnModifiers(book, current, ref sums);
+            current = current.Parent is { } parent && classOf is not null ? classOf(parent) : null;
+        }
+    }
+
+    private static void AddOwnModifiers(ClassBook book, ClassDef characterClass, ref ClassTreeBonus sums)
+    {
+        var standing = book.Of(characterClass.Id);
         if (standing.Unlocked.Count == 0)
         {
             return;
         }
 
-        for (var index = 0; index < runClass.Tree.Count; index++)
+        for (var index = 0; index < characterClass.Tree.Count; index++)
         {
-            if (runClass.Tree[index] is { Effect: ModifierNodeEffectDef modifier } node && standing.Has(node.Id))
+            if (characterClass.Tree[index] is { Effect: ModifierNodeEffectDef modifier } node && standing.Has(node.Id))
             {
                 sums = sums.Plus(modifier.Stat, modifier.Kind, modifier.Value);
             }

@@ -60,6 +60,27 @@ public class ClassTreeDefinitionTests
         Assert.Contains(named, error.Detail, StringComparison.Ordinal);
     }
 
+    // SNZ-345, D5 di SNZ-346: una sottoclasse nomina la sua classe madre, che esiste, non è lei e non torna a lei.
+    [Fact]
+    public void TheParentClass_IsRead()
+    {
+        var db = Load("""{ "entries": [ { "id": "x_class" }, { "id": "x_sub", "parent": "x_class" } ] }""");
+
+        Assert.Equal(new ClassId("x_class"), db.Classes.Get(new ClassId("x_sub")).Parent);
+        Assert.Null(db.Classes.Get(new ClassId("x_class")).Parent);
+    }
+
+    [Theory]
+    [InlineData("""{ "id": "x_sub", "parent": "x_nowhere" }""", "x_sub", ContentErrorCodes.UnknownReference)]
+    [InlineData("""{ "id": "x_sub", "parent": "x_sub" }""", "x_sub", ContentErrorCodes.Cycle)]
+    [InlineData("""{ "id": "x_sub", "parent": "x_other" }, { "id": "x_other", "parent": "x_sub" }""", "x_sub", ContentErrorCodes.Cycle)]
+    public void AWrongParent_IsAnError(string classes, string entry, string code)
+    {
+        var errors = LoadErrors($$"""{ "entries": [ {{classes}} ] }""");
+
+        Assert.Contains(errors, error => (error.File, error.EntryId, error.Field, error.Code) == ("classi.json", entry, "parent", code));
+    }
+
     [Fact]
     public void ACycle_IsToldOnce_WithTheWholeLoop()
     {

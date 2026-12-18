@@ -37,13 +37,13 @@ public sealed class ClassTreeMessagesTests
     [Fact]
     public void TheProgress_CarriesTheClasses()
     {
-        var update = new ProgressUpdate(Aiko, 1, 0, 0, [new NetClassStanding("warrior", 2, ["tough_skin"])]);
+        var update = new ProgressUpdate(Aiko, 1, 0, 0, [new NetClassStanding("warrior", 2, [new NetUnlockedNode("tough_skin", 1)])]);
 
         var read = ProgressUpdate.FromBytes(update.ToBytes());
 
         var standing = Assert.Single(read!.Classes!);
         Assert.Equal(("warrior", 2), (standing.Class, standing.Points));
-        Assert.Equal(["tough_skin"], standing.Unlocked);
+        Assert.Equal([new NetUnlockedNode("tough_skin", 1)], standing.Unlocked);
     }
 
     [Fact]

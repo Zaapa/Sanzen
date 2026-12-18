@@ -117,6 +117,40 @@ public class ClassTreesTests
         Assert.Contains(asFighter.Stats.Modifiers, modifier => modifier.Source == ModifierSources.ClassTree && modifier.Value == 10);
     }
 
+    // SNZ-346, D5: i potenziamenti sbloccati nell'albero della classe madre valgono anche nelle run con la sottoclasse (e con la sua
+    // sottoclasse); non il contrario, e non quelli di un'altra classe.
+    [Fact]
+    public void TheUpgradesOfTheParentClass_CountAlsoInTheRunsWithTheSubclass()
+    {
+        var parameters = CombatTestContent.Content.Parameters;
+        var berserker = new ClassDef(new ClassId("x_berserker"))
+        {
+            Parent = Fighter.Id,
+            Tree = [new ClassNodeDef(new ClassNodeId("x_fury"), 1, new ModifierNodeEffectDef(StatId.Damage, ModifierKind.Add, 2))],
+        };
+        var raging = new ClassDef(new ClassId("x_raging")) { Parent = berserker.Id };
+        var classes = new Dictionary<ClassId, ClassDef> { [Fighter.Id] = Fighter, [Hunter.Id] = Hunter, [berserker.Id] = berserker, [raging.Id] = raging };
+        var book = ClassTrees.Unlock(ClassTrees.AddPoints(ClassBook.Empty, Fighter.Id, 1), Fighter, Tough).Value;
+        book = ClassTrees.Unlock(ClassTrees.AddPoints(book, berserker.Id, 1), berserker, new ClassNodeId("x_fury")).Value;
+        book = ClassTrees.Unlock(ClassTrees.AddPoints(book, Hunter.Id, 1), Hunter, Keen).Value;
+
+        ClassTreeBonus Bonus(ClassDef run)
+        {
+            var sums = default(ClassTreeBonus);
+            ClassTrees.AddModifiers(book, run, id => classes.GetValueOrDefault(id), ref sums);
+            return sums;
+        }
+
+        Assert.Equal((10.0, 2.0), (Bonus(berserker).MaxHealthAdd, Bonus(berserker).DamageAdd));
+        Assert.Equal((10.0, 2.0), (Bonus(raging).MaxHealthAdd, Bonus(raging).DamageAdd));
+        Assert.Equal((10.0, 0.0), (Bonus(Fighter).MaxHealthAdd, Bonus(Fighter).DamageAdd));
+        Assert.Equal((0.0, 5.0), (Bonus(Hunter).MaxHealthAdd, Bonus(Hunter).DamageAdd));
+
+        var asBerserker = PlayerCombatants.Create(Aiko, berserker, 1, EquipmentBonus.None, parameters, book, id => classes.GetValueOrDefault(id));
+        var plain = PlayerCombatants.Create(Aiko, berserker, 1, EquipmentBonus.None, parameters);
+        Assert.Equal(plain.Health.Max + 10, asBerserker.Health.Max);
+    }
+
     [Fact]
     public void ANodeUnlockedDuringTheRun_CountsAtTheNextStep()
     {

@@ -1,4 +1,5 @@
 using Sanzen.Core.Data.Definitions;
+using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Data.Parameters;
 using Sanzen.Core.Rules.Characters;
 using Sanzen.Core.Rules.Combat;
@@ -17,7 +18,7 @@ namespace Sanzen.Core.Sim;
 public static class PlayerCombatants
 {
     /// <summary>Il combattente del personaggio <paramref name="characterId"/>, con l'attacco base della classe, le abilità dei suoi posti (SNZ-297), la sua stamina se ne ha (SNZ-246), il suo scudo se para (SNZ-190) e la vita piena.</summary>
-    public static Combatant Create(Guid characterId, ClassDef characterClass, int level, EquipmentBonus equipment, GameParameters parameters, ClassBook? classes = null)
+    public static Combatant Create(Guid characterId, ClassDef characterClass, int level, EquipmentBonus equipment, GameParameters parameters, ClassBook? classes = null, Func<ClassId, ClassDef?>? classOf = null)
     {
         ArgumentNullException.ThrowIfNull(characterClass);
         ArgumentNullException.ThrowIfNull(parameters);
@@ -39,7 +40,7 @@ public static class PlayerCombatants
             combatant.Abilities.Slot(ability);
         }
 
-        Refresh(combatant, level, equipment, parameters.Progression, characterClass, classes);
+        Refresh(combatant, level, equipment, parameters.Progression, characterClass, classes, classOf);
         combatant.Health.Restore(combatant.Health.Max);
         return combatant;
     }
@@ -48,7 +49,7 @@ public static class PlayerCombatants
     /// Il livello, l'equipaggiamento e i potenziamenti sbloccati nell'albero di <paramref name="runClass"/> (SNZ-345: solo di quella classe;
     /// senza classe o senza libro, nessuno) nelle fonti del personaggio. Si chiama a ogni passo: se sono quelli di prima non fa niente.
     /// </summary>
-    public static void Refresh(Combatant combatant, int level, EquipmentBonus equipment, ProgressionParameters progression, ClassDef? runClass = null, ClassBook? classes = null)
+    public static void Refresh(Combatant combatant, int level, EquipmentBonus equipment, ProgressionParameters progression, ClassDef? runClass = null, ClassBook? classes = null, Func<ClassId, ClassDef?>? classOf = null)
     {
         ArgumentNullException.ThrowIfNull(combatant);
         var bonus = Progression.Bonus(level, progression);
@@ -61,7 +62,7 @@ public static class PlayerCombatants
         var tree = default(ClassTreeBonus);
         if (runClass is not null && classes is not null)
         {
-            ClassTrees.AddModifiers(classes, runClass, ref tree);
+            ClassTrees.AddModifiers(classes, runClass, classOf, ref tree);
         }
 
         combatant.Stats.KeepSource(ModifierSources.ClassTree,
