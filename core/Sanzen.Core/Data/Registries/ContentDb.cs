@@ -1,5 +1,6 @@
 using Sanzen.Core.Common;
 using Sanzen.Core.Data.Definitions;
+using Sanzen.Core.Data.Definitions.Dialogue;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Data.Loading;
 using Sanzen.Core.Data.Parameters;
@@ -85,6 +86,9 @@ public sealed class ContentDb
 
     /// <summary>I nodi di risorse e gli oggetti distruttibili dei luoghi (SNZ-34).</summary>
     public Registry<GatheringId, GatheringDef> Gatherings => Registry<GatheringId, GatheringDef>();
+
+    /// <summary>I dialoghi degli NPC (SNZ-308), uno per NPC che parla.</summary>
+    public Registry<DialogueId, DialogueDef> Dialogues => Registry<DialogueId, DialogueDef>();
 
     /// <summary>Il registro delle definizioni <typeparamref name="TDef"/>; un tipo che il catalogo non ha è un difetto.</summary>
     public Registry<TId, TDef> Registry<TId, TDef>()

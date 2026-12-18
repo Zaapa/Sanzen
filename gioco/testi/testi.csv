@@ -623,3 +623,35 @@ error.console.bad_count,"Quanti: da 1 a 99, non {value}","How many: from 1 to 99
 error.console.bad_clock,"L'ora si scrive hh:mm, come 22:30: non {value}","Write the time as hh:mm, like 22:30: not {value}"
 error.console.bad_day,"Il giorno è un numero da 1, non {value}","The day is a number from 1, not {value}"
 error.console.no_character,Nessun personaggio a cui dare,No character to give to
+dialogue.blacksmith.greeting,"Benvenuto alla forgia. Lame, elmi, corazze: se è di ferro, lo batto io.","Welcome to the forge. Blades, helmets, breastplates: if it's iron, I hammer it."
+dialogue.blacksmith.greeting.shop,Fammi vedere che cosa vendi.,Show me what you sell.
+dialogue.blacksmith.greeting.colleague,Anch'io lavoro il ferro.,I work iron too.
+dialogue.blacksmith.greeting.forge,Com'è lavorare qui?,What is it like working here?
+dialogue.blacksmith.greeting.bye,Arrivederci.,Goodbye.
+dialogue.blacksmith.colleague,"Si vede dalle mani. Alla Fucina del gruppo il ferro grezzo diventa ciò che serve: non sprecarlo.","I can tell by your hands. At your group's Forge raw iron becomes what you need: don't waste it."
+dialogue.blacksmith.colleague.back,Parliamo d'altro.,Let's talk about something else.
+dialogue.blacksmith.colleague.bye,Arrivederci.,Goodbye.
+dialogue.blacksmith.forge,"Caldo, rumore e clienti che pagano tardi. Ma il dungeon rompe le lame, e io ho sempre lavoro.","Heat, noise and customers who pay late. But the dungeon breaks blades, so I always have work."
+dialogue.blacksmith.forge.back,Parliamo d'altro.,Let's talk about something else.
+dialogue.blacksmith.forge.bye,Arrivederci.,Goodbye.
+dialogue.blacksmith.night,"È tardi, la forgia è quasi spenta. Se ti serve qualcosa, fai in fretta.","It's late, the forge is nearly out. If you need something, be quick."
+dialogue.blacksmith.night.shop,Solo un'occhiata.,Just a quick look.
+dialogue.blacksmith.night.bye,Torno domani.,I'll come back tomorrow.
+dialogue.herbalist.greeting,"Erbe fresche, radici e pozioni. Respira piano: certe foglie pungono.","Fresh herbs, roots and potions. Breathe gently: some leaves sting."
+dialogue.herbalist.greeting.shop,Che cosa hai oggi?,What do you have today?
+dialogue.herbalist.greeting.colleague,Anch'io preparo pozioni.,I brew potions too.
+dialogue.herbalist.greeting.herbs,Dove trovi le tue erbe?,Where do you find your herbs?
+dialogue.herbalist.greeting.bye,Arrivederci.,Goodbye.
+dialogue.herbalist.colleague,"Allora sai che il Laboratorio vuole pazienza. Mai scaldare troppo l'erba, o la cura svanisce.","Then you know the Laboratory wants patience. Never heat the herb too much, or the cure fades."
+dialogue.herbalist.colleague.back,Parliamo d'altro.,Let's talk about something else.
+dialogue.herbalist.colleague.bye,Arrivederci.,Goodbye.
+dialogue.herbalist.herbs,"Nei piani bassi del dungeon, dove l'umido non manca. Se ne porti, so che farne.","On the lower floors of the dungeon, where it's always damp. If you bring some, I know what to do with it."
+dialogue.herbalist.herbs.back,Parliamo d'altro.,Let's talk about something else.
+dialogue.herbalist.herbs.bye,Arrivederci.,Goodbye.
+dialogue.herbalist.night,"La bottega è chiusa, torna col sole. Di notte le erbe riposano, e anch'io.","The shop is closed, come back with the sun. At night the herbs rest, and so do I."
+dialogue.herbalist.night.bye,Buonanotte.,Good night.
+dialogue.shop_placeholder,Il negozio di {name} aprirà presto.,{name}'s shop will open soon.
+dialogue.close,Chiudi,Close
+error.dialogue_none,Non ha niente da dire.,They have nothing to say.
+error.dialogue_unknown_node,Il dialogo si è perso.,The conversation got lost.
+error.dialogue_choice_unavailable,Adesso non si può dire.,That can't be said right now.
