@@ -74,6 +74,9 @@ public partial class ClassTreeScreen : PanelContainer
     /// <summary>Lo sblocco confermato di un nodo disponibile: lo chiede a chi decide chi ha aperto la schermata.</summary>
     public event Action<ClassId, ClassNodeId>? UnlockRequested;
 
+    /// <summary>Lo stemma della classe scelta (SNZ-380), accanto al titolo.</summary>
+    public TextureRect Crest => GetNode<TextureRect>("Box/Header/Crest");
+
     public Label PointsLabel => GetNode<Label>("Box/Header/Points");
 
     /// <summary>Le schede delle classi sbloccate, nell'ordine di <c>classi.json</c>.</summary>
@@ -301,6 +304,7 @@ public partial class ClassTreeScreen : PanelContainer
         var characterClass = CurrentClass;
         var points = characterClass is null ? 0 : book.Of(characterClass.Id).Points;
         PointsLabel.Text = Fill(PointsKey, ("points", points.ToString(CultureInfo.InvariantCulture)));
+        Crest.Texture = characterClass is null ? null : HudIcons.CrestOf(characterClass.Id);
         ParentLabel.Visible = characterClass?.Parent is not null;
         ParentLabel.Text = characterClass?.Parent is { } parent ? Fill(ParentKey, ("class", ClassName(parent))) : string.Empty;
         foreach (var tile in NodeButtons)
@@ -311,6 +315,7 @@ public partial class ClassTreeScreen : PanelContainer
                 var status = ClassTrees.StatusOf(book, characterClass, node);
                 tile.ThemeTypeVariation = TileTypes[status.State];
                 tile.Text = $"{NodeName(characterClass.Id, node)}\n{TileLine(definition, status)}";
+                tile.Icon = HudIcons.Of(definition);
                 tile.SetPressedNoSignal(_selected == node);
             }
         }
@@ -348,6 +353,7 @@ public partial class ClassTreeScreen : PanelContainer
                     ToggleMode = true,
                     AutoTranslateMode = AutoTranslateModeEnum.Disabled,
                     ClipText = true,
+                    ExpandIcon = false,
                     Position = new Vector2(column * (width + tierGap), top + (row * (height + rowGap))),
                     Size = new Vector2(width, height),
                     CustomMinimumSize = new Vector2(width, height),

@@ -151,6 +151,12 @@ public static class ClassTreeScreenCheck
             failures.Add($"{Tag}: i punti non spesi dicono «{screen.PointsLabel.Text}»");
         }
 
+        // SNZ-380: ogni nodo ha la sua icona e la classe il suo stemma.
+        if (screen.NodeButtons.Any(tile => tile.Icon is null) || screen.Crest.Texture is null)
+        {
+            failures.Add($"{Tag}: senza icona {string.Join(", ", screen.NodeButtons.Where(tile => tile.Icon is null).Select(tile => tile.Name))}; stemma {(screen.Crest.Texture is null ? "assente" : "c'è")}");
+        }
+
         if (screen.Links.GetChildCount() == 0)
         {
             failures.Add($"{Tag}: l'albero ha prerequisiti ma nessun tratto li lega");
