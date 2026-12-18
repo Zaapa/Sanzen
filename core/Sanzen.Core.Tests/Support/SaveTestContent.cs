@@ -7,7 +7,7 @@ namespace Sanzen.Core.Tests.Support;
 
 /// <summary>
 /// I contenuti che citano i salvataggi di prova: una razza (con la vita), una classe (col suo albero di due nodi, SNZ-345), un job, gli
-/// oggetti, due strutture (SNZ-26) e una ricetta (SNZ-275), letti dal disco come nel gioco.
+/// oggetti, due strutture (SNZ-26), una ricetta (SNZ-275) e tre annunci della bacheca (SNZ-366), letti dal disco come nel gioco.
 /// </summary>
 public static class SaveTestContent
 {
@@ -24,6 +24,7 @@ public static class SaveTestContent
         new ContentFile<PieceId, PieceDef>("pezzi.json"),
         new ContentFile<GatheringId, GatheringDef>("raccolta.json"),
         new ContentFile<RecipeId, RecipeDef>("ricette.json"),
+        new ContentFile<QuestId, TestQuestDef>("quest.json"),
     ]);
 
     public static ContentDb Load(int humanMaxHealth = 100)
@@ -53,6 +54,7 @@ public static class SaveTestContent
                   { "id": "test_lab", "job": "blacksmith", "cost": [ { "itemId": "healing_herb", "quantity": 2 } ], "visual": "test_lab" } ] }
                 """)
             .Write("ricette.json", """{ "entries": [ { "id": "test_helmet", "structureId": "test_forge", "job": "blacksmith", "category": "armor", "ingredients": [ { "itemId": "healing_herb", "quantity": 1 } ], "product": { "itemId": "iron_helmet", "quantity": 1 } } ] }""")
+            .Write("quest.json", """{ "entries": [ { "id": "test_hunt" }, { "id": "test_delivery" }, { "id": "test_depth" } ] }""")
             .Write("pezzi.json", """{ "entries": [ { "id": "cassa" }, { "id": "barile" } ] }""")
             .Write("raccolta.json", """
                 { "entries": [

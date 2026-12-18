@@ -1,6 +1,7 @@
 using Sanzen.Core.Rules.Characters;
 using Sanzen.Core.Rules.Combat;
 using Sanzen.Core.Rules.Death;
+using Sanzen.Core.Rules.Guild;
 using Sanzen.Core.Rules.Time;
 
 namespace Sanzen.Core.Sim;
@@ -26,4 +27,7 @@ public sealed class GameState
 
     /// <summary>Chi è KO e chi lo sta rianimando (SNZ-203).</summary>
     public Knockouts Knockouts { get; } = new();
+
+    /// <summary>I diari delle quest della bacheca della gilda, uno per giocatore (SNZ-366).</summary>
+    public QuestJournals Quests { get; } = new();
 }

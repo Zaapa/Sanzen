@@ -97,6 +97,9 @@ public sealed class ContentDb
             ? (Registry<TId, TDef>)registry
             : throw new KeyNotFoundException($"Nessun registro di {typeof(TDef).Name} nel catalogo dei contenuti.");
 
+    /// <summary>Se il catalogo ha il registro delle definizioni <typeparamref name="TDef"/> (SNZ-366: i cataloghi di prova ne hanno solo alcuni).</summary>
+    internal bool HasRegistry<TDef>() => _byDefinition.ContainsKey(typeof(TDef));
+
     internal bool Contains<TId>(TId id)
         where TId : struct, IContentId<TId> =>
         id.Value is not null && RegistryOf<TId>().Contains(id.Value);

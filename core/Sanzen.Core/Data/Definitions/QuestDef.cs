@@ -67,6 +67,12 @@ public sealed record QuestDef(QuestId Id, QuestKind Kind, QuestBand Band, int St
         }
 
         Reward.Validate(scope, "reward");
+
+        // SNZ-366 (D2 di SNZ-359): i punti di classe solo dalle taglie e dal boss.
+        if (Reward.ClassPoints > 0 && Band != QuestBand.Bounty && Kind != QuestKind.DefeatBoss)
+        {
+            scope.Report("reward.classPoints", ContentErrorCodes.InvalidValue, "danno punti di classe solo le taglie (band bounty) e il boss (kind defeat_boss)");
+        }
     }
 
     // La specie c'è e vive in qualche piano di un dungeon (dentro floors, se c'è): se no la caccia non finisce mai.

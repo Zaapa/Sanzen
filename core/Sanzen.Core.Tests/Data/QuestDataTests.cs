@@ -3,6 +3,7 @@ using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Data.Loading;
 using Sanzen.Core.Data.Localization;
 using Sanzen.Core.Data.Validation;
+using Sanzen.Core.Rules.Guild;
 using Sanzen.Core.Tests.Support;
 
 namespace Sanzen.Core.Tests.Data;
@@ -25,7 +26,40 @@ public class QuestDataTests
         Assert.All(Enum.GetValues<QuestKind>(), kind => Assert.Contains(all, quest => quest.Kind == kind));
         var king = Assert.Single(all, quest => quest.Kind == QuestKind.DefeatBoss);
         Assert.Equal((QuestBand.Contract, 4, "goblin_king", 1), (king.Band, king.Stars, king.Goal.SpeciesId?.Value, king.Reward.ClassPoints));
-        Assert.All(all.Where(quest => quest.Kind != QuestKind.DefeatBoss), quest => Assert.Equal(0, quest.Reward.ClassPoints));
+
+        // SNZ-366, D2 di SNZ-359: i punti di classe solo dalle taglie e dal boss, 1 punto.
+        Assert.All(all.Where(quest => quest.Band == QuestBand.Bounty || quest.Kind == QuestKind.DefeatBoss), quest => Assert.Equal(1, quest.Reward.ClassPoints));
+        Assert.All(all.Where(quest => quest.Band != QuestBand.Bounty && quest.Kind != QuestKind.DefeatBoss), quest => Assert.Equal(0, quest.Reward.ClassPoints));
+    }
+
+    // SNZ-366 (nota 2734 di SNZ-371): ogni posto della bacheca ha almeno tanti annunci quanti ne chiede la bacheca di ogni giocatore.
+    [Theory]
+    [InlineData("notice", 4)]
+    [InlineData("bounty", 1)]
+    [InlineData("contract", 1)]
+    public void EveryBand_HasAtLeastTheNoticesTheBoardShows(string band, int shown)
+    {
+        var content = ContentLoader.Load(new DirectoryContentSource(RepositoryPaths.GameData)).Value;
+
+        Assert.Equal(shown, QuestBoard.WantedOf(content.Parameters.Guild, Enum.Parse<QuestBand>(band, ignoreCase: true)));
+        Assert.True(content.Quests.All.Count(quest => quest.Band == Enum.Parse<QuestBand>(band, ignoreCase: true)) >= shown);
+    }
+
+    [Theory]
+    [InlineData("notice", "guild.boardNotices")]
+    [InlineData("bounty", "guild.boardBounties")]
+    [InlineData("contract", "guild.boardContracts")]
+    public void ABandWithFewerNoticesThanTheBoardShows_IsAnErrorOfQuestJson(string band, string parameter)
+    {
+        var all = File.ReadAllText(Path.Combine(RepositoryPaths.GameData, Quests));
+        var entries = System.Text.Json.Nodes.JsonNode.Parse(all)!["entries"]!.AsArray()
+            .Where(entry => entry!["band"]!.GetValue<string>() != band).Select(entry => entry!.ToJsonString());
+
+        var error = Assert.Single(LoadAllQuestErrors(string.Join(", ", entries)));
+
+        Assert.Equal((string.Empty, "band", ContentErrorCodes.OutOfRange), (error.EntryId, error.Field, error.Code));
+        Assert.Contains(band, error.Detail, StringComparison.Ordinal);
+        Assert.Contains(parameter, error.Detail, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -71,6 +105,8 @@ public class QuestDataTests
     [InlineData("""{ "id": "probe", "kind": "reach_floor", "band": "notice", "stars": 0, "goal": { "floor": 3 }, "reward": { "coins": 25 } }""", "stars", ContentErrorCodes.OutOfRange)]
     [InlineData("""{ "id": "probe", "kind": "reach_floor", "band": "notice", "stars": 1, "goal": { "floor": 3 }, "reward": { "coins": 0 } }""", "reward.coins", ContentErrorCodes.OutOfRange)]
     [InlineData("""{ "id": "probe", "kind": "reach_floor", "band": "notice", "stars": 1, "goal": { "floor": 3 }, "reward": { "coins": 25, "classPoints": -1 } }""", "reward.classPoints", ContentErrorCodes.OutOfRange)]
+    [InlineData("""{ "id": "probe", "kind": "reach_floor", "band": "notice", "stars": 1, "goal": { "floor": 3 }, "reward": { "coins": 25, "classPoints": 1 } }""", "reward.classPoints", ContentErrorCodes.InvalidValue)]
+    [InlineData("""{ "id": "probe", "kind": "hunt", "band": "contract", "stars": 3, "goal": { "speciesId": "goblin", "count": 10 }, "reward": { "coins": 100, "classPoints": 1 } }""", "reward.classPoints", ContentErrorCodes.InvalidValue)]
     [InlineData("""{ "id": "probe", "kind": "reach_floor", "band": "notice", "stars": 1, "goal": { "floor": 3 }, "reward": { "coins": 25, "items": [ { "itemId": "healing_potion", "count": 0 } ] } }""", "reward.items[0].count", ContentErrorCodes.OutOfRange)]
     [InlineData("""{ "id": "probe", "kind": "reach_floor", "band": "notice", "stars": 1, "goal": { "floor": 3 }, "reward": { "coins": 25, "items": [ { "itemId": "oro", "count": 1 } ] } }""", "reward.items[0].itemId", ContentErrorCodes.UnknownReference)]
     public void AWrongQuest_IsAnErrorOfItsField(string quest, string field, string code)
@@ -90,8 +126,21 @@ public class QuestDataTests
         Assert.Contains(LoadQuests(quest), error => error.EntryId == "probe");
     }
 
-    /// <summary>Gli errori di <c>quest.json</c> con i dati veri e gli annunci <paramref name="entries"/> al posto dei loro.</summary>
-    private static List<ContentError> LoadQuests(string entries)
+    // SNZ-366: una taglia dà il suo punto di classe, come il boss.
+    [Fact]
+    public void ABountyWithAClassPoint_HasNoErrors()
+    {
+        Assert.Empty(LoadQuests("""{ "id": "probe", "kind": "hunt", "band": "bounty", "stars": 3, "goal": { "speciesId": "goblin", "count": 15 }, "reward": { "coins": 100, "classPoints": 1 } }"""));
+    }
+
+    /// <summary>
+    /// Gli errori degli annunci di <c>quest.json</c> con i dati veri e gli annunci <paramref name="entries"/> al posto dei loro; senza quelli del file
+    /// intero (SNZ-366: quanti annunci ha ogni posto della bacheca), che con pochi annunci di prova ci sono sempre.
+    /// </summary>
+    private static List<ContentError> LoadQuests(string entries) => [.. LoadAllQuestErrors(entries).Where(error => error.EntryId.Length > 0)];
+
+    /// <summary>Tutti gli errori di <c>quest.json</c> con i dati veri e gli annunci <paramref name="entries"/> al posto dei loro.</summary>
+    private static List<ContentError> LoadAllQuestErrors(string entries)
     {
         using var data = new TestDataDirectory();
         foreach (var file in Directory.GetFiles(RepositoryPaths.GameData, "*.json"))

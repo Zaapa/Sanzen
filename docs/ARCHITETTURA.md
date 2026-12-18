@@ -3004,7 +3004,10 @@ Campaign
                   inventory: [ { x, y, item: ItemStack } ] (la griglia, SNZ-198),
                   equipment: { head, neck, chest, legs, hands, feet, weapon, offhand } (SNZ-209; prima { weapon, armor }),
                   location: { locationId, x, y, z },
-                  dungeonLocks: [ { dungeonId, untilResetIndex } ] } ]       (T-044)
+                  dungeonLocks: [ { dungeonId, untilResetIndex } ],          (T-044)
+                  quests: { week: long|null, board: [questId], active: [ { quest, count } ], done: [questId] } } ]
+                                                                             (SNZ-366, versione 20: la bacheca personale; week null = mai guardata;
+                                                                              un annuncio che quest.json non ha più si toglie con una riga nel registro)
   baseCampGround: [ItemStack]                                                (SNZ-198)
   spentSpots: [ { key, readyDay } ]                                          (SNZ-34)
   chests: [ { key, gatheringId, week: long|null, items: [ { x, y, item: ItemStack } ] } ]  (SNZ-241)
@@ -3455,7 +3458,8 @@ Sanzen.Core/
 ├─ Rules/
 │  ├─ Stats/ · Inventory/ · Time/                       aree di base
 │  └─ Combat/ (abilità, effetti, danno) · Ai/ · Characters/ · Crafting/ · Economy/ ·
-│     Building/ · World/ (regioni, nodi, distruttibili) · Dungeon/ · Death/ · Evolution/ · Toasts/
+│     Building/ · World/ (regioni, nodi, distruttibili) · Dungeon/ · Death/ · Evolution/ · Toasts/ ·
+│     Guild/ (la bacheca della gilda, SNZ-366)
 │                                                       aree di funzione
 ├─ Sim/          GameState (uno stato per area), ISimSystem, SimulationBuilder
 ├─ Save/         modello, serializzazione, Migrations/

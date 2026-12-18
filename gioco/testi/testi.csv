@@ -511,6 +511,13 @@ error.class_tree_unknown_node,Questo nodo non c'è nell'albero della classe,This
 error.class_tree_already_unlocked,Già sbloccato,Already unlocked
 error.class_tree_requires,Serve prima: {node},Requires first: {node}
 error.class_tree_not_enough_points,Punti insufficienti,Not enough points
+error.quest_not_on_board,Questo annuncio non è sulla tua bacheca,This notice is not on your board
+error.quest_already_active,Hai già preso questa quest,You have already taken this quest
+error.quest_already_done,Hai già finito questa quest questa settimana,You have already finished this quest this week
+error.quest_too_many_active,Hai già tutte le quest che puoi avere: consegnane una,You already have as many quests as you can: turn one in
+error.quest_not_active,Questa quest non è fra quelle che hai preso,This quest is not among the ones you have taken
+error.quest_not_ready,La quest non è ancora finita,The quest is not finished yet
+error.quest_missing_items,Non hai abbastanza oggetti da consegnare,You do not have enough items to hand in
 error.crafting_missing_materials,Mancano dei materiali,Some materials are missing
 error.crafting_done,Pronto,Done
 error.crafting_unavailable,"Qui ora non si può lavorare","You cannot work here right now"

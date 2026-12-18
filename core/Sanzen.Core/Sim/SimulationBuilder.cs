@@ -38,6 +38,11 @@ public sealed class SimulationBuilder(ContentDb content)
         var deeds = new DungeonDeeds(content, state.Progression, events.Publish);
         builder.Subscribe<EnemyKilled>(deeds.OnEnemyKilled);
 
+        // SNZ-366: le gesta del dungeon contano per le quest di chi era nel piano (il conto del gruppo, BACHECA_QUEST §1).
+        builder.Subscribe<EnemyKilledOnFloor>(kill => state.Quests.OnEnemyKilledOnFloor(kill, content));
+        builder.Subscribe<FloorReached>(reached => state.Quests.OnFloorReached(reached, content));
+        builder.Subscribe<BossDefeated>(defeated => state.Quests.OnBossDefeated(defeated, content));
+
         // SNZ-273: l'esperienza del job di chi ha lavorato una ricetta.
         builder.Subscribe<ItemCrafted>(crafted => state.Progression.OnItemCrafted(crafted, content.Parameters.Crafting));
 
