@@ -22,10 +22,11 @@ namespace Sanzen.Tests;
 public sealed class WedgeCheck
 {
     /// <summary>Quanto si prova: una corsa ogni <paramref name="Every"/> nei posti, e per ogni seme gli spigoli e i giri di ogni luogo;
-    /// e solo ciò che nel nome ha <paramref name="Only"/>.</summary>
-    public sealed record Size(int Every, int Corners, int Walks, IReadOnlyList<int> Seeds, string Only = "");
+    /// e solo ciò che nel nome ha <paramref name="Only"/>; la città (SNZ-363) solo con <paramref name="Town"/>, perché è grande.</summary>
+    public sealed record Size(int Every, int Corners, int Walks, IReadOnlyList<int> Seeds, string Only = "", bool Town = true);
 
-    public static readonly Size Short = new(Every: 240, Corners: 30, Walks: 3, [118]);
+    // La prova breve dello smoke lascia la città a strumenti/test-incastri: aprirla e provarla supera il tetto dello smoke.
+    public static readonly Size Short = new(Every: 240, Corners: 30, Walks: 3, [118], Town: false);
 
     private const double Frame = 1.0 / 60;
     private const int DashRest = 70;
@@ -57,12 +58,26 @@ public sealed class WedgeCheck
     private LevelPlace? _zone;
 
     // La sala del boss del primo dungeon (SNZ-40, SNZ-353).
+    private const string Town = "citta";
     private const string ThroneRoom = "cr_trono_dei_lumi";
+
+    // SNZ-363: le vie della città, provate una per una (strumenti/test-incastri, la parte «vie-citta»).
+    private const string TownWays = "vie di citta";
+
+    // Il percorso dalla piazza del mercato al molo del pescatore, giù per la scalinata lungo la parete: i punti da raggiungere
+    // camminando, uno dopo l'altro (x, quota dei piedi, z), come li scrive prova/genera_citta_babilonese_livello.py.
+    private static readonly Vector3[] ToTheDock =
+    [
+        new(65.5f, 10f, 98.5f), new(65.5f, 10f, 100.5f), new(65.5f, 5f, 110.5f), new(65.5f, 0f, 122.5f),
+        new(75.5f, 0f, 124.5f), new(79f, 0f, 127.5f), new(83.5f, 0f, 131f), new(83.5f, 0f, 134f),
+    ];
 
     private WedgeCheck(Node host, TestPlay play, List<string> failures)
     {
         (_host, _play, _player, _camera, _failures) = (host, play, play.Player, play.Camera, failures);
-        _body = new PhysicsShapeQueryParameters3D { Shape = new CapsuleShape3D { Radius = 0.42f, Height = 1.7f }, CollisionMask = ThirdPersonCamera.BodiesLayer | LevelPlace.GuardsLayer, Exclude = [_player.GetRid()] };
+        // Il posto per il corpo guarda tutto ciò che il personaggio urta (PlayerController.SolidMask), anche ciò che ferma solo la camera:
+        // un pavimento in quota (bab_terrazza, SNZ-363) ferma la camera e non chi cammina, e dentro la sua lastra non si parte.
+        _body = new PhysicsShapeQueryParameters3D { Shape = new CapsuleShape3D { Radius = 0.42f, Height = 1.7f }, CollisionMask = ThirdPersonCamera.BodiesLayer | ThirdPersonCamera.CameraLayer | LevelPlace.GuardsLayer, Exclude = [_player.GetRid()] };
     }
 
     public static async Task<List<string>> RunAll(Node host, PackedScene mainScene, Size size)
@@ -141,32 +156,43 @@ public sealed class WedgeCheck
             }
 
             // SNZ-40: la sala del trono del Re dei Lumi (SNZ-353), aperta da sola come un luogo da provare: 48 × 52 m di arena, il trono e le rientranze.
-            if (Includes($"spigoli di {ThroneRoom}") || Includes($"giri a caso in {ThroneRoom}"))
+            // SNZ-363: allo stesso modo la città babilonese, 96 × 138 m a sei quote, coi ponti, le scalinate e le botteghe.
+            foreach (var trialPlace in size.Town ? new[] { ThroneRoom, Town } : [ThroneRoom])
             {
-                var trial = check._play.GetNode<LevelTrial>("LevelTrial");
-                trial.Go(ThroneRoom);
-                for (var wait = 0; wait < 600 && trial.Level?.Plan.Level.Name != ThroneRoom; wait++)
+                if (Includes($"spigoli di {trialPlace}") || Includes($"giri a caso in {trialPlace}") || (trialPlace == Town && Includes(TownWays)))
                 {
-                    await host.ToSignal(host.GetTree(), SceneTree.SignalName.PhysicsFrame);
-                }
-
-                if (trial.Level is not { } throne || throne.Plan.Level.Name != ThroneRoom)
-                {
-                    failures.Add($"incastri: {ThroneRoom} non si apre");
-                }
-                else
-                {
-                    check._zone = throne;
-                    foreach (var seed in size.Seeds)
+                    var trial = check._play.GetNode<LevelTrial>("LevelTrial");
+                    trial.Go(trialPlace);
+                    for (var wait = 0; wait < 600 && trial.Level?.Plan.Level.Name != trialPlace; wait++)
                     {
-                        if (Includes($"spigoli di {ThroneRoom}"))
+                        await host.ToSignal(host.GetTree(), SceneTree.SignalName.PhysicsFrame);
+                    }
+
+                    if (trial.Level is not { } opened || opened.Plan.Level.Name != trialPlace)
+                    {
+                        failures.Add($"incastri: {trialPlace} non si apre");
+                    }
+                    else
+                    {
+                        check._zone = opened;
+                        foreach (var seed in size.Seeds)
                         {
-                            check.EveryCornerIsLeft(throne, seed, size.Corners);
+                            if (Includes($"spigoli di {trialPlace}"))
+                            {
+                                check.EveryCornerIsLeft(opened, seed, size.Corners);
+                            }
+
+                            if (Includes($"giri a caso in {trialPlace}"))
+                            {
+                                check.WhateverHappens(opened, seed, size.Walks);
+                            }
                         }
 
-                        if (Includes($"giri a caso in {ThroneRoom}"))
+                        if (trialPlace == Town && Includes(TownWays))
                         {
-                            check.WhateverHappens(throne, seed, size.Walks);
+                            check.TheBridgesAreCrossed(opened);
+                            check.TheLowWallsAreJumped(opened);
+                            check.TheDockIsReached(opened);
                         }
                     }
                 }
@@ -398,6 +424,140 @@ public sealed class WedgeCheck
     }
 
     /// <summary>Una corsa: i tasti tenuti giù, e a che passo si salta, si scatta e ci si abbassa (−1: mai).</summary>
+    // Su ogni ponte si passa, nei due versi, camminando nel mezzo fra i parapetti: il piano è alla quota delle terrazze.
+    private void TheBridgesAreCrossed(LevelPlace place)
+    {
+        var (tries, stuck) = (0, new List<string>());
+        foreach (var bridge in place.Plan.Pieces.Where(piece => piece.Piece.Id.Value == "bab_ponte" && piece.Degrees == 0f))
+        {
+            var (deck, lane) = (bridge.Y + 3f, bridge.Z + 0.5f);
+            foreach (var (from, to) in new[] { (bridge.X - 1.5f, bridge.X + 5.5f), (bridge.X + 5.5f, bridge.X - 1.5f) })
+            {
+                tries++;
+                Place(place.GlobalPosition + new Vector3(from, deck, lane), HeadingOf(new Vector2(to - from, 0f)), 2);
+                Press("run,move_up");
+                for (var step = 0; step < 240 && Mathf.Abs(_player.GlobalPosition.X - place.GlobalPosition.X - to) > 0.3f; step++)
+                {
+                    Step();
+                }
+
+                Release();
+                var at = _player.GlobalPosition - place.GlobalPosition;
+                if (Mathf.Abs(at.X - to) > 0.6f || Mathf.Abs(at.Y - deck) > 0.3f)
+                {
+                    stuck.Add($"il ponte in {bridge.X} {bridge.Y} {bridge.Z}, da x {from} a {to}: fermo in {at}{Near(place, _player.GlobalPosition)}");
+                }
+            }
+        }
+
+        _tries += tries;
+        Ways("ponti", tries, stuck);
+    }
+
+    // Un muretto basso (il bordo di una terrazza sopra un salto corto, o del ruscello) si salta di corsa: dal lato alto si finisce
+    // dall'altra parte. I muretti sono i bab_muretto di SNZ-382, nel mezzo della cella del bordo; se ne prova uno ogni tanto, per stare nel tempo.
+    private void TheLowWallsAreJumped(LevelPlace place)
+    {
+        var (tries, stuck, space) = (0, new List<string>(), _player.GetWorld3D().DirectSpaceState);
+        var walls = place.Plan.Pieces.Where(piece => piece.Piece.Id.Value == "bab_muretto").ToList();
+        var every = Math.Max(1, walls.Count / 320);
+        foreach (var wall in walls.Where((_, index) => index % every == 0))
+        {
+            var across = Mathf.IsZeroApprox(wall.Degrees % 180f) ? new Vector3(0f, 0f, 1f) : new Vector3(1f, 0f, 0f);
+            var middle = place.GlobalPosition + new Vector3(wall.X, wall.Y, wall.Z);
+            var sides = new[] { 1f, -1f }.Select(side => (Side: side, Floor: FloorAt(middle + (across * side * 1.2f))))
+                .Where(found => found.Floor is not null).OrderByDescending(found => found.Floor!.Value.Y).ToList();
+            if (sides.Count == 0)
+            {
+                continue;
+            }
+
+            var (high, feet) = (sides[0].Side, sides[0].Floor!.Value);
+            var beyond = middle - (across * high * 1.2f);
+            if (!HasRoom(feet) || !HasRoom(new Vector3(beyond.X, feet.Y + 0.2f, beyond.Z)) || Furnished(beyond - place.GlobalPosition, wall.Y))
+            {
+                continue;
+            }
+
+            tries++;
+            Place(feet, HeadingOf(new Vector2(-across.X * high, -across.Z * high)), 2);
+            Press("run,move_up");
+            for (var step = 0; step < 50; step++)
+            {
+                if (step == 3)
+                {
+                    Tap("jump");
+                }
+
+                Step();
+            }
+
+            Release();
+            var past = (_player.GlobalPosition - middle).Dot(across) * -high;
+            if (past < 0.5f)
+            {
+                stuck.Add($"il muretto in {wall.X} {wall.Y} {wall.Z}: da {feet - place.GlobalPosition} si resta di qua ({past:0.00} m oltre)");
+            }
+        }
+
+        _tries += tries;
+        Ways("muretti saltati", tries, stuck);
+
+        // Di là c'è un arredo che ferma (le rastrelliere del dojo contro la terrazza): lì si salta sopra al muretto, non oltre.
+        bool Furnished(Vector3 landing, float top) => place.Plan.Pieces.Any(piece => piece.Piece.BlocksWalk && piece.Piece.Id.Value is not ("bab_muretto" or "bab_muretto_angolo")
+            && piece.Y < top && Mathf.Abs(piece.X - landing.X) < 1.5f && Mathf.Abs(piece.Z - landing.Z) < 1.5f);
+
+        Vector3? FloorAt(Vector3 start)
+        {
+            using var down = PhysicsRayQueryParameters3D.Create(start + (Vector3.Up * 1.5f), start + (Vector3.Down * 8f), ThirdPersonCamera.CameraLayer | ThirdPersonCamera.BodiesLayer);
+            var hit = space.IntersectRay(down);
+            return hit.Count == 0 ? null : new Vector3(start.X, ((Vector3)hit["position"]).Y, start.Z);
+        }
+    }
+
+    // Dalla piazza al molo a piedi: ogni punto del percorso si raggiunge dal precedente, senza cadere e senza incastrarsi.
+    private void TheDockIsReached(LevelPlace place)
+    {
+        var stuck = new List<string>();
+        Place(place.GlobalPosition + ToTheDock[0], 0f, 2);
+        for (var leg = 1; leg < ToTheDock.Length && stuck.Count == 0; leg++)
+        {
+            var target = place.GlobalPosition + ToTheDock[leg];
+            var step = 0;
+            for (; step < 600 && new Vector2(_player.GlobalPosition.X - target.X, _player.GlobalPosition.Z - target.Z).Length() > 0.35f; step++)
+            {
+                var way = new Vector2(target.X - _player.GlobalPosition.X, target.Z - _player.GlobalPosition.Z);
+                _player.Rotation = new Vector3(0f, Mathf.DegToRad(HeadingOf(way)), 0f);
+                _camera.SetLook(_player.Rotation.Y, 0f);
+                Input.ActionPress("move_up");
+                Step();
+            }
+
+            Release();
+            if (step >= 600 || _player.GlobalPosition.Y < target.Y - 0.6f)
+            {
+                stuck.Add($"verso il punto {leg} ({ToTheDock[leg]}) fermo in {_player.GlobalPosition - place.GlobalPosition}{Near(place, _player.GlobalPosition)}");
+            }
+        }
+
+        _tries += ToTheDock.Length;
+        Ways("percorso al molo", ToTheDock.Length - 1, stuck);
+    }
+
+    private void Ways(string what, int tries, List<string> stuck)
+    {
+        GD.Print($"[incastri] {TownWays}, {what}: {tries} prove, {stuck.Count} fermi");
+        foreach (var note in stuck.Take(6))
+        {
+            GD.Print($"[incastri]   {note}");
+        }
+
+        if (tries == 0 || stuck.Count > 0)
+        {
+            _failures.Add($"incastri, {TownWays}, {what}: {stuck.Count} fermi su {tries}; {stuck.FirstOrDefault() ?? "nessuna prova"}");
+        }
+    }
+
     private sealed record Run(string Keys, int JumpAt = -1, int DashAt = -1, int CrouchAt = -1, int Steps = 110);
 
     private sealed class Tally

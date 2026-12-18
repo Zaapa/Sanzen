@@ -12,7 +12,7 @@
 #   -Cartella    salvataggi di ogni processo (default build/prove-incastri; si svuota a ogni corsa).
 #   -TimeoutSec  tetto di tempo di ogni processo (default 3000); allo scadere lo chiude per PID.
 #   -SenzaImport salta compilazione e importazione (se appena fatte).
-#   -Luoghi      solo questi luoghi, senza i posti (default tutti: i campioni, il campo base e la sala del trono del boss, SNZ-40).
+#   -Luoghi      solo questi luoghi, senza i posti (default tutti: i campioni, il campo base, la sala del trono del boss, SNZ-40, e la citta', SNZ-363).
 # Log: build/log/test-incastri-<parte>.log
 param(
     [int[]] $Semi = @(1, 2, 3),
@@ -44,9 +44,11 @@ if ($Luoghi.Count -eq 0) {
     foreach ($posto in @('muro e cassa', 'scaffale e armadio', 'muro e banco, di fronte', 'muro e banco, di fianco', 'muro vicino alla cassa', 'muro basso e tenda')) {
         $parti.Enqueue(@{ Nome = ($posto -replace ',? ', '-'); Solo = $posto; Seme = $Semi[0] })
     }
-    $Luoghi = @('piazza_campione', 'campo_campione', 'dungeon_campione', 'campo_base', 'cr_trono_dei_lumi')
+    $Luoghi = @('piazza_campione', 'campo_campione', 'dungeon_campione', 'campo_base', 'cr_trono_dei_lumi', 'citta')
 }
 foreach ($luogo in $Luoghi) {
+    # SNZ-363: nella citta' anche le vie, una volta: i ponti, i muretti da saltare, il percorso fino al molo.
+    if ($luogo -eq 'citta') { $parti.Enqueue(@{ Nome = 'vie-citta'; Solo = 'vie di citta'; Seme = $Semi[0] }) }
     foreach ($seme in $Semi) {
         $parti.Enqueue(@{ Nome = "spigoli-$luogo-$seme"; Solo = "spigoli di $luogo"; Seme = $seme })
         $parti.Enqueue(@{ Nome = "giri-$luogo-$seme"; Solo = "giri a caso in $luogo"; Seme = $seme })

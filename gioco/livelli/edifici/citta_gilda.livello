@@ -1,0 +1,146 @@
+sanzen-livello 1
+// La gilda degli avventurieri della città babilonese (SNZ-363): la sala coi tavoli, il bancone delle segretarie a nord,
+// la bacheca degli annunci accanto, il deposito personale. Il dojo è il cortile a ovest, in città. 29 × 14 m, soffitto a 5 m.
+// Gli arredi babilonesi di SNZ-373; il pavimento di pietra levigata (SNZ-376).
+// Lo scrive prova/genera_citta_babilonese_interni.py: non si ritocca a mano.
+nome citta_gilda
+tipo edificio
+dimensioni 29 7 14
+
+legenda
+K bab_soffitto
+P bab_pietra_levigata
+W bab_muro
+F bab_muro_basso
+
+strato 0
+PPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+PPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+PPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+PPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+PPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+PPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+PPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+PPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+PPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+PPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+PPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+PPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+PPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+PPPPPPPPPPPPPPPPPPPPPPPPPPPPP
+
+strato 1
+WWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+W...........................W
+W...........................W
+W...........................W
+W...........................W
+W...........................W
+W...........................W
+W...........................W
+W...........................W
+W...........................W
+W...........................W
+W...........................W
+W...........................W
+WWWWWWWWWWWWW..WWWWWWWWWWWWWW
+
+strato 4
+FFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+F...........................F
+F...........................F
+F...........................F
+F...........................F
+F...........................F
+F...........................F
+F...........................F
+F...........................F
+F...........................F
+F...........................F
+F...........................F
+F...........................F
+FFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+
+strato 5
+FFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+F...........................F
+F...........................F
+F...........................F
+F...........................F
+F...........................F
+F...........................F
+F...........................F
+F...........................F
+F...........................F
+F...........................F
+F...........................F
+F...........................F
+FFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+
+strato 6
+KKKKKKKKKKKKKKKKKKKKKKKKKKKKK
+KKKKKKKKKKKKKKKKKKKKKKKKKKKKK
+KKKKKKKKKKKKKKKKKKKKKKKKKKKKK
+KKKKKKKKKKKKKKKKKKKKKKKKKKKKK
+KKKKKKKKKKKKKKKKKKKKKKKKKKKKK
+KKKKKKKKKKKKKKKKKKKKKKKKKKKKK
+KKKKKKKKKKKKKKKKKKKKKKKKKKKKK
+KKKKKKKKKKKKKKKKKKKKKKKKKKKKK
+KKKKKKKKKKKKKKKKKKKKKKKKKKKKK
+KKKKKKKKKKKKKKKKKKKKKKKKKKKKK
+KKKKKKKKKKKKKKKKKKKKKKKKKKKKK
+KKKKKKKKKKKKKKKKKKKKKKKKKKKKK
+KKKKKKKKKKKKKKKKKKKKKKKKKKKKK
+KKKKKKKKKKKKKKKKKKKKKKKKKKKKK
+
+copie
+// Il bancone delle segretarie, contro il muro a nord: tre banconi di pietra (3 m l'uno) col davanti verso la porta.
+bab_bancone 12.5 0 3.5 180
+bab_bancone 15.5 0 3.5 180
+bab_bancone 18.5 0 3.5 180
+// Dietro il bancone: gli scaffali con le pergamene, le casse.
+bab_scaffale 11.5 0 1.5 180
+bab_scaffale 17.5 0 1.5 180
+bab_pergamene 14.5 0.875 3.5 0
+bab_cassa 21.6 0 1.6 10
+// La bacheca degli annunci accanto al bancone, sul muro a nord (lo spazio per gli annunci davanti, libero).
+bab_bacheca 7.5 0 1 180
+bab_bacheca 4.5 0 1 180
+// Il deposito personale: il baule grande contro il muro a nord-est (il marcatore `baule` lo apre), e le casse.
+bab_baule_grande 25.5 0 1.6 180
+bab_baule 23.5 0 1.5 180
+bab_cassa 27.4 0 3.5 0
+// I tavoli della sala, ai lati: tavoli lunghi con le panche, e due tavoli con le sedie.
+bab_tavolo_lungo 2.5 0 7 0
+bab_panca 2.5 0 6.25 0
+bab_panca 2.5 0 7.75 0
+bab_tavolo_lungo 2.5 0 10.5 0
+bab_panca 2.5 0 9.75 0
+bab_panca 2.5 0 11.25 0
+bab_tavolo_lungo 23.5 0 7 0
+bab_panca 23.5 0 6.25 0
+bab_panca 23.5 0 7.75 0
+bab_tavolo_lungo 23.5 0 10.5 0
+bab_panca 23.5 0 9.75 0
+bab_panca 23.5 0 11.25 0
+bab_tavolo 8.5 0 9.5 0
+bab_sedia 7.65 0 9.5 270
+bab_sedia 9.35 0 9.5 90
+bab_candele 8.5 0.75 9.5 0
+bab_tavolo 19.5 0 9.5 0
+bab_sedia 18.65 0 9.5 270
+bab_sedia 20.35 0 9.5 90
+bab_candele 19.5 0.75 9.5 0
+// Il tappeto rosso davanti al bancone; gli stendardi e la mappa sui muri; i candelabri e i bracieri fanno luce.
+bab_tappeto 13 0 6 0
+stendardo_gilda 1 2.5 4.5 270
+stendardo_gilda 28 2.5 4.5 90
+mappa 21.5 2.6 0.95 0
+bab_candelabro 10.5 0 4.5 0
+bab_candelabro 20.5 0 4.5 0
+bab_braciere 6.5 0 12 0
+bab_braciere 22.5 0 12 0
+
+marcatori
+uscita sud 13 1 13
+baule 25 1 1  // il deposito personale: il baule grande

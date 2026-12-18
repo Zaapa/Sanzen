@@ -1,6 +1,6 @@
 # strumenti/test-citta: il collaudo della citta' (SNZ-30), livello 2 dei test, a se' perche' test-game e' gia' vicino
 # al suo tetto di tempo. Una copia headless del gioco sulla scena res://test/citta/citta_probe.tscn (gioco/test/TownCheck.cs):
-# nella citta' vera il personaggio cammina, con l'input simulato, contro il passaggio a sud, addosso ai mercanti e ai
+# nella citta' vera il personaggio cammina, con l'input simulato, contro la galleria a ovest (SNZ-363), addosso ai mercanti e ai
 # barili, e l'invito si prova al bordo della portata, da ogni posto a cui si arriva a piedi, con due mercanti vicini e coi
 # tasti veri (E e il pulsante X del controller). Nessuna rete: si gioca da soli.
 #
