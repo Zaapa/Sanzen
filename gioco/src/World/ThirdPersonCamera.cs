@@ -302,9 +302,11 @@ public partial class ThirdPersonCamera : Camera3D
     [Export]
     public float LockTurnRate { get; set; }
 
-    /// <summary>Di quanti gradi si guarda sotto il nemico agganciato (negativo: più in basso), perché la testa del personaggio non lo copra.</summary>
-    [Export]
-    public float LockPitchDegrees { get; set; }
+    /// <summary>
+    /// Quanto, al più, si guarda in basso verso il nemico agganciato, in gradi (<c>combat.lockOnMaxDownDegrees</c>, lo dice <see cref="LockOnKeeper"/>): il nemico sta
+    /// all'altezza del busto e l'orizzonte resta in vista, anche da vicino o se è più basso di chi lo guarda.
+    /// </summary>
+    public float LockMaxDownDegrees { get; set; }
 
     /// <summary>
     /// Il punto del nemico agganciato (SNZ-267), o <c>null</c>: lo dice <see cref="LockOnKeeper"/>. Finché c'è la camera lo segue da sé, e il mouse e
@@ -808,7 +810,7 @@ public partial class ThirdPersonCamera : Camera3D
         }
     }
 
-    // Lo sguardo va verso il nemico agganciato (SNZ-267), dalla testa, un poco più in basso; se è quasi sopra o sotto, resta com'è.
+    // Lo sguardo va verso il nemico agganciato (SNZ-267), dalla testa, mai più in basso di LockMaxDownDegrees; se è quasi sopra o sotto, resta com'è.
     private void FollowLock(Vector3 at, float delta)
     {
         var way = at - Head;
@@ -820,7 +822,7 @@ public partial class ThirdPersonCamera : Camera3D
 
         var share = 1f - Mathf.Exp(-LockTurnRate * delta);
         var yaw = Mathf.Atan2(-way.X, -way.Z);
-        var pitch = ClampPitch(Mathf.Atan2(way.Y, flat) + Mathf.DegToRad(LockPitchDegrees));
+        var pitch = ClampPitch(Mathf.Max(Mathf.Atan2(way.Y, flat), -Mathf.DegToRad(LockMaxDownDegrees)));
         SetLook(Mathf.LerpAngle(_yaw, yaw, share), Mathf.Lerp(_pitch, pitch, share));
     }
 

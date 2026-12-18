@@ -139,6 +139,12 @@ internal static class ParametersReader
                     $"{parameters.Combat.LockOnArcDegrees.ToString(CultureInfo.InvariantCulture)} ∉ (0, 360]");
             }
 
+            if (!(parameters.Combat.LockOnMaxDownDegrees is >= 0 and <= 60))
+            {
+                Report(Path(nameof(GameParameters.Combat), nameof(CombatParameters.LockOnMaxDownDegrees)), ContentErrorCodes.OutOfRange,
+                    $"{parameters.Combat.LockOnMaxDownDegrees.ToString(CultureInfo.InvariantCulture)} ∉ [0, 60]");
+            }
+
             void RequireWithin(double value, double most, string name)
             {
                 if (!(value >= 0 && value <= most))

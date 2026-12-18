@@ -238,6 +238,8 @@ public class GameParametersTests
     [InlineData("\"lockOnKeepRange\": 10.0", "\"lockOnKeepRange\": 6.0", "combat.lockOnKeepRange", ContentErrorCodes.OutOfRange)]
     [InlineData("\"lockOnArcDegrees\": 120.0", "\"lockOnArcDegrees\": 0", "combat.lockOnArcDegrees", ContentErrorCodes.OutOfRange)]
     [InlineData("\"lockOnArcDegrees\": 120.0", "\"lockOnArcDegrees\": 400", "combat.lockOnArcDegrees", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"lockOnMaxDownDegrees\": 4.0", "\"lockOnMaxDownDegrees\": -1", "combat.lockOnMaxDownDegrees", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"lockOnMaxDownDegrees\": 4.0", "\"lockOnMaxDownDegrees\": 61", "combat.lockOnMaxDownDegrees", ContentErrorCodes.OutOfRange)]
     [InlineData("\"lowHealthShare\": 0.25", "\"lowHealthShare\": 25", "face.lowHealthShare", ContentErrorCodes.OutOfRange)]
     [InlineData("[\"neutral\", \"ajar\", \"open\"]", "[\"open\"]", "face.talkMouths", ContentErrorCodes.InvalidValue)]
     [InlineData("\"walkShare\": 0.5", "\"walkShare\": 0", "enemies.walkShare", ContentErrorCodes.OutOfRange)]

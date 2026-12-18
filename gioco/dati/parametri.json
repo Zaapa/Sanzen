@@ -41,7 +41,8 @@
     "spentSlowdown": 2.0,
     "lockOnRange": 7.0,
     "lockOnKeepRange": 10.0,
-    "lockOnArcDegrees": 120.0
+    "lockOnArcDegrees": 120.0,
+    "lockOnMaxDownDegrees": 4.0
   },
   "progression": {
     "shareRadius": 15.0,
