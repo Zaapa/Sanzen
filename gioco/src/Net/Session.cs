@@ -204,6 +204,12 @@ public partial class Session : Node
     /// <summary>L'ingresso non è riuscito: il codice da tradurre con <c>error.&lt;codice&gt;</c>.</summary>
     public event Action<string>? JoinFailed;
 
+    /// <summary>
+    /// Col rifiuto «Versione diversa», la versione del gioco dell'ospite da mostrare (§12.2, <see cref="JoinReply.ShownServerVersion"/>);
+    /// <c>null</c> se non c'è o non si mostra. Vale per l'ultimo <see cref="JoinFailed"/>.
+    /// </summary>
+    public string? RejectedServerVersion { get; private set; }
+
     /// <summary>L'ospite ha chiuso la partita mentre questo PC era dentro.</summary>
     public event Action? HostLeft;
 
@@ -443,7 +449,7 @@ public partial class Session : Node
         var request = JoinRequest.FromBytes(data);
         var rejection = _roster.Admit(id, request, Identity);
         var api = Api;
-        api.SendAuth(id, JoinReply.For(rejection).ToBytes());
+        api.SendAuth(id, JoinReply.For(rejection, Identity).ToBytes());
         if (rejection is null)
         {
             api.CompleteAuth(id);
@@ -646,6 +652,7 @@ public partial class Session : Node
         ConnectClientSignals(api, true);
         _destinations = target.Value.Destinations;
         HostStopped = false;
+        RejectedServerVersion = null;
         _attempt = -1;
         _relayJoinFailure = null;
         State = SessionState.Connecting;
@@ -726,8 +733,9 @@ public partial class Session : Node
 
         // Chiudere il peer dentro la callback dell'autenticazione fa cadere il motore (T-059): si chiude dopo.
         var code = reply.Reason!.Value.Code();
-        GD.Print($"{Tag} ingresso rifiutato dall'ospite: {code}");
-        Callable.From(() => FailJoin(code)).CallDeferred();
+        var serverVersion = reply.ShownServerVersion(Identity!.GameVersion);
+        GD.Print($"{Tag} ingresso rifiutato dall'ospite: {code}{(serverVersion is null ? string.Empty : $", versione dell'ospite {serverVersion}")}");
+        Callable.From(() => FailJoin(code, serverVersion)).CallDeferred();
     }
 
     private void OnClientAuthenticationFailed(long id)
@@ -775,7 +783,7 @@ public partial class Session : Node
         }
     }
 
-    private void FailJoin(string code)
+    private void FailJoin(string code, string? serverVersion = null)
     {
         if (State != SessionState.Connecting)
         {
@@ -783,6 +791,7 @@ public partial class Session : Node
         }
 
         Leave();
+        RejectedServerVersion = serverVersion;
         JoinFailed?.Invoke(code);
     }
 

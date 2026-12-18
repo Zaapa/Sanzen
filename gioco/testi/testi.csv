@@ -31,6 +31,7 @@ error.settings_unreadable,Impostazioni non leggibili,Settings unreadable
 error.settings_newer_version,Impostazioni di una versione più recente del gioco,Settings from a newer version of the game
 error.settings_write_failed,Impostazioni non salvate,Settings not saved
 error.join.version_mismatch,Versione diversa,Different version
+error.join.version_mismatch_with,"Versione diversa: l'ospite ha la {server}, tu la {own}","Different version: the host has {server}, you have {own}"
 error.join.content_mismatch,Dati di gioco diversi,Different game data
 error.join.session_full,Partita piena,Game full
 error.join.member_in_game,"Questo membro è già in partita: con la stessa identità si entra una volta sola","This member is already in the game: the same identity can only be in once"

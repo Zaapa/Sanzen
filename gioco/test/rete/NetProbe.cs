@@ -269,7 +269,7 @@ public partial class NetProbe : Node
     {
         var join = ProbeJoin.FromBytes(data);
         var rejection = JoinPolicy.Check(join?.Request, identity, 1 + _accepted.Count + _joined.Count);
-        _multiplayer.SendAuth(id, JoinReply.For(rejection).ToBytes());
+        _multiplayer.SendAuth(id, JoinReply.For(rejection, identity).ToBytes());
         if (rejection is null)
         {
             _accepted[id] = join!;
