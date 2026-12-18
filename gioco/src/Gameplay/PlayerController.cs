@@ -64,6 +64,10 @@ public partial class PlayerController : CharacterBody3D
     private const float LeastFallShare = 0.95f;
     private const float LeastStep = 0.002f;
 
+    // Un passo più lungo di così (uno scatto) il motore lo fa d'un colpo, e può girare intorno a uno spigolo che il passo, in linea retta, taglia: l'ospite
+    // guarda la corda fra due stati, e lì in mezzo il corpo non ci sta. Perciò anche a metà strada il corpo deve starci.
+    private const float ChordStep = 0.2f;
+
     // Scorrendo si guarda avanti fin qui, e di lato a passi di tanto, per tante volte: oltre, contro un muro si striscerebbe.
     private const float SlipLook = 0.15f;
     private const int SlipTurns = 4;
@@ -392,7 +396,7 @@ public partial class PlayerController : CharacterBody3D
         }
 
         var moved = new CoreVector2(Position.X - from.X, Position.Z - from.Z);
-        _isOnGround = _wasLevel || IsOnFloor();
+        _isOnGround = _wasLevel || (isJump ? TouchesFloorRising(Position.Y - from.Y) : IsOnFloor());
         _impulse.Moved(moved.Length(), _isOnGround, seconds);
         _jump.Moved(moved, (Position.Y - from.Y) / seconds, _isOnGround, seconds);
         if (isHeld && !_dash.IsDashing)
@@ -425,6 +429,27 @@ public partial class PlayerController : CharacterBody3D
         {
             Rotation = new Vector3(0f, camera.BodyYaw(Rotation.Y, delta), 0f);
         }
+    }
+
+    // Saltando, in cima al salto, strisciando contro un muro il motore a volte dice «a terra» senza nessun pavimento fra i contatti: chi sale e non
+    // ha sotto di sé niente su cui posarsi non è atterrato, e se lo si crede si salta ancora per aria, e l'ospite lo respinge.
+    private bool TouchesFloorRising(float rose)
+    {
+        if (!IsOnFloor() || rose <= LeastStep)
+        {
+            return IsOnFloor();
+        }
+
+        var least = Mathf.Cos(FloorMaxAngle);
+        for (var contact = 0; contact < GetSlideCollisionCount(); contact++)
+        {
+            if (GetSlideCollision(contact).GetNormal().Y >= least)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     // Verso il punto, al più a passo, senza passarlo.
@@ -536,11 +561,16 @@ public partial class PlayerController : CharacterBody3D
     // più (SNZ-113): il passo finisce dove il corpo ci sta ancora. Chi c'è già dentro ne esce, non più in fretta di chi cammina.
     private void StayOut(Vector3 from, float seconds)
     {
-        if (!_space.Fits(Position))
+        var (horizontal, toward) = (new Vector3(Position.X - from.X, 0f, Position.Z - from.Z).Length(), Position);
+        if (!_space.Fits(toward) || (horizontal > ChordStep && !_space.Fits(Halfway(from, toward))))
         {
-            Position = _space.Out(from, Position, Parameters!.MoveSpeed * seconds);
+            Position = _space.Out(from, toward, Parameters!.MoveSpeed * seconds);
         }
     }
+
+    // Il punto a metà del passo, all'altezza del più alto dei due estremi: la corda in 3D scendendo da uno spigolo o salendo un gradino passa dentro il
+    // solido, e un passo lecito (uno scatto giù da una rampa) ne uscirebbe troncato. Contro lo spigolo di un pilastro, in piano, non cambia niente.
+    private static Vector3 Halfway(Vector3 from, Vector3 toward) => from.Lerp(toward, 0.5f) with { Y = Mathf.Max(from.Y, toward.Y) };
 
     // Per aria, in un angolo largo quanto il corpo, il motore a volte lo tiene appeso (SNZ-118): se sotto c'è posto si cade lo stesso, e si
     // continua ad accelerare. Fino al pavimento, che il corpo più stretto di BodySpace toccherebbe tardi.
@@ -571,6 +601,15 @@ public partial class PlayerController : CharacterBody3D
         }
 
         var start = new Vector3(from.X, Position.Y, from.Z);
+
+        // Un corpo che ne tocca un altro a meno del margine di sicurezza del motore, per esempio sul bordo di un ostacolo basso, per il motore non si
+        // muove più, nemmeno via da lì: se senza margine il passo è libero (allontanarsi, o strisciare) lo si fa a mano.
+        if (!TestMove(new Transform3D(GlobalTransform.Basis, start), wanted, null, 0f) && _space.Fits(start + wanted))
+        {
+            Position = start + wanted;
+            return;
+        }
+
         for (var turn = 0; turn <= SlipTurns * 2; turn++)
         {
             var angle = (turn + 1) / 2 * (turn % 2 == 0 ? SlipTurn : -SlipTurn);

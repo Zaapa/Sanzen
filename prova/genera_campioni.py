@@ -343,7 +343,8 @@ def bottega_erborista():
     e.copia('pelle', (4.3, 0, 7.0, 80))
 
     # A destra la serra: semenzai lungo i vetri e in mezzo, con due metri di vialetto; in fondo il tavolo dove si rinvasa.
-    e.copia('pianta_alta', (12.2, 0, 1.9, 20), (12.2, 0, 12.2, 70))
+    # La pianta in fondo sta a un metro dal tavolo: a 75 cm (SNZ-265) lì fra i due si cadeva saltando, e a piedi non se ne usciva.
+    e.copia('pianta_alta', (12.2, 0, 1.9, 20), (12.45, 0, 12.2, 70))
     e.copia('semenzaio', (12.5, 0, 4.7, 90), (12.5, 0, 7.0, 90), (9.5, 0, 5.2, 90), (9.5, 0, 7.4, 90))
     e.copia('pianta_vaso', (12.4, 0, 8.2, 10), (12.5, 0, 9.0, 200), (8.6, 0, 12.4, 45))
     e.copia('tavolo', (9.6, 0, 12.5, 0))
