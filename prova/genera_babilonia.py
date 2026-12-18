@@ -2587,17 +2587,22 @@ def facciata_loggia():
 
 # ---- i muretti con gli angoli, i capi dei parapetti (SNZ-382) ----------------------------------------------------
 # Il muretto è alto 0,625 m e spesso 0,5, sul mezzo della cella: si salta e ferma la camera. Gli angoli e la T hanno i
-# bracci a −X e a −Z, a filo del dritto: i pezzi si chiudono senza sovrapporsi e senza buchi.
+# bracci a −X e a −Z, a filo del dritto: i pezzi si chiudono senza sovrapporsi e senza buchi. Tutti hanno la stessa sezione
+# del dritto, senza dadi né gradini: le pietre, il filo blu e la cimasa girano l'angolo uguali. Il filo e la cimasa hanno il
+# ritaglio fisso, e ogni faccia comincia su un multiplo di 4 voxel: le mattonelle del filo (4 texel) e le fasce della
+# cimasa combaciano da un pezzo all'altro e sullo spigolo (commento 2803 della persona).
 
 MURETTO = 10  # l'altezza, in voxel: le pietre fino a 6, il filo blu fino a 8, la cimasa fino a 10
+FILO = ('blu', 0, 0)
+CIMASA = {'lati': ('cornice', 0, 0), 'up': 'pietra', 'down': 'pietra'}
 
 
 def braccio(m, nome, x0, z0, x1, z1, cx0, cz0, cx1, cz1):
     """Un tratto di muretto: le pietre, il filo di mattonelle e la cimasa chiara, che sporge di un voxel sui fianchi lunghi
     (cx, cz)."""
     m.muro(f'pietre_{nome}', x0, 0, z0, x1 - x0, 6, z1 - z0, sopra='pietra')
-    m.sc(f'filo_{nome}', x0, 6, z0, x1 - x0, 2, z1 - z0, 'blu')
-    m.sc(f'cimasa_{nome}', cx0, 8, cz0, cx1 - cx0, 2, cz1 - cz0, {'lati': 'cornice', 'up': 'pietra', 'down': 'pietra'})
+    m.sc(f'filo_{nome}', x0, 6, z0, x1 - x0, 2, z1 - z0, FILO)
+    m.sc(f'cimasa_{nome}', cx0, 8, cz0, cx1 - cx0, 2, cz1 - cz0, CIMASA)
 
 
 def muretto():
@@ -2609,41 +2614,34 @@ def muretto():
     return m
 
 
-def pilastrino(m, alto=11):
-    """Il pilastrino che chiude un angolo o un capo, col cappello e il pomo d'oro."""
-    m.muro('pilastrino', -5.5, 0, -5.5, 11, alto, 11, sopra='pietra')
-    m.sc('cappello', -6.5, alto, -6.5, 13, 2, 13, {'lati': 'cornice', 'up': 'pietra', 'down': 'pietra'})
-    m.sc('pomo', -2, alto + 2, -2, 4, 2, 4, 'oro')
-
-
-def muretto_angolo(nome, col_pilastrino):
+def muretto_angolo(nome):
+    """L'angolo a L di due dritti: il braccio da −X arriva fino al fianco del braccio da −Z, e la cimasa sporge di un voxel
+    anche sui due lati esterni dello spigolo."""
     m = Pezzo(nome)
     braccio(m, 'ovest', -8, -4, 4, 4, -8, -5, 5, 5)
     braccio(m, 'nord', -4, -8, 4, -4, -5, -8, 5, -5)
-    if col_pilastrino:
-        pilastrino(m)
     m.pulisci(fondo=0)
     m.ferma = [(-8, 0, -4, 4, MURETTO, 4), (-4, 0, -8, 4, MURETTO, -4)]
     return m
 
 
 def muretto_angolo_fuori():
-    """L'angolo sporgente: un braccio da −X e uno da −Z che si incontrano nel mezzo, col pilastrino e il pomo d'oro."""
-    return muretto_angolo('amb_bab_muretto_angolo', True)
+    """L'angolo: un braccio da −X e uno da −Z che si incontrano nel mezzo della cella."""
+    return muretto_angolo('amb_bab_muretto_angolo')
 
 
 def muretto_angolo_dentro():
-    """L'angolo rientrante: gli stessi bracci, senza pilastrino, con la cimasa che gira pulita."""
-    return muretto_angolo('amb_bab_muretto_angolo_dentro', False)
+    """L'angolo rientrante: il muretto sta sul mezzo della cella, quindi è lo stesso angolo a L, col suo nome per il livello."""
+    return muretto_angolo('amb_bab_muretto_angolo_dentro')
 
 
 def muretto_fine():
-    """La testata: il muretto arriva da −X e finisce nel mezzo della cella con il pilastrino."""
+    """La testata: il muretto arriva da −X e finisce a 4 voxel oltre il mezzo della cella, dove finirebbe il lato di un
+    angolo; la cimasa gira anche sulla testa."""
     m = Pezzo('amb_bab_muretto_fine')
-    braccio(m, 'ovest', -8, -4, 0, 4, -8, -5, 0, 5)
-    pilastrino(m)
+    braccio(m, 'ovest', -8, -4, 4, 4, -8, -5, 5, 5)
     m.pulisci(fondo=0)
-    m.ferma = [(-8, 0, -5.5, 5.5, MURETTO, 5.5)]
+    m.ferma = [(-8, 0, -4, 4, MURETTO, 4)]
     return m
 
 
