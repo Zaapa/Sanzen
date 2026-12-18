@@ -125,11 +125,24 @@ def cima(x, z):
     return quota_di(z)
 
 
+def nascosta(x, z):
+    """Una colonna di roccia del bordo che nessuno vede: tutte le vicine, anche in diagonale, sono roccia del bordo o fuori dal
+    luogo. Resta vuota: la roccia che nasconde il bordo è quella dello strato di dentro (meno pezzi da disegnare)."""
+    for dx in (-1, 0, 1):
+        for dz in (-1, 0, 1):
+            vx, vz = x + dx, z + dz
+            if 0 <= vx < LARGO and 0 <= vz < PROFONDO and bordo(vx, vz) is None:
+                return False
+    return True
+
+
 def celle():
     pieno = {}
     for x in range(LARGO):
         for z in range(PROFONDO):
             alto = bordo(x, z)
+            if alto is not None and nascosta(x, z):
+                continue
             if alto is not None:
                 for s in range(0, alto + 1):
                     pieno[(x, s, z)] = 'B'
@@ -185,8 +198,9 @@ def scolpisci(pieno):
             if pieno.get((vx, vs, vz)) not in SOLIDI:
                 vista = True
                 break
-        # Le celle nascoste restano (contenimento): un vuoto dentro una terrazza sarebbe un posto in cui finire, per la fisica.
-        fuori[(x, s, z)] = 'F' if vista else 'C'
+        # Le celle nascoste restano, dello stesso pezzo (un vuoto dentro una terrazza sarebbe un posto in cui finire, per la
+        # fisica): un pezzo solo per blocco, una chiamata di disegno in meno.
+        fuori[(x, s, z)] = 'F'
     # Il bordo delle terrazze verso il vuoto: la lastra col bordo blu, girata verso il salto.
     for (x, s, z), c in list(fuori.items()):
         if c != 'K' or s == 0:
@@ -258,7 +272,8 @@ def acqua():
             continue
         q = quota_di(z)
         for xr in RUSCELLO:
-            righe.append(f'limite {xr + 0.5:g} {max(q - 1, 0)} {z + 0.5:g} 0')
+            # Sopra le sponde del ruscello, mezzo metro sotto la strada: fra il limite e la sponda non entra nessuno.
+            righe.append(f'limite {xr + 0.5:g} {q - 0.5 if q else 0:g} {z + 0.5:g} 0')
     righe.append('// I ponti ad arco: due bab_ponte affiancati, il piano alla quota della terrazza.')
     for z0, q in PONTI:
         if q == 0:
@@ -284,7 +299,12 @@ def fiume_righe():
     righe.append('bancone 72.5 0 119.5 90  // segnaposto: il banco del pescatore')
     righe.append('cesto 72.4 0 118.2 20')
     righe.append('secchio 72.6 0 121 0')
-    righe.append('// L\'altra riva, bassa: le palme alte chiudono la vista; oltre, le montagne lontane del cielo.')
+    righe.append('// Oltre il fiume le montagne lontane: i crinali e le vette del campo base, solo da vedere, sul bordo a sud.')
+    for i, x in enumerate(range(0, LARGO + 1, 19)):
+        righe.append(f'crinale_{"ab"[i % 2]} {x} 0 {PROFONDO - 1} 0')
+    righe.append(f'vetta_alta 30 0 {PROFONDO - 1} 0')
+    righe.append(f'vetta_larga 76 0 {PROFONDO - 1} 0')
+    righe.append('// L\'altra riva, bassa: le palme alte chiudono la vista.')
     for i, x in enumerate(range(2, LARGO - 1, 3)):
         righe.append(f'bab_palma_alta {x + 0.5:g} 0 {RIVA[0] + 0.5:g} {i * 47 % 360}')
     return righe

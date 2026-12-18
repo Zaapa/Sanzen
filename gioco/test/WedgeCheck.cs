@@ -63,7 +63,9 @@ public sealed class WedgeCheck
     private WedgeCheck(Node host, TestPlay play, List<string> failures)
     {
         (_host, _play, _player, _camera, _failures) = (host, play, play.Player, play.Camera, failures);
-        _body = new PhysicsShapeQueryParameters3D { Shape = new CapsuleShape3D { Radius = 0.42f, Height = 1.7f }, CollisionMask = ThirdPersonCamera.BodiesLayer | LevelPlace.GuardsLayer, Exclude = [_player.GetRid()] };
+        // Il posto per il corpo guarda tutto ciò che il personaggio urta (PlayerController.SolidMask), anche ciò che ferma solo la camera:
+        // un pavimento in quota (bab_terrazza, SNZ-363) ferma la camera e non chi cammina, e dentro la sua lastra non si parte.
+        _body = new PhysicsShapeQueryParameters3D { Shape = new CapsuleShape3D { Radius = 0.42f, Height = 1.7f }, CollisionMask = ThirdPersonCamera.BodiesLayer | ThirdPersonCamera.CameraLayer | LevelPlace.GuardsLayer, Exclude = [_player.GetRid()] };
     }
 
     public static async Task<List<string>> RunAll(Node host, PackedScene mainScene, Size size)
