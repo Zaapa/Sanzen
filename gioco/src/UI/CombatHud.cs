@@ -16,7 +16,7 @@ namespace Sanzen.UI;
 /// questo PC in una barra sottile, coi numeri «x/y» a destra sulla stessa riga, senza scritta, e sotto la stamina per chi ce l'ha (SNZ-246), spenta mentre è finita; nell'angolo in basso a destra
 /// il rombo delle quattro scorciatoie (<see cref="QuickBarKeeper"/>: su, destra, giù, sinistra), ognuna con l'icona del suo oggetto,
 /// quante se ne hanno e il tasto. Un posto che adesso non si può usare è spento. Le misure stanno nel tema (<c>HudBars</c>,
-/// <c>QuickRombo</c>). A sinistra della vita le due abilità della classe, sotto la vita gli stati di chi gioca (SNZ-302, <c>CombatHud.Abilities.cs</c>).
+/// <c>QuickRombo</c>). Subito sopra la vita, in una riga allineata a sinistra con lei (SNZ-379), le due abilità della classe; sotto la vita gli stati di chi gioca (SNZ-302, <c>CombatHud.Abilities.cs</c>).
 /// Solo presentazione: vita, resistenza, scorciatoie, abilità e stati le dice Sanzen.Core.
 /// </summary>
 public partial class CombatHud : CanvasLayer
