@@ -34,6 +34,10 @@ public sealed class SimulationBuilder(ContentDb content)
         // T-014: l'esperienza di un nemico ucciso va ai personaggi vicini.
         builder.Subscribe<EnemyKilled>(kill => state.Progression.OnEnemyKilled(kill, content.Parameters.Progression, events.Publish));
 
+        // SNZ-365: l'uccisione in un piano del dungeon e il boss vinto, col piano e con chi c'era, per le quest; dopo l'esperienza.
+        var deeds = new DungeonDeeds(content, state.Progression, events.Publish);
+        builder.Subscribe<EnemyKilled>(deeds.OnEnemyKilled);
+
         // SNZ-273: l'esperienza del job di chi ha lavorato una ricetta.
         builder.Subscribe<ItemCrafted>(crafted => state.Progression.OnItemCrafted(crafted, content.Parameters.Crafting));
 

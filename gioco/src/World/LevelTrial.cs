@@ -473,7 +473,8 @@ public partial class LevelTrial : Node
         invite.Spots = [.. invite.Spots, spot];
     }
 
-    // La discesa (il marcatore portale del passaggio) porta al piano dopo: la usa chi decide, che in gruppo ci porta tutti.
+    // La discesa (il marcatore portale del passaggio) porta al piano dopo: la usa chi decide, che in gruppo ci porta tutti. Prima di partire
+    // è un piano raggiunto per chi era nel piano (SNZ-365), che le quest ascoltano.
     private void AddDescent(LevelPlan plan, LevelPlace level, int floor)
     {
         if (IsClient || Floors?.Floors?.After(floor) is not { } next || Shown?.GetNodeOrNull<InteractionInvite>(nameof(InteractionInvite)) is not { } invite)
@@ -481,10 +482,17 @@ public partial class LevelTrial : Node
             return;
         }
 
+        var from = Floors.Floors.PlaceOf(floor);
         var place = Floors.Floors.PlaceOf(next);
+        void Descend()
+        {
+            Place.Play?.Simulation.Deeds.Descend(from, place);
+            Go(place);
+        }
+
         var spots = plan.Markers.Where(marker => marker.Kind == LevelMarkerKind.Portal).Select(marker =>
         {
-            var spot = InteractionSpot.At(marker, () => Fill(DescendKey, next), () => Callable.From(() => Go(place)).CallDeferred());
+            var spot = InteractionSpot.At(marker, () => Fill(DescendKey, next), () => Callable.From(Descend).CallDeferred());
             level.AddChild(spot);
             return spot;
         }).ToList();
