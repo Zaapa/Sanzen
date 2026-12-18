@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://cpoid8i4p611c"
+path="res://.godot/imported/amb_bab_merli.bbmodel-67539b5bfd4c5f3f704a67d3531ffcba.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bab_merli.bbmodel"
+dest_files=["res://.godot/imported/amb_bab_merli.bbmodel-67539b5bfd4c5f3f704a67d3531ffcba.scn"]
+
+[params]
+

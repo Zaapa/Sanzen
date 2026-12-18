@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://ds7rpyfnami8l"
+path="res://.godot/imported/amb_bab_muro_fascia.bbmodel-cfe15e863fc379c9f99607b7105fb675.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bab_muro_fascia.bbmodel"
+dest_files=["res://.godot/imported/amb_bab_muro_fascia.bbmodel-cfe15e863fc379c9f99607b7105fb675.scn"]
+
+[params]
+

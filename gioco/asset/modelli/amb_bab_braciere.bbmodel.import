@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://c4f7g1b08snvh"
+path="res://.godot/imported/amb_bab_braciere.bbmodel-750718c221eba79c2b48d9fbc6aeead7.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bab_braciere.bbmodel"
+dest_files=["res://.godot/imported/amb_bab_braciere.bbmodel-750718c221eba79c2b48d9fbc6aeead7.scn"]
+
+[params]
+

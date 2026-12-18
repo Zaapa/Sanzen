@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://byj45vdowkjrd"
+path="res://.godot/imported/amb_bab_cespuglio_verde.bbmodel-16cb6b478f5a3d4c89865d96935f86d3.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bab_cespuglio_verde.bbmodel"
+dest_files=["res://.godot/imported/amb_bab_cespuglio_verde.bbmodel-16cb6b478f5a3d4c89865d96935f86d3.scn"]
+
+[params]
+

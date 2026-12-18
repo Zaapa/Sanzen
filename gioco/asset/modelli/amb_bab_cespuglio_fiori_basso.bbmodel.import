@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bmjfeaah1osa0"
+path="res://.godot/imported/amb_bab_cespuglio_fiori_basso.bbmodel-eb4ec3d8ce5454812e290d89f81b3ca8.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bab_cespuglio_fiori_basso.bbmodel"
+dest_files=["res://.godot/imported/amb_bab_cespuglio_fiori_basso.bbmodel-eb4ec3d8ce5454812e290d89f81b3ca8.scn"]
+
+[params]
+

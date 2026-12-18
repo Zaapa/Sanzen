@@ -1,0 +1,1080 @@
+"""Disegna i pezzi della città babilonese (SNZ-357): pietra color sabbia, fasce e portali di mattonelle blu smaltate coi decori
+d'oro, i merli a gradini, il ponte ad arco, le tende delle botteghe, i bracieri, i vasi, il verde (rampicanti, palme, felci,
+cespugli fioriti) e l'acqua (ruscello e cascata che si incastrano). L'immagine della persona (SNZ-310, commento 2716) è
+un'ispirazione: niente è copiato.
+
+Lo stile delle texture è più pulito di quello dei pezzi di prima (la persona, 18/12/2026: «mi aspetto uno stile di texture
+più pulito e smooth»): tinte quasi piatte con sfumature dolci a fasce, fughe leggibili e pulite, mattonelle lisce col lucido,
+nessun pixel di sporco a caso.
+
+Pochi draw call: tutti i pezzi dividono una texture sola, `amb_babilonia.png`, quindi un materiale per la pietra e uno per il
+verde mosso dal vento (`materiali/babilonia_piante.tres` e `babilonia_palme.tres`, sulla stessa texture). L'acqua ha la sua,
+`amb_babilonia_acqua.png`, mossa da `materiali/cascata.tres` (`babilonia_acqua.tres`); la fiamma dei bracieri
+`amb_babilonia_emissivo.png`, mossa da `materiali/fiamma.tres` nella scena del braciere.
+
+Scrive i modelli e i PNG in gioco/asset/modelli, i colori «città babilonese, …» in tavolozza.json (in fondo), le righe dei
+suoi pezzi in gioco/dati/pezzi.json (dopo `lanterna_strada`), le scene in gioco/scenes/visual/ e i tre materiali. Tocca solo
+le sue righe e si rilancia uguale. Dopo: strumenti/verifica_modelli --correggi, e `mipmaps/generate=true` nei .png.import nuovi.
+
+Una cella è 16 unità, 1 m; il piano d'appoggio è y = 0 (un pavimento, o il ruscello, sta da 0 a 16, come `amb_terreno_erba`).
+Chi si posa contro un muro ha il muro a +Z e il davanti a −Z. Un pezzo largo più celle ha l'origine nella prima e va verso +X;
+i gradini salgono verso −Z, con l'origine nella cella in cima più a ovest, come `amb_scalinata_larga`.
+
+    python prova/genera_babilonia.py
+"""
+import json
+import math
+import os
+import random
+
+from genera_ambienti import CARTELLA, LATI, T, Toppa
+import genera_conca  # noqa: F401  (mette in T i colori dell'acqua)
+from genera_conca import Pezzo as PezzoConca
+
+GIOCO = os.path.join(CARTELLA, '..', '..')
+ATLANTE, ACQUA, FUOCO = 'amb_babilonia', 'amb_babilonia_acqua', 'amb_babilonia_emissivo'
+COLORI = {
+    'città babilonese, pietra': ['#9a8560', '#b09a72', '#c2ac82', '#d1bc92', '#dfcca3', '#ecdcb8'],
+    'città babilonese, smalto blu': ['#1d3263', '#27468a', '#3058a6', '#4a76c2', '#8fb4e6'],
+    'città babilonese, oro': ['#a87a2e', '#cf9f45', '#e9c46b', '#f7e3a4'],
+    'città babilonese, foglia': ['#2b4a25', '#3a6230', '#4c7b3a', '#629548', '#82b05a'],
+    'città babilonese, edera': ['#24412b', '#305636', '#3f6c42', '#538451'],
+    'città babilonese, fiori': ['#a5466f', '#c96690', '#e48fb0', '#f6c2d6'],
+    'città babilonese, tronco': ['#5b4732', '#715a40', '#8a7150', '#a38a65'],
+    'città babilonese, terracotta': ['#8c5238', '#a86546', '#c07b58', '#d4956f'],
+    'città babilonese, tenda': ['#7a2b2a', '#963835', '#b04842', '#c66455'],
+    'città babilonese, legno': ['#6b4a30', '#84603f', '#9c7650'],
+    'città babilonese, bronzo': ['#6e4425', '#8f5c33', '#b07a46', '#cf9c62'],
+    'città babilonese, acqua': ['#2e6e86', '#3b88a0', '#55a3b8', '#7fc0cf', '#b8e0e6', '#e8f6f6'],
+}
+T.update({'bab ' + nome.split(', ')[1]: [tuple(int(c[i:i + 2], 16) for i in (1, 3, 5)) for c in toni] for nome, toni in COLORI.items()})
+PIETRA, BLU, ORO = T['bab pietra'], T['bab smalto blu'], T['bab oro']
+NIENTE = {'texture': None, 'uv': [0, 0, 0, 0]}
+
+
+# ---- le toppe dell'atlante: tinte piatte, sfumature a fasce, fughe pulite ------------------------------------
+
+def sfumata(w, h, toni, alte=None):
+    """Una superficie liscia: fasce orizzontali dal tono chiaro in alto allo scuro in basso, senza puntini."""
+    t = Toppa(w, h, toni[0])
+    alte = alte or max(1, h // len(toni))
+    for i, tono in enumerate(reversed(toni)):
+        t.rett(0, i * alte, w, alte if i < len(toni) - 1 else h, tono)
+    return t
+
+
+def conci(w, h, seme, alti=8, lunghi=(14, 20)):
+    """Pietre squadrate a corsi: ogni pietra una tinta quasi piatta (luce sopra, ombra sotto), la fuga di un texel."""
+    r = random.Random(seme)
+    p = PIETRA
+    t = Toppa(w, h, p[1])
+    for y in range(0, h, alti):
+        x = -r.randint(0, 8)
+        while x < w:
+            largo = r.randint(*lunghi)
+            tono = r.choice((3, 3, 3, 4))
+            t.rett(x, y, largo - 1, alti - 1, p[tono])
+            t.rett(x, y, largo - 1, 1, p[tono + 1])
+            t.rett(x, y + alti - 2, largo - 1, 1, p[tono - 1])
+            x += largo
+    return t
+
+
+def lastre(w, h):
+    """Il lastricato: lastre quadre di mezzo metro sfalsate a file, piatte, col bordo chiaro e la fuga."""
+    p = PIETRA
+    t = Toppa(w, h, p[1])
+    for y in range(0, h, 8):
+        x = -4 * (y // 8 % 2)
+        k = 0
+        while x < w:
+            tono = (3, 4, 3, 3)[(k + y // 8) % 4]
+            t.rett(x, y, 7, 7, p[tono])
+            t.rett(x, y, 7, 1, p[tono + 1])
+            x += 8
+            k += 1
+    return t
+
+
+def smalto(w, h):
+    """Le mattonelle blu smaltate, lisce e lucide: quadretti di 4 texel tutti uguali, la fuga scura, il lucido in alto a
+    sinistra e l'ombra in basso a destra."""
+    t = Toppa(w, h, BLU[0])
+    for y in range(0, h, 4):
+        for x in range(0, w, 4):
+            t.rett(x, y, 3, 3, BLU[2])
+            t.rett(x, y, 2, 1, BLU[3])
+            t.punto(x, y, BLU[4])
+            t.punto(x + 2, y + 2, BLU[1])
+    return t
+
+
+def rosetta(t, cx, cy):
+    """Una rosetta d'oro di 5 × 5 texel col centro chiaro."""
+    t.rett(cx - 1, cy - 2, 3, 5, ORO[1])
+    t.rett(cx - 2, cy - 1, 5, 3, ORO[1])
+    t.rett(cx - 1, cy - 1, 3, 3, ORO[2])
+    t.punto(cx, cy, ORO[3])
+
+
+def fascia():
+    """La fascia di mattonelle coi fili d'oro e una fila di rosette ogni 8 texel: le righe 4-11 sono quelle con le rosette."""
+    t = smalto(64, 16)
+    for y in (2, 13):
+        t.rett(0, y, 64, 1, ORO[2])
+    for cx in range(4, 64, 8):
+        rosetta(t, cx, 7)
+    return t
+
+
+def oro():
+    """L'oro liscio: la tinta piena, un filo chiaro ogni 8 righe e uno scuro sotto."""
+    t = Toppa(64, 64, ORO[2])
+    for y in range(0, 64, 8):
+        t.rett(0, y, 64, 1, ORO[3])
+        t.rett(0, y + 7, 64, 1, ORO[1])
+    return t
+
+
+def tronco_palma():
+    """Il tronco della palma: anelli puliti di quattro texel, chiaro sopra e scuro sotto."""
+    c = T['bab tronco']
+    t = Toppa(16, 64, c[1])
+    for y in range(0, 64, 4):
+        t.rett(0, y, 16, 1, c[3])
+        t.rett(0, y + 1, 16, 2, c[2])
+        t.rett(0, y + 3, 16, 1, c[0])
+    return t
+
+
+def foglie(w, h, toni, fiori=None, passo=0, seme=0):
+    """Foglie lisce: la nervatura scura nel mezzo di fasce di due texel, il bordo chiaro; i fiori, se ci sono, a quattro
+    texel in una griglia sfalsata."""
+    t = Toppa(w, h, toni[1])
+    for y in range(0, h, 4):
+        t.rett(0, y, w, 1, toni[-1])
+        t.rett(0, y + 1, w, 2, toni[2])
+        t.rett(0, y + 3, w, 1, toni[0])
+    if fiori:
+        r = random.Random(seme)
+        for y in range(1, h - 2, passo):
+            for x in range(1 + (y // passo % 2) * passo // 2, w - 2, passo):
+                fx, fy = x + r.randint(-1, 1), y + r.randint(0, 1)
+                t.rett(fx, fy, 2, 2, fiori[2])
+                t.punto(fx, fy, fiori[3])
+    return t
+
+
+def tenda(righe):
+    c, d = T['bab tenda'], T['bab oro']
+    t = Toppa(48, 32, c[2])
+    for x in range(0, 48, 6):
+        if righe and x % 12 == 6:
+            t.rett(x, 0, 6, 32, d[1])
+            t.rett(x + 5, 0, 1, 32, d[0])
+        else:
+            t.rett(x + 1, 0, 3, 32, c[3])
+            t.rett(x + 5, 0, 1, 32, c[1])
+    t.rett(0, 30, 48, 2, c[0])
+    return t
+
+
+def vaso():
+    c = T['bab terracotta']
+    t = sfumata(32, 16, c, 4)
+    t.rett(0, 5, 32, 6, BLU[2])
+    t.rett(0, 6, 32, 1, BLU[3])
+    t.rett(0, 5, 32, 1, ORO[2])
+    t.rett(0, 10, 32, 1, ORO[2])
+    for x in range(2, 32, 6):
+        t.rett(x, 7, 2, 2, ORO[3])
+    return t
+
+
+def acqua():
+    """L'acqua che scorre: strisce lunghe e lisce in quattro toni, ripetute in tondo (lo shader le fa scorrere)."""
+    a = T['bab acqua']
+    r = random.Random(5750)
+    t = Toppa(64, 64, a[2])
+    for x in range(0, 64, 4):
+        y = r.randint(0, 63)
+        for _ in range(3):
+            lungo = r.randint(10, 22)
+            tono = r.choice((1, 3, 3, 4))
+            for j in range(lungo):
+                t.rett(x, (y + j) % 64, 4, 1, a[tono])
+            y = (y + lungo + r.randint(2, 6)) % 64
+    for x in range(1, 64, 8):
+        for j in range(6):
+            t.punto(x, (x * 7 + j) % 64, a[5])
+    return t
+
+
+def toppe():
+    p = PIETRA
+    return {
+        'blocchi': conci(64, 80, 5701),
+        'lastre': lastre(64, 32),
+        'pietra': sfumata(64, 32, p[2:6], 8),
+        'cornice': sfumata(64, 16, [p[2], p[3], p[4], p[5]], 4),
+        'blu': smalto(64, 64),
+        'fascia': fascia(),
+        'oro': oro(),
+        'legno': sfumata(64, 48, T['bab legno'], 16),
+        'tenda': tenda(False),
+        'righe': tenda(True),
+        'rame': sfumata(16, 16, T['bab bronzo'], 4),
+        'braci': sfumata(16, 16, T['brace'], 4),
+        'terracotta': sfumata(32, 32, T['bab terracotta'], 8),
+        'vaso': vaso(),
+        'terra': sfumata(16, 16, T['terra'], 4),
+        'foglie': foglie(48, 48, T['bab foglia']),
+        'edera': foglie(32, 48, T['bab edera']),
+        'edera_fiori': foglie(32, 48, T['bab edera'], T['bab fiori'], 8, 5715),
+        'cespuglio': foglie(48, 32, T['bab foglia'], T['bab fiori'], 7, 5716),
+        'fiori': sfumata(16, 16, T['bab fiori'], 4),
+        'tronco': tronco_palma(),
+        'datteri': sfumata(16, 16, [T['bab terracotta'][0], T['bab terracotta'][1], ORO[0], ORO[1]], 4),
+        'fondo': sfumata(32, 16, T['fondale'][:3], 6),
+        'schiuma': sfumata(16, 16, T['bab acqua'][3:], 6),
+    }
+
+
+class Atlante(PezzoConca):
+    """La texture di tutti: la più piccola, a passi di 16, in cui le toppe stanno; poi l'acqua e la fiamma."""
+
+    def __init__(self):
+        tutte = toppe()
+        for w, h in sorted(((16 * a, 16 * b) for a in range(1, 17) for b in range(1, 17)), key=lambda v: (v[0] * v[1], max(v))):
+            super().__init__(ATLANTE, w, h)
+            try:
+                for voce, t in sorted(tutte.items(), key=lambda v: (-v[1].w * v[1].h, v[0])):
+                    self.toppa(voce, t)
+                break
+            except ValueError:
+                continue
+        self.toppa('acqua', acqua(), self.immagine(ACQUA, 64, 64))
+        toni = T['fiamma']
+        t = Toppa(16, 16, toni[1])
+        for a in range(16):
+            for b in range(16):
+                t.punto(a, b, toni[(0, 1, 1, 2, 2, 3, 2, 3, 1, 1, 2, 2, 1, 0, 1, 0)[(b + (a * 5 % 3)) % 16]])
+        self.toppa('fiamma', t, self.immagine(FUOCO, 16, 16))
+
+
+ATLAS = Atlante()
+
+
+class Pezzo(PezzoConca):
+    """Un pezzo sull'atlante comune. `acqua` e `fuoco` aggiungono la seconda texture."""
+
+    def __init__(self, nome, acqua=False, fuoco=False):
+        super().__init__(nome, ATLAS.largo, ATLAS.alto)
+        self.immagini = [ATLAS.immagini[0]]
+        posti = {voce: posto for voce, posto in ATLAS.toppe.items() if posto[0] == 0}
+        for voce, quale, serve in (('acqua', 1, acqua), ('fiamma', 2, fuoco)):
+            if serve:
+                self.immagini.append(ATLAS.immagini[quale])
+                posti[voce] = (len(self.immagini) - 1, *ATLAS.toppe[voce][1:])
+        self.toppe = posti
+        self.ferma = []
+
+    def sc(self, nome, x, y, z, w, h, d, materiali, gradi=(0, 0, 0), perno=None):
+        self.cubo(nome, (x, y, z), (x + w, y + h, z + d), materiali, gradi, perno)
+
+    def vuote(self, *lati):
+        for lato in lati:
+            self.cubi[-1]['faces'][lato] = dict(NIENTE)
+
+    def muro(self, nome, x, y, z, w, h, d, sopra='lastre', toppa='blocchi'):
+        """Un blocco di pietre a corsi: le facce in piedi prendono i corsi contando dalla cima del blocco, così i corsi di due
+        pezzi con la cima alla stessa quota combaciano."""
+        larga, alta = self.toppe[toppa][3], self.toppe[toppa][4]
+        materiali = {lato: (toppa, self.r.randint(0, larga - (w if lato in ('north', 'south') else d)), max(0, alta - h))
+                     for lato in LATI[:4]}
+        materiali.update({'up': sopra, 'down': sopra})
+        self.sc(nome, x, y, z, w, h, d, materiali)
+
+    def uv(self, toppa, u, v, w, h):
+        immagine, x, y, _, _ = self.toppe[toppa]
+        return {'texture': immagine, 'uv': [x + u, y + v, x + u + w, y + v + h]}
+
+
+def toppa_fascia(m):
+    """Le righe della fascia con le rosette (4-11), per le facce alte 8."""
+    return ('fascia', m.r.choice((0, 8, 16, 24, 32, 40, 48)), 4)
+
+
+CORNICE = {'lati': 'cornice', 'up': 'lastre', 'down': 'pietra'}
+
+
+# ---- muri, terrazze, merli ------------------------------------------------------------------------------------
+
+def muro():
+    """Una cella di muro alta 3 m, una quota: pietre squadrate a corsi di mezzo metro. Ferma come una colonna di celle."""
+    m = Pezzo('amb_bab_muro')
+    m.muro('muro', -8, 0, -8, 16, 48, 16)
+    m.pulisci(fondo=0)
+    m.ferma = [(-8, 0, -8, 8, 48, 8)]
+    return m
+
+
+def muro_fascia():
+    """La stessa cella col davanti (−Z) decorato: la fascia di mattonelle blu con le rosette d'oro a 2,1-2,6 m e la cornice
+    chiara che sporge di un voxel in cima."""
+    m = Pezzo('amb_bab_muro_fascia')
+    m.muro('anima', -8, 0, -7, 16, 46, 15)
+    m.muro('pelle_sotto', -8, 0, -8, 16, 34, 1)
+    m.sc('fascia', -8, 34, -8, 16, 8, 1, {'lati': toppa_fascia(m), 'up': 'blu', 'down': 'blu'})
+    m.muro('pelle_sopra', -8, 42, -8, 16, 4, 1)
+    m.sc('cornice', -8, 46, -9, 16, 2, 17, CORNICE)
+    m.pulisci(fondo=0)
+    m.ferma = [(-8, 0, -9, 8, 48, 8)]
+    return m
+
+
+def muro_basso():
+    """Un metro di muro: il ciglio fra due quote vicine, o il riempimento sotto una terrazza."""
+    m = Pezzo('amb_bab_muro_basso')
+    m.muro('muro', -8, 0, -8, 16, 16, 16)
+    m.pulisci(fondo=0)
+    m.ferma = [(-8, 0, -8, 8, 16, 8)]
+    return m
+
+
+def terrazza():
+    """Una cella di pavimento di terrazza: il lastricato sopra, pietre ai lati. Si cammina sopra, come sul terreno."""
+    m = Pezzo('amb_bab_terrazza')
+    m.muro('terrazza', -8, 0, -8, 16, 16, 16)
+    m.cubi[-1]['faces']['up'] = m.uv('lastre', 0, 0, 16, 16)
+    m.pulisci(fondo=0)
+    return m
+
+
+def terrazza_bordo(nome, ovest):
+    """Il bordo della terrazza verso il vuoto, a −Z (e a −X, per l'angolo): sotto il lastricato la fascia blu con le rosette
+    e la cornice che sporge di un voxel."""
+    m = Pezzo(nome)
+    x0 = -7 if ovest else -8
+    m.muro('anima', x0, 0, -7, 8 - x0, 16, 15)
+    m.cubi[-1]['faces']['up'] = m.uv('lastre', 0, 0, 8 - x0, 15)
+    m.muro('pelle_sud', x0, 0, -8, 8 - x0, 6, 1)
+    m.sc('fascia_sud', x0, 6, -8, 8 - x0, 8, 1, {'lati': toppa_fascia(m), 'up': 'blu', 'down': 'blu'})
+    m.sc('cornice_sud', -8, 14, -9, 16, 2, 2, CORNICE)
+    if ovest:
+        m.muro('pelle_ovest', -8, 0, -7, 1, 6, 15)
+        m.sc('fascia_ovest', -8, 6, -7, 1, 8, 15, {'lati': toppa_fascia(m), 'up': 'blu', 'down': 'blu'})
+        m.sc('cornice_ovest', -9, 14, -7, 2, 2, 15, CORNICE)
+        m.sc('cornice_spigolo', -9, 14, -9, 1, 2, 2, CORNICE)
+    m.pulisci(fondo=0)
+    return m
+
+
+def terrazza_bordo_dritto():
+    return terrazza_bordo('amb_bab_terrazza_bordo', False)
+
+
+def terrazza_bordo_angolo():
+    return terrazza_bordo('amb_bab_terrazza_angolo', True)
+
+
+def merli():
+    """I merli a gradini sulla cima di un muro o di una terrazza: un merlo per cella, sul mezzo, con lo zoccolo continuo."""
+    m = Pezzo('amb_bab_merli')
+    m.sc('zoccolo', -8, 0, -3, 16, 4, 6, {'lati': 'cornice', 'up': 'pietra', 'down': 'pietra'})
+    for i, (x, w) in enumerate(((-6, 12), (-4, 8), (-2, 4))):
+        m.muro(f'gradino_{i + 1}', x, 4 + 4 * i, -3, w, 4, 6, sopra='pietra')
+    m.sc('borchia', -1, 9, -4, 2, 2, 1, 'oro')
+    m.pulisci(fondo=0)
+    m.ferma = [(-8, 0, -3, 8, 16, 3)]
+    return m
+
+
+# ---- gradini e parapetti --------------------------------------------------------------------------------------
+
+ALZATE, ALZATA, PEDATA = 4, 4, 8       # un metro in due: 26,6°, come la scalinata della città grande
+
+
+def gradini():
+    """Gradini larghi 3 m che salgono di 1 m in 2 verso −Z: 4 alzate di 4 voxel, pedate di 8. Tre in fila, ognuno 1 m più su,
+    fanno una quota. La collisione è la rampa."""
+    m = Pezzo('amb_bab_gradini')
+    for k in range(ALZATE):
+        z1 = 24 - PEDATA * k
+        alto = ALZATA * (k + 1)
+        m.sc(f'gradino_{k + 1}', -8, 0, z1 - PEDATA, 48, alto, PEDATA,
+             {'north': ('cornice', 0, 16 - alto), 'south': ('cornice', 0, 16 - alto), 'up': 'lastre', 'down': 'lastre',
+              'west': ('blocchi', z1 - PEDATA + 8, 80 - alto), 'east': ('blocchi', 24 - z1, 80 - alto)})
+    m.pulisci(fondo=0)
+    m.rampa = (-8, 0, -8, 40, 16, 24)
+    return m
+
+
+def gradini_fianco():
+    """Il fianco dei gradini: un muretto spesso mezzo metro sul mezzo della sua cella, che supera di 10 voxel ogni gradino,
+    con la cimasa di mattonelle blu. Si posa accanto ai gradini, alla stessa quota e con la stessa origine in z."""
+    m = Pezzo('amb_bab_gradini_fianco')
+    for k in range(ALZATE):
+        z1 = 24 - PEDATA * k
+        alto = ALZATA * (k + 1) + 10
+        m.muro(f'muro_{k + 1}', -4, 0, z1 - PEDATA, 8, alto, PEDATA)
+        m.sc(f'cimasa_{k + 1}', -5, alto, z1 - PEDATA, 10, 2, PEDATA, 'blu')
+        m.ferma.append((-4, 0, z1 - PEDATA, 4, alto + 2, z1))
+    m.pulisci(fondo=0)
+    return m
+
+
+def parapetto():
+    """Un metro di parapetto lungo X, alto 1 m e spesso 6 voxel, sul mezzo della cella: pietre, la fascia blu con le rosette
+    dai due lati e la cimasa chiara. Ferma chi cammina, non la camera."""
+    m = Pezzo('amb_bab_parapetto')
+    m.muro('pietre', -8, 0, -3, 16, 9, 6, sopra='pietra')
+    m.sc('fascia', -8, 9, -3, 16, 5, 6, {'lati': ('fascia', 8, 5), 'up': 'blu', 'down': 'blu'})
+    m.sc('cimasa', -8, 14, -4, 16, 2, 8, 'cornice')
+    m.pulisci(fondo=0)
+    m.ferma = [(-8, 0, -4, 8, 16, 4)]
+    return m
+
+
+def parapetto_angolo():
+    """L'angolo: un pilastrino col pomo d'oro nel mezzo della cella, un tratto da −X e uno da +Z. Girato, fa gli altri."""
+    m = Pezzo('amb_bab_parapetto_angolo')
+    m.muro('pilastrino', -4, 0, -4, 8, 16, 8, sopra='pietra')
+    m.sc('cappello', -5, 16, -5, 10, 2, 10, 'cornice')
+    m.sc('pomo', -2, 18, -2, 4, 2, 4, 'oro')
+    m.muro('pietre_ovest', -8, 0, -3, 4, 9, 6, sopra='pietra')
+    m.sc('fascia_ovest', -8, 9, -3, 4, 5, 6, {'lati': ('fascia', 8, 5), 'up': 'blu', 'down': 'blu'})
+    m.sc('cimasa_ovest', -8, 14, -4, 4, 2, 8, 'cornice')
+    m.muro('pietre_sud', -3, 0, 4, 6, 9, 4, sopra='pietra')
+    m.sc('fascia_sud', -3, 9, 4, 6, 5, 4, {'lati': ('fascia', 8, 5), 'up': 'blu', 'down': 'blu'})
+    m.sc('cimasa_sud', -4, 14, 4, 8, 2, 4, 'cornice')
+    m.pulisci(fondo=0)
+    m.ferma = [(-8, 0, -4, 4, 20, 4), (-4, 0, 4, 4, 16, 8)]
+    return m
+
+
+# ---- colonna e portali ----------------------------------------------------------------------------------------
+
+def colonna():
+    """Una colonna alta 3 m: base a due gradini, fusto di pietra con due anelli di mattonelle blu, collarino d'oro, capitello
+    con la fascia di rosette e la lastra che regge la trave."""
+    m = Pezzo('amb_bab_colonna')
+    m.sc('base_1', -6, 0, -6, 12, 2, 12, {'lati': 'cornice', 'up': 'pietra', 'down': 'pietra'})
+    m.sc('base_2', -5, 2, -5, 10, 2, 10, {'lati': 'cornice', 'up': 'pietra', 'down': 'pietra'})
+    m.muro('fusto', -4, 4, -4, 8, 34, 8, sopra='pietra')
+    for i, y in enumerate((12, 28)):
+        m.sc(f'anello_{i + 1}', -4.5, y, -4.5, 9, 3, 9, 'blu')
+    m.sc('collarino', -5, 38, -5, 10, 2, 10, 'oro')
+    m.sc('capitello', -6, 40, -6, 12, 5, 12, {'lati': ('fascia', 16, 5), 'up': 'pietra', 'down': 'pietra'})
+    m.sc('abaco', -8, 45, -8, 16, 3, 16, CORNICE)
+    m.pulisci(fondo=0)
+    m.ferma = [(-6, 0, -6, 6, 48, 6)]
+    return m
+
+
+def riquadro(m, nome, x, y, w, h):
+    """Un riquadro di mattonelle davanti al muro, z da −7 a −6, col bordo d'oro nello stesso piano."""
+    m.sc(nome, x, y, -7, w, h, 1, 'blu')
+    m.sc(f'{nome}_oro_sotto', x - 1, y - 1, -7, w + 2, 1, 1, 'oro')
+    m.sc(f'{nome}_oro_sopra', x - 1, y + h, -7, w + 2, 1, 1, 'oro')
+    m.sc(f'{nome}_oro_ovest', x - 1, y, -7, 1, h, 1, 'oro')
+    m.sc(f'{nome}_oro_est', x + w, y, -7, 1, h, 1, 'oro')
+
+
+def simbolo_alato(m, cx, y):
+    """Il disco alato d'oro, ispirato e non copiato: il disco con la borchia, tre file di penne per ala che si accorciano
+    scendendo e la coda a ventaglio. Davanti al riquadro, da z −8 a −7. `cx` è il mezzo, `y` la base della coda."""
+    m.sc('disco', cx - 3, y + 4, -8, 6, 8, 1, 'oro')
+    m.sc('borchia_disco', cx - 1, y + 12, -8, 2, 2, 1, 'oro')
+    for i, (lungo, alto) in enumerate(((10, 9), (8, 7), (6, 5))):
+        m.sc(f'ala_ovest_{i + 1}', cx - 3 - lungo, y + alto, -8, lungo, 2, 1, 'oro')
+        m.sc(f'ala_est_{i + 1}', cx + 3, y + alto, -8, lungo, 2, 1, 'oro')
+    m.sc('coda', cx - 2, y, -8, 4, 4, 1, 'oro')
+    m.sc('coda_ovest', cx - 4, y, -8, 2, 2, 1, 'oro')
+    m.sc('coda_est', cx + 2, y, -8, 2, 2, 1, 'oro')
+
+
+def merlatura(m, x0, celle, y):
+    for c in range(celle):
+        xc = x0 + 16 * c + 8
+        for i, w in enumerate((12, 8, 4)):
+            m.muro(f'merlo_{c + 1}_{i + 1}', xc - w // 2, y + 4 * i, -3, w, 4, 6, sopra='pietra')
+
+
+def portale():
+    """Il portale grande, il muro a +Z: 4 celle per 5,5 m, il vano di 2 × 3 m nel mezzo. Due piloni coi riquadri di
+    mattonelle blu e le rosette d'oro, l'architrave col riquadro e il disco alato, la cornice e i merli a gradini.
+    L'origine è nella prima cella, verso +X. Il vano è aperto: dietro ci va l'interno."""
+    m = Pezzo('amb_bab_portale')
+    for lato, x in (('ovest', -8), ('est', 40)):
+        m.muro(f'pilone_{lato}', x, 0, -6, 16, 72, 14)
+        m.muro(f'zoccolo_{lato}', x - 1 if lato == 'ovest' else x, 0, -8, 17, 8, 2, sopra='pietra')
+        riquadro(m, f'riquadro_{lato}', x + 3, 10, 10, 56)
+        for i, y in enumerate((16, 27, 38, 49, 60)):
+            m.sc(f'rosetta_{lato}_{i + 1}', x + 7, y, -8, 2, 2, 1, 'oro')
+    m.muro('architrave', 8, 48, -6, 32, 24, 14)
+    m.sc('soglia_oro', 8, 46, -7, 32, 2, 1, 'oro')
+    riquadro(m, 'riquadro_alto', 10, 51, 28, 18)
+    simbolo_alato(m, 24, 53)
+    m.sc('cornice_ovest', -9, 72, -9, 33, 4, 17, CORNICE)
+    m.sc('cornice_est', 24, 72, -9, 33, 4, 17, CORNICE)
+    merlatura(m, -8, 4, 76)
+    m.pulisci(fondo=0)
+    m.ferma = [(-9, 0, -9, 8, 88, 8), (40, 0, -9, 57, 88, 8), (8, 46, -9, 40, 88, 8)]
+    return m
+
+
+def porta():
+    """La porta di una bottega, il muro a +Z: 3 celle per 3,75 m, il vano di 1,5 × 2,5 m nel mezzo. Stipiti di pietra con
+    lo spigolo di mattonelle, l'architrave con la fascia di rosette fra due fili d'oro e la cornice che sporge. L'origine è
+    nella prima cella."""
+    m = Pezzo('amb_bab_porta')
+    m.muro('stipite_ovest', -8, 0, -6, 12, 56, 14)
+    m.muro('stipite_est', 28, 0, -6, 12, 56, 14)
+    m.muro('architrave', 4, 40, -6, 24, 16, 14)
+    m.sc('fascia', -2, 44, -7, 36, 8, 1, {'lati': toppa_fascia(m), 'up': 'blu', 'down': 'blu'})
+    m.sc('filo_sotto', -3, 43, -8, 38, 1, 2, 'oro')
+    m.sc('filo_sopra', -3, 52, -8, 38, 1, 2, 'oro')
+    for lato, x in (('ovest', 0), ('est', 28)):
+        m.sc(f'spigolo_{lato}', x, 0, -7, 4, 40, 1, 'blu')
+    m.sc('cornice', -9, 56, -9, 50, 4, 17, CORNICE)
+    m.pulisci(fondo=0)
+    m.ferma = [(-9, 0, -9, 4, 60, 8), (28, 0, -9, 41, 60, 8), (4, 40, -9, 28, 60, 8)]
+    return m
+
+
+# ---- il ponte ad arco -----------------------------------------------------------------------------------------
+
+def ponte():
+    """Il ponte ad arco: 5 m lungo X (l'origine nella prima cella), largo 2, il piano a 3 m, una quota sopra il ruscello.
+    Due spalle di un metro, l'arco di 3 m a scalini di 4 voxel (2,1 m sotto la chiave), la fascia blu sul bordo del piano e
+    i parapetti con la cimasa. Sotto l'arco si passa."""
+    m = Pezzo('amb_bab_ponte')
+    for lato, x in (('ovest', -8), ('est', 56)):
+        m.muro(f'spalla_{lato}', x, 0, -8, 16, 40, 32, sopra='pietra')
+    for i, x in enumerate(range(8, 56, 4)):
+        sotto = math.ceil(8 + math.sqrt(26 ** 2 - (x + 2 - 32) ** 2))
+        m.muro(f'arco_{i + 1}', x, sotto, -8, 4, 40 - sotto, 32, sopra='lastre')
+    for c in range(5):
+        x = -8 + 16 * c
+        m.sc(f'piano_{c + 1}', x, 40, -8, 16, 8, 32, {'north': toppa_fascia(m), 'south': toppa_fascia(m), 'east': 'blu', 'west': 'blu',
+                                                      'up': ('lastre', 0, 0), 'down': 'lastre'})
+        for lato, z in (('nord', -8), ('sud', 21)):
+            m.muro(f'parapetto_{lato}_{c + 1}', x, 48, z, 16, 10, 3, sopra='pietra')
+            m.sc(f'cimasa_{lato}_{c + 1}', x, 58, z - 1, 16, 2, 5, 'cornice')
+    m.pulisci(fondo=0)
+    m.ferma = [(-8, 0, -8, 8, 48, 24), (56, 0, -8, 72, 48, 24), (8, 34, -8, 56, 48, 24), (-8, 48, -9, 72, 60, -4), (-8, 48, 20, 72, 60, 25)]
+    return m
+
+
+# ---- tende, bracieri, vasi ------------------------------------------------------------------------------------
+
+def tenda_bottega(nome, toppa):
+    """La tenda di una bottega, il muro a +Z: 3 celle di larghezza, sporge 2 m. Il telo scende a gradini da 2,75 m contro il
+    muro a 2,25 m davanti, con la balza; due pali di legno davanti, il listello contro il muro. Origine nella prima cella.
+    Ferma solo coi pali, e mai la camera."""
+    m = Pezzo(nome)
+    m.sc('listello', -8, 44, 6, 48, 2, 2, 'legno')
+    for i in range(4):
+        z1 = 8 - 8 * i
+        m.sc(f'telo_{i + 1}', -8, 42 - 2 * i, z1 - 8, 48, 2, 8, toppa)
+    m.sc('balza', -8, 32, -25, 48, 4, 1, toppa)
+    for lato, x in (('ovest', -7), ('est', 37)):
+        m.sc(f'palo_{lato}', x, 0, -23, 2, 36, 2, 'legno')
+        m.sc(f'pomo_{lato}', x - 0.5, 36, -23.5, 3, 2, 3, 'oro')
+    m.pulisci(fondo=0)
+    m.ferma = [(-7, 0, -23, -5, 36, -21), (37, 0, -23, 39, 36, -21)]
+    return m
+
+
+def tenda_rossa():
+    return tenda_bottega('amb_bab_tenda', 'tenda')
+
+
+def tenda_righe():
+    return tenda_bottega('amb_bab_tenda_righe', 'righe')
+
+
+def fiamme(m, y, cx=0, cz=0):
+    """La fiamma a blocchi delle torce (fuoco() di genera_ambienti.py): ogni blocco ha le sue colonne di texel, che
+    materiali/fiamma.tres riconosce."""
+    for x, b, k, w, alto, u in ((-2, 0, -2, 4, 4, 0), (-1, 3, -1, 2, 4, 5), (-0.5, 6, -0.5, 1, 3, 8),
+                                (-2.5, 1, -0.5, 2, 5, 10), (0.5, 1, -2.5, 2, 4, 13)):
+        quante = sum(c['name'].startswith('fiamma_') for c in m.cubi)
+        m.cubo(f'fiamma_{quante + 1}', (cx + x, y + b, cz + k), (cx + x + w, y + b + alto, cz + k + w), ('fiamma', u, 0))
+
+
+def braciere():
+    """Il braciere su un pilastrino: zoccolo, pilastro con l'anello blu, la coppa di bronzo piena di braci e la fiamma da
+    1,19 m. La luce sta in pezzi.json."""
+    m = Pezzo('amb_bab_braciere', fuoco=True)
+    m.sc('zoccolo', -5, 0, -5, 10, 2, 10, {'lati': 'cornice', 'up': 'pietra', 'down': 'pietra'})
+    m.muro('pilastro', -3, 2, -3, 6, 8, 6, sopra='pietra')
+    m.sc('anello', -3.5, 10, -3.5, 7, 2, 7, 'blu')
+    m.sc('collo', -2, 12, -2, 4, 2, 4, 'rame')
+    m.sc('coppa', -4, 14, -4, 8, 2, 8, 'rame')
+    m.sc('orlo', -6, 16, -6, 12, 3, 12, {'lati': 'rame', 'up': 'braci', 'down': 'rame'})
+    fiamme(m, 19)
+    m.pulisci(fondo=0)
+    m.ferma = [(-5, 0, -5, 5, 19, 5)]
+    m.piede = 19
+    return m
+
+
+def braciere_grande():
+    """Il braciere grande, come quelli ai lati di un portale: un dado di pietra con la fascia di rosette, la vasca di bronzo
+    larga una cella e tre fiamme."""
+    m = Pezzo('amb_bab_braciere_grande', fuoco=True)
+    m.muro('dado', -7, 0, -7, 14, 10, 14, sopra='pietra')
+    m.sc('fascia', -7.5, 3, -7.5, 15, 5, 15, {'lati': ('fascia', 8, 5), 'up': 'blu', 'down': 'blu'})
+    m.sc('lastra', -8, 10, -8, 16, 2, 16, {'lati': 'cornice', 'up': 'pietra', 'down': 'pietra'})
+    m.sc('vasca', -6, 12, -6, 12, 2, 12, 'rame')
+    m.sc('orlo', -8, 14, -8, 16, 3, 16, {'lati': 'rame', 'up': 'braci', 'down': 'rame'})
+    for cx, cz in ((-3, -2), (3, -1), (0, 3)):
+        fiamme(m, 17, cx, cz)
+    m.pulisci(fondo=0)
+    m.ferma = [(-8, 0, -8, 8, 17, 8)]
+    m.piede = 17
+    return m
+
+
+def anfora():
+    """L'anfora di terracotta alta 1,25 m, con la fascia blu e i punti d'oro: piede, pancia a gradini, collo, bocca e anse."""
+    m = Pezzo('amb_bab_anfora')
+    for i, (lato, y, alto) in enumerate(((4, 0, 2), (8, 2, 3), (10, 5, 4), (9, 9, 2))):
+        m.sc(f'pancia_{i + 1}', -lato / 2, y, -lato / 2, lato, alto, lato, 'terracotta')
+    m.sc('fascia', -4.5, 11, -4.5, 9, 3, 9, ('vaso', 0, 6))
+    m.sc('spalla', -3.5, 14, -3.5, 7, 1, 7, 'terracotta')
+    m.sc('collo', -2, 15, -2, 4, 4, 4, 'terracotta')
+    m.sc('bocca', -3, 19, -3, 6, 1, 6, 'terracotta')
+    for lato, x in (('ovest', -4), ('est', 3)):
+        m.sc(f'ansa_{lato}', x, 15, -0.5, 1, 4, 1, 'terracotta')
+    m.pulisci(fondo=0)
+    m.ferma = [(-5, 0, -5, 5, 15, 5)]
+    return m
+
+
+def vasi():
+    """Tre vasi bassi di terracotta, uno con la fascia blu, raccolti in una cella."""
+    m = Pezzo('amb_bab_vasi')
+    for i, (x, z, lato, alto, fascia_blu) in enumerate(((-6, -5, 6, 7, True), (1, -3, 5, 5, False), (-3, 2, 5, 9, False))):
+        m.sc(f'vaso_{i + 1}', x, 0, z, lato, alto, lato, {'lati': ('vaso', 0, 3) if fascia_blu else 'terracotta', 'up': 'terra', 'down': 'terracotta'})
+        m.sc(f'bocca_{i + 1}', x + 0.5, alto, z + 0.5, lato - 1, 1, lato - 1, {'lati': 'terracotta', 'up': 'terra', 'down': 'terracotta'})
+    m.pulisci(fondo=0)
+    m.ferma = [(-6, 0, -5, 6, 9, 7)]
+    return m
+
+
+def vaso_fiori():
+    """Il vaso largo di terracotta con la fascia blu e un cespuglio di fiori rosa sopra."""
+    m = Pezzo('amb_bab_vaso_fiori')
+    m.sc('vaso', -5, 0, -5, 10, 7, 10, {'lati': ('vaso', 0, 4), 'up': 'terra', 'down': 'terracotta'})
+    m.sc('orlo', -6, 7, -6, 12, 2, 12, {'lati': 'terracotta', 'up': 'terra', 'down': 'terracotta'})
+    cespo(m, 9, 9, 8, 5713)
+    m.pulisci(fondo=0)
+    m.ferma = [(-6, 0, -6, 6, 9, 6)]
+    return m
+
+
+# ---- il verde -------------------------------------------------------------------------------------------------
+
+def mezzo(v):
+    return round(v * 2) / 2
+
+
+def fronda(m, nome, p, gradi, tratti, toppa='foglie'):
+    """Una fronda: tratti di foglia in fila, ognuno lungo `lungo` verso +Z, girato di `gradi` attorno a Y e piegato di
+    `piega` (in giù se positivo). Ogni tratto comincia dove finisce quello prima."""
+    x, y, z = p
+    th = math.radians(gradi)
+    for i, (lungo, piega, w) in enumerate(tratti):
+        x, y, z = mezzo(x), mezzo(y), mezzo(z)
+        m.cubo(f'{nome}_{i + 1}', (x - w / 2, y - 0.5, z), (x + w / 2, y + 0.5, z + lungo), toppa, (piega, gradi, 0), [x, y, z])
+        f = math.radians(piega)
+        x += lungo * math.cos(f) * math.sin(th)
+        y -= lungo * math.sin(f)
+        z += lungo * math.cos(f) * math.cos(th)
+
+
+def palma(nome, segmenti, piega, fronde, seme, lungo=1.0):
+    """Una palma: il tronco ad anelli che si piega piano verso +X, la chioma di fronde che si alzano e ricadono, i datteri
+    sotto la chioma. `segmenti` tratti di tronco alti 8 voxel."""
+    m = Pezzo(nome)
+    r = random.Random(seme)
+    x = 0.0
+    m.sc('piede', -3, 0, -3, 6, 2, 6, 'tronco')
+    y = 2
+    for k in range(segmenti):
+        lato = 4 if k < segmenti * 2 // 3 else 3
+        m.sc(f'tronco_{k + 1}', mezzo(x) - lato / 2, y, -lato / 2, lato, 8, lato,
+             {'lati': ('tronco', 0, 8 * (k % 7)), 'up': 'tronco', 'down': 'tronco'})
+        y += 8
+        x += piega * (k + 1) / segmenti / segmenti * 2
+    cx = mezzo(x)
+    m.sc('cuore', cx - 2.5, y - 1, -2.5, 5, 3, 5, 'foglie', (0, 45, 0), [cx, y, 0])
+    for i in range(fronde):
+        gradi = 360 * i / fronde + r.randint(-12, 12)
+        a, b, c = (round(v * lungo) for v in (r.randint(8, 10), r.randint(8, 10), r.randint(6, 8)))
+        fronda(m, f'fronda_{i + 1}', (cx, y + 1, 0), gradi, ((a, -25, 5), (b, 20, 4), (c, 55, 3)))
+    for i in range(3):
+        fronda(m, f'germoglio_{i + 1}', (cx, y + 1, 0), 120 * i + 40, ((5, -60, 3), (4, -20, 2)))
+    for i, (dx, dz) in enumerate(((-2, -3), (1.5, -2), (-0.5, 1.5))):
+        m.sc(f'datteri_{i + 1}', cx + dx - 1, y - 5, dz - 1, 2, 4, 2, 'datteri', (0, 25 + 20 * i, 0), [cx + dx, y - 5, dz])
+    m.ferma = [(-3, 0, -3, 3, 32, 3)]
+    return m
+
+
+def palma_media():
+    """La palma, 4,6 m."""
+    return palma('amb_bab_palma', 7, 4, 9, 5801)
+
+
+def palma_alta():
+    """La palma alta, 6,8 m, più piegata e con la chioma più larga."""
+    return palma('amb_bab_palma_alta', 11, 9, 11, 5802, 1.2)
+
+
+def palma_bassa():
+    """La palma nana: un ciuffo di fronde lunghe che escono da un ceppo basso."""
+    m = Pezzo('amb_bab_palma_bassa')
+    r = random.Random(5803)
+    m.sc('ceppo', -3, 0, -3, 6, 6, 6, {'lati': ('tronco', 0, 0), 'up': 'foglie', 'down': 'tronco'})
+    for i in range(10):
+        gradi = 36 * i + r.randint(-10, 10)
+        fronda(m, f'fronda_{i + 1}', (0, 6, 0), gradi, ((r.randint(7, 9), -55, 4), (r.randint(6, 8), -15, 4), (r.randint(5, 7), 35, 3)))
+    m.ferma = [(-3, 0, -3, 3, 6, 3)]
+    return m
+
+
+def felce(nome, fronde, scala, seme):
+    """Una felce: fronde strette che salgono dal centro e si piegano in fuori."""
+    m = Pezzo(nome)
+    r = random.Random(seme)
+    m.sc('cuore', -2, 0, -2, 4, 2, 4, 'foglie')
+    for i in range(fronde):
+        gradi = 360 * i / fronde + r.randint(-15, 15)
+        a, b, c = (max(2, round(v * scala)) for v in (r.randint(4, 5), r.randint(4, 5), r.randint(3, 4)))
+        fronda(m, f'fronda_{i + 1}', (0, 1.5, 0), gradi, ((a, -55, 3), (b, -15, 3), (c, 35, 2)))
+    return m
+
+
+def felce_piccola():
+    return felce('amb_bab_felce', 7, 1.0, 5811)
+
+
+def felce_grande():
+    return felce('amb_bab_felce_grande', 9, 1.7, 5812)
+
+
+def cespo(m, larga, y, alto, seme, toppa='cespuglio', fiori=True):
+    """Un cespo di masse di foglie girate di qualche grado, coi fiori rosa a cubetti sopra."""
+    r = random.Random(seme)
+    masse = [(0, 0, larga, alto)] + [(r.choice((-1, 1)) * r.randint(2, max(2, larga // 3)), r.choice((-1, 1)) * r.randint(2, max(2, larga // 3)),
+                                     max(3, larga - r.randint(3, 5)), max(3, alto - r.randint(1, 3))) for _ in range(3)]
+    for i, (dx, dz, w, h) in enumerate(masse):
+        m.sc(f'massa_{i + 1}', dx - w / 2, y, dz - w / 2, w, h, w, toppa, (0, 7 + 23 * i, 0), [dx, y, dz])
+    if fiori:
+        for i in range(max(4, larga // 2)):
+            a = math.radians(r.randint(0, 359))
+            d = r.uniform(0.15, 0.4) * larga
+            fx, fz = mezzo(d * math.cos(a)), mezzo(d * math.sin(a))
+            fy = y + alto - r.randint(0, 2)
+            m.sc(f'fiore_{i + 1}', fx - 1, fy, fz - 1, 2, 2, 2, 'fiori', (0, r.randint(5, 80), 0), [fx, fy, fz])
+
+
+def cespuglio(nome, larga, alto, seme, fiori=True):
+    m = Pezzo(nome)
+    cespo(m, larga, 0, alto, seme, 'cespuglio' if fiori else 'foglie', fiori)
+    return m
+
+
+def cespuglio_fiori():
+    """Un cespuglio fiorito alto 0,9 m, largo quasi una cella."""
+    return cespuglio('amb_bab_cespuglio_fiori', 14, 14, 5821)
+
+
+def cespuglio_fiori_basso():
+    """Il cespuglio fiorito basso, 0,6 m: per i bordi delle terrazze e i piedi dei muri."""
+    return cespuglio('amb_bab_cespuglio_fiori_basso', 10, 8, 5822)
+
+
+def cespuglio_verde():
+    """Un cespuglio senza fiori, alto 0,75 m: in mezzo ai fioriti perché il verde non sia tutto uguale."""
+    return cespuglio('amb_bab_cespuglio_verde', 13, 12, 5823, False)
+
+
+def rampicante(nome, larga, lunghi, seme, toppa='edera'):
+    """Un rampicante che pende da un muro alto 3 m, il muro a +Z: la massa sul ciglio e i tralci che scendono, ognuno
+    lungo quanto dice `lunghi` (in voxel), con le foglie a ciuffi. Sporge di 4,5 voxel. Solo aspetto."""
+    m = Pezzo(nome)
+    r = random.Random(seme)
+    m.sc('ciglio', -8, 44, 3.5, larga, 5, 4, toppa)
+    x = -7
+    for i, lungo in enumerate(lunghi):
+        w = r.choice((2, 3, 3))
+        if x + w > larga - 8:
+            break
+        z = 5.5 if i % 2 else 6
+        m.sc(f'tralcio_{i + 1}', x, 44 - lungo, z, w, lungo, 1, toppa, (0, 0, r.choice((-3, 2, 4))), [x + w / 2, 44, z])
+        for j in range(lungo // 7):
+            fy = 44 - 4 - 7 * j - r.randint(0, 3)
+            m.sc(f'foglie_{i + 1}_{j + 1}', x - 1, fy, z - 1, w + 2, 3, 2, toppa, (0, r.choice((-12, 10, 18)), r.choice((-15, 12))), [x + w / 2, fy, z])
+        x += w + r.randint(0, 2)
+    return m
+
+
+def rampicante_lungo():
+    """Una cella di muro coperta: tralci fino a 2,5 m."""
+    return rampicante('amb_bab_rampicante', 16, (38, 26, 40, 30, 20), 5831)
+
+
+def rampicante_corto():
+    """Solo sul ciglio: tralci fino a 1,4 m."""
+    return rampicante('amb_bab_rampicante_corto', 16, (14, 22, 10, 18, 12), 5832)
+
+
+def rampicante_fiori():
+    """Due celle di rampicante coi fiori rosa, tralci fino a 2,6 m: l'origine nella prima cella, verso +X."""
+    return rampicante('amb_bab_rampicante_fiori', 32, (30, 42, 22, 36, 26, 40, 18, 34, 28), 5833, 'edera_fiori')
+
+
+# ---- l'acqua --------------------------------------------------------------------------------------------------
+
+PELO, SPONDA = 13, 16   # il pelo del ruscello e la cima delle sponde, in voxel: 3/16 m sotto il terreno
+
+
+def alveo(m, z0, z1):
+    """Il fondo e il pelo del ruscello fra z0 e z1: del fondo restano i lati, del pelo solo la faccia di sopra."""
+    m.sc(f'fondo_{z0 + 8}', -4, 0, z0, 24, PELO - 1, z1 - z0, 'fondo')
+    m.vuote('up', 'down')
+    m.sc(f'pelo_{z0 + 8}', -4, PELO - 1, z0, 24, 1, z1 - z0, 'acqua')
+    m.vuote('north', 'east', 'south', 'west', 'down')
+
+
+def senza_testate(m):
+    """Le sponde e il fondo combaciano col pezzo dopo: le facce a ±Z non si vedono."""
+    for c in m.cubi:
+        if c['name'].startswith(('sponda_', 'fondo_')):
+            c['faces']['north'] = dict(NIENTE)
+            c['faces']['south'] = dict(NIENTE)
+
+
+def ruscello():
+    """Un metro di ruscello largo 2 m (due celle, l'origine nella prima, verso +X) che scorre verso −Z: sponde di pietra
+    larghe 4 voxel e il pelo 3 voxel sotto la cima. Prende il posto di due celle di pavimento; in fila fa il ruscello, e in
+    cima a una cascata, una quota più su, la nutre."""
+    m = Pezzo('amb_bab_ruscello', acqua=True)
+    for lato, x in (('ovest', -8), ('est', 20)):
+        m.muro(f'sponda_{lato}', x, 0, -8, 4, SPONDA, 16, sopra='cornice')
+    alveo(m, -8, 8)
+    m.pulisci(fondo=0)
+    senza_testate(m)
+    m.ferma = [(-8, 0, -8, -4, SPONDA, 8), (20, 0, -8, 24, SPONDA, 8), (-4, 0, -8, 20, 24, 8)]
+    return m
+
+
+def cascata():
+    """La cascata di una quota (3 m), larga come il ruscello: l'acqua arriva da +Z 3 m più su, cade in tre veli davanti alla
+    parete di pietra e finisce, con la schiuma, nel ruscello di sotto, che continua verso −Z. Una cella di profondità, due di
+    larghezza; le sponde salgono fino alla quota di sopra. Si posa al posto del pavimento di sotto: il ruscello di sopra va
+    nella cella a +Z, 3 strati più su."""
+    m = Pezzo('amb_bab_cascata', acqua=True)
+    alto = SPONDA + 48
+    for lato, x in (('ovest', -8), ('est', 20)):
+        m.muro(f'sponda_{lato}', x, 0, -8, 4, alto, 16, sopra='cornice')
+    m.muro('parete', -4, 0, 2, 24, alto - 4, 6, sopra='fondo')
+    m.sc('pelo_alto', -4, alto - 4, 2, 24, 1, 6, 'acqua')
+    m.vuote('north', 'east', 'south', 'west', 'down')
+    for i, (x0, x1, dz) in enumerate(((-4, 6, 0), (6, 13, -1), (13, 20, 0))):
+        m.sc(f'salto_{i + 1}', x0, PELO, dz, x1 - x0, alto - 3 - PELO, 2, 'acqua')
+        m.vuote('south', 'down')
+    alveo(m, -8, 0)
+    r = random.Random(5841)
+    for i, x in enumerate(range(-3, 18, 4)):
+        w = r.randint(2, 4)
+        m.sc(f'schiuma_{i + 1}', x + 0.5, PELO - 1, -r.randint(3, 5) + 0.5, w, r.randint(2, 4), r.randint(2, 3), 'schiuma',
+             (0, r.choice((-17, -9, 8, 15)), 0))
+    m.pulisci(fondo=0)
+    senza_testate(m)
+    m.ferma = [(-8, 0, -8, -4, alto, 8), (20, 0, -8, 24, alto, 8), (-4, 0, 0, 20, alto, 8), (-4, 0, -8, 20, 24, 0)]
+    return m
+
+
+PEZZI = (muro, muro_fascia, muro_basso, terrazza, terrazza_bordo_dritto, terrazza_bordo_angolo, merli, gradini, gradini_fianco,
+         parapetto, parapetto_angolo, colonna, portale, porta, ponte, tenda_rossa, tenda_righe, braciere, braciere_grande,
+         anfora, vasi, vaso_fiori, rampicante_lungo, rampicante_corto, rampicante_fiori, palma_media, palma_alta, palma_bassa,
+         felce_piccola, felce_grande, cespuglio_fiori, cespuglio_fiori_basso, cespuglio_verde, ruscello, cascata)
+
+
+# ---- pezzi.json, la tavolozza, le scene, i materiali ----------------------------------------------------------
+
+SOLO_VISTA = '"blocksWalk": false, "blocksCamera": false'
+VERDE = f'{SOLO_VISTA}, "castsShadow": false, "turns": true'
+LUCE = '"light": { "at": [0, %s, 0], "color": "#ffa85c", "energy": %s, "range": %s, "flickers": true }'
+RIGHE = {
+    'amb_bab_terrazza': '"blocksWalk": false, "castsShadow": false',
+    'amb_bab_terrazza_bordo': '"blocksWalk": false', 'amb_bab_terrazza_angolo': '"blocksWalk": false',
+    'amb_bab_merli': '"blocksCamera": false',
+    'amb_bab_parapetto': '"blocksCamera": false', 'amb_bab_parapetto_angolo': '"blocksCamera": false',
+    'amb_bab_gradini_fianco': '"blocksCamera": false',
+    'amb_bab_colonna': '"blocksCamera": false',
+    'amb_bab_tenda': '"blocksCamera": false', 'amb_bab_tenda_righe': '"blocksCamera": false',
+    'amb_bab_braciere': '"blocksCamera": false, ' + LUCE % (1.6, 2.2, 8),
+    'amb_bab_braciere_grande': '"blocksCamera": false, ' + LUCE % (1.5, 2.6, 9),
+    'amb_bab_anfora': '"blocksCamera": false, "visibleTo": 40', 'amb_bab_vasi': '"blocksCamera": false, "visibleTo": 40',
+    'amb_bab_vaso_fiori': '"blocksCamera": false, "visibleTo": 40',
+    'amb_bab_rampicante': f'{SOLO_VISTA}, "castsShadow": false', 'amb_bab_rampicante_corto': f'{SOLO_VISTA}, "castsShadow": false',
+    'amb_bab_rampicante_fiori': f'{SOLO_VISTA}, "castsShadow": false',
+    'amb_bab_palma': '"blocksCamera": false, "turns": true, "hides": 1.4',
+    'amb_bab_palma_alta': '"blocksCamera": false, "turns": true, "hides": 1.8',
+    'amb_bab_palma_bassa': '"blocksCamera": false, "turns": true',
+    'amb_bab_felce': f'{VERDE}, "lowShare": 0.5', 'amb_bab_felce_grande': VERDE,
+    'amb_bab_cespuglio_fiori': VERDE, 'amb_bab_cespuglio_fiori_basso': f'{VERDE}, "lowShare": 0.5', 'amb_bab_cespuglio_verde': VERDE,
+    'amb_bab_ruscello': '"blocksCamera": false, "castsShadow": false',
+}
+PIANTE = {'amb_bab_felce', 'amb_bab_felce_grande', 'amb_bab_cespuglio_fiori', 'amb_bab_cespuglio_fiori_basso', 'amb_bab_cespuglio_verde',
+          'amb_bab_palma_bassa', 'amb_bab_vaso_fiori'}
+PALME = {'amb_bab_palma', 'amb_bab_palma_alta'}
+ACQUE = {'amb_bab_ruscello', 'amb_bab_cascata'}
+FUOCHI = {'amb_bab_braciere', 'amb_bab_braciere_grande'}
+IN_SCENA = PIANTE | PALME | ACQUE | FUOCHI
+
+
+def n(v):
+    return f'{round(v / 16, 4) + 0:g}'
+
+
+def riga_pezzo(m):
+    campi = [f'"id": "{m.nome[4:]}"', f'"{"visual" if m.nome in IN_SCENA else "model"}": "{m.nome}"']
+    if m.ferma:
+        campi.append('"boxes": [' + ', '.join('[' + ', '.join(map(n, s)) + ']' for s in m.ferma) + ']')
+    if getattr(m, 'rampa', None):
+        campi.append('"ramp": [' + ', '.join(map(n, m.rampa)) + ']')
+    return '    { ' + ', '.join(campi + [c for c in (RIGHE.get(m.nome, ''),) if c]) + ' }'
+
+
+def scrivi_pezzi(modelli):
+    """Le righe stanno dopo `lanterna_strada` (l'ultima della città grande), ognuna con la virgola."""
+    percorso = os.path.join(GIOCO, 'dati', 'pezzi.json')
+    with open(percorso, encoding='utf-8') as f:
+        righe = f.read().split('\n')
+    righe = [r for r in righe if not r.startswith('    { "id": "bab_')]
+    dopo = next(i for i, r in enumerate(righe) if r.startswith('    { "id": "lanterna_strada",')) + 1
+    righe[dopo:dopo] = [riga_pezzo(m) + ',' for m in modelli]
+    json.loads('\n'.join(righe))
+    with open(percorso, 'w', encoding='utf-8', newline='\n') as f:
+        f.write('\n'.join(righe))
+
+
+def tavolozza():
+    """I colori «città babilonese, …» stanno in fondo."""
+    percorso = os.path.join(CARTELLA, 'tavolozza.json')
+    with open(percorso, encoding='utf-8') as f:
+        voci = [v for v in json.load(f)['colors'] if not v['name'].startswith('città babilonese, ')]
+    presi = {v['color'] for v in voci}
+    for nome, toni in COLORI.items():
+        for i, c in enumerate(toni):
+            assert c not in presi, f'{c} c’è già: {nome}'
+            voci.append({'color': c, 'name': f'{nome} {i + 1}'})
+    with open(percorso, 'w', encoding='utf-8', newline='\n') as f:
+        f.write('{\n  "colors": [\n' + ',\n'.join('    { "color": "%s", "name": "%s" }' % (v['color'], v['name']) for v in voci) + '\n  ]\n}\n')
+
+
+MATERIALI = {
+    'babilonia_piante': ('stelo_vento', ATLANTE, {'altezza': 1.0, 'ampiezza': 0.1}),
+    'babilonia_palme': ('stelo_vento', ATLANTE, {'altezza': 6.0, 'ampiezza': 0.3}),
+    'babilonia_acqua': ('cascata', ACQUA, {}),
+}
+
+
+def materiali():
+    """Un materiale per tutto il verde basso e uno per le palme, sull'atlante, e uno per l'acqua: così si disegnano insieme."""
+    for nome, (shader, texture, valori) in MATERIALI.items():
+        testo = f'''[gd_resource type="ShaderMaterial" load_steps=3 format=3]
+
+[ext_resource type="Shader" path="res://asset/materiali/{shader}.tres" id="1_shader"]
+[ext_resource type="Texture2D" path="res://asset/modelli/{texture}.png" id="2_colors"]
+
+[resource]
+shader = ExtResource("1_shader")
+shader_parameter/colori = ExtResource("2_colors")
+''' + ''.join(f'shader_parameter/{k} = {v}\n' for k, v in valori.items())
+        with open(os.path.join(GIOCO, 'asset', 'materiali', nome + '.tres'), 'w', encoding='utf-8', newline='\n') as f:
+            f.write(testo)
+
+
+RADICI = {
+    'amb_bab_felce': 'Fern', 'amb_bab_felce_grande': 'BigFern', 'amb_bab_cespuglio_fiori': 'FlowerBush',
+    'amb_bab_cespuglio_fiori_basso': 'LowFlowerBush', 'amb_bab_cespuglio_verde': 'GreenBush', 'amb_bab_palma_bassa': 'DwarfPalm',
+    'amb_bab_vaso_fiori': 'FlowerPot', 'amb_bab_palma': 'Palm', 'amb_bab_palma_alta': 'TallPalm',
+    'amb_bab_ruscello': 'Stream', 'amb_bab_cascata': 'StreamFall', 'amb_bab_braciere': 'Brazier', 'amb_bab_braciere_grande': 'BigBrazier',
+}
+
+
+def scene(modelli):
+    for m in modelli:
+        if m.nome not in IN_SCENA:
+            continue
+        radice = RADICI[m.nome]
+        modello = f'[ext_resource type="PackedScene" path="res://asset/modelli/{m.nome}.bbmodel" id="1_model"]\n'
+        if m.nome in PIANTE or m.nome in PALME:
+            mat = 'babilonia_palme' if m.nome in PALME else 'babilonia_piante'
+            testo = f'''[gd_scene load_steps=3 format=3]
+
+{modello}[ext_resource type="Material" path="res://asset/materiali/{mat}.tres" id="2_wind"]
+
+[node name="{radice}" instance=ExtResource("1_model")]
+
+[node name="Mesh" parent="." index="0"]
+material_override = ExtResource("2_wind")
+extra_cull_margin = {0.5 if m.nome in PALME else 0.3}
+'''
+        elif m.nome in ACQUE:
+            testo = f'''[gd_scene load_steps=3 format=3]
+
+{modello}[ext_resource type="Material" path="res://asset/materiali/babilonia_acqua.tres" id="2_water"]
+
+[node name="{radice}" instance=ExtResource("1_model")]
+
+[node name="Mesh" parent="." index="0"]
+surface_material_override/1 = ExtResource("2_water")
+'''
+        else:
+            testo = f'''[gd_scene load_steps=5 format=3]
+
+{modello}[ext_resource type="Shader" path="res://asset/materiali/fiamma.tres" id="2_flame"]
+[ext_resource type="Texture2D" path="res://asset/modelli/{FUOCO}.png" id="3_colors"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_flame"]
+shader = ExtResource("2_flame")
+shader_parameter/colori = ExtResource("3_colors")
+shader_parameter/piede = {m.piede / 16:g}
+
+[node name="{radice}" instance=ExtResource("1_model")]
+
+[node name="Mesh" parent="." index="0"]
+extra_cull_margin = 0.2
+surface_material_override/1 = SubResource("ShaderMaterial_flame")
+'''
+        with open(os.path.join(GIOCO, 'scenes', 'visual', m.nome + '.tscn'), 'w', encoding='utf-8', newline='\n') as f:
+            f.write(testo)
+
+
+def ingombro(m):
+    return [(min(c['from'][i] for c in m.cubi) / 16, max(c['to'][i] for c in m.cubi) / 16) for i in range(3)]
+
+
+if __name__ == '__main__':
+    tavolozza()
+    modelli = [pezzo() for pezzo in PEZZI]
+    assert len({m.nome for m in modelli}) == len(modelli)
+    for modello in modelli:
+        nomi_cubi = [c['name'] for c in modello.cubi]
+        assert len(set(nomi_cubi)) == len(nomi_cubi), modello.nome
+        modello.scrivi()
+        ing = ingombro(modello)
+        print(f"{modello.nome}: {12 * len(modello.cubi)} triangoli, {len(modello.cubi)} cubi,", ' × '.join(f'{b - a:g}' for a, b in ing), 'm')
+    print(f'{ATLANTE}.png {ATLAS.largo}×{ATLAS.alto}')
+    scrivi_pezzi(modelli)
+    materiali()
+    scene(modelli)
