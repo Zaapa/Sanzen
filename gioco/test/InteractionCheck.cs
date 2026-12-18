@@ -27,7 +27,7 @@ public static class InteractionCheck
     private const string Town = "citta";
     private const string Smithy = "bottega_fabbro";
 
-    // Quanto lontano dal bancone, verso nord, sta chi ci parla: il bancone dei due mercanti guarda a nord.
+    // Quanto lontano dal mercante, verso sud, sta chi ci parla: nella città babilonese (SNZ-363) le botteghe guardano a sud.
     private const float BeforeTheCounter = 2.7f;
 
     public static async Task<List<string>> Run(Node host, PackedScene testPlayScene)
@@ -111,7 +111,7 @@ public static class InteractionCheck
         foreach (var spot in Spots(trial).Where(spot => spot.Marker?.Kind == LevelMarkerKind.Merchant))
         {
             spot.Used += used.Add;
-            var before = spot.GlobalPosition + new Vector3(0f, 0f, -BeforeTheCounter);
+            var before = spot.GlobalPosition + new Vector3(0f, 0f, BeforeTheCounter);
             await PutPlayer(host, play, before);
             var name = TranslationServer.Translate(ContentTextKeys.NameKey(ContentTextKeys.MerchantType, spot.Marker!.Id!)).ToString();
             var text = TextTemplate.Fill(TranslationServer.Translate(MerchantInteraction.TalkKey).ToString(), new Dictionary<string, string> { ["name"] = name });
@@ -138,7 +138,7 @@ public static class InteractionCheck
         var locale = TranslationServer.GetLocale();
         TranslationServer.SetLocale("en");
         var blacksmith = Spots(trial).First(spot => spot.Marker?.Id == "blacksmith");
-        await PutPlayer(host, play, blacksmith.GlobalPosition + new Vector3(0f, 0f, -BeforeTheCounter));
+        await PutPlayer(host, play, blacksmith.GlobalPosition + new Vector3(0f, 0f, BeforeTheCounter));
         if (invite.Label.Text != "Talk to the blacksmith")
         {
             failures.Add($"città: in inglese l'invito è «{invite.Label.Text}»");
@@ -163,7 +163,7 @@ public static class InteractionCheck
         // In gruppo: un compagno davanti al bancone non fa comparire l'invito a chi è lontano.
         var companion = new Node3D { Name = "Companion" };
         trial.Shown!.AddChild(companion);
-        companion.GlobalPosition = blacksmith.GlobalPosition + new Vector3(0f, 0f, -BeforeTheCounter);
+        companion.GlobalPosition = blacksmith.GlobalPosition + new Vector3(0f, 0f, BeforeTheCounter);
         await PutPlayer(host, play, trial.Arrival!.Value);
         if (invite.Chosen is not null)
         {
@@ -182,7 +182,7 @@ public static class InteractionCheck
         var viewport = play.GetViewport();
         var witness = new InputWitness { Name = "InputWitness" };
         play.AddChild(witness);
-        await PutPlayer(host, play, blacksmith.GlobalPosition + new Vector3(0f, 0f, -BeforeTheCounter));
+        await PutPlayer(host, play, blacksmith.GlobalPosition + new Vector3(0f, 0f, BeforeTheCounter));
         if (!Wheel(viewport, witness, MouseButton.WheelDown))
         {
             failures.Add("invito: con una cosa sola a portata la rotellina non arriva al gioco");
@@ -324,11 +324,11 @@ public static class InteractionCheck
         var space = play.GetWorld3D().DirectSpaceState;
         var corner = trial.Shown!.Position;
 
-        // I barili della bottega del fabbro ci sono, e fermano.
+        // I barili del mercato ci sono, e fermano.
         var barrels = plan.Pieces.Where(placed => placed.Piece.Breakable).ToList();
         if (barrels.Count == 0 || !trial.Level.Blocks().Any(block => block.Name.ToString().StartsWith("barile_", StringComparison.Ordinal)))
         {
-            failures.Add($"città: i barili della bottega del fabbro non si vedono ({barrels.Count} barili)");
+            failures.Add($"città: i barili del mercato non si vedono ({barrels.Count} barili)");
         }
 
         foreach (var barrel in barrels)
@@ -343,18 +343,18 @@ public static class InteractionCheck
         var chests = Spots(trial).Where(spot => spot.Marker?.Kind == LevelMarkerKind.Chest).ToList();
         if (chests.Count != 0 || !plan.Markers.Any(marker => marker.Kind == LevelMarkerKind.Chest))
         {
-            failures.Add($"città: il baule della bottega del fabbro si offre ({chests.Count})");
+            failures.Add($"città: il baule del deposito della gilda si offre ({chests.Count})");
         }
 
-        // Il passaggio a sud, chiuso finché non c'è il viaggio (SNZ-35): chi ci cammina si ferma prima del bordo.
+        // La galleria a ovest (SNZ-363), chiusa sul bordo: chi ci cammina si ferma prima di uscire dal luogo.
         var exit = plan.Level.Markers.Single(marker => marker.Kind == LevelMarkerKind.Exit);
         foreach (var (x, z) in exit.Cells)
         {
-            var from = corner + new Vector3(x + 0.5f, 0.9f, z - 1.5f);
-            var hit = space.IntersectRay(PhysicsRayQueryParameters3D.Create(from, from + new Vector3(0f, 0f, 4f), 1u));
-            if (hit.Count == 0 || hit["position"].AsVector3().Z - corner.Z > plan.Level.Depth)
+            var from = corner + new Vector3(x + 1.5f, 0.9f, z + 0.5f);
+            var hit = space.IntersectRay(PhysicsRayQueryParameters3D.Create(from, from + new Vector3(-4f, 0f, 0f), 1u));
+            if (hit.Count == 0 || hit["position"].AsVector3().X - corner.X < 0f)
             {
-                failures.Add($"città: il passaggio a sud non ferma chi cammina nella cella {x} {z}: si cade dal bordo");
+                failures.Add($"città: la galleria a ovest non ferma chi cammina nella cella {x} {z}: si esce dal bordo");
             }
         }
 

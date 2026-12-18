@@ -20,8 +20,9 @@ namespace Sanzen.Tests;
 /// </summary>
 public static class FirstPersonCheck
 {
-    private static readonly Vector3 Square = new(30f, 1.05f, 12f);
-    private static readonly Vector3 Shop = new(46f, 1.05f, 14f);
+    // Nella città babilonese (SNZ-363): la piazza della fontana, al fondo, e la bottega del fabbro, sulla terrazza a +3, davanti al bancone.
+    private static readonly Vector3 Square = new(40f, 1.05f, 117f);
+    private static readonly Vector3 Shop = new(11f, 4.05f, 89f);
     private const string Dungeon = "dungeon_campione";
     private static readonly string[] Upper = ["head", "torso", "upper_arm_l", "upper_arm_r"];
 

@@ -12,7 +12,7 @@
 #   -Cartella    salvataggi di ogni processo (default build/prove-incastri; si svuota a ogni corsa).
 #   -TimeoutSec  tetto di tempo di ogni processo (default 3000); allo scadere lo chiude per PID.
 #   -SenzaImport salta compilazione e importazione (se appena fatte).
-#   -Luoghi      solo questi luoghi, senza i posti (default tutti: i campioni, il campo base e la sala del trono del boss, SNZ-40).
+#   -Luoghi      solo questi luoghi, senza i posti (default tutti: i campioni, il campo base, la sala del trono del boss, SNZ-40, e la citta', SNZ-363).
 # Log: build/log/test-incastri-<parte>.log
 param(
     [int[]] $Semi = @(1, 2, 3),
@@ -44,7 +44,7 @@ if ($Luoghi.Count -eq 0) {
     foreach ($posto in @('muro e cassa', 'scaffale e armadio', 'muro e banco, di fronte', 'muro e banco, di fianco', 'muro vicino alla cassa', 'muro basso e tenda')) {
         $parti.Enqueue(@{ Nome = ($posto -replace ',? ', '-'); Solo = $posto; Seme = $Semi[0] })
     }
-    $Luoghi = @('piazza_campione', 'campo_campione', 'dungeon_campione', 'campo_base', 'cr_trono_dei_lumi')
+    $Luoghi = @('piazza_campione', 'campo_campione', 'dungeon_campione', 'campo_base', 'cr_trono_dei_lumi', 'citta')
 }
 foreach ($luogo in $Luoghi) {
     foreach ($seme in $Semi) {

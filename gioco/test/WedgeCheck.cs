@@ -57,6 +57,7 @@ public sealed class WedgeCheck
     private LevelPlace? _zone;
 
     // La sala del boss del primo dungeon (SNZ-40, SNZ-353).
+    private const string Town = "citta";
     private const string ThroneRoom = "cr_trono_dei_lumi";
 
     private WedgeCheck(Node host, TestPlay play, List<string> failures)
@@ -141,32 +142,36 @@ public sealed class WedgeCheck
             }
 
             // SNZ-40: la sala del trono del Re dei Lumi (SNZ-353), aperta da sola come un luogo da provare: 48 × 52 m di arena, il trono e le rientranze.
-            if (Includes($"spigoli di {ThroneRoom}") || Includes($"giri a caso in {ThroneRoom}"))
+            // SNZ-363: allo stesso modo la città babilonese, 96 × 138 m a sei quote, coi ponti, le scalinate e le botteghe.
+            foreach (var trialPlace in new[] { ThroneRoom, Town })
             {
-                var trial = check._play.GetNode<LevelTrial>("LevelTrial");
-                trial.Go(ThroneRoom);
-                for (var wait = 0; wait < 600 && trial.Level?.Plan.Level.Name != ThroneRoom; wait++)
+                if (Includes($"spigoli di {trialPlace}") || Includes($"giri a caso in {trialPlace}"))
                 {
-                    await host.ToSignal(host.GetTree(), SceneTree.SignalName.PhysicsFrame);
-                }
-
-                if (trial.Level is not { } throne || throne.Plan.Level.Name != ThroneRoom)
-                {
-                    failures.Add($"incastri: {ThroneRoom} non si apre");
-                }
-                else
-                {
-                    check._zone = throne;
-                    foreach (var seed in size.Seeds)
+                    var trial = check._play.GetNode<LevelTrial>("LevelTrial");
+                    trial.Go(trialPlace);
+                    for (var wait = 0; wait < 600 && trial.Level?.Plan.Level.Name != trialPlace; wait++)
                     {
-                        if (Includes($"spigoli di {ThroneRoom}"))
-                        {
-                            check.EveryCornerIsLeft(throne, seed, size.Corners);
-                        }
+                        await host.ToSignal(host.GetTree(), SceneTree.SignalName.PhysicsFrame);
+                    }
 
-                        if (Includes($"giri a caso in {ThroneRoom}"))
+                    if (trial.Level is not { } opened || opened.Plan.Level.Name != trialPlace)
+                    {
+                        failures.Add($"incastri: {trialPlace} non si apre");
+                    }
+                    else
+                    {
+                        check._zone = opened;
+                        foreach (var seed in size.Seeds)
                         {
-                            check.WhateverHappens(throne, seed, size.Walks);
+                            if (Includes($"spigoli di {trialPlace}"))
+                            {
+                                check.EveryCornerIsLeft(opened, seed, size.Corners);
+                            }
+
+                            if (Includes($"giri a caso in {trialPlace}"))
+                            {
+                                check.WhateverHappens(opened, seed, size.Walks);
+                            }
                         }
                     }
                 }
