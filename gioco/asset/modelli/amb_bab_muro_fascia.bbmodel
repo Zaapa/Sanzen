@@ -192,19 +192,19 @@
 				"east": {
 					"texture": 0,
 					"uv": [
-						32,
-						148,
-						33,
-						156
+						176,
+						196,
+						177,
+						204
 					]
 				},
 				"north": {
 					"texture": 0,
 					"uv": [
-						32,
-						148,
-						48,
-						156
+						176,
+						196,
+						192,
+						204
 					]
 				},
 				"south": {
@@ -228,10 +228,10 @@
 				"west": {
 					"texture": 0,
 					"uv": [
-						32,
-						148,
-						33,
-						156
+						176,
+						196,
+						177,
+						204
 					]
 				}
 			},
@@ -355,55 +355,55 @@
 				"down": {
 					"texture": 0,
 					"uv": [
-						33,
-						94,
-						49,
-						111
+						145,
+						126,
+						161,
+						143
 					]
 				},
 				"east": {
 					"texture": 0,
 					"uv": [
-						198,
-						142,
-						215,
-						144
+						70,
+						206,
+						87,
+						208
 					]
 				},
 				"north": {
 					"texture": 0,
 					"uv": [
-						186,
-						136,
-						202,
-						138
+						58,
+						200,
+						74,
+						202
 					]
 				},
 				"south": {
 					"texture": 0,
 					"uv": [
-						178,
-						131,
-						194,
-						133
+						50,
+						195,
+						66,
+						197
 					]
 				},
 				"up": {
 					"texture": 0,
 					"uv": [
-						152,
 						72,
-						168,
-						89
+						120,
+						88,
+						137
 					]
 				},
 				"west": {
 					"texture": 0,
 					"uv": [
-						201,
-						130,
-						218,
-						132
+						73,
+						194,
+						90,
+						196
 					]
 				}
 			},
@@ -473,13 +473,13 @@
 		}
 	],
 	"resolution": {
-		"height": 160,
-		"width": 240
+		"height": 256,
+		"width": 208
 	},
 	"textures": [
 		{
 			"folder": "",
-			"height": 160,
+			"height": 256,
 			"id": "0",
 			"internal": true,
 			"name": "amb_babilonia.png",
@@ -487,10 +487,10 @@
 			"render_mode": "default",
 			"saved": true,
 			"uuid": "36973c5c-b9ce-5c1c-931e-def18e9da6b3",
-			"uv_height": 160,
-			"uv_width": 240,
+			"uv_height": 256,
+			"uv_width": 208,
 			"visible": true,
-			"width": 240,
+			"width": 208,
 			"wrap_mode": "limited"
 		}
 	]

@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://ixapo0yxnxya"
+path="res://.godot/imported/amb_bab_bancone_legno.bbmodel-56cbce9587005325092aa7e31bd7dcc3.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bab_bancone_legno.bbmodel"
+dest_files=["res://.godot/imported/amb_bab_bancone_legno.bbmodel-56cbce9587005325092aa7e31bd7dcc3.scn"]
+
+[params]
+

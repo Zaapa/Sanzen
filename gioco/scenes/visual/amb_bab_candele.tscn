@@ -1,0 +1,16 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_bab_candele.bbmodel" id="1_model"]
+[ext_resource type="Shader" path="res://asset/materiali/fiamma.tres" id="2_flame"]
+[ext_resource type="Texture2D" path="res://asset/modelli/amb_babilonia_emissivo.png" id="3_colors"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_flame"]
+shader = ExtResource("2_flame")
+shader_parameter/colori = ExtResource("3_colors")
+shader_parameter/piede = 0.25
+
+[node name="Candles" instance=ExtResource("1_model")]
+
+[node name="Mesh" parent="." index="0"]
+extra_cull_margin = 0.2
+surface_material_override/1 = SubResource("ShaderMaterial_flame")

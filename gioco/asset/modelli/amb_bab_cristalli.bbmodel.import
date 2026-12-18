@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bdd13x76ppod3"
+path="res://.godot/imported/amb_bab_cristalli.bbmodel-861d419c035f32fc93774a8fa2fbadc4.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bab_cristalli.bbmodel"
+dest_files=["res://.godot/imported/amb_bab_cristalli.bbmodel-861d419c035f32fc93774a8fa2fbadc4.scn"]
+
+[params]
+

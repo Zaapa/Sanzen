@@ -47,10 +47,10 @@
 				"up": {
 					"texture": 0,
 					"uv": [
-						128,
+						48,
+						112,
 						64,
-						144,
-						80
+						128
 					]
 				},
 				"west": {
@@ -125,13 +125,13 @@
 		}
 	],
 	"resolution": {
-		"height": 160,
-		"width": 240
+		"height": 256,
+		"width": 208
 	},
 	"textures": [
 		{
 			"folder": "",
-			"height": 160,
+			"height": 256,
 			"id": "0",
 			"internal": true,
 			"name": "amb_babilonia.png",
@@ -139,10 +139,10 @@
 			"render_mode": "default",
 			"saved": true,
 			"uuid": "7f0e6d8d-dc17-5b89-aad6-4effee978fe4",
-			"uv_height": 160,
-			"uv_width": 240,
+			"uv_height": 256,
+			"uv_width": 208,
 			"visible": true,
-			"width": 240,
+			"width": 208,
 			"wrap_mode": "limited"
 		}
 	]

@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bi6kie36d23a8"
+path="res://.godot/imported/amb_bab_casse_pesce.bbmodel-860d54bd25a97b0cf0512591a7282061.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bab_casse_pesce.bbmodel"
+dest_files=["res://.godot/imported/amb_bab_casse_pesce.bbmodel-860d54bd25a97b0cf0512591a7282061.scn"]
+
+[params]
+
