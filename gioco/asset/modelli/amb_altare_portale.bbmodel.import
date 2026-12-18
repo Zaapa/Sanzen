@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://w3etvkadfuyj"
+path="res://.godot/imported/amb_altare_portale.bbmodel-bdc2fd8fe63af839933583a2c8caa2da.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_altare_portale.bbmodel"
+dest_files=["res://.godot/imported/amb_altare_portale.bbmodel-bdc2fd8fe63af839933583a2c8caa2da.scn"]
+
+[params]
+
