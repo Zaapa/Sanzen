@@ -396,7 +396,7 @@ public class GameParametersTests
         Assert.Equal([0, 50, 75, 92], crafting.GradeMinScores);
         Assert.Equal([new SmeltSavingParameters(75, 0.15), new SmeltSavingParameters(95, 0.30)], crafting.SmeltSavings);
         var handwork = crafting.Handwork;
-        Assert.Equal((1.0, 2.0, 60), (handwork.StepSeconds, handwork.ResultSeconds, handwork.GoodScore));
+        Assert.Equal((1.0, 1.5, 2.0, 60), (handwork.StepSeconds, handwork.NoticeSeconds, handwork.ResultSeconds, handwork.GoodScore));
         Assert.Equal((8.0, 0.12, 0.18, 0.40, 0.7, 1), (handwork.Smelt.BellowsSeconds, handwork.Smelt.HeatPerPress, handwork.Smelt.HeatLossPerSecond, handwork.Smelt.PourPerSecond, handwork.Smelt.BandShare, handwork.Smelt.Weight));
         Assert.Equal([0.55, 0.75], handwork.Smelt.Band);
         Assert.Equal([0.85, 1.0], handwork.Smelt.PourGood);
@@ -417,6 +417,7 @@ public class GameParametersTests
     [InlineData("{ \"minScore\": 75, \"share\": 0.15 }", "{ \"minScore\": 0, \"share\": 0.15 }", "crafting.smeltSavings[0].minScore")]
     [InlineData("\"goodScore\": 60", "\"goodScore\": 100", "crafting.handwork.goodScore")]
     [InlineData("\"stepSeconds\": 1.0", "\"stepSeconds\": 0", "crafting.handwork.stepSeconds")]
+    [InlineData("\"noticeSeconds\": 1.5", "\"noticeSeconds\": 0", "crafting.handwork.noticeSeconds")]
     [InlineData("\"band\": [0.55, 0.8]", "\"band\": [0.8, 0.55]", "crafting.handwork.smelt.band")]
     [InlineData("\"band\": [0.55, 0.8]", "\"band\": [0.55, 1.2]", "crafting.handwork.smelt.band")]
     [InlineData("\"heatPerPress\": 0.12", "\"heatPerPress\": 0", "crafting.handwork.smelt.heatPerPress")]

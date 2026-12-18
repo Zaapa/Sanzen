@@ -56,6 +56,7 @@ percorso (`sezione.campo`).
 | `crafting.gradeMinScores` | Il punteggio del lavoro a mano da cui comincia ogni grado: Comune, Buono, Fine, Capolavoro | punteggio (0-100) | 4 interi: il primo 0 (il Comune è il pavimento), poi sempre più alti, fino a 100 | [0, 50, 75, 92] | SNZ-274 (MINIGIOCO_FABBRO §4.1) |
 | `crafting.smeltSavings` | I gradini del risparmio di minerale della fusione: da `minScore` in su si risparmia `share` di ogni ingrediente, arrotondato per eccesso e mai sotto 1 | punteggio, parte | gradini con `minScore` da 1 a 100 e `share` in (0, 0.30], gli uni e le altre sempre più alti | [75 → 0.15, 95 → 0.30] | SNZ-274 (MINIGIOCO_FABBRO §4.2) |
 | `crafting.handwork.stepSeconds` | Il passaggio della camera da una postazione all'altra | secondi | numero > 0 | 1.0 | SNZ-274 (MINIGIOCO_FABBRO §3, §5.3) |
+| `crafting.handwork.noticeSeconds` | L'avviso all'inizio di ogni fase e fra il mantice e la colata: dice che cosa viene, e intanto i comandi non contano (il momento dopo comincia solo con una pressione nuova) | secondi | numero > 0 | 1.5 | SNZ-338 |
 | `crafting.handwork.resultSeconds` | Il riquadro dell'esito alla fine del lavoro | secondi | numero > 0 | 2.0 | SNZ-274 (MINIGIOCO_FABBRO §3, §5.3) |
 | `crafting.handwork.goodScore` | Quanto vale un gesto «buono» (il perfetto 100, il fuori 0) | punteggio | intero da 1 a 99 | 60 | SNZ-274 (MINIGIOCO_FABBRO §3, §5.3) |
 | `crafting.handwork.smelt.bellowsSeconds` | Quanto dura il mantice della fusione | secondi | numero > 0 | 8.0 | SNZ-274 (MINIGIOCO_FABBRO §3, §5.3) |

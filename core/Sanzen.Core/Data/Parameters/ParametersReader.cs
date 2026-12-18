@@ -323,6 +323,7 @@ internal static class ParametersReader
         string Field(params string[] names) => Path([nameof(GameParameters.Crafting), nameof(CraftingParameters.Handwork), .. names]);
 
         RequirePositive(handwork.StepSeconds, Field(nameof(HandworkParameters.StepSeconds)), report);
+        RequirePositive(handwork.NoticeSeconds, Field(nameof(HandworkParameters.NoticeSeconds)), report);
         RequirePositive(handwork.ResultSeconds, Field(nameof(HandworkParameters.ResultSeconds)), report);
         if (handwork.GoodScore is < 1 or > 99)
         {

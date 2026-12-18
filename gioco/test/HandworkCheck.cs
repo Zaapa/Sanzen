@@ -16,6 +16,7 @@ using Sanzen.Core.Rules.Crafting;
 using Sanzen.Core.Rules.Inventory;
 using Sanzen.Core.Save;
 using Sanzen.Gameplay;
+using Sanzen.Gameplay.Interactions;
 using Sanzen.Net;
 using Sanzen.UI;
 using Sanzen.World;
@@ -39,6 +40,9 @@ namespace Sanzen.Tests;
 /// E (SNZ-334, dopo la prova della persona): fra due postazioni il corpo gira attorno a ciò che ferma (la forgia, l'incudine, i muri), mai
 /// attraverso, su tutte e due le Fucine; col mouse ci si guarda intorno entro i limiti, e alla fase dopo la vista torna sul pezzo; chi guarda
 /// un altro che lavora vede gli stessi attrezzi muoversi, e a lavoro chiuso tutto torna.
+/// E (SNZ-338, dopo la prova della persona): mentre si lavora non si vede nessun invito («Lavora: Fucina»), che torna alla fine; fra il
+/// mantice e la colata c'è l'avviso, la vista va sul crogiolo, e un clic per la fiamma tenuto giù oltre la fine del mantice non versa:
+/// la colata parte solo con una pressione nuova. All'inizio di ogni fase c'è l'avviso, e Lavora e i segni premuti subito non contano.
 /// </summary>
 public static class HandworkCheck
 {
@@ -58,6 +62,9 @@ public static class HandworkCheck
 
     // Né gira più di questo, in radianti, più la svolta più veloce dello sguardo per il tempo passato.
     private const float TurnRadians = 0.35f;
+
+    // Alla fine dell'avviso della colata il crogiolo sta al più a tanti gradi da dove guarda la camera (SNZ-338: la vista sul crogiolo).
+    private const float CrucibleDegreesMost = 20f;
 
     public static async Task<List<string>> Run(Node host, PackedScene mainScene)
     {
@@ -125,6 +132,16 @@ public static class HandworkCheck
             }
 
             screen.Close();
+
+            // SNZ-338: a lavorazione chiusa, davanti alla Fucina, l'invito c'è («Lavora: Fucina»): la prova lo vede, e poi lo cerca nel lavoro.
+            await Frames(host, 3);
+            var invite = play.Places?.Invite;
+            var invited = invite is { ShownRows: > 0 } ? invite.Label.Text : string.Empty;
+            if (invited.Length == 0)
+            {
+                failures.Add($"{Where}: davanti alla Fucina, a lavorazione chiusa, non c'è l'invito (la prova non può guardare che sparisca nel lavoro)");
+            }
+
             var basis = new AllocationProbe();
             host.AddChild(basis);
             await basis.Finished;
@@ -142,7 +159,7 @@ public static class HandworkCheck
                 return failures;
             }
 
-            failures.AddRange(await PlayThrough(host, play, handwork, still, content.Parameters.Crafting.Handwork.Quench.StrawSeconds, content.Parameters.Crafting.Handwork.Hammer.RingSeconds));
+            failures.AddRange(await PlayThrough(host, play, handwork, invite, still, content.Parameters.Crafting.Handwork.Quench.StrawSeconds, content.Parameters.Crafting.Handwork.Hammer.RingSeconds));
             var tools = handwork.Tools;
 
             // L'esito: il grado, e il pezzo di quel grado nel deposito; chiuso, si torna a giocare.
@@ -163,6 +180,14 @@ public static class HandworkCheck
             if (handwork.IsWorking || handwork.Visible || play.Player.WorkPose is not null || play.Camera.IsAtWork)
             {
                 failures.Add($"{Where}: chiuso l'esito, al lavoro {handwork.IsWorking}, si vede {handwork.Visible}, corpo fermo {play.Player.WorkPose is not null}, camera al lavoro {play.Camera.IsAtWork}");
+            }
+
+            // Finito il lavoro l'invito torna, di nuovo davanti alla Fucina.
+            play.Player.PutBack(structure + new Vector3(0f, 0.1f, 1f));
+            await Frames(host, 3);
+            if (invited.Length > 0 && invite is not { ShownRows: > 0 })
+            {
+                failures.Add($"{Where}: finito il lavoro l'invito «{invited}» non torna");
             }
 
             // Finito il lavoro le copie del luogo tornano: il martello è di nuovo sull'incudine.
@@ -209,7 +234,7 @@ public static class HandworkCheck
     private static readonly StringName[] SignNames = ["craft_up", "craft_right", "craft_down", "craft_left"];
 
     // Il giocatore finto, a ogni fotogramma, finché c'è l'esito: legge il lavoro e preme come farebbe chi gioca bene, coi comandi veri.
-    private static async Task<List<string>> PlayThrough(Node host, TestPlay play, HandworkScreen handwork, double still, double straw, double ringSeconds)
+    private static async Task<List<string>> PlayThrough(Node host, TestPlay play, HandworkScreen handwork, InteractionInvite? invite, double still, double straw, double ringSeconds)
     {
         var failures = new List<string>();
         var camera = play.Camera;
@@ -228,6 +253,14 @@ public static class HandworkCheck
         var looked = (Done: false, Yaw: 0f, Pitch: 0f, Turned: 0f, Back: true);
         var lookPhase = -1;
         var level = play.Places!.Level!;
+        // SNZ-338: gli inviti visti mentre si lavora; le fasi e la colata con l'avviso; i comandi premuti nel passaggio che hanno contato;
+        // il clic del mantice tenuto oltre la sua fine, e quanto la vista è lontana dal crogiolo alla fine dell'avviso della colata.
+        var invites = new List<string>();
+        var noticed = new HashSet<string>();
+        var counted = new List<string>();
+        var (lastMoment, lastPhase) = (HandworkMoment.None, -1);
+        var staleHold = false;
+        float? crucibleDegrees = null;
         long? allocated = null;
         var frames = 0;
         var clock = 0.0;
@@ -258,6 +291,11 @@ public static class HandworkCheck
 
             (lastAt, lastYaw, lastPitch, lastBody) = (camera.GlobalPosition, camera.LookYaw, camera.LookPitch, play.Player.GlobalPosition);
 
+            if (invite is { ShownRows: > 0 })
+            {
+                invites.Add($"«{invite.Label.Text}» in {work.Phase?.TypeName} {(handwork.IsMoving ? "passaggio" : work.Moment.ToString())}");
+            }
+
             // Fra due postazioni: mai dentro ciò che ferma.
             if (handwork.IsMoving && Inside(level, play.Player.GlobalPosition) is { } box)
             {
@@ -285,6 +323,69 @@ public static class HandworkCheck
                     continue;
                 }
 
+                // SNZ-338, la fase che comincia: c'è l'avviso, e Lavora e un segno premuti subito non contano.
+                if (work.PhaseIndex != lastPhase)
+                {
+                    lastPhase = work.PhaseIndex;
+                    if (NoticeShown(handwork) is { } phaseNotice)
+                    {
+                        noticed.Add($"{work.Phase?.TypeName}: {phaseNotice}");
+                    }
+
+                    if (work.PhaseIndex > 0)
+                    {
+                        await Push(host, Act(true));
+                        await Push(host, Act(false));
+                        await Push(host, Action(SignNames[0], true));
+                        await Push(host, Action(SignNames[0], false));
+                        if (work.Done > 0 || work.LastHit is not null || work.IsHolding)
+                        {
+                            counted.Add($"{work.Phase?.TypeName}: {work.Done} gesti, l'ultimo {work.LastHit}");
+                        }
+
+                        (lastAt, lastYaw, lastPitch, lastBody) = (camera.GlobalPosition, camera.LookYaw, camera.LookPitch, play.Player.GlobalPosition);
+                        lastMoment = work.Moment;
+                        continue;
+                    }
+                }
+
+                // SNZ-338, dal mantice alla colata: il clic per la fiamma arriva appena il mantice è finito, ed è tenuto giù.
+                if (lastMoment == HandworkMoment.Bellows && work.Moment != HandworkMoment.Bellows && !staleHold)
+                {
+                    staleHold = true;
+                    holding = false;
+                    await Push(host, Act(true));
+                    lastMoment = work.Moment;
+                    continue;
+                }
+
+                if (staleHold)
+                {
+                    if (work.Moment == HandworkMoment.Pour)
+                    {
+                        if (work.IsHolding || work.PourLevel > 0)
+                        {
+                            counted.Add($"colata: il clic del mantice tenuto giù versa (stampo a {work.PourLevel:0.00})");
+                        }
+
+                        staleHold = false;
+                        await Push(host, Act(false));
+                        lastMoment = work.Moment;
+                        continue;
+                    }
+
+                    if (NoticeShown(handwork) is { } pourNotice)
+                    {
+                        noticed.Add($"colata: {pourNotice}");
+                        crucibleDegrees = CrucibleDegrees(play, camera);
+                    }
+
+                    lastMoment = work.Moment;
+                    await Frames(host, 1);
+                    continue;
+                }
+
+                lastMoment = work.Moment;
                 watch.See(handwork, work, level);
                 settled = settled || camera.IsFirstPerson;
                 phases.Add(work.PhaseIndex);
@@ -391,6 +492,27 @@ public static class HandworkCheck
             failures.Add($"{Where}: fra due postazioni il corpo passa dentro ciò che ferma in {crossed.Count} fotogrammi ({string.Join("; ", crossed.Distinct().Take(3))})");
         }
 
+        if (invites.Count > 0)
+        {
+            failures.Add($"{Where}: mentre si lavora si vede l'invito in {invites.Count} fotogrammi ({string.Join("; ", invites.Distinct().Take(3))})");
+        }
+
+        var noticedPhases = noticed.Count(text => !text.StartsWith("colata:", StringComparison.Ordinal));
+        if (noticedPhases < 4 || !noticed.Any(text => text.StartsWith("colata:", StringComparison.Ordinal)))
+        {
+            failures.Add($"{Where}: l'avviso si vede all'inizio di {noticedPhases} fasi su 4 e prima della colata {noticed.Any(text => text.StartsWith("colata:", StringComparison.Ordinal))} ({string.Join(" | ", noticed.Take(5))})");
+        }
+
+        if (counted.Count > 0)
+        {
+            failures.Add($"{Where}: nel passaggio fra due momenti un comando conta: {string.Join("; ", counted)}");
+        }
+
+        if (crucibleDegrees is not { } degrees || degrees > CrucibleDegreesMost)
+        {
+            failures.Add($"{Where}: alla fine dell'avviso della colata la vista è a {(crucibleDegrees is { } shown ? $"{shown:0}°" : "?")} dal crogiolo (al più {CrucibleDegreesMost}°)");
+        }
+
         var limits = handwork.LookAroundDegrees;
         if (!looked.Done || Mathf.Abs(looked.Yaw - limits[0]) > 0.5f || Mathf.Abs(looked.Pitch - limits[1]) > 0.5f || looked.Turned < limits[0] - 25f || !looked.Back)
         {
@@ -398,6 +520,22 @@ public static class HandworkCheck
         }
 
         return failures;
+    }
+
+    // L'avviso della schermata, se si vede: il suo testo.
+    private static string? NoticeShown(HandworkScreen handwork) =>
+        handwork.GetNodeOrNull<Control>("Notice") is { } notice && notice.IsVisibleInTree() && notice.GetNodeOrNull<Label>("Text") is { Text.Length: > 0 } text ? text.Text : null;
+
+    // Quanti gradi ci sono fra dove guarda la camera e il crogiolo in mano.
+    private static float? CrucibleDegrees(TestPlay play, ThirdPersonCamera camera)
+    {
+        if (play.Player.GetNodeOrNull<Node3D>("Body")?.FindChild("Crucible", true, false) is not Node3D crucible || !crucible.IsVisibleInTree())
+        {
+            return null;
+        }
+
+        var eye = camera.GetViewport().GetCamera3D();
+        return eye is null ? null : Mathf.RadToDeg((-eye.GlobalBasis.Z).AngleTo(crucible.GlobalPosition - eye.GlobalPosition));
     }
 
     // La scatola che ferma in cui sta il corpo (all'altezza della vita), o null.

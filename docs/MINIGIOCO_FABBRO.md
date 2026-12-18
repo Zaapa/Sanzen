@@ -103,6 +103,10 @@ Lo stesso tipo fa tre cose diverse, che la ricetta sceglie con `tool`:
 ### 3.5 Il passaggio e l'esito
 
 Fra due fasi la camera scivola alla postazione dopo (1 s) e la scritta della fase compare in alto («Martellatura», 3 di 4).
+Dalla SNZ-338: all'inizio di ogni fase, e fra il mantice e la colata, un **avviso** sotto la scritta dice che cosa viene e come
+si fa (`noticeSeconds`, 1,5 s); intanto i comandi non contano, e il momento dopo comincia solo con una pressione nuova: un clic
+per il mantice non diventa una colata. Prima della colata il corpo alza il crogiolo e la vista ci va sopra. Mentre si lavora non
+si vede nessun invito («Lavora: Fucina»).
 Alla fine (2 s) un riquadro dice: il **grado**, la statistica che ne viene (es. «Danno 11»), i **materiali risparmiati** e
 l'**esperienza del job**. Il prodotto va nel deposito della Fucina, come col clic.
 
@@ -223,7 +227,7 @@ Una sezione nuova `crafting`:
 ```json
 "crafting": {
   "handwork": {
-    "stepSeconds": 1.0, "resultSeconds": 2.0,
+    "stepSeconds": 1.0, "noticeSeconds": 1.5, "resultSeconds": 2.0,
     "smelt": { "bellowsSeconds": 8.0, "heatPerPress": 0.12, "heatLossPerSecond": 0.18,
                "band": [0.55, 0.75], "pourPerSecond": 0.40, "pourGood": [0.85, 1.0], "pourPerfect": [0.92, 1.0],
                "bandShare": 0.7, "weight": 1 },
