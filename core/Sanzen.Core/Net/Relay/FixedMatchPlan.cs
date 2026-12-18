@@ -11,7 +11,8 @@ namespace Sanzen.Core.Net.Relay;
 /// <item>A partita aperta: <c>RENEW</c> ogni <see cref="RenewEverySeconds"/>; un <c>RENEW</c> senza risposta si ripete con gli
 /// stessi tempi del <c>CLAIM</c>, finché l'affitto (12 ore) dà tempo.</item>
 /// <item>Se per <see cref="LostAfterSeconds"/> il relay non risponde a nulla, o dice che la partita non c'è, si torna al
-/// <c>CLAIM</c> subito; se dice che l'ha ripresa un altro, dopo 5 s.</item>
+/// <c>CLAIM</c> subito; se dice che l'ha ripresa un altro, dopo 5 s. Dopo due <c>CLAIM</c> di fila, una ripresa entro 30 s dall'apertura
+/// è del <c>CLAIM</c> di questo server arrivato in ritardo (<see cref="FixedMatchStatus.LateOwnClaim"/>), non di un altro.</item>
 /// </list>
 /// Lo stato per il registro (<see cref="FixedMatchStatus"/>) cambia una volta per evento, e <see cref="TakeChange"/> lo dà una
 /// volta sola.
@@ -30,6 +31,10 @@ public sealed class FixedMatchPlan
     private double _lastReply;
     private double _nextRenew;
     private double _renewRetry = FirstRetrySeconds;
+    private int _claimsInRound;
+
+    // Fin quando una ripresa può essere di un CLAIM di questo server arrivato in ritardo (dopo due CLAIM di fila).
+    private double _ownLateClaimUntil = double.NegativeInfinity;
     private FixedMatchStatus? _reported;
     private FixedMatchStatus? _change;
 
@@ -68,6 +73,7 @@ public sealed class FixedMatchPlan
 
             _claimPending = true;
             _relayAnswered = false;
+            _claimsInRound++;
             _nextClaim = now + _claimRetry;
             _claimRetry = Math.Min(_claimRetry * 2, MaxRetrySeconds);
             return FixedMatchAction.Claim;
@@ -88,6 +94,15 @@ public sealed class FixedMatchPlan
     {
         IsOpen = true;
         _claimPending = false;
+
+        // Con più di un CLAIM in questo giro, il relay può aver dato la partita al primo e poi al secondo, e le risposte arrivare
+        // invertite: il gettone tenuto è superato, e il POLL riceve TakenOver. Una ripresa entro 30 s non è allora di un altro.
+        if (_claimsInRound > 1)
+        {
+            _ownLateClaimUntil = Math.Max(_ownLateClaimUntil, now + LostAfterSeconds);
+        }
+
+        _claimsInRound = 0;
         _claimRetry = FirstRetrySeconds;
         _lastReply = now;
         _nextRenew = now + RenewEverySeconds;
@@ -139,6 +154,10 @@ public sealed class FixedMatchPlan
             case RelayRefusalCode.UnknownMatch when IsOpen:
                 Lose(FixedMatchStatus.Gone, now, now);
                 break;
+            case RelayRefusalCode.TakenOver when IsOpen && now < _ownLateClaimUntil:
+                _ownLateClaimUntil = double.NegativeInfinity;
+                Lose(FixedMatchStatus.LateOwnClaim, now, now);
+                break;
             case RelayRefusalCode.TakenOver when IsOpen:
                 Lose(FixedMatchStatus.TakenOver, now, now + FirstRetrySeconds);
                 break;
@@ -163,6 +182,7 @@ public sealed class FixedMatchPlan
         FixedMatchStatus.RefusedClock => "partita fissa rifiutata: l'orologio di questa macchina e quello del relay sono lontani più dello scarto ammesso (timedatectl)",
         FixedMatchStatus.RefusedVersion => "partita fissa rifiutata: il relay parla un'altra versione del protocollo (relay da aggiornare)",
         FixedMatchStatus.TakenOver => "partita fissa ripresa da un altro: la chiave del server potrebbe essere uscita (cambiala: relay/README.md)",
+        FixedMatchStatus.LateOwnClaim => "partita fissa persa: un CLAIM di questo server arrivato in ritardo l'ha ripresa (relay lento); la si riprende",
         _ => status.ToString(),
     };
 

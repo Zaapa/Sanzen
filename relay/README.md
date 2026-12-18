@@ -86,6 +86,10 @@ sudo chown 1654:1654 /etc/sanzen-relay/chiave-server /etc/sanzen-relay/segreto-s
 sudo chmod 0400 /etc/sanzen-relay/chiave-server /etc/sanzen-relay/segreto-server
 ```
 
+Il numero (`matchNumber`, da 1 a 4294967295) non è segreto, perché sta nel codice d'invito, ma conviene
+sceglierne uno a caso invece di tenere quello dell'esempio, per esempio con
+`shuf -i 1-4294967295 -n 1`.
+
 La copia della chiave per il server si fa da file a file (`sudo install -o sanzen-server -g sanzen-server
 -m 0400 /etc/sanzen-relay/chiave-server /var/lib/sanzen-server/chiave-server`); il server la nomina in
 `relayKeyFile` e mette lo stesso `matchNumber` in `relayMatch` del suo `server.json`. Il relay **non
@@ -177,7 +181,10 @@ security engineer.
   all'ora, `… ripresa con un CLAIM (riprese dall'avvio N)`, e la chiusura con `affitto scaduto` o
   `ripresa con un CLAIM`; **ogni ora** `partita fissa <numero>: aperta|chiusa, …, riprese dall'avvio N`.
   Una ripresa che il server non ha fatto (lui la scrive come «ripresa da un altro») vuol dire che la
-  chiave del server è uscita: va cambiata (sopra);
+  chiave del server è uscita: va cambiata (sopra). Con un relay lento il server può riprendere da sé la
+  partita con un suo `CLAIM` ripetuto (una ripresa nel log del relay, a pochi secondi dall'apertura):
+  il server lo riconosce e scrive «un CLAIM di questo server arrivato in ritardo», non «ripresa da un
+  altro»;
 - `rifiuti: …`, **una riga al minuto** al più, coi conteggi (JOIN col segreto sbagliato, chiavi
   sbagliate, richieste oltre il limite, pacchetti scartati per banda, mittenti sconosciuti…);
 - `indirizzo a.b.c.x bloccato per 10 min: …` — l'unico punto in cui compare un indirizzo, e solo
@@ -193,7 +200,9 @@ Gli aggiornamenti servono solo quando cambia il relay (non a ogni build del gioc
 2. `docker stop sanzen-relay && docker rm sanzen-relay`, poi `docker run …` col tag nuovo.
 3. Controllare la riga `avvio:` nei log.
 4. **Tornare indietro**: `docker stop sanzen-relay && docker rm sanzen-relay`, poi `docker run …` col
-   tag precedente. La configurazione e la chiave non cambiano.
+   tag precedente. La chiave del gruppo non cambia; la configurazione sì, se il tag precedente parla
+   un'altra versione del protocollo (sotto): un relay rifiuta i campi che non conosce e non parte
+   (codice 2), per tutti, anche per chi ospita da casa.
 
 Se cambia la versione del protocollo del relay (`RelayWire.ProtocolVersion`), i giochi di prima
 dicono «Relay da aggiornare»: il relay va aggiornato insieme alla versione del gioco che lo usa.
@@ -203,6 +212,14 @@ rilasciano insieme; prima di avviarlo si creano i due file della partita fissa (
 `fixedMatches` (e, se si vuole, `limits.fixedLeaseHours`) a `/etc/sanzen-relay/relay.json`, o si scrive
 `"fixedMatches": []` finché il server dedicato non c'è. La configurazione di prima, senza
 `fixedMatches`, resta valida.
+
+**Dalla versione 3 alla 2** (tornare indietro): il relay della versione 2 non conosce `fixedMatches` né
+`limits.fixedLeaseHours` e **non parte** se li trova in `/etc/sanzen-relay/relay.json`, nemmeno con
+`"fixedMatches": []`. Prima del `docker run` col tag precedente si **tolgono tutti e due** da relay.json
+(i file `chiave-server` e `segreto-server` possono restare dove sono: il relay 2 non li legge). Si torna
+indietro **insieme al gioco**: il gioco della versione 3 col relay 2 legge «Relay da aggiornare», e il
+server dedicato resta senza partita (scrive «rifiutata: relay da aggiornare») finché il relay non torna
+alla 3.
 
 ## Codici d'uscita
 

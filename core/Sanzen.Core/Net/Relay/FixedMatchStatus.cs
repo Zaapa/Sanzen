@@ -26,4 +26,10 @@ public enum FixedMatchStatus
 
     /// <summary>Ripresa da un altro: un <c>CLAIM</c> che il server non ha fatto (S-8 dalla parte del server).</summary>
     TakenOver,
+
+    /// <summary>
+    /// Persa per un <c>CLAIM</c> di questo stesso server arrivato in ritardo (un relay lento): dopo due <c>CLAIM</c> di fila, una
+    /// ripresa entro 30 s dall'apertura non è di un altro. Il server la riprende subito.
+    /// </summary>
+    LateOwnClaim,
 }

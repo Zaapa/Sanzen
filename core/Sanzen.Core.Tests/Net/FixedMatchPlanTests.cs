@@ -135,6 +135,52 @@ public sealed class FixedMatchPlanTests
     }
 
     [Fact]
+    public void AfterTwoClaimsInARow_ATakeOverWithin30Seconds_IsTheServersOwnLateClaim_NotAnotherOne()
+    {
+        // Un relay lento: il primo CLAIMED arriva dopo il secondo CLAIM, e il server tiene il gettone che il secondo ha superato.
+        var plan = new FixedMatchPlan(0);
+        plan.Next(0);
+        Assert.Equal(FixedMatchAction.Claim, plan.Next(5));
+        plan.Claimed(5.2);
+        plan.Claimed(5.3);
+        plan.TakeChange();
+
+        plan.Refused(RelayRefusalCode.TakenOver, 6);
+
+        Assert.Equal(FixedMatchStatus.LateOwnClaim, plan.TakeChange());
+        Assert.DoesNotContain("da un altro", FixedMatchPlan.Describe(FixedMatchStatus.LateOwnClaim), StringComparison.Ordinal);
+        Assert.Equal(FixedMatchAction.Claim, plan.Next(6));
+    }
+
+    [Fact]
+    public void AfterTwoClaimsInARow_ATakeOverAfter30Seconds_IsAnotherOne()
+    {
+        var plan = new FixedMatchPlan(0);
+        plan.Next(0);
+        plan.Next(5);
+        plan.Claimed(5.2);
+        plan.TakeChange();
+        plan.Answered(35);
+
+        plan.Refused(RelayRefusalCode.TakenOver, 35.3);
+
+        Assert.Equal(FixedMatchStatus.TakenOver, plan.TakeChange());
+    }
+
+    [Fact]
+    public void AfterASingleClaim_ATakeOverAtOnce_IsAnotherOne()
+    {
+        var plan = new FixedMatchPlan(0);
+        plan.Next(0);
+        plan.Claimed(0.1);
+        plan.TakeChange();
+
+        plan.Refused(RelayRefusalCode.TakenOver, 1);
+
+        Assert.Equal(FixedMatchStatus.TakenOver, plan.TakeChange());
+    }
+
+    [Fact]
     public void AClockRefusal_IsWrittenOnce_AndTheClaimGoesOnWithTheBackoff()
     {
         var plan = new FixedMatchPlan(0);
