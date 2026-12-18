@@ -14,6 +14,9 @@ namespace Sanzen.Core.Net.Protocol;
 /// [numero di partita 4][segreto di partita 8][IPv4 di rete locale dell'ospite 4][porta locale 2]. Non ha
 /// l'indirizzo pubblico: con il relay non serve.</item>
 /// </list>
+/// Il server dedicato (A-46, SNZ-292) si raggiunge solo dal relay: il suo codice di formato 2 porta <c>0.0.0.0</c> porta <c>0</c> come
+/// indirizzo di rete locale (<see cref="RelayOnly"/>), e chi entra va subito al relay. Altrove <c>0.0.0.0</c> e la porta 0 restano
+/// rifiutati, e l'uno senza l'altra anche qui.
 /// Una forma canonica sola per codice (quella che scrive <see cref="Encode"/>). Solo IPv4. Il codice di
 /// formato 2 porta il segreto di partita: chi lo scrive in un log scrive <see cref="ToString"/>, che non
 /// lo contiene.
@@ -30,13 +33,27 @@ public sealed record InviteCode(IPAddress? PublicAddress, IPAddress LocalAddress
     /// <summary>La versione del formato che <see cref="Encode"/> scrive: 2 con il relay, 1 senza.</summary>
     public int Format => Relay is null ? DirectFormat : RelayFormat;
 
+    /// <summary>Se l'ospite si raggiunge solo dal relay (il server dedicato): formato 2 con <c>0.0.0.0:0</c> come indirizzo di rete locale.</summary>
+    public bool IsRelayOnly => Relay is not null && LocalAddress.Equals(IPAddress.Any) && Port == 0;
+
+    /// <summary>Il codice del server dedicato (SNZ-292): formato 2, senza indirizzo di rete locale (<c>0.0.0.0:0</c>).</summary>
+    public static InviteCode RelayOnly(RelayInvite relay)
+    {
+        ArgumentNullException.ThrowIfNull(relay);
+        return new InviteCode(null, IPAddress.Any, 0, relay);
+    }
+
     /// <summary>Se il testo comincia come un codice d'invito (maiuscole o minuscole).</summary>
     public static bool LooksLikeInvite(string text) =>
         text.Trim().StartsWith(Prefix, StringComparison.OrdinalIgnoreCase);
 
     public string Encode()
     {
-        CheckPort(Port, nameof(Port));
+        if (!IsRelayOnly)
+        {
+            CheckPort(Port, nameof(Port));
+        }
+
         if (Relay is null)
         {
             var direct = new byte[DirectLength];
@@ -67,8 +84,8 @@ public sealed record InviteCode(IPAddress? PublicAddress, IPAddress LocalAddress
     /// <summary>
     /// Il codice letto dal testo (spazi in testa e in coda e minuscole ammessi), o <c>false</c> se non è
     /// un codice valido: prefisso, alfabeto, lunghezza, versione del formato (1 o 2), porte diverse da 0,
-    /// indirizzi diversi da 0.0.0.0 (salvo il pubblico del formato 1), e la forma canonica (quella che
-    /// scrive <see cref="Encode"/>).
+    /// indirizzi diversi da 0.0.0.0 (salvo il pubblico del formato 1 e l'ospite di rete locale del formato 2
+    /// quando è <c>0.0.0.0:0</c>, <see cref="IsRelayOnly"/>), e la forma canonica (quella che scrive <see cref="Encode"/>).
     /// </summary>
     public static bool TryDecode(string? text, out InviteCode? code)
     {
@@ -122,6 +139,11 @@ public sealed record InviteCode(IPAddress? PublicAddress, IPAddress LocalAddress
         }
 
         var viaRelay = new JoinDestination(Relay.Endpoint, Relay.Ticket, false);
+        if (IsRelayOnly)
+        {
+            return [viaRelay];
+        }
+
         return localAddresses.Any(address => SameSubnet24(address, LocalAddress))
             ? [new JoinDestination(new IPEndPoint(LocalAddress, Port), null, true), viaRelay]
             : [viaRelay];
@@ -130,7 +152,7 @@ public sealed record InviteCode(IPAddress? PublicAddress, IPAddress LocalAddress
     /// <summary>Il codice senza il segreto di partita: si può scrivere in un log.</summary>
     public override string ToString() => Relay is null
         ? Encode()
-        : $"codice d'invito di formato 2 (relay {Relay.Endpoint}, {Relay.Ticket}, ospite {LocalAddress}:{Port})";
+        : $"codice d'invito di formato 2 (relay {Relay.Endpoint}, {Relay.Ticket}, {(IsRelayOnly ? "ospite solo dal relay, 0.0.0.0:0" : $"ospite {LocalAddress}:{Port}")})";
 
     private static bool SameSubnet24(IPAddress a, IPAddress b)
     {
@@ -163,7 +185,8 @@ public sealed record InviteCode(IPAddress? PublicAddress, IPAddress LocalAddress
         var relayPort = ReadPort(bytes, 5);
         var local = new IPAddress(bytes.AsSpan(19, 4));
         var port = ReadPort(bytes, 23);
-        if (relayPort == 0 || port == 0 || relayAddress.Equals(IPAddress.Any) || local.Equals(IPAddress.Any))
+        var relayOnly = port == 0 && local.Equals(IPAddress.Any);
+        if (relayPort == 0 || relayAddress.Equals(IPAddress.Any) || (!relayOnly && (port == 0 || local.Equals(IPAddress.Any))))
         {
             return null;
         }

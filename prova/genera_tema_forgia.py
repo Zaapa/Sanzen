@@ -163,7 +163,7 @@ MARGINE_ICONA = 7
 
 MISURA = {'testo': 26, 'tasto': 28, 'titolo': 104, 'intestazione': 40, 'sotto': 30, 'piccola': 24, 'hud': 26, 'posto': 24,
           'segno': 24, 'codice': 28, 'annuncio': 56, 'invito': 30,
-          'invito_piccolo': 24, 'danno': 34}
+          'invito_piccolo': 24, 'danno': 34, 'danno_piccolo': 26}
 
 
 def tasti(normale, fuoco, premuto, spento, sopra=None, premuto_sopra=None):
@@ -399,6 +399,11 @@ def forgia():
     t.tipo('ItemTile', base='Panel', stili={'panel': scatola('#30241d', 0.96, bordo=(2, 2, 2, 4), colore_bordo='#6a5244', raggio=4, margini=(0, 0),
                                                             ombra=('#000000', 0.45, 4, (0, 2)))})
     t.tipo('ItemTileHeld', base='Panel', stili={'panel': scatola('#30241d', 0.35, bordo=2, colore_bordo='#b8612a', alfa_bordo=0.7, raggio=4, margini=(0, 0))})
+    # La cornice del grado (SNZ-272, UI/ItemGradeFrame), sopra la pila e sul posto dell'equipaggiamento: il Comune è quella di oggi (niente), poi verde,
+    # blu e oro, un filo dentro il bordo della pila.
+    t.tipo('ItemGradeCommon', base='Panel', stili={'panel': t.risorsa(vuota(), 'item_grade_common')})
+    for nome, tinta in (('Good', '#5fb84c'), ('Fine', '#4d8fe0'), ('Masterwork', '#f0bf3c')):
+        t.tipo(f'ItemGrade{nome}', base='Panel', stili={'panel': t.risorsa(scatola(None, bordo=3, colore_bordo=tinta, raggio=4, margini=(0, 0)), f'item_grade_{nome.lower()}')})
     t.tipo('DropFits', base='Panel', stili={'panel': scatola('#3e8a36', 0.32, bordo=3, colore_bordo='#86d86e', raggio=4, margini=(0, 0))})
     t.tipo('DropBlocked', base='Panel', stili={'panel': scatola('#a3302a', 0.32, bordo=3, colore_bordo='#ff6d4f', raggio=4, margini=(0, 0))})
     t.tipo('StackLabel', base='Label', carattere=grassetto, misura=MISURA['posto'],
@@ -410,6 +415,13 @@ def forgia():
                               ('DamageParryLabel', '#ffe08a', f_titolo), ('DamageDodgeLabel', '#dfe9f2', f_titolo)):
         t.tipo(nome, base='Label', carattere=font, misura=MISURA['danno'],
                colori={'font_color': colore(tinta), 'font_outline_color': SCURO, 'font_shadow_color': trasparente}, costanti={'outline_size': 8})
+
+    # Gli stati (SNZ-298): la bruciatura è un numero più piccolo, arancione; il colpo preso da chi protegge la parola «Protetto», d'oro, in Cinzel.
+    assert MISURA['danno_piccolo'] >= MINIMO
+    t.tipo('DamageBurnLabel', base='Label', carattere=grassetto, misura=MISURA['danno_piccolo'],
+           colori={'font_color': colore('#ff8a2a'), 'font_outline_color': SCURO, 'font_shadow_color': trasparente}, costanti={'outline_size': 6})
+    t.tipo('DamageCoveredLabel', base='Label', carattere=f_titolo, misura=MISURA['danno'],
+           colori={'font_color': colore('#f2b84b'), 'font_outline_color': SCURO, 'font_shadow_color': trasparente}, costanti={'outline_size': 8})
 
     # I segni dei compagni (MarkPainter li legge da qui).
     assert MISURA['segno'] >= MINIMO
@@ -429,6 +441,31 @@ def forgia():
     # L'aggancio del guerriero (SNZ-267, LockOnPainter): un rombo piccolo e vuoto sul nemico agganciato, color brace sul suo bordo scuro (dark), discreto.
     t.tipo('LockOnPainter', colori={'mark': colore('#f2a640'), 'dark': colore('#160d09', 0.82)}, costanti={'mark_size': 18, 'line_width': 3})
 
+    # Il balzo del protettore (SNZ-300, ShelterPainter): il filo dorato fra chi protegge e il compagno (thread), lo scudo sopra il compagno protetto
+    # (shield, sul bordo scuro dark) e, solo per il guerriero, lo scudo vuoto sul compagno che il balzo sceglierebbe (preview).
+    t.tipo('ShelterPainter', colori={'thread': colore('#f2c14b', 0.8), 'shield': colore('#f2c14b'), 'dark': colore('#160d09', 0.82),
+                                      'preview': colore('#f6e8d2', 0.9)},
+           costanti={'mark_size': 22, 'line_width': 3})
+
+    # Le abilità e gli stati (SNZ-302, docs/ABILITA_CLASSE.md §7). HudAbilities: le due icone a sinistra della vita (bars_gap px), quadrate di size px
+    # (big_size col dorsale tenuto), separation fra loro, l'immagine a icon_margin dal bordo, il tasto sotto a key_gap; HudAbilityShade è l'ombra della
+    # ricarica, una barra che cala dall'alto; blocked il grigio di un'abilità che non partirebbe, fire, frost e plain i colori del ripiego senza icona. HudAbility è il riquadro di ferro;
+    # acceso (Lit, Fire, Frost) quando la freccia è incoccata. StatusPainter: le icone degli stati sopra i nemici e sotto la vita di chi gioca, un disco
+    # scuro con l'arco del colore dello stato che si svuota; gap fra un'icona e l'altra.
+    t.tipo('HudAbilities', colori={'blocked': colore('#7a706a'), 'fire': colore('#ff8a2a'), 'frost': colore('#7cc8f0'),
+                                    'plain': colore(BRACE)},
+           costanti={'size': 52, 'big_size': 68, 'separation': 8, 'bars_gap': 18, 'icon_margin': 4, 'key_gap': 2})
+    t.tipo('HudAbility', base='Panel', stili={'panel': t.risorsa(scatola('#17110e', 0.85, bordo=2, colore_bordo=FERRO_BORDO, raggio=4, margini=(0, 0)),
+                                                                 'hud_ability')})
+    for nome, tinta in (('Lit', BRACE), ('Fire', '#ff8a2a'), ('Frost', '#7cc8f0')):
+        t.tipo(f'HudAbility{nome}', base='HudAbility', stili={'panel': t.risorsa(scatola('#17110e', 0.85, bordo=3, colore_bordo=tinta, raggio=4,
+                                                                                         margini=(0, 0)), f'hud_ability_{nome.lower()}')})
+    t.tipo('HudAbilityShade', base='ProgressBar', stili={'background': t.risorsa(vuota(), 'hud_ability_shade_track'),
+                                                                   'fill': t.risorsa(scatola('#0f0a08', 0.72, margini=(0, 0)), 'hud_ability_shade')})
+    t.tipo('StatusPainter', colori={'dark': colore('#160d09', 0.82), 'track': colore('#3a2118'), 'taunt': colore('#e2503a'), 'burn': colore('#ff8a2a'),
+                                     'freeze': colore('#7cc8f0'), 'tempered': colore('#a99d8f'), 'shelter': colore('#f2c14b'), 'light': colore('#f6e8d2')},
+           costanti={'mark_size': 30, 'ring_width': 4, 'gap': 4})
+
     # L'invito d'interazione (SNZ-217): piccolo, a destra del mirino (offset_x, offset_y dal centro dello schermo), una riga per ogni cosa a
     # portata e al più rows righe; la scelta col ferro acceso a sinistra e il simbolo del tasto, le altre più spente e senza tasto.
     t.tipo('InviteList', base='VBoxContainer', costanti={'separation': 4, 'rows': 4, 'offset_x': 44, 'offset_y': -19, 'key_gap': 10})
@@ -447,6 +484,15 @@ def forgia():
     # spada occupa quanto un elmo. Gli ingredienti hanno tutti un posto quadrato di ingredient_icon px; recipe_padding è il margine del riquadro.
     t.tipo('CraftingScreen', costanti={'recipe_icon': CELLA, 'recipe_height': CELLA + (2 * MARGINE_ICONA) + 24, 'recipe_padding': 12,
                                        'ingredient_icon': 44, 'icon_margin': MARGINE_ICONA})
+    # Il lavoro a mano (SNZ-276, HandworkGauge): gli indicatori piccoli delle quattro fasi. Il termometro col suo track e la fascia giusta
+    # (band), la tacca della colata (mark), l'anello che si stringe sul segno, il pezzo che si raffredda dal rosso al grigio passando per il
+    # giallo paglia, la barra del segno; perfect, good e miss sono i colori dell'esito. gauge_width e gauge_height sono la misura di ognuno,
+    # line la grossezza dei tratti.
+    t.tipo('HandworkGauge', colori={'light': colore('#f6e8d2'), 'dark': colore('#160d09', 0.82), 'track': colore('#3a2118'), 'fill': colore('#f2a640'),
+                                     'band': colore('#7fae5a'), 'mark': colore('#f6e8d2'), 'perfect': colore('#f6c47e'), 'good': colore('#f2a640'),
+                                     'miss': colore('#e2503a'), 'cold': colore('#6f8fb0'), 'hot': colore('#e2503a'), 'red': colore('#b8261a'),
+                                     'orange': colore('#e8762a'), 'straw': colore('#e8c860'), 'grey': colore('#8c8a86'), 'steam': colore('#e6e2dc', 0.85)},
+           costanti={'gauge_width': 220, 'gauge_height': 150, 'line': 6})
     t.scrivi(USCITA)
 
 

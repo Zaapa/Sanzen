@@ -23,4 +23,10 @@ public enum RelayRefusalCode : byte
     /// partita ha già tutti i legami. «Partita al completo, riprova tra poco».
     /// </summary>
     MatchFull = 6,
+
+    /// <summary>
+    /// Dalla versione 3: la richiesta porta il gettone che la partita fissa aveva prima di un <c>CLAIM</c> che l'ha ripresa. Lo riceve
+    /// solo chi ha quel gettone (il server che l'aveva aperta): «partita ripresa da un altro».
+    /// </summary>
+    TakenOver = 7,
 }

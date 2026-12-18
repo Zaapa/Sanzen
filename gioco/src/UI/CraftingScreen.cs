@@ -42,6 +42,7 @@ public partial class CraftingScreen : PanelContainer
     private static readonly StringName ScreenType = "CraftingScreen";
     private static readonly StringName PreviousTabAction = "menu_tab_previous";
     private static readonly StringName NextTabAction = "menu_tab_next";
+    private static readonly StringName HandworkAction = "craft_handwork";
     private const string FrameType = "GridSlot";
     private const string RecipeCategoryTextType = ContentTextKeys.RecipeCategoryType;
     private static readonly StringName RecipeIconName = "recipe_icon";
@@ -55,6 +56,7 @@ public partial class CraftingScreen : PanelContainer
     private CarriedItems? _carried;
     private ItemRules? _rules;
     private IRecipeWork? _work;
+    private IHandwork? _handwork;
     private RecipeId? _selected;
     private RecipeId? _asked;
     private int? _storeSlot;
@@ -106,7 +108,35 @@ public partial class CraftingScreen : PanelContainer
     /// <summary>I valori del prodotto confrontati con ciò che si indossa, una riga per valore.</summary>
     public IReadOnlyList<Label> CompareLabels => [.. CompareList.GetChildren().OfType<Label>().Where(label => !label.IsQueuedForDeletion())];
 
-    public Button CraftButton => GetNode<Button>("Box/Body/Detail/Craft");
+    public Button CraftButton => GetNode<Button>("Box/Body/Detail/Actions/Craft");
+
+    /// <summary>«Lavora a mano» (SNZ-276), accanto a «Lavora»: solo per le ricette che hanno il loro <c>handwork</c>.</summary>
+    public Button HandworkButton => GetNode<Button>("Box/Body/Detail/Actions/Handwork");
+
+    /// <summary>Chi decide il lavoro a mano (SNZ-276): dice se la struttura è occupata da un altro.</summary>
+    public IHandwork? Handwork
+    {
+        get => _handwork;
+        set
+        {
+            if (_handwork is not null)
+            {
+                _handwork.WorkChanged -= OnWorkChanged;
+            }
+
+            _handwork = value;
+            if (_handwork is not null)
+            {
+                _handwork.WorkChanged += OnWorkChanged;
+            }
+        }
+    }
+
+    /// <summary>«Lavora a mano» premuto sulla ricetta scelta della struttura aperta: lo comincia chi mostra il lavoro (<see cref="HandworkScreen"/>).</summary>
+    public event Action<StructureId, RecipeId>? HandworkRequested;
+
+    /// <summary>Il no di chi decide al lavoro a mano, da leggere sotto la ricetta.</summary>
+    public void ShowRefusal(string code) => ShowMessage(Tr(ErrorKeyPrefix + code));
 
     public Label MessageLabel => GetNode<Label>("Box/Body/Detail/Message");
 
@@ -174,6 +204,7 @@ public partial class CraftingScreen : PanelContainer
     {
         Localization.LanguageChanged -= Refresh;
         Work = null;
+        Handwork = null;
     }
 
     public override void _Ready()
@@ -181,6 +212,7 @@ public partial class CraftingScreen : PanelContainer
         Visible = false;
         CloseButton.Pressed += Close;
         CraftButton.Pressed += Ask;
+        HandworkButton.Pressed += AskHandwork;
         TakeButton.Pressed += TakeChosen;
         CategoryTabs.TabChanged += _ => ShowCategory();
         StoreGrid.Selected += slot =>
@@ -223,6 +255,14 @@ public partial class CraftingScreen : PanelContainer
 
     public override void _Input(InputEvent @event)
     {
+        // Y lavora a mano la ricetta scelta (MINIGIOCO_FABBRO §2), da dove si è.
+        if (Visible && @event.IsActionPressed(HandworkAction) && HandworkButton is { Visible: true, Disabled: false })
+        {
+            GetViewport().SetInputAsHandled();
+            AskHandwork();
+            return;
+        }
+
         // LB/RB (Q/E) cambiano scheda da dove si è, come nella creazione del personaggio.
         if (!Visible || _categories.Count < 2 || !(@event.IsActionPressed(PreviousTabAction) || @event.IsActionPressed(NextTabAction)))
         {
@@ -472,6 +512,26 @@ public partial class CraftingScreen : PanelContainer
         _work.Craft(recipe);
     }
 
+    private void AskHandwork()
+    {
+        if (_selected is { } recipe && Structure is { } structure)
+        {
+            _asked = null;
+            _message = null;
+            HandworkRequested?.Invoke(structure, recipe);
+        }
+    }
+
+    private void OnWorkChanged(StructureId structure)
+    {
+        if (structure == Structure)
+        {
+            Refresh();
+        }
+    }
+
+    private bool IsBusy => Structure is { } structure && _handwork?.WorkAt(structure) is { IsOwn: false };
+
     private void TakeChosen()
     {
         if ((StoreGrid.Held ?? _storeSlot) is { } slot)
@@ -554,11 +614,14 @@ public partial class CraftingScreen : PanelContainer
         }
 
         CraftButton.Text = Tr("crafting.craft");
+        HandworkButton.Text = Tr("crafting.handwork");
+        HandworkButton.Visible = recipe?.Handwork is not null && _handwork is not null;
         if (recipe is null || _crafting is null || _carried is null || _content is null)
         {
             ProductIcon.Texture = null;
             ProductName.Text = string.Empty;
             CraftButton.Disabled = true;
+            HandworkButton.Disabled = true;
             return;
         }
 
@@ -584,7 +647,7 @@ public partial class CraftingScreen : PanelContainer
             IngredientList.AddChild(row);
         }
 
-        foreach (var value in ItemComparison.Against(_content.Items.Get(product.ItemId), _carried.Equipment, _content.Items))
+        foreach (var value in ItemComparison.Against(_content.Items.Get(product.ItemId), _carried.Equipment, _content.Items, _content.Parameters.Inventory.Grades))
         {
             var stat = Fill(CompareKeyPrefix + value.Stat.ToString().ToLowerInvariant(), ("value", Number(value.Value)));
             var text = value switch
@@ -603,6 +666,7 @@ public partial class CraftingScreen : PanelContainer
         }
 
         CraftButton.Disabled = !CanMake(recipe);
+        HandworkButton.Disabled = !CanMake(recipe) || IsBusy;
     }
 
     private void RefreshTake()

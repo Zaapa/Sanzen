@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://c4psbq0bvk73"
+path="res://.godot/imported/mod_gocce_limpide.bbmodel-20b309736c667189d46ce0652a3867b2.scn"
+
+[deps]
+
+source_file="res://asset/modelli/mod_gocce_limpide.bbmodel"
+dest_files=["res://.godot/imported/mod_gocce_limpide.bbmodel-20b309736c667189d46ce0652a3867b2.scn"]
+
+[params]
+

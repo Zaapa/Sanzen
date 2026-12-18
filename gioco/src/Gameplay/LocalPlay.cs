@@ -19,4 +19,12 @@ namespace Sanzen.Gameplay;
 /// <param name="Combat">Chi decide i suoi colpi e le sue pozioni (SNZ-92).</param>
 /// <param name="Carried">L'inventario, l'equipaggiamento e la classe del personaggio; senza, il personaggio non combatte.</param>
 /// <param name="ProtectionSeconds">Per quanti secondi non subisce danni da quando comincia (il rientro in un dungeon, D-42).</param>
-public sealed record LocalPlay(Simulation Simulation, GameEvents Events, Guid CharacterId, string LocationId, Func<Result<Campaign>> Save, ICombatAuthority Combat, CarriedItems? Carried = null, double ProtectionSeconds = 0);
+public sealed record LocalPlay(Simulation Simulation, GameEvents Events, Guid CharacterId, string LocationId, Func<Result<Campaign>> Save, ICombatAuthority Combat, CarriedItems? Carried = null, double ProtectionSeconds = 0)
+{
+    /// <summary>Se questo PC ha un personaggio: il server dedicato (SNZ-291) fa girare la scena senza.</summary>
+    public bool HasCharacter => CharacterId != Guid.Empty;
+
+    /// <summary>La scena del server dedicato (SNZ-291): la simulazione, i nemici e i salvataggi di chi decide, senza un personaggio di questo PC.</summary>
+    public static LocalPlay WithoutCharacter(Simulation simulation, GameEvents events, string locationId, Func<Result<Campaign>> save, ICombatAuthority combat) =>
+        new(simulation, events, Guid.Empty, locationId, save, combat);
+}

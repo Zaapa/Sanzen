@@ -1,6 +1,8 @@
 using System.Globalization;
 using Sanzen.Core.Common;
 using Sanzen.Core.Data.Definitions.Effects;
+using Sanzen.Core.Data.Definitions.Handwork;
+using Sanzen.Core.Data.Graphics;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Data.Validation;
 
@@ -73,6 +75,13 @@ public sealed record ItemDef(ItemId Id, ItemKind Kind) : IContentDef<ItemId>
     /// importante); senza, lo dice il suo tipo, coi <c>kinds</c> del <c>deposit</c> della cassa in <c>raccolta.json</c>.
     /// </summary>
     public bool? Deposit { get; init; }
+
+    /// <summary>
+    /// Di una pozione (SNZ-281, MINIGIOCO_ALCHIMISTA §6.2): il colore del liquido nel calderone, <c>#rrggbb</c>, uno per stadio, da 1 a
+    /// <see cref="BrewPhaseDef.MostStages"/>; l'ultimo vale anche per gli stadi in più e per le gocce del distillato. Vuoto, i colori degli
+    /// stadi vengono da <c>parametri.json</c> (<c>crafting.handwork.brew.colors</c>).
+    /// </summary>
+    public IReadOnlyList<string> BrewColors { get; init; } = [];
 
     /// <summary>Vero per armi e armature, gli oggetti che si indossano.</summary>
     public bool IsEquipment => Kind is ItemKind.Weapon or ItemKind.Armor;
@@ -201,6 +210,25 @@ public sealed record ItemDef(ItemId Id, ItemKind Kind) : IContentDef<ItemId>
             if (!ClassDef.IsValidTag(ClassTags[index]))
             {
                 scope.Report($"classTags[{index}]", ContentErrorCodes.InvalidValue, $"'{ClassTags[index]}' non è un tag ({ClassDef.TagPattern})");
+            }
+        }
+
+        // SNZ-281: i colori del calderone, solo di una pozione, uno per stadio.
+        if (BrewColors.Count > 0 && Kind != ItemKind.Potion)
+        {
+            scope.Report("brewColors", ContentErrorCodes.InvalidValue, "solo una pozione (kind potion) ha i colori del calderone");
+        }
+        else if (BrewColors.Count > BrewPhaseDef.MostStages)
+        {
+            scope.Report("brewColors", ContentErrorCodes.OutOfRange,
+                $"{BrewColors.Count.ToString(CultureInfo.InvariantCulture)} colori ∉ [1, {BrewPhaseDef.MostStages.ToString(CultureInfo.InvariantCulture)}]: uno per stadio");
+        }
+
+        for (var index = 0; index < BrewColors.Count; index++)
+        {
+            if (!Daylight.IsColor(BrewColors[index]))
+            {
+                scope.Report($"brewColors[{index.ToString(CultureInfo.InvariantCulture)}]", ContentErrorCodes.InvalidValue, $"'{BrewColors[index]}' ≠ #rrggbb");
             }
         }
     }

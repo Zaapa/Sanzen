@@ -19,6 +19,10 @@ internal sealed class RefusalTally
         (RefusalKind.BandwidthDropped, "pacchetti scartati per il limite di banda"),
         (RefusalKind.UnknownSender, "pacchetti da mittenti sconosciuti"),
         (RefusalKind.AskBadSecret, "ASK con partita o segreto sbagliati"),
+        (RefusalKind.ClaimBadKey, "CLAIM con numero o chiave del server sbagliati"),
+        (RefusalKind.RenewBadKey, "RENEW con numero o chiave del server sbagliati"),
+        (RefusalKind.ClaimClockSkew, "CLAIM o RENEW fuori tempo"),
+        (RefusalKind.ClaimReplayed, "CLAIM o RENEW ripetuti"),
     ];
 
     private readonly long[] _counts = new long[Labels.Length];

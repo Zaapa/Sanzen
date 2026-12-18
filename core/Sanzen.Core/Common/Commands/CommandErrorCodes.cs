@@ -14,6 +14,7 @@ public static class CommandErrorCodes
     public const string UnknownPlace = "console.unknown_place";
     public const string UnknownSpecies = "console.unknown_species";
     public const string UnknownItem = "console.unknown_item";
+    public const string UnknownGrade = "console.unknown_grade";
     public const string BadCount = "console.bad_count";
     public const string BadClock = "console.bad_clock";
     public const string BadDay = "console.bad_day";

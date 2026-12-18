@@ -11,7 +11,8 @@ namespace Sanzen.Core.Tests.Rules.Inventory;
 /// <summary>
 /// Gli oggetti e le classi di prova dell'inventario, letti dal disco come nel gioco: due impilabili da dieci, due
 /// armi per classi diverse, un'armatura per tutti, tutti da una cella; e, per la griglia (SNZ-198), una lancia 1×2, un'ascia 2×1 e una
-/// corazza 2×2; e un pezzo per ognuno degli altri posti dell'equipaggiamento (SNZ-209), da una cella, con lo scudo solo per chi combatte da vicino. Le regole hanno una griglia di quattro celle in una riga; si dà entro 2,5 metri e si raccoglie entro 1,5.
+/// corazza 2×2; e un pezzo per ognuno degli altri posti dell'equipaggiamento (SNZ-209), da una cella, con lo scudo solo per chi combatte da vicino. Le regole hanno una griglia di quattro celle in una riga; si dà entro 2,5 metri e si raccoglie entro 1,5; i gradi (SNZ-272) danno alle armi
+/// +0, +1, +2, +4 di danno e alle armature +0, +1, +2, +3 di riduzione, come in MINIGIOCO_FABBRO §4.1.
 /// </summary>
 internal static class InventoryTestContent
 {
@@ -30,7 +31,7 @@ internal static class InventoryTestContent
     public static readonly ItemId Boots = new("test_boots");
     public static readonly ItemId Shield = new("test_shield");
 
-    public static InventoryParameters Parameters { get; } = new(Width: 4, Height: 1, GiveDistance: 2.5, PickUpDistance: 1.5);
+    public static InventoryParameters Parameters { get; } = new(Width: 4, Height: 1, GiveDistance: 2.5, PickUpDistance: 1.5, Grades: new([0, 1, 2, 4], [0, 1, 2, 3], [1.0, 1.2, 1.4, 1.6], [1.0, 1.25, 1.5, 2.0]));
 
     /// <summary>Le celle della griglia delle regole.</summary>
     public static int Slots => Parameters.Width * Parameters.Height;

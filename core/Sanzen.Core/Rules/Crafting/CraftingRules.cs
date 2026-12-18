@@ -137,6 +137,121 @@ public sealed class CraftingRules(Registry<RecipeId, RecipeDef> recipes, ItemRul
         return Result<CraftedItems>.Success(new CraftedItems(recipe.Id, taken, product) { FromReserve = fromReserve });
     }
 
+    /// <summary>
+    /// Se chi ha il job <paramref name="job"/> può cominciare il lavoro a mano della ricetta <paramref name="recipeId"/> (SNZ-275,
+    /// MINIGIOCO_FABBRO §6, passo 1): la ricetta c'è e ha il suo <c>handwork</c>, il job è quello, fra <paramref name="from"/> e la riserva
+    /// <paramref name="reserve"/> ci sono tutti i materiali e il prodotto entra in <paramref name="to"/> (il deposito pieno ferma il lavoro
+    /// prima della colata, non alla fine), contando la boccetta in più possibile di un lavoro che imbottiglia (SNZ-281,
+    /// MINIGIOCO_ALCHIMISTA §7, <see cref="HandworkRules.MostExtraProducts"/>). <c>null</c> se sì, se no l'errore; niente cambia, e niente si
+    /// toglie ancora.
+    /// </summary>
+    public Error? CanStartHandwork(RecipeId recipeId, JobId job, IItemContainer from, IItemContainer to, IItemContainer? reserve = null)
+    {
+        ArgumentNullException.ThrowIfNull(from);
+        ArgumentNullException.ThrowIfNull(to);
+        if (!_recipes.TryGet(recipeId, out var recipe))
+        {
+            return new Error(CraftingErrorCodes.UnknownRecipe, recipeId.Value);
+        }
+
+        if (recipe.Handwork is null)
+        {
+            return new Error(CraftingErrorCodes.NoHandwork, recipe.Id.Value);
+        }
+
+        if (recipe.Job != job)
+        {
+            return new Error(CraftingErrorCodes.WrongJob, $"{recipe.Id.Value} vuole {recipe.Job.Value}, non {job.Value}");
+        }
+
+        if (!HasMaterials(recipe, from, reserve))
+        {
+            return new Error(CraftingErrorCodes.MissingMaterials, recipe.Id.Value);
+        }
+
+        // Il prodotto si prova a mettere, poi il deposito torna com'era.
+        var quantity = recipe.Product.Quantity + (recipe.Handwork.Bottles ? HandworkRules.MostExtraProducts : 0);
+        var toBefore = to.Slots.ToArray();
+        var product = new ItemPile(_newInstanceId(), recipe.Product.ItemId, quantity);
+        var bench = new LooseItems();
+        bench.Set(0, product);
+        var moved = _rules.Move(bench, 0, product.Quantity, to);
+        Restore(to, toBefore);
+        return moved.IsSuccess && moved.Value == product.Quantity
+            ? null
+            : new Error(CraftingErrorCodes.StoreFull, $"{recipe.Product.ItemId.Value} ×{quantity}");
+    }
+
+    /// <summary>
+    /// La colata di un lavoro a mano (SNZ-275, §6, passo 2): toglie i materiali <paramref name="materials"/> (quelli della ricetta meno il
+    /// risparmio, <see cref="HandworkRules.MaterialsToTake"/>) da <paramref name="from"/> e, per ciò che non basta, dalla riserva
+    /// <paramref name="reserve"/>, come <see cref="Craft"/>. Se non ci sono più tutti (qualcuno ha preso dalla grande cassa) il no è
+    /// <see cref="CraftingErrorCodes.MissingMaterials"/> e niente cambia.
+    /// </summary>
+    public Result<TakenMaterials> TakeMaterials(IReadOnlyList<RecipeItem> materials, IItemContainer from, IItemContainer? reserve = null)
+    {
+        ArgumentNullException.ThrowIfNull(materials);
+        ArgumentNullException.ThrowIfNull(from);
+        if (ReferenceEquals(reserve, from))
+        {
+            throw new ArgumentException("La riserva è un contenitore a parte.", nameof(reserve));
+        }
+
+        foreach (var material in materials.GroupBy(material => material.ItemId))
+        {
+            if (Count(from, reserve, material.Key) < material.Sum(each => each.Quantity))
+            {
+                return Result<TakenMaterials>.Failure([new Error(CraftingErrorCodes.MissingMaterials, material.Key.Value)]);
+            }
+        }
+
+        var taken = new List<TakenPile>();
+        var fromReserve = new List<TakenPile>();
+        foreach (var material in materials)
+        {
+            var missing = Take(from, material.ItemId, material.Quantity, taken);
+            if (missing > 0 && reserve is not null)
+            {
+                Take(reserve, material.ItemId, missing, fromReserve);
+            }
+        }
+
+        return Result<TakenMaterials>.Success(new TakenMaterials(taken, fromReserve));
+    }
+
+    /// <summary>
+    /// La consegna di un lavoro a mano (SNZ-275, §6, passo 3 e l'interruzione dopo la colata): il prodotto della ricetta
+    /// <paramref name="recipeId"/>, col grado <paramref name="grade"/>, entra tutto in <paramref name="to"/> (il deposito della struttura) come
+    /// una raccolta, e si pubblica <see cref="ItemCrafted"/> con l'esperienza <paramref name="experience"/> per <paramref name="crafterId"/>. I
+    /// materiali li ha già tolti la colata. Se il prodotto non entra tutto il no è <see cref="CraftingErrorCodes.StoreFull"/> e niente cambia.
+    /// <paramref name="extraProducts"/> sono i prodotti in più dello stesso grado, oltre la quantità della ricetta: la boccetta in più di un
+    /// lavoro che imbottiglia (SNZ-281, <see cref="HandworkOutcome.ExtraProducts"/>).
+    /// </summary>
+    public Result<ItemPile> Deliver(RecipeId recipeId, ItemGrade grade, IItemContainer to, Guid? crafterId, int experience, int extraProducts = 0)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(extraProducts);
+        ArgumentNullException.ThrowIfNull(to);
+        if (!_recipes.TryGet(recipeId, out var recipe))
+        {
+            return Result<ItemPile>.Failure([new Error(CraftingErrorCodes.UnknownRecipe, recipeId.Value)]);
+        }
+
+        var toBefore = to.Slots.ToArray();
+        var quantity = recipe.Product.Quantity + extraProducts;
+        var product = new ItemPile(_newInstanceId(), recipe.Product.ItemId, quantity, grade);
+        var bench = new LooseItems();
+        bench.Set(0, product);
+        var moved = _rules.Move(bench, 0, product.Quantity, to);
+        if (!moved.IsSuccess || moved.Value < product.Quantity)
+        {
+            Restore(to, toBefore);
+            return Result<ItemPile>.Failure([new Error(CraftingErrorCodes.StoreFull, $"{recipe.Product.ItemId.Value} ×{quantity}")]);
+        }
+
+        _publish(new ItemCrafted(recipe.Id, recipe.StructureId, recipe.Product.ItemId, quantity) { CrafterId = crafterId, Experience = experience });
+        return Result<ItemPile>.Success(product);
+    }
+
     // Toglie fino a «quantity» oggetti «item» da «container», posto per posto in ordine di lettura, e li scrive in «taken»: quanti mancano.
     private int Take(IItemContainer container, ItemId item, int quantity, List<TakenPile> taken)
     {

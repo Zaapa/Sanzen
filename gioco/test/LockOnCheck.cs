@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Godot;
 using Sanzen.Boot;
 using Sanzen.Core.Save;
+using Sanzen.Gameplay.Enemies;
 using Sanzen.World;
 
 namespace Sanzen.Tests;
@@ -120,6 +121,8 @@ public static class LockOnCheck
         Expect(keeper.Target == enemy && camera.LockedAt is not null, $"tenendo l'attacco a {Post.DistanceTo(Spot):0.#} m da un nemico davanti la camera non si aggancia (agganciato {keeper.Target?.Name})");
         Expect(lookOff < 0.15f && bodyOff < 0.2f, $"agganciati, lo sguardo ({Mathf.RadToDeg(lookOff):0}°) e il corpo ({Mathf.RadToDeg(bodyOff):0}°) non sono girati verso il nemico");
         Expect(keeper.Painter.Shown, "agganciati, il segno sul nemico non si vede");
+        var pitch = Mathf.RadToDeg(camera.LookPitch);
+        Expect(pitch >= -(parameters.LockOnMaxDownDegrees + 1) && pitch <= 15f, $"agganciata la camera guarda a {pitch:0}° (da −{parameters.LockOnMaxDownDegrees:0}° a 15°): il nemico non sta all'altezza del busto con l'orizzonte in vista");
 
         // Lo scudo e lo scatto non lo sciolgono.
         Press(ShieldAction, pressed: true);
@@ -158,6 +161,66 @@ public static class LockOnCheck
         await Physics(host, 6);
         Expect(relocked && loose && keeper.Target is null, $"oltre {parameters.LockOnKeepRange} m l'aggancio non si scioglie, o torna da solo (agganciato {relocked}, sciolto {loose}, poi {keeper.Target?.Name})");
         Press(AttackAction, pressed: false);
+
+        // Tenuto a lungo e agganciato: i colpi non si fermano (SNZ-267, la persona: «alle volte smette di attaccare»).
+        await HoldAndCount(host, play, enemy, failures);
+    }
+
+    // Tiene premuto l'attacco agganciato per 10 s, alzando lo scudo a 2 s e scattando a 5 s, e conta i colpi: finita la parata o lo scatto, col tasto ancora tenuto e il
+    // nemico agganciato, i colpi riprendono da soli (prima restavano fermi fino a un nuovo clic, e la camera restava agganciata); mai un vuoto più lungo di un colpo
+    // con la stamina finita.
+    private static async Task HoldAndCount(Node host, TestPlay play, Enemy enemy, List<string> failures)
+    {
+        play.Player.PutBack(Spot);
+        play.Camera.SetLook(Yaw(Spot, enemy.GlobalPosition), 0f);
+        await Seconds(host, 1.0);
+        var before = play.PlayerCombat.Strikes;
+        var last = before;
+        var gap = 0;
+        var worst = 0;
+        var afterShield = 0;
+        var afterDash = 0;
+        var log = new System.Text.StringBuilder();
+        Press(AttackAction, pressed: true);
+        var ticks = Engine.PhysicsTicksPerSecond;
+        for (var step = 0; step < 10 * ticks; step++)
+        {
+            if (step == 2 * ticks)
+            {
+                Press(ShieldAction, pressed: true);
+            }
+            else if (step == (2 * ticks) + (ticks / 2))
+            {
+                Press(ShieldAction, pressed: false);
+            }
+            else if (step == 5 * ticks)
+            {
+                play.Player.AskDash();
+            }
+
+            await Physics(host, 1);
+            if (play.PlayerCombat.Strikes == last)
+            {
+                worst = Math.Max(worst, ++gap);
+                continue;
+            }
+
+            afterShield += step > (2 * ticks) + (ticks / 2) && step < 5 * ticks ? 1 : 0;
+            afterDash += step > 5 * ticks + (ticks / 2) ? 1 : 0;
+            last = play.PlayerCombat.Strikes;
+            log.Append($" {step / (double)ticks:0.0}");
+            gap = 0;
+        }
+
+        var stillLocked = play.Lock?.Target == enemy;
+        Press(AttackAction, pressed: false);
+        var worstSeconds = worst / (double)ticks;
+        GD.Print($"aggancio: colpi in 10 s {last - before}; vuoto massimo {worstSeconds:0.00} s; istanti{log}; agganciato {stillLocked}");
+        if (!stillLocked || afterShield < 2 || afterDash < 2 || worstSeconds > 2.2)
+        {
+            failures.Add($"aggancio: tenendo premuto l'attacco agganciato per 10 s (scudo a 2 s, scatto a 5 s) i colpi dopo lo scudo sono {afterShield} e dopo lo scatto {afterDash} (almeno 2 ciascuno), "
+                + $"il vuoto massimo {worstSeconds:0.0} s (al più 2,2), agganciato alla fine {stillLocked}");
+        }
     }
 
     // L'angolo che guarda da `from` verso `to`: con 0 si guarda verso −Z.

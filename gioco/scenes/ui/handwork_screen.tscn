@@ -1,0 +1,249 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/UI/HandworkScreen.cs" id="1_screen"]
+[ext_resource type="Script" path="res://src/UI/HandworkGauge.cs" id="2_gauge"]
+
+[node name="HandworkScreen" type="Control" groups=["pointer_captured"]]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+focus_mode = 2
+mouse_filter = 2
+script = ExtResource("1_screen")
+StationPieces = PackedStringArray("mantice", "incudine", "vasca,secchio", "mola", "banco_lavoro")
+PieceStands = Dictionary[String, Vector3]({
+"banco_lavoro": Vector3(0.5, 0, -0.75),
+"incudine": Vector3(0, 0, -0.75),
+"mantice": Vector3(-1.18, 0, 0),
+"mola": Vector3(-0.6, 0, -0.14),
+"secchio": Vector3(0, 0, -0.6),
+"vasca": Vector3(0.5, 0, -0.75)
+})
+PieceTargets = Dictionary[String, Vector3]({
+"banco_lavoro": Vector3(0.5, 0.94, 0),
+"incudine": Vector3(0, 0.94, 0),
+"mantice": Vector3(-0.69, 1.24, 0),
+"mola": Vector3(0, 1.13, -0.14),
+"secchio": Vector3(0, 0.5, 0),
+"vasca": Vector3(0.5, 0.5, 0)
+})
+ForgePieces = "forgia"
+PathSize = Vector4(0.25, 0.3, 1.6, 4)
+StationReach = 14.0
+PosePitchDegrees = PackedFloat32Array(-66, -62, -66, -69, -60, -67, -60)
+PoseYawDegrees = PackedFloat32Array(-2, -10, 3, 11, 21, -12, 56)
+GlideMetersPerSecond = 6.0
+LookSeconds = 0.25
+LookAroundDegrees = PackedFloat32Array(70, 45, 20, 0.12, 120)
+
+[node name="Top" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -260.0
+offset_top = 32.0
+offset_right = 260.0
+offset_bottom = 88.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_type_variation = &"HudFrame"
+
+[node name="Title" type="Label" parent="Top"]
+layout_mode = 2
+auto_translate_mode = 2
+theme_type_variation = &"HudLabel"
+horizontal_alignment = 1
+
+[node name="Notice" type="PanelContainer" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -440.0
+offset_top = 112.0
+offset_right = 440.0
+offset_bottom = 192.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_type_variation = &"HudFrame"
+
+[node name="Text" type="Label" parent="Notice"]
+custom_minimum_size = Vector2(840, 0)
+layout_mode = 2
+auto_translate_mode = 2
+theme_type_variation = &"SubheaderLabel"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Side" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 6
+anchor_left = 1.0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = -64.0
+offset_right = -64.0
+grow_horizontal = 0
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"HudFrame"
+
+[node name="Box" type="VBoxContainer" parent="Side"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="Gauge" type="Control" parent="Side/Box"]
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+script = ExtResource("2_gauge")
+
+[node name="Sign" type="Label" parent="Side/Box/Gauge"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 88.0
+grow_horizontal = 2
+auto_translate_mode = 2
+theme_type_variation = &"HeaderLabel"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Hint" type="Label" parent="Side/Box"]
+custom_minimum_size = Vector2(220, 0)
+layout_mode = 2
+auto_translate_mode = 2
+theme_type_variation = &"HudLabel"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Hit" type="Label" parent="Side/Box"]
+layout_mode = 2
+auto_translate_mode = 2
+theme_type_variation = &"WarningLabel"
+horizontal_alignment = 1
+
+[node name="Stop" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 48.0
+offset_top = -96.0
+offset_right = 300.0
+offset_bottom = -48.0
+grow_vertical = 0
+mouse_filter = 2
+theme_type_variation = &"HudFrame"
+
+[node name="Text" type="Label" parent="Stop"]
+layout_mode = 2
+auto_translate_mode = 2
+theme_type_variation = &"HudLabel"
+
+[node name="Confirm" type="PanelContainer" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"InventoryPanel"
+
+[node name="Box" type="VBoxContainer" parent="Confirm"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Text" type="Label" parent="Confirm/Box"]
+custom_minimum_size = Vector2(680, 0)
+layout_mode = 2
+auto_translate_mode = 2
+theme_type_variation = &"ValueLabel"
+autowrap_mode = 3
+
+[node name="Buttons" type="HBoxContainer" parent="Confirm/Box"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 24
+
+[node name="Yes" type="Button" parent="Confirm/Box/Buttons"]
+layout_mode = 2
+focus_neighbor_top = NodePath("../No")
+focus_neighbor_bottom = NodePath("../No")
+auto_translate_mode = 2
+
+[node name="No" type="Button" parent="Confirm/Box/Buttons"]
+layout_mode = 2
+focus_neighbor_top = NodePath("../Yes")
+focus_neighbor_bottom = NodePath("../Yes")
+auto_translate_mode = 2
+
+[node name="Result" type="PanelContainer" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"InventoryPanel"
+
+[node name="Box" type="VBoxContainer" parent="Result"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="Result/Box"]
+custom_minimum_size = Vector2(720, 0)
+layout_mode = 2
+auto_translate_mode = 2
+theme_type_variation = &"SubheaderLabel"
+autowrap_mode = 3
+
+[node name="Stat" type="Label" parent="Result/Box"]
+layout_mode = 2
+auto_translate_mode = 2
+theme_type_variation = &"ValueLabel"
+
+[node name="Score" type="Label" parent="Result/Box"]
+layout_mode = 2
+auto_translate_mode = 2
+theme_type_variation = &"ValueLabel"
+
+[node name="Saved" type="Label" parent="Result/Box"]
+custom_minimum_size = Vector2(720, 0)
+layout_mode = 2
+auto_translate_mode = 2
+theme_type_variation = &"ValueLabel"
+autowrap_mode = 3
+
+[node name="Experience" type="Label" parent="Result/Box"]
+layout_mode = 2
+auto_translate_mode = 2
+theme_type_variation = &"ValueLabel"
+
+[node name="Store" type="Label" parent="Result/Box"]
+layout_mode = 2
+auto_translate_mode = 2
+theme_type_variation = &"SmallLabel"
+
+[node name="Close" type="Label" parent="Result/Box"]
+layout_mode = 2
+auto_translate_mode = 2
+theme_type_variation = &"HudLabel"
+horizontal_alignment = 2

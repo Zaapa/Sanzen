@@ -7,6 +7,7 @@ using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Levels;
 using Sanzen.Core.Rules.Inventory;
 using Sanzen.Gameplay;
+using Sanzen.Gameplay.Enemies;
 using Sanzen.Gameplay.Interactions;
 using Sanzen.Net;
 using Sanzen.UI;
@@ -26,6 +27,10 @@ namespace Sanzen.World;
 /// <see cref="DungeonFloorPlaces"/>, sotto la schermata «Piano N». Chi decide (da soli questo PC, in gruppo l'ospite) fa nascere i nemici ai
 /// punti <c>nemico</c> e il bottino ai punti <c>bottino</c>, per tutti, e toglie quelli del piano di prima; dalla discesa porta al piano dopo,
 /// e in gruppo ci porta tutti.</para>
+/// <para>All'ultimo piano c'è il boss (SNZ-40): i punti con nome della sua sala passano al branco (<see cref="EnemyPack.Points"/>), e quando cade
+/// si apre l'uscita, un portale al punto <c>uscita_boss</c> della sala (o dove era il boss), che porta nel luogo <c>exitTo</c> del bioma, la
+/// città; la usa chi decide, che in gruppo ci porta tutti. Dall'ingresso del piano 1 si esce allo stesso modo. Il comando «boss» della console
+/// porta alla soglia della sala (<see cref="GoBoss"/>).</para>
 /// </summary>
 public partial class LevelTrial : Node
 {
@@ -49,6 +54,12 @@ public partial class LevelTrial : Node
     /// <summary>L'invito della discesa al piano dopo, con <c>{floor}</c>.</summary>
     public const string DescendKey = "interaction.descend";
 
+    /// <summary>L'invito dell'uscita che si apre ucciso il boss, e di quella dell'ingresso del piano 1 (SNZ-40).</summary>
+    public const string BossExitKey = "interaction.boss_exit";
+
+    /// <summary>La scena del portale dell'uscita (SNZ-40): l'arco di pietra col velo che gira.</summary>
+    public const string ExitPortalScene = "res://scenes/visual/amb_portale.tscn";
+
     // Di quanti passi della fisica si aspetta, dopo aver costruito un piano, prima di farvi nascere qualcosa: i suoi corpi ci devono già essere.
     private const int SettleFrames = 2;
 
@@ -59,6 +70,9 @@ public partial class LevelTrial : Node
     // I luoghi di prima che restano ancora un poco (Leave).
     private readonly List<Node3D> _leaving = [];
     private DungeonFloorPlaces? _floors;
+
+    // Dove arriva il personaggio nel prossimo luogo, se non all'inizio (il comando «boss»): una volta sola.
+    private Func<LevelPlan, (float X, float Y, float Z)?>? _arriveAt;
 
     // Il percorso una volta sola: l'invito lo chiede a ogni fotogramma, e un testo diventerebbe ogni volta un NodePath nuovo (SNZ-34, la prova del dash).
     internal static readonly NodePath PointerControlPath = "PointerControl";
@@ -211,7 +225,8 @@ public partial class LevelTrial : Node
             throw new InvalidOperationException($"{plan.Level.File}: l'ambiente {plan.Level.Surroundings} non c'è.");
         }
 
-        var (x, y, z) = LevelEntry.Of(plan) ?? throw new InvalidOperationException($"{plan.Level.File}: non c'è un punto in cui stare in piedi.");
+        var (x, y, z) = _arriveAt?.Invoke(plan) ?? LevelEntry.Of(plan) ?? throw new InvalidOperationException($"{plan.Level.File}: non c'è un punto in cui stare in piedi.");
+        _arriveAt = null;
         var level = LevelPlace.Build(plan, floor is not null ? Floors!.SightOf(name) : null);
         if (level.Sight is not null)
         {
@@ -246,6 +261,17 @@ public partial class LevelTrial : Node
 
         (Shown, Level) = (shown, level);
         ClearSpawned();
+
+        // I punti con nome della sala del boss vanno al branco, e l'uscita si apre quando il boss cade (SNZ-40): su ogni PC.
+        Place.Enemies.Points = [.. plan.Markers.Where(marker => marker.Kind == LevelMarkerKind.Point && marker.Id is not null)
+            .Select(marker => (marker.Id!, shown.Position + Foot(marker)))];
+        var grates = AddBossGrates(plan, level);
+        Place.Enemies.BossEngaged = _ => grates.ForEach(grate => grate.Close());
+        Place.Enemies.BossFell = boss =>
+        {
+            grates.ForEach(grate => grate.Open());
+            OpenBossExit(plan, level, shown, boss);
+        };
         Place.AddChild(shown);
         Place.Dummies?.Enter(level, "TrialPlace", name);
         Place.Camera.EnterPlace(plan.Level);
@@ -265,6 +291,7 @@ public partial class LevelTrial : Node
         if (floor is { } number)
         {
             AddDescent(plan, level, number);
+            AddEntranceExit(plan, level, number);
             if (!IsClient)
             {
                 _ = Populate(plan, shown);
@@ -351,6 +378,99 @@ public partial class LevelTrial : Node
 
         _spawned.Clear();
         _dropped.Clear();
+    }
+
+    /// <summary>
+    /// Il comando «boss» (SNZ-40): l'ultimo piano del dungeon, col personaggio alla soglia della sala del boss, davanti a lui; in gruppo l'ospite
+    /// porta tutti. Il messaggio se non si può, se no <c>null</c>.
+    /// </summary>
+    public string? GoBoss()
+    {
+        if (Floors?.Floors is not { } floors || Floors.Biome?.Boss is null)
+        {
+            return "[luogo] il dungeon non ha un boss";
+        }
+
+        _arriveAt = plan => plan.Markers.FirstOrDefault(marker => marker.Kind == LevelMarkerKind.Point && marker.Id == BossPoints.Threshold) is { } door
+            ? new PlaceExit(string.Empty, string.Empty, door).Arrival is var at ? (at.X, at.Y, at.Z) : null
+            : null;
+        var outcome = Go(floors.PlaceOf(floors.Count));
+        if (outcome is not null)
+        {
+            _arriveAt = null;
+        }
+
+        return outcome;
+    }
+
+    // Il centro della cella di un marcatore, coi piedi, dall'angolo del luogo.
+    private static Vector3 Foot(LevelMarker marker) => new(marker.X + 0.5f, marker.Layer - 1f, marker.Z + 0.5f);
+
+    // Ucciso il boss (SNZ-40), su ogni PC: il portale al punto uscita_boss della sala più vicino a lui, o dove era comparso; chi decide ci mette
+    // l'invito, che porta tutti nel luogo exitTo del bioma.
+    private void OpenBossExit(LevelPlan plan, LevelPlace level, Node3D shown, Enemy boss)
+    {
+        if (!IsInstanceValid(shown) || !ReferenceEquals(Shown, shown) || Floors?.Biome?.ExitTo is not { } exit
+            || level.GetNodeOrNull(nameof(OpenBossExit)) is not null)
+        {
+            return;
+        }
+
+        var near = boss.Home - shown.Position;
+        var marker = plan.Markers.Where(one => one.Kind == LevelMarkerKind.Point && one.Id == BossPoints.Exit).OrderBy(one => Foot(one).DistanceSquaredTo(near)).FirstOrDefault()
+            ?? plan.Markers.Where(one => one.Kind == LevelMarkerKind.Enemy && one.Id == boss.Species.Id.Value).OrderBy(one => Foot(one).DistanceSquaredTo(near)).FirstOrDefault();
+        if (marker is null)
+        {
+            return;
+        }
+
+        var portal = GameScenes.Instantiate<Node3D>(ExitPortalScene);
+        portal.Name = nameof(OpenBossExit);
+        portal.Position = Foot(marker);
+        level.AddChild(portal);
+        GD.Print($"[piani] {plan.Level.Name}: il boss è caduto, l'uscita verso {exit} è in {marker.X} {marker.Layer} {marker.Z}");
+        AddExit(level, marker, exit);
+    }
+
+    // La grata della sala del boss (SNZ-40), su ogni PC: al vano «chiusura» della sala o, senza, alla sua soglia; aperta finché lo scontro non comincia.
+    private static List<BossGrate> AddBossGrates(LevelPlan plan, LevelPlace level)
+    {
+        var closures = plan.Markers.Where(marker => marker.Kind == LevelMarkerKind.Point && marker.Id == BossPoints.Closure && marker.Side is not null).ToList();
+        var doors = closures.Count > 0 ? closures
+            : [.. plan.Markers.Where(marker => marker.Kind == LevelMarkerKind.Point && marker.Id == BossPoints.Threshold && marker.Side is not null)];
+        var grates = new List<BossGrate>();
+        foreach (var door in doors)
+        {
+            var cells = door.Cells.ToList();
+            var centre = new Vector3((cells.Min(cell => cell.X) + cells.Max(cell => cell.X) + 1) / 2f, door.Layer - 1f, (cells.Min(cell => cell.Z) + cells.Max(cell => cell.Z) + 1) / 2f);
+            grates.Add(BossGrate.Add(level, centre, door.Side is LevelSide.East or LevelSide.West, door.Width));
+        }
+
+        return grates;
+    }
+
+    // Dall'ingresso del piano 1 si esce sempre (SNZ-40), allo stesso modo: verso il luogo exitTo del bioma.
+    private void AddEntranceExit(LevelPlan plan, LevelPlace level, int floor)
+    {
+        if (floor != 1 || Floors?.Biome?.ExitTo is not { } exit || plan.Markers.FirstOrDefault(marker => marker.Kind == LevelMarkerKind.Start) is not { } start)
+        {
+            return;
+        }
+
+        AddExit(level, start, exit);
+    }
+
+    // L'invito verso exit, al marcatore: solo chi decide, come la discesa; in gruppo porta tutti.
+    private void AddExit(LevelPlace level, LevelMarker marker, string exit)
+    {
+        if (IsClient || Shown?.GetNodeOrNull<InteractionInvite>(nameof(InteractionInvite)) is not { } invite || !Exists(exit))
+        {
+            return;
+        }
+
+        var spot = InteractionSpot.At(marker, () => TranslationServer.Translate(BossExitKey).ToString(), () => Callable.From(() => Go(exit)).CallDeferred());
+        level.AddChild(spot);
+        invite.Spots = [.. invite.Spots, spot];
     }
 
     // La discesa (il marcatore portale del passaggio) porta al piano dopo: la usa chi decide, che in gruppo ci porta tutti.

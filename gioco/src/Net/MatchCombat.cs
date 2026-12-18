@@ -61,6 +61,9 @@ public sealed class MatchCombat(
     private readonly Potions _potions = new(simulation.Content.Items, rules, simulation.Abilities);
     private readonly Dictionary<int, Member> _members = [];
 
+    // SNZ-345: dove si trova la classe madre, per i potenziamenti del suo albero nella sottoclasse; uno solo, così il passo non alloca.
+    private readonly Func<ClassId, ClassDef?> _classOf = id => simulation.Content.Classes.TryGet(id, out var found) ? found : null;
+
     // Chi c'è in questo passo: si riusa, perché si guarda a ogni passo.
     private readonly Dictionary<int, CampaignCharacter> _present = [];
 
@@ -68,6 +71,12 @@ public sealed class MatchCombat(
     // sul client scendono da sé fino a che l'ospite non dice altro; 0 se non è KO. RescuedBy: chi lo sta rianimando.
     private readonly Dictionary<Guid, (int Health, int Max, double Down, Guid? RescuedBy)> _told = [];
     private readonly List<Guid> _toldIds = [];
+
+    // Gli stati (SNZ-298): sull'ospite la versione detta per ultima a tutti, per chi combatte; sul client quelli detti dall'ospite di chi qui non combatte
+    // (i compagni), che scendono col tempo. Quelli di chi qui combatte stanno sul suo combattente.
+    private readonly Dictionary<Guid, int> _toldStatus = [];
+    private readonly Dictionary<Guid, CombatStatuses> _shownStatuses = [];
+    private readonly List<Guid> _goneStatuses = [];
     private int _lastNumber;
     private AbilityId _lastAbility;
 
@@ -96,8 +105,19 @@ public sealed class MatchCombat(
     /// <summary>Chi sta rianimando il personaggio KO (SNZ-203), come l'ha detto l'ospite; <c>null</c> se nessuno.</summary>
     public Guid? RescuerOf(Guid characterId) => _told.TryGetValue(characterId, out var life) && life.Down > 0 ? life.RescuedBy : null;
 
-    /// <summary>Sul client: il personaggio è uscito. Se rientra, la vita la ridice l'ospite.</summary>
-    public void Forget(Guid characterId) => _told.Remove(characterId);
+    /// <summary>
+    /// Gli stati di un personaggio o di un nemico (SNZ-298): chi decide li sa dalle regole, il client da ciò che ha detto l'ospite; <c>null</c> se non se ne
+    /// sa niente.
+    /// </summary>
+    public CombatStatuses? StatusesOf(Guid combatantId) =>
+        simulation.State.Combat.TryGet(combatantId, out var combatant) ? combatant.Statuses : _shownStatuses.GetValueOrDefault(combatantId);
+
+    /// <summary>Sul client: il personaggio è uscito. Se rientra, la vita e gli stati li ridice l'ospite.</summary>
+    public void Forget(Guid characterId)
+    {
+        _told.Remove(characterId);
+        _shownStatuses.Remove(characterId);
+    }
 
     /// <summary>La scena è pronta: da ora chi decide segue i colpi e le morti.</summary>
     public void Open()
@@ -130,6 +150,7 @@ public sealed class MatchCombat(
         {
             CountDown(delta);
             ShowTold();
+            KeepShownStatuses(delta);
             return;
         }
 
@@ -282,9 +303,9 @@ public sealed class MatchCombat(
         var tolerance = simulation.Content.Parameters.Combat.RemoteReachTolerance;
         var (member, abilityId, aim) = (_members[peer], new AbilityId(request!.AbilityId), new AimDirection(request.Yaw, request.Pitch));
         // La carica la dice il client (SNZ-20): fra 0 e 1, e non più di quanta ne ha caricata dal suo tiro di prima (col margine della rete, come la
-        // ricarica), così scritta a mano non vale più di un tiro carico del tutto né lo è a ogni ricarica. Con la stamina finita la corda si tende più
-        // piano (SNZ-246), col margine della rete anche per lei.
-        var since = member.Combatant.Abilities.SinceUse(abilityId) + EarlySeconds;
+        // ricarica), così scritta a mano non vale più di un tiro carico del tutto né lo è a ogni ricarica. Il tiro di prima è di qualunque freccia: la
+        // speciale si tende sulla stessa corda (SNZ-301). Con la stamina finita la corda si tende più piano (SNZ-246), col margine della rete anche per lei.
+        var since = simulation.Abilities.SinceShot(member.Combatant, abilityId) + EarlySeconds;
         var combatParameters = simulation.Content.Parameters.Combat;
         member.Combatant.Stamina?.Anticipate(EarlySeconds);
         var chargeSeconds = combatParameters.ChargeSeconds * (member.Combatant.Stamina?.SlowdownWithin(EarlySeconds) ?? 1);
@@ -292,8 +313,14 @@ public sealed class MatchCombat(
         member.Caster.Draw = draw;
         if (member.Caster.Cast(abilityId, aim, match.PositionOf(peer), tolerance, EarlySeconds) is { IsSuccess: true })
         {
+            if (member.Caster.LeapOf(abilityId) is { } leap && member.Caster.Landing is { } landing)
+            {
+                // Il balzo lo porta lontano (SNZ-300): l'ospite aspetta il suo arrivo, dove l'ha deciso lui.
+                match.ExpectLeap(peer, leap, landing, tolerance + MoveAuthority.DistanceSlack);
+            }
+
             match.Strike(peer);
-            PawnOf(member.Combatant.Id)?.ShowAbility(abilityId);
+            PawnOf(member.Combatant.Id)?.ShowAbility(abilityId, member.Caster.GestureOf(abilityId));
             Announce(member.Combatant.Id, abilityId, aim, draw, peer);
         }
     }
@@ -323,7 +350,7 @@ public sealed class MatchCombat(
         }
 
         member.Combatant.Face(yaw);
-        member.Combatant.Guard?.Hold(isHeld && !member.Combatant.Health.IsDead && !member.Combatant.Health.IsDown);
+        member.Combatant.HoldGuard(isHeld && !member.Combatant.Health.IsDead && !member.Combatant.Health.IsDown); // giù durante il turbine (SNZ-299)
         return member.Combatant.Guard is { IsRaised: true };
     }
 
@@ -371,6 +398,10 @@ public sealed class MatchCombat(
         foreach (var combatant in simulation.State.Combat.All)
         {
             match.SendHealth(peer, new HealthUpdate(combatant.Id, combatant.Health.Current, combatant.Health.Max, null, 0, Down: DownOf(combatant), RescuedBy: RescuedBy(combatant)));
+            if (combatant.Statuses.IsAny)
+            {
+                match.SendStatus(peer, UpdateOf(combatant.Id, combatant.Statuses.Snapshot()));
+            }
         }
     }
 
@@ -436,19 +467,22 @@ public sealed class MatchCombat(
         }
 
         var worn = new CarriedItems(character, simulation.Content);
-        var level = simulation.State.Progression.ProgressOf(character.CharacterId).Level;
-        var combatant = PlayerCombatants.Create(character.CharacterId, worn.CharacterClass, level, rules.BonusOf(worn.Equipment), simulation.Content.Parameters);
+        var entered = simulation.State.Progression.ProgressOf(character.CharacterId);
+        var level = entered.Level;
+        var combatant = PlayerCombatants.Create(character.CharacterId, worn.CharacterClass, level, rules.BonusOf(worn.Equipment), simulation.Content.Parameters, entered.Book, _classOf);
         combatant.Protect(protection(character));
         simulation.State.Combat.Add(combatant);
         avatar.GetNode<Hurtbox>("Hurtbox").Combatant = combatant;
         var caster = avatar.GetNode<AbilityCaster>("AbilityCaster");
         caster.Bind(simulation, combatant);
+        caster.Origin = () => match.PositionOf(peer); // i colpi del turbine (SNZ-299) dall'ultima posizione buona, come l'uso
+        caster.Landed = at => match.Land(peer, at); // all'atterraggio del balzo (SNZ-300) è dove l'ha deciso l'ospite, finché non arriva il suo stato
         GD.Print($"{Tag} il personaggio {character.CharacterId:D} del peer {peer} combatte: livello {level}, vita {combatant.Health.Current}");
         _untilDelay = 0;
         return _members[peer] = new Member(peer, combatant, caster, character.Equipment, worn);
     }
 
-    // Dove si trova, e il livello e l'equipaggiamento di adesso nelle fonti delle statistiche.
+    // Dove si trova, e il livello, l'equipaggiamento e i potenziamenti dell'albero della sua classe (SNZ-345) di adesso nelle fonti delle statistiche.
     private void Follow(Member member, CampaignCharacter character)
     {
         if (match.PositionOf(member.Peer) is { } at)
@@ -466,11 +500,11 @@ public sealed class MatchCombat(
         }
 
         var progress = simulation.State.Progression.ProgressOf(character.CharacterId);
-        PlayerCombatants.Refresh(member.Combatant, progress.Level, rules.BonusOf(member.Worn.Equipment), simulation.Content.Parameters.Progression);
+        PlayerCombatants.Refresh(member.Combatant, progress.Level, rules.BonusOf(member.Worn.Equipment), simulation.Content.Parameters.Progression, member.Worn.CharacterClass, progress.Book, _classOf);
         if (member.Told != progress)
         {
             member.Told = progress;
-            match.SendProgress(member.Peer, new ProgressUpdate(character.CharacterId, progress.Level, progress.Experience));
+            match.SendProgress(member.Peer, new ProgressUpdate(character.CharacterId, progress.Level, progress.Experience, progress.JobExperience, ClassBooks.ToNet(progress.Book)));
         }
     }
 
@@ -482,18 +516,19 @@ public sealed class MatchCombat(
         simulation.State.Deaths.Forget(member.Combatant.Id); // chi esce da morto rientra già rinato (SNZ-42)
         simulation.State.Knockouts.Forget(member.Combatant.Id); // e chi esce da KO, in piedi (SNZ-203)
         _told.Remove(member.Combatant.Id);
+        _toldStatus.Remove(member.Combatant.Id);
     }
 
     private void OnDamaged(CombatantDamaged damaged)
     {
-        if (damaged.Guard != GuardOutcome.Parried)
+        if (damaged is { Guard: not (GuardOutcome.Parried or GuardOutcome.Covered), Burn: false })
         {
             PawnOf(damaged.TargetId)?.ShowHurt();
         }
 
         if (simulation.State.Combat.TryGet(damaged.TargetId, out var target))
         {
-            Tell(new HealthUpdate(damaged.TargetId, damaged.HealthLeft, target.Health.Max, damaged.SourceId, damaged.Amount, Guard: damaged.Guard, Down: DownOf(target), RescuedBy: RescuedBy(target)));
+            Tell(new HealthUpdate(damaged.TargetId, damaged.HealthLeft, target.Health.Max, damaged.SourceId, damaged.Amount, Guard: damaged.Guard, Down: DownOf(target), RescuedBy: RescuedBy(target), Burn: damaged.Burn));
         }
     }
 
@@ -533,6 +568,23 @@ public sealed class MatchCombat(
             {
                 Tell(new HealthUpdate(combatant.Id, combatant.Health.Current, combatant.Health.Max, null, 0, Down: DownOf(combatant), RescuedBy: rescuedBy));
             }
+
+            // Gli stati (SNZ-298): quando uno è messo, rinnovato, finito o tolto; i secondi che restano scendono da sé su ogni PC.
+            var statuses = combatant.Statuses;
+            if (_toldStatus.TryGetValue(combatant.Id, out var version) ? version != statuses.Version : statuses.IsAny)
+            {
+                TellStatus(combatant.Id, statuses);
+            }
+        }
+    }
+
+    private void TellStatus(Guid combatantId, CombatStatuses statuses)
+    {
+        _toldStatus[combatantId] = statuses.Version;
+        var update = UpdateOf(combatantId, statuses.Snapshot());
+        foreach (var peer in match.Session!.PeersInWorld)
+        {
+            match.SendStatus(peer, update);
         }
     }
 
@@ -595,7 +647,7 @@ public sealed class MatchCombat(
         }
 
         var abilityId = new AbilityId(used.AbilityId);
-        pawn.ShowAbility(abilityId);
+        pawn.ShowAbility(abilityId, simulation.Content.Abilities.TryGet(abilityId, out var ability) ? ability.Gesture : null); // il gesto suo, come il giro del turbine (SNZ-299)
         if (used.IsFinite && simulation.Content.Abilities.TryGet(abilityId, out _) && pawn.GetNodeOrNull<AbilityCaster>("AbilityCaster") is { } caster)
         {
             caster.Watch(simulation);
@@ -603,7 +655,10 @@ public sealed class MatchCombat(
         }
     }
 
-    /// <summary>L'ospite non ha accettato una richiesta: se è l'ultima, la ricarica che aveva fatto partire non c'è più, e la stamina che aveva speso torna.</summary>
+    /// <summary>
+    /// L'ospite non ha accettato una richiesta: se è l'ultima, la ricarica che aveva fatto partire non c'è più, la stamina che aveva speso torna, e
+    /// un'abilità a colpi che aveva cominciato a mostrare finisce (SNZ-299).
+    /// </summary>
     public void Receive(AbilityRefusal? refusal)
     {
         if (refusal is null)
@@ -618,6 +673,11 @@ public sealed class MatchCombat(
             {
                 own.Abilities.CancelCooldown(_lastAbility);
                 own.Stamina?.Refund(_lastSpent);
+                if (own.Pulses.Ability == _lastAbility)
+                {
+                    own.Pulses.Stop(); // il turbine che l'ospite non ha accettato non gira più (SNZ-299)
+                }
+
                 _lastSpent = default;
             }
         }
@@ -652,7 +712,7 @@ public sealed class MatchCombat(
         }
         else if (update.HitBy is { } source)
         {
-            if (update.Guard != GuardOutcome.Parried)
+            if (update is { Guard: not (GuardOutcome.Parried or GuardOutcome.Covered), Burn: false })
             {
                 PawnOf(update.CombatantId)?.ShowHurt();
             }
@@ -663,22 +723,78 @@ public sealed class MatchCombat(
                 guarded.Guard?.Blocked();
             }
 
-            events.Raise(new CombatantDamaged(update.CombatantId, source, update.Lost, update.Health) { Guard = update.Guard });
+            events.Raise(new CombatantDamaged(update.CombatantId, source, update.Lost, update.Health) { Guard = update.Guard, Burn = update.Burn });
         }
     }
 
-    /// <summary>Il livello e l'esperienza del personaggio di questo PC, detti dall'ospite.</summary>
+    // Sul client, gli stati mostrati a parte (SNZ-298): scendono col tempo, e quelli finiti, o di chi ora combatte qui (un nemico comparso: passano a
+    // lui), si tolgono, così un nemico scomparso non li lascia indietro (dalla review di SNZ-298). La lista è sempre la stessa: nessuna allocazione a ogni passo.
+    private void KeepShownStatuses(double delta)
+    {
+        foreach (var (id, statuses) in _shownStatuses)
+        {
+            statuses.Tick(delta);
+            if (simulation.State.Combat.TryGet(id, out var combatant))
+            {
+                combatant.Statuses.Show(statuses.Snapshot()); // detti prima che comparisse: passano a lui
+                _goneStatuses.Add(id);
+            }
+            else if (!statuses.IsAny)
+            {
+                _goneStatuses.Add(id);
+            }
+        }
+
+        foreach (var id in _goneStatuses)
+        {
+            _shownStatuses.Remove(id);
+        }
+
+        _goneStatuses.Clear();
+    }
+
+    /// <summary>Gli stati di qualcuno, detti dall'ospite (SNZ-298): sul suo combattente, se qui combatte, se no a parte; da qui scendono col tempo.</summary>
+    public void Receive(StatusUpdate? update)
+    {
+        if (update is null)
+        {
+            GD.PushError($"{Tag} stati illeggibili: scartati");
+            return;
+        }
+
+        if (!simulation.State.Combat.TryGet(update.CombatantId, out var combatant))
+        {
+            if (!_shownStatuses.TryGetValue(update.CombatantId, out var shown))
+            {
+                _shownStatuses[update.CombatantId] = shown = new CombatStatuses();
+            }
+
+            shown.Show(SnapshotOf(update));
+            return;
+        }
+
+        combatant.Statuses.Show(SnapshotOf(update));
+    }
+
+    private static StatusUpdate UpdateOf(Guid combatantId, StatusSnapshot shown) =>
+        new(combatantId, shown.Taunt, shown.Burn, shown.Frozen, shown.Tempered, shown.Slowed, shown.Chill, shown.Chilled, shown.Sheltered, shown.ShelteredBy);
+
+    private static StatusSnapshot SnapshotOf(StatusUpdate update) =>
+        new(update.Taunt, update.Burn, update.Frozen, update.Tempered, update.Slowed, update.Chill, update.Chilled, update.Sheltered, update.ShelteredBy);
+
+    /// <summary>Il livello, l'esperienza e le classi (SNZ-345) del personaggio di questo PC, detti dall'ospite.</summary>
     public void Receive(ProgressUpdate? update)
     {
         var progression = simulation.State.Progression;
-        if (update is null || update.Level < 1 || update.Experience < 0 || !progression.Characters.Contains(update.CharacterId))
+        var classes = ClassBooks.FromNet(update?.Classes);
+        if (update is null || update.Level < 1 || update.Experience < 0 || update.JobExperience < 0 || classes is null || !progression.Characters.Contains(update.CharacterId))
         {
             GD.PushError($"{Tag} livello illeggibile o di un altro personaggio: scartato");
             return;
         }
 
         var before = progression.ProgressOf(update.CharacterId).Level;
-        progression.Track(update.CharacterId, new CharacterProgress(update.Level, update.Experience));
+        progression.Track(update.CharacterId, new CharacterProgress(update.Level, update.Experience, update.JobExperience, classes));
         if (update.Level > before)
         {
             events.Raise(new CharacterLeveledUp(update.CharacterId, before, update.Level));

@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bivqvfxn5fyoh"
+path="res://.godot/imported/mod_mestolo_alchimista.bbmodel-1e0dfb4e9bb053d07753771e483a23d4.scn"
+
+[deps]
+
+source_file="res://asset/modelli/mod_mestolo_alchimista.bbmodel"
+dest_files=["res://.godot/imported/mod_mestolo_alchimista.bbmodel-1e0dfb4e9bb053d07753771e483a23d4.scn"]
+
+[params]
+

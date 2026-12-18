@@ -41,7 +41,7 @@ public class StatsTests
         Assert.Equal((110, 13, 2), (armed.Health.Max, armed.Stats.Rounded(StatId.Damage), armed.Stats.Rounded(StatId.DamageReduction)));
         Assert.Equal(110, armed.Health.Current);
         Assert.Equal(
-            [ModifierSources.Class, ModifierSources.Level, ModifierSources.Equipment],
+            [ModifierSources.Class, ModifierSources.Level, ModifierSources.Equipment, ModifierSources.ClassTree],
             armed.Stats.Modifiers.Select(modifier => modifier.Source).Distinct());
     }
 

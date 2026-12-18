@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bogx1ceob3ttg"
+path="res://.godot/imported/mod_pezzo_elmo_rovente.bbmodel-2c34f53a3789a55ea91644943dce8b3f.scn"
+
+[deps]
+
+source_file="res://asset/modelli/mod_pezzo_elmo_rovente.bbmodel"
+dest_files=["res://.godot/imported/mod_pezzo_elmo_rovente.bbmodel-2c34f53a3789a55ea91644943dce8b3f.scn"]
+
+[params]
+

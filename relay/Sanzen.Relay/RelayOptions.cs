@@ -29,5 +29,12 @@ public sealed record RelayOptions
 
     public RelayLimits Limits { get; init; } = new();
 
+    /// <summary>
+    /// Le partite fisse del server dedicato (SNZ-295, docs/proposte/SERVER_DEDICATO.md §6.4): al più una nella Versione 1. Numero,
+    /// segreto e chiave del server vengono dalla configurazione, quindi il codice d'invito del server non cambia; segreto e chiave
+    /// stanno in due file a parte, come la chiave del gruppo.
+    /// </summary>
+    public IReadOnlyList<FixedMatchOptions> FixedMatches { get; init; } = [];
+
     public IEnumerable<int> LinkPorts => Enumerable.Range(LinkPortFirst, Math.Max(0, LinkPortLast - LinkPortFirst + 1));
 }

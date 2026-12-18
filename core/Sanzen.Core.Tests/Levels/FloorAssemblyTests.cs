@@ -28,11 +28,85 @@ public class FloorAssemblyTests
                 Assert.Single(level.Markers, marker => marker.Kind == LevelMarkerKind.Start);
                 Assert.Equal(floors.IsLast(floor) ? 0 : 1, level.Markers.Count(marker => marker.Kind == LevelMarkerKind.Portal));
                 Assert.DoesNotContain(level.Markers, marker => marker.Kind == LevelMarkerKind.Exit);
-                var species = layout.Rooms.SelectMany(room => room.Enemies).Where(one => one is not null).Select(one => one!.Value.Value).Order(StringComparer.Ordinal);
+                // All'ultimo piano, in più, il boss del bioma (SNZ-40).
+                var boss = floors.IsLast(floor) ? [FirstDungeon.Boss!.Value.Value] : Array.Empty<string>();
+                var species = layout.Rooms.SelectMany(room => room.Enemies).Where(one => one is not null).Select(one => one!.Value.Value).Concat(boss).Order(StringComparer.Ordinal);
                 Assert.Equal(species, level.Markers.Where(marker => marker.Kind == LevelMarkerKind.Enemy).Select(marker => marker.Id!).Order(StringComparer.Ordinal));
                 Assert.Equal(FirstDungeon.ThemeOn(floor)!.Surroundings, level.Surroundings);
             }
         }
+    }
+
+    [Fact]
+    public void OnlyTheLastFloor_HasTheBoss_InHisRoom_WithTheThresholdOfTheRoomAtTheDoorUsed()
+    {
+        // SNZ-40: il boss del bioma compare nella sua stanza dell'ultimo piano, al punto «boss» o, senza, al primo punto nemico; la soglia della sala
+        // è l'uscita della stanza che il piano usa, col suo lato, e da lì si cammina fino al boss.
+        var floors = new DungeonFloors(FirstDungeon);
+        foreach (var week in new long[] { 1, 2, 5 })
+        {
+            foreach (var floor in floors.Numbers)
+            {
+                var level = RealRooms.Floor(FirstDungeon, week, floor).Level!;
+                var kings = level.Markers.Where(marker => marker.Kind == LevelMarkerKind.Enemy && marker.Id == FirstDungeon.Boss!.Value.Value).ToList();
+                var thresholds = level.Markers.Where(marker => marker.Kind == LevelMarkerKind.Point && marker.Id == BossPoints.Threshold).ToList();
+                if (!floors.IsLast(floor))
+                {
+                    Assert.Empty(kings);
+                    Assert.Empty(thresholds);
+                    continue;
+                }
+
+                Assert.Single(kings);
+                var threshold = Assert.Single(thresholds);
+                Assert.NotNull(threshold.Side);
+                Assert.True(threshold.Width >= 1);
+                var plan = RealRooms.Library.PlanOf(level);
+                Assert.Contains(plan.Markers, marker => marker.Kind == LevelMarkerKind.Enemy && marker.Id == FirstDungeon.Boss!.Value.Value);
+            }
+        }
+    }
+
+    // SNZ-40 con SNZ-353: all'ultimo piano la sala del trono dà al boss il suo punto, i quattro rinforzi, il portale della vittoria e la chiusura,
+    // che è proprio la soglia da cui si entra; e le otto luci del Buio arrivano al piano col loro gruppo.
+    [Fact]
+    public void TheThroneRoom_GivesTheBossItsPoints_AndTheClosureIsTheThreshold()
+    {
+        var floors = new DungeonFloors(FirstDungeon);
+        foreach (var week in new long[] { 1, 2, 5 })
+        {
+            var level = RealRooms.Floor(FirstDungeon, week, floors.Numbers.Last()).Level!;
+            var named = level.Markers.Where(marker => marker.Kind == LevelMarkerKind.Point).ToLookup(marker => marker.Id);
+            var king = Assert.Single(level.Markers, marker => marker.Kind == LevelMarkerKind.Enemy && marker.Id == FirstDungeon.Boss!.Value.Value);
+            var spot = Assert.Single(named[BossPoints.Boss]);
+            Assert.Equal((spot.X, spot.Z), (king.X, king.Z));
+            Assert.Equal(4, named[BossPoints.Summon].Count());
+            Assert.Single(named[BossPoints.Exit]);
+            var closure = Assert.Single(named[BossPoints.Closure]);
+            var threshold = Assert.Single(named[BossPoints.Threshold]);
+            Assert.Equal(threshold.Side, closure.Side);
+            Assert.Equal(threshold.Cells, closure.Cells);
+            var plan = RealRooms.Library.PlanOf(level);
+            Assert.Equal(8, plan.Pieces.Count(piece => piece.Group == BossPoints.DarkGroup && piece.Light is not null));
+        }
+    }
+
+    [Fact]
+    public void TheBoss_StandsOnThePointNamedBoss_WhenTheRoomHasOne()
+    {
+        var errors = new List<Sanzen.Core.Data.Validation.ContentError>();
+        var room = LevelReader.Read("sala.livello", string.Join('\n',
+            "sanzen-livello 1", "nome sala", "tipo stanza_boss arena", "ambiente chiuso cera", "dimensioni 4 4 4", "", "legenda", "g grotta_pavimento", "",
+            "strato 0", "gggg", "gggg", "gggg", "gggg", "", "marcatori", "uscita sud 1 1 3", "nemico 0 1 0", "punto 2 1 1 boss", "punto 3 1 2 rinforzo"), errors);
+        Assert.True(room is not null && errors.Count == 0, string.Join("\n", errors));
+        var dressing = new FloorDressing("muro", "pavimento", "soffitto", [], []);
+        var parts = new[] { new FloorPart("sala", 0, [null], [], []) { Boss = "re" } };
+
+        var level = FloorAssembly.Build("piano", "cera", 1, parts, [], dressing, _ => room)!;
+
+        var king = Assert.Single(level.Markers, marker => marker.Kind == LevelMarkerKind.Enemy);
+        Assert.Equal(("re", 2, 1), (king.Id, king.X, king.Z));
+        Assert.Contains(level.Markers, marker => marker.Kind == LevelMarkerKind.Point && marker.Id == BossPoints.Summon && (marker.X, marker.Z) == (3, 2));
     }
 
     [Fact]

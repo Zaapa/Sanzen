@@ -264,6 +264,31 @@
 > col tipo `CraftingScreen` nel tema «Forgia».
 
 > **Versione 1.61** (17/12/2026, card SNZ-269): gli avvisi piccoli (§7.3, il tema «Forgia»): `UI/ToastStack` (scena `toast_stack.tscn` in `TestPlay`, tipo `ToastPanel` del tema), riusabile per ogni messaggio breve; la pila e il riassunto («e altri 5 oggetti») sono la regola `Core/Rules/Toasts` (area nuova di §11.4, senza dipendenze), i numeri `toasts.*` in `parametri.json`. Per ora li usa solo il deposito nella grande cassa, al posto del `LevelNotice`.
+>
+> **Versione 1.62** (18/12/2026, card SNZ-298, rete): gli stati sul combattente (docs/ABILITA_CLASSE.md §1.3, D5 per il boss; §6.1 «Gli stati»):
+> `Core/Rules/Combat/CombatStatuses` su ogni `Combatant` (provocato, in fiamme, congelato, temprato, rallentato, il gelo del boss, protetto), uno per
+> tipo, che si rinnovano; `rank` e `statusResist` nello stadio di `specie.json`, il gruppo `status` in `parametri.json`. La bruciatura colpisce con
+> `Damage.Scorch` (`CombatantDamaged.Burn`, il numero `DamageBurnLabel`), il colpo preso da chi protegge si dice con `Damage.Covered`
+> (`GuardOutcome.Covered`, la parola «Protetto», `DamageCoveredLabel`). Il nemico congelato sta fermo e non attacca, rallentato va e attacca più piano.
+> In rete `StatusUpdate` (32, RPC `ShowStatus`) a ogni cambio e a chi entra, e `HealthUpdate.Burn`: `protocolVersion` 38.
+>
+> **Versione 1.63** (18/12/2026, card SNZ-301, rete): le frecce di fuoco e di ghiaccio dell'arciere (§7.6 «I proiettili», «Le frecce da incoccare»):
+> `nocks` in `abilita.json` e `Core/Rules/Combat/ArrowNock`, gli effetti `burn` e `freeze`, `standIn` in `proiettili.json`. Protocollo invariato (38).
+>
+> **Versione 1.64** (18/12/2026, card SNZ-302, interfaccia): l'HUD delle abilità e degli stati (accanto a «L'icona dell'attenzione», «Le icone degli stati»):
+> `Core/Rules/Combat/AbilityDial`, `StatusDial` e `Drain` dicono come si vedono; `UI/CombatHud.Abilities` e `UI/StatusPainter` le mostrano. Protocollo invariato.
+
+> **Versione 1.62** (18/12/2026, card SNZ-290, SD-0 del server dedicato): la persona approva `docs/proposte/SERVER_DEDICATO.md` con le
+> risposte del 18/12 (server Linux con IPv4 fisso; mondo fermo senza giocatori; sul server una partita nuova; si entra sempre col relay,
+> nessuna porta aperta sul server). **A-46 sostituisce A-03**: l'ospite autorevole è un giocatore **oppure il gioco in modalità server**,
+> senza finestra e senza personaggio, che apre la sua partita sul relay come **partita fissa**. Ritocchi in §2, §6.1, §6.2, §6.4, §6.5,
+> §6.6, §7.1, §8.2. La modalità server, il pacchetto e la forma del relay (SD-11) restano specificati nella proposta (§2-§6.4, §8).
+>
+> **Versione 1.65** (18/12/2026, card SNZ-339, AG-0): la persona approva `docs/proposte/AGGIORNAMENTI_GIOCO.md` revisione 3
+> (strada T). Nuova **§12 Aggiornamenti del gioco**: le release del repository privato con un token per amico, la firma
+> ECDSA P-256 in DER (K-1), il manifesto e l'ordine dei controlli, le chiamate a GitHub, la sostituzione su Windows, i rischi
+> accettati (verifica in due passi spenta). Decisione **A-47**; `JoinReply` porta `serverGameVersion` (§6.5, §12.2); modulo
+> `Core/Update` in §11.4. In REQUISITI: D-94, RF-126. La proposta resta come allegato.
 
 ## 0. Requisiti che guidano l'architettura
 
@@ -305,10 +330,17 @@
 
 ## 2. Modello di rete
 
-- **Ospite autorevole (listen server)**: l'ospite gioca e insieme simula la partita; gli altri sono
-  client. Niente server dedicato, niente lockstep deterministico (A-03).
-- **Niente migrazione dell'ospite a caldo**: se l'ospite cade, gli altri tornano al menu (RF-06); il
-  cambio di ospite avviene fra due sessioni grazie alla copia condivisa (D-34, §6.5).
+- **Ospite autorevole** (A-46, dalla 1.62; prima A-03): chi simula la partita è **un giocatore che
+  ospita** (listen server: gioca e insieme simula) **oppure il gioco in modalità server** (il server
+  dedicato: lo stesso gioco avviato con `--headless -- --server`, senza finestra e senza personaggio, su
+  una macchina Linux sempre accesa; `docs/proposte/SERVER_DEDICATO.md` §2). Gli altri sono client, e le
+  regole d'autorità (§6.1) sono le stesse nei due casi. Niente lockstep deterministico.
+- **Il server dedicato passa sempre dal relay** (A-46): non apre nessuna porta in ingresso; apre la sua
+  partita su `sanzen-relay` come l'ospite di oggi, ma come **partita fissa**, con una chiave del server e
+  un codice d'invito che non cambia fra un riavvio e l'altro (§6.2). Il tempo scorre solo con almeno un
+  giocatore collegato (§6.4).
+- **Niente migrazione dell'ospite a caldo**: se l'ospite cade, o il server si ferma, gli altri tornano al
+  menu (RF-06, §6.6); il cambio di ospite avviene fra due sessioni grazie alla copia condivisa (D-34, §6.5).
 - **Trovarsi oltre il NAT** (A-07, A-27, dalla 1.3): fra case diverse il collegamento passa per il
   **relay** `sanzen-relay` sul server di BroTeam: un servizio che inoltra i datagrammi ENet fra
   l'ospite e i client **senza leggerli**, così nessuna porta si apre sui router di casa e funziona con
@@ -316,7 +348,7 @@
   gruppo**; il **codice d'invito formato 2** porta l'indirizzo del relay e il segreto della partita, e
   chi entra non configura nulla (§6.2). In **rete locale** si gioca diretto; dove **UPnP** riesce,
   il diretto resta possibile col codice di formato 1. L'ospite resta autorevole: il relay non simula
-  niente e non è un server di gioco (A-03). Tailscale e ZeroTier **non** sono più il ripiego
+  niente e non è un server di gioco (A-46). Tailscale e ZeroTier **non** sono più il ripiego
   consigliato; l'`ip:porta` scritto a mano resta accettato. Il punch-through (solo punto d'incontro,
   RELAY.md §4) non si fa ora. Steam resta il passo naturale per una pubblicazione futura, come altro
   trasporto (§6.2, Appendice A).
@@ -390,7 +422,7 @@ persona imposta: nessun percorso di macchina nel repository.
 
 ## 6. Rete
 
-### 6.1 Ruoli e autorità (A-03, A-04)
+### 6.1 Ruoli e autorità (A-46, A-04)
 
 | Cosa | Chi decide |
 |---|---|
@@ -426,6 +458,11 @@ Com'è fatto (`gioco/src/Net/MatchCombat`, uno per PC; le RPC sono di `MatchSync
   `HealthUpdate` (11: la vita di un combattente, la sua massima (SNZ-94, `protocolVersion` 7) e chi l'ha colpito se è un
   colpo, e dalla SNZ-190 che cosa ha fatto lo scudo, `Guard`), a tutti a ogni cambio e tutte a chi entra; `ProgressUpdate` (12: livello ed esperienza), a ognuno i suoi; `AbilityUsed` (13: chi ha usato che cosa, e dalla SNZ-20
   la mira e la carica con cui l'ospite l'ha decisa), agli altri client, solo per mostrare il gesto e il proiettile (§7.6 «I proiettili»).
+- **Gli stati** (SNZ-298, `protocolVersion` 38): li decide l'ospite (`CombatStatuses`, sul combattente). `StatusUpdate` (32, ospite → client, RPC
+  `ShowStatus`) dice i secondi che restano a ognuno, le cariche del gelo e chi protegge, a tutti quando uno è messo, rinnovato, finito o tolto
+  (`CombatStatuses.Version`), e quelli in corso a chi entra; il client li mette sul combattente (i nemici, il suo personaggio) o a parte per i
+  compagni (`MatchCombat.StatusesOf`) e li lascia scendere da sé, senza danno. I colpi della bruciatura arrivano con `HealthUpdate.Burn`; il colpo
+  preso da chi protegge con `HealthUpdate.Guard` a `Covered`.
 - **Le espressioni** (SNZ-147, `protocolVersion` 15): `FaceRequest` (15, client → ospite, RPC `AskFace`: espressione, per quanto, sguardo, per
   quanto parla) vale solo per il personaggio di chi chiede; l'ospite guarda ID, durata (al più `face.maxSeconds`) e sguardo, e non ne accetta una prima di
   `face.requestSeconds` dalla precedente (`FaceRequests`); `FaceShown` (16, ospite → client, RPC `ShowFace`) dice di chi è: il peer, o il numero dell'entità per
@@ -634,6 +671,14 @@ Steam si aggiungerà come altra implementazione, senza toccare il resto.
   più, e il client il cui `JOIN` il relay ha rifiutato per partita al completo lo sa con `ASK` e legge
   «Partita al completo, riprova tra poco» (relay/README.md, «Il protocollo in breve»).
 - Il traffico ENet resta in chiaro, come nel diretto; il relay non lo legge.
+- **La partita fissa del server dedicato** (A-46, dalla 1.62; card SD-11): il server non usa `OPEN` né
+  la chiave del gruppo, ma apre col messaggio `CLAIM` e una **chiave del server** propria una partita il
+  cui numero e segreto stanno nella configurazione del relay (`fixedMatches`); la rinnova con `RENEW`
+  ogni ora (affitto di 12 ore invece della chiusura dopo 12 ore), e un `CLAIM` valido la riprende dopo un
+  riavvio. Così il **codice d'invito** del server è di formato 2, con `0.0.0.0:0` come indirizzo di rete
+  locale (il client va subito al relay), e **non cambia**. 4 legami, fuori da `maxMatches`; versione del
+  protocollo del relay 3. La forma intera, i tentativi del server e le condizioni di sicurezza S-1 … S-8
+  sono in `docs/proposte/SERVER_DEDICATO.md` §6.4, vincolante dalla review di SD-11.
 - [da verificare in R-1] (a) `socket_send` di Godot parte dal socket di ENet sia sull'ospite (modo
   server) sia sul client; (b) l'ospite ENet accetta 3 peer dallo stesso IP con porte diverse; (c) un
   datagramma non ENet in arrivo sull'ospite è scartato in silenzio. Se R-1 ne smentisce uno, questo
@@ -712,6 +757,13 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
   comparsa/sparizione dei nodi di `MultiplayerSpawner` va filtrata per luogo].
 - Ambiente e luce (cozy/cupo, RNF-04; giorno/notte) li applica ogni macchina in base al luogo del
   **proprio** giocatore: sono solo visivi.
+- **Il server dedicato** (A-46, dalla 1.62) non ha un personaggio e non sta in nessun luogo: tiene
+  costruiti **solo i luoghi in cui c'è almeno un giocatore collegato**, e nessuno a server vuoto. Le
+  regole che oggi guardano «il luogo dell'ospite» (il terreno di §6.1, «In verticale»; i due luoghi fissi
+  di «Com'è oggi») sul server guardano i luoghi dei giocatori [da verificare in SD-1]. **Il tempo si
+  ferma** quando esce l'ultimo giocatore e riparte all'ingresso del primo (D-23, D-85; `pauseWhenEmpty`):
+  «a partita aperta» vuol dire, sul server, «con almeno un giocatore collegato». Non ci sono luoghi di
+  prova (F6, F7) né comandi di prova.
 - **I luoghi di prova in gruppo** (SNZ-130, `protocolVersion` 20). I luoghi campione (F7 il campo con la piazza, F6 il dungeon) sono un
   comando di prova, e in gruppo li ha solo chi ospita, perché è lui che controlla dove sta ognuno: un client che li preme legge un avviso
   («In gruppo i luoghi di prova li sceglie chi ospita»), e non va da nessuna parte. L'ospite va all'inizio del luogo e ci porta tutti
@@ -744,13 +796,27 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
 - A ogni salvataggio l'ospite serializza la partita (JSON, §8), la comprime (gzip), ne calcola lo
   SHA-256 e la invia a ogni client presente come messaggio affidabile, a blocchi da 32 KB. Il client
   ricompone, verifica l'hash e la scrive con la stessa scrittura atomica dell'ospite (temporaneo, poi
-  sostituzione, T-008); la partita compare così nel suo «Continua».
+  sostituzione, T-008); la partita compare così nel suo «Continua». **Questo invio è di T-012, che non è
+  ancora fatta**: oggi il client non riceve la partita e non la scrive sul suo disco (riceve solo il suo
+  personaggio, `CharacterOffer`). **Quando si farà** (decisione della persona del 18/12/2026, D-1 di
+  SNZ-305: «No, nascondili»), la copia data a un client **non porta il `memberId` degli altri
+  giocatori**, né in `members` né in `characters`: li tengono solo l'ospite e il server, e al client
+  arriva al più un alias che non serve a entrare al posto di un altro. Lo controlla già `test-membri`
+  (SNZ-306): ogni client scrive tutto ciò che riceve, e né lì né nella sua cartella dei salvataggi deve
+  comparire il `memberId` di un altro.
 - **Ingresso** (handshake, primo messaggio): il client manda `gameVersion`, `protocolVersion`,
   `contentHash` (§11.5), `memberId`, nome, `campaignId` e `revision` della sua copia (se ce l'ha).
   L'ospite risponde, nell'ordine: «Versione diversa» se `gameVersion` o `protocolVersion` non
-  coincidono; «Dati di gioco diversi» se non coincide `contentHash` (A-26); «Partita piena» con 4 giocatori (RF-02); se la copia del
+  coincidono (dalla 1.65 la risposta porta anche `serverGameVersion`, la versione dell'ospite, e la sua
+  forma non cambia più: §12.2, A-47); «Dati di gioco diversi» se non coincide `contentHash` (A-26); «Partita piena» con 4 giocatori (RF-02); se la copia del
   client è più recente, avviso a entrambi (T-012) e attesa della conferma dell'ospite; altrimenti
   accoglie (personaggio esistente o creazione, T-011).
+- **Sul server dedicato** (A-46, dalla 1.62): i 4 posti sono **4 client**, perché il server non è un
+  giocatore; chi non è in `members` è rifiutato con «Questa partita non accoglie nuovi giocatori» quando
+  il server non accoglie nuovi membri (`acceptNewMembers` falso, codice di rifiuto nuovo, dopo i
+  controlli di versione, dati e posti); non c'è nessuno che confermi una copia più recente del client
+  (T-012): **vince la copia del server**, il client legge un avviso ed entra nella partita del server,
+  e la sua copia resta sul suo PC. Il resto dell'ingresso è uguale (SERVER_DEDICATO.md §4.2, §4.3).
 - **Identità del membro**: al primo avvio il gioco genera un `memberId` (UUID) e lo salva nelle
   impostazioni locali; il personaggio è legato al `memberId` (RF-04). Non è un'autenticazione: tra
   amici basta (A-09). Dalla T-011 un `memberId` entra una volta sola: chi si presenta con quello di un
@@ -883,6 +949,42 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
   l'icona e «posseduti/richiesti» (in rosso dove mancano), i valori del prodotto confrontati con ciò che si indossa
   (`Rules/Inventory/ItemComparison`), il deposito e lo zaino: dal deposito si trascina nello zaino, o «Nello zaino».
 
+  **Il lavoro a mano** (SNZ-275, `protocolVersion` 40, MINIGIOCO_FABBRO §6). Decide l'ospite, come per la lavorazione; da soli questo PC,
+  con lo stesso codice (`Net/MatchItems.Handwork`). L'interfaccia del minigioco (SNZ-276) chiama `Gameplay/IHandwork`: `StartHandwork`,
+  `Pour`, `FinishHandwork`, `AbortHandwork` e `ShowGesture`, e ascolta `HandworkAnswered`, `GestureSeen` e `WorkChanged` (`WorkAt` dice chi
+  lavora a una struttura). Il client giudica i gesti col suo orologio (`HandworkRules`, un colpo a ±0,08 s non regge il ritardo) e li manda
+  come numeri, fase per fase (`NetHandworkPhase`: i gesti e i secondi della fase); l'ospite calcola i punteggi (`HandworkRules.ScoreOf`), il
+  grado e l'esperienza, e controlla col suo orologio, da quando ha risposto alla richiesta prima, che le fasi siano durate almeno il loro
+  minimo (`HandworkRules.LeastSeconds`, contando ogni gesto riuscito al primo istante della sua finestra): il client comincia la fase dopo
+  alla risposta, così il ritardo della rete allunga e non accorcia. Gesti in più o in meno, numeri impossibili o fasi troppo brevi hanno il
+  no `crafting_handwork_rejected` e il lavoro resta com'era (`HandworkWork.Pour`/`Finish`). I messaggi: `HandworkStart` (32: l'ospite
+  controlla job, portata, materiali con la grande cassa, deposito con posto e struttura libera, `CraftingRules.CanStartHandwork`, e risponde
+  col seme dei segni; niente si toglie), `HandworkPour` (33: la prima fase, la colata; `CraftingRules.TakeMaterials` toglie i materiali meno
+  il risparmio dallo zaino e poi dalla grande cassa, e si salva una volta sola col lavoro aperto; se i materiali non ci sono più il lavoro si
+  chiude con `crafting_missing_materials`), `HandworkFinish` (34: le fasi dopo la colata; `CraftingRules.Deliver` mette il prodotto col suo
+  grado nel deposito e pubblica `ItemCrafted` con l'`Experience` del grado), `HandworkAbort` (35: prima della colata niente, dopo un Comune
+  con l'esperienza del clic), `HandworkAnswer` (36: la risposta, col passo, il no, se il lavoro è ancora aperto, il seme, il grado, il
+  punteggio, l'esperienza e i materiali tolti) e `HandworkBusy` (37: chi lavora a una struttura e che cosa, a tutti a ogni cambio e a chi
+  entra, `MatchItems.WelcomeHandwork`). Finché uno lavora, la struttura e il suo deposito sono suoi: la lavorazione col clic, il deposito e un
+  secondo lavoro a mano hanno il no `crafting_structure_busy`, e chi lavora ha un lavoro alla volta. I gesti che vedono gli altri (il mantice,
+  la colata, i colpi, l'immersione, i segni, col loro esito: `Rules/Crafting/HandworkGesture`) sono due numeri su RPC senza conferma
+  (`ShowHandworkGesture` verso l'ospite, `SeeHandworkGesture` verso gli altri): l'ospite li passa solo da chi ha un lavoro aperto e solo a chi
+  è nello stesso luogo. Chi esce o cade col lavoro aperto lo chiude come *Smetti* (`MatchItems.ForgetHandwork`); quello dopo la colata sta
+  nella partita (`openHandwork`, §8.2) e, se l'ospite chiude prima, al prossimo avvio diventa un Comune nel deposito
+  (`MatchItems.CloseSavedHandwork`). La prova è `strumenti/test-fucina` (§9.6).
+  **L'interfaccia del lavoro a mano** (SNZ-276, MINIGIOCO_FABBRO §2-§7). «Lavora a mano» (Y) sta accanto a «Lavora» nella lavorazione, per le
+  ricette con `handwork`; `UI/HandworkScreen` chiede di cominciare e, al sì, chiude la lavorazione e tiene il focus fino alla chiusura
+  dell'esito. Le regole del minigioco stanno in `Rules/Crafting/HandworkPlay` (Sanzen.Core: il mantice, la colata, l'anello, il raffreddamento,
+  i segni, la posa, la postazione e lo stadio del pezzo, i gesti da mostrare; i rapporti di fase che si mandano all'ospite); il nodo legge i
+  comandi `craft_act` e `craft_up/right/down/left`, fa avanzare il gioco e mostra. Il personaggio resta in prima persona
+  (`ThirdPersonCamera.IsAtWork`, lo sguardo da `SetWorkLook` con gli angoli delle pose di ELENCO.md) e scivola da una postazione all'altra senza
+  camminare (`PlayerController.WorkPose`, al più alla velocità della corsa, che l'ospite accetta): le postazioni sono i pezzi d'arredo del
+  luogo più vicini al segno della struttura (`World/HandworkStations`; quali pezzi, le distanze e gli sguardi in `handwork_screen.tscn`).
+  Busto e braccia fanno le clip `forge_*` di `base_fucina` (`CharacterMotion.PlayForge`, sopra la locomozione come la mappa); martello, pinza,
+  pezzo, crogiolo, scintille e vapore sono `Gameplay/HandworkBody` (`handwork_body.tscn`), uguali per chi guarda da fuori
+  (`Gameplay/HandworkWatch`, dagli eventi `GestureSeen` e `WorkChanged`). Gli indicatori (`UI/HandworkGauge`, tipo di tema `HandworkGauge`)
+  sono pannelli che cambiano misura, senza allocare a ogni fotogramma. La prova è `HandworkCheck` (§9.5).
+
   **La console di prova** (SNZ-213, `protocolVersion` 26, dopo il 25 della lavorazione). Coi comandi di prova il tasto sotto Esc apre la
   riga di `UI/DebugConsole`; i comandi stanno in una tabella sola, `World/DebugCommands` (una riga e una funzione), e la riga la legge
   `Core/Common/Commands` (`CommandLine`, il completamento e `CommandHistory`), sui nomi che ci sono: i `.livello` letti all'avvio, le specie
@@ -928,6 +1030,11 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
 - L'ospite che esce: salva e chiude la sessione, i client tornano al menu con «L'ospite ha lasciato la
   partita» (RF-06). Dalla T-011 il salvataggio della chiusura porta anche i personaggi dei membri ancora
   dentro, ognuno dove l'ospite l'ha visto l'ultima volta. Un'uscita improvvisa dell'ospite lascia valida l'ultima copia ricevuta da tutti.
+- **Il server dedicato che si ferma** (A-46, dalla 1.62; Ctrl+C, chiusura del servizio, comando
+  `chiudi`): salva coi personaggi ancora dentro, come l'ospite che esce, e chiude; i client tornano al
+  menu con «Il server si è fermato» (un'informazione in più nell'ultimo messaggio). Se cade di colpo vale
+  l'ultimo salvataggio, al più vecchio di `autosaveMinutes` (§8.2). Quando esce l'**ultimo** giocatore il
+  server salva e il tempo si ferma (§6.4), ma la partita resta aperta sul relay.
 
 ### 6.7 Prova tecnica sulla rete (A-15)
 
@@ -971,6 +1078,10 @@ Sanzen/
 │  ├─ relay.esempio.json         configurazione d'esempio, senza chiavi (la vera sta sul server)
 │  └─ README.md                  runbook: avviare, fermare (l'interruttore), cambiare la chiave,
 │                                log, aggiornare, tornare alla versione precedente
+├─ server/                       dalla 1.62 (A-46, SD-3): i file del pacchetto del server dedicato,
+│                                senza segreti: avvia-server.sh, sanzen-server.service,
+│                                server.esempio.json, ISTRUZIONI.md; strumenti/pacchetto-server li
+│                                mette accanto all'esportazione Linux in build/
 ├─ strumenti/                    script di build, test, prove di rete (PowerShell + sh)
 └─ build/                        uscita delle build (non versionata)
 ```
@@ -1285,7 +1396,8 @@ caricamento e della schermata degli errori (`sfondo.tscn`) e il mirino (`mirino.
   `WarningLabel`, `SmallLabel`, `CodeLabel`, `HudLabel`, `BannerLabel`, `InviteLabel` (il «Lotto libero»), `LoadingLabel`; l'invito
   d'interazione (SNZ-217): `InviteList`, `InviteRow`, `InviteRowChosen`, `InviteText`, `InviteTextChosen`, `InviteKey`; pannelli: `MenuFrame` (la
   cornice dietro al menu principale, `UI/MenuFrame`), `InventoryPanel`, `HudFrame`, `ForgeBand`; barre e tasti: `HealthBar`,
-  `SlotButton`, `PotionSlot`; i numeri del danno (SNZ-225, `DamageNumbers`): `DamageEnemyLabel`, `DamageAllyLabel`, `DamageHealLabel`,
+  `SlotButton`, `PotionSlot`; le cornici del grado degli oggetti (SNZ-272): `ItemGradeCommon` (vuota), `ItemGradeGood`, `ItemGradeFine`,
+  `ItemGradeMasterwork`; i numeri del danno (SNZ-225, `DamageNumbers`): `DamageEnemyLabel`, `DamageAllyLabel`, `DamageHealLabel`,
   `DamageParryLabel`, `DamageDodgeLabel`. I segni dei compagni (`MarkPainter`) leggono colori e misure dal tipo `MarkPainter`. Le costanti di
   impaginazione (`separation`, margini) restano nelle scene.
 - **I controlli**: tasti coi cinque stati (normale, sopra, premuto o acceso, disattivato, focus), `OptionButton` con la sua
@@ -2023,6 +2135,11 @@ Le regole della sintassi:
   est o verso sud), `luce <x> <strato> <z> <forza> <portata> [ombra]` (una luce senza pezzo), e col solo posto `inizio`,
   `portale`, `ingresso_dungeon`, `nemico`, `bottino`, `distruttibile`, `nodo_minerale`, `nodo_erba`, `lotto`, `letto`, `baule`,
   `grande_cassa` (SNZ-254, qui sotto);
+  `punto <x> <strato> <z> <nome>` è un punto con un nome (SNZ-40), che un sistema cerca per nome; quelli della sala del boss hanno la
+  loro parola (`BossPoints`, qui sotto): `boss <x> <strato> <z> [0|90|180|270]`, `rinforzo <x> <strato> <z>`,
+  `chiusura <x> <strato> <z> [larga <celle>]` (sul bordo della stanza, col lato del bordo; 2 celle se non è scritto) e
+  `portale_vittoria <x> <strato> <z>`. Una copia può dire in coda il suo gruppo, `… [luce …] gruppo <nome>` (SNZ-40: `gruppo buio`, le
+  luci che il Buio del boss spegne; in gioco il nodo della luce sta nel gruppo `luci_<nome>`);
   `lotto <x> <strato> <z> [0|90|180|270]` ha anche la rotazione dell'edificio che ci si costruisce (SNZ-26; senza, 0);
   `mercante <x> <strato> <z> <mercante>` dice anche chi è, con l'id di `mercanti.json` (SNZ-30), e `struttura <x> <strato> <z> <struttura>`
   quale struttura, con l'id di `strutture.json` (SNZ-27: l'incudine della Fucina, `StructureInteraction`, invito «Lavora: Fucina»). Per ora si
@@ -2156,6 +2273,15 @@ combattente di `Sim/EnemyCombatants` (vita, danno, riduzione e abilità dello st
   (`ReplicationMode.OnChange`, al più a 20 Hz con `DeltaInterval`), coi peer del filtro di visibilità dello stato. Sul client arriva subito, senza
   l'interpolazione della posizione, in `Enemy.Mark`, che la scrive in `Enemy.Awareness`: `AwarenessMarks` la legge come sull'ospite. Calmo, il nemico non
   manda niente; mentre l'icona cresce o si svuota cambia al più 20 volte al secondo, un byte di valore per volta (più l'intestazione del sincronizzatore).
+- **Le icone degli stati** (SNZ-302, docs/ABILITA_CLASSE.md §7): accanto all'icona dell'attenzione, entro la stessa `awareness.showDistance`, una per stato
+  (provocato, in fiamme, congelato, il gelo del boss coi puntini delle cariche, temprato col fiocco spento), in fila e centrate sopra la testa; da provocato lo scudo
+  rosso sta al posto dell'icona dell'attenzione. Quali e quanto è pieno l'arco li dice `Core/Rules/Combat/StatusDial` dagli stati del combattente (`CombatStatuses`, che
+  sul client arrivano con `StatusUpdate`): l'arco si svuota dal tempo visto alla partenza (`Drain`), perché chi guarda sa solo quanto resta. Le disegna
+  `UI/StatusPainter` (tipo di tema `StatusPainter`) con le icone di `asset/icone/abilita/stato_*.png`, o un tondo del colore dello stato finché mancano. Lo stesso
+  pittore mostra nell'HUD, sotto la vita di chi gioca, «protetto» quando un compagno lo protegge (non lo scudo che uno alza da sé). L'HUD ha a sinistra della vita le due
+  abilità dei posti (`UI/CombatHud.Abilities`, tipi `HudAbilities` e `HudAbility…`): l'immagine di `asset/icone/abilita/<id>.png` (o un quadrato del colore
+  dell'effetto), il tasto sotto, dal dispositivo usato per ultimo (col controller `hud.ability.chord`, «LB+X»), l'ombra della ricarica dal basso coi secondi, grigia
+  se non partirebbe, il bordo arancio o azzurro sulla freccia incoccata (`Core/Rules/Combat/AbilityDial`); col dorsale tenuto le icone si ingrandiscono.
 - **L'attacco**: il cervello lo chiede entro `enemies.attackReach` della portata dell'attacco, la prima abilità dello stadio (con la strada del balzo: `EnemyAttack.Reach`);
   se l'abilità è pronta il nemico si ferma e prepara il colpo, girato verso il bersaglio, fino all'istante dell'abilità (`windupSeconds` in `abilita.json`, l'istante
   del colpo dell'animazione `attack` in `asset/ELENCO.md`; senza, `enemies.windupSeconds`), poi colpisce con la sua abilità come i giocatori (`AbilityCaster`,
@@ -2478,6 +2604,15 @@ col nome del bioma; l'unico è `room_graph` (`RoomGraphComposer`).
   - restano l'`inizio` dell'ingresso, i portali (la discesa del passaggio), le luci; i punti `nemico` con una specie, che è l'`Id` del
     marcatore; i punti `bottino` pieni con l'oggetto (`Id`) e quanti (`Count`), scelti col seme fra il `loot` del tema; i punti
     `distruttibile` pieni con un oggetto di `pieces.breakables` del tema, messo lì come copia. Le uscite delle stanze non sono uscite del luogo.
+  - **il boss (SNZ-40)**: la stanza `boss` dell'ultimo piano ha il boss del bioma (`biomi.json` `boss`, una specie con uno stadio
+    `"rank": "boss"` e il blocco `boss` di `specie.json`), sul punto `boss` della stanza o, senza, sul suo primo punto `nemico` libero
+    (la sala del primo dungeon è `stanze/cera/cr_trono_dei_lumi`, SNZ-353). Gli altri punti della sala (`BossPoints`): `rinforzo` (uno o
+    più, da dove arrivano i goblin dell'Editto, i più vicini al boss; senza, attorno a lui); `chiusura` (il vano che la grata sbarra alla
+    prima mossa del boss e riapre quando cade, su ogni PC, `BossGrate`; senza, la soglia); `portale_vittoria` (dove si apre il portale
+    quando muore; senza, dove era comparso); `soglia_boss` lo scrive il montaggio, all'uscita della stanza usata (il comando «boss» della
+    console porta lì). Il Buio spegne le luci del gruppo `buio` entro `dark.reachMetres` dal boss; se la sala non ne ha, ogni luce entro
+    quella portata che non stia su un corpo. Ucciso il boss, il portale porta tutti a `biomi.json` `exitTo` (oggi `citta`), come
+    l'`inizio` del piano 1.
 
   Il piano lo controlla `LevelCheck` come ogni luogo al chiuso (la prova di livello 1 `FloorAssemblyTests`: soffitti, muri, corridoi e la
   discesa raggiungibile dall'ingresso). In gioco lo apre `LevelTrial` (il comando «piano N» della console di prova, e la discesa), sotto
@@ -2610,6 +2745,34 @@ non lo fermano. Se non trova niente, il punto è in fondo al raggio. Da lì la d
   fianchi e le teste (non dalla camera), così chi sporge da uno spigolo o da un muretto si colpisce. La fermano le
   cose dello strato `camera` (§7.3); compagni, altri nemici, distruttibili e pezzi con `blocksCamera: false` no. Per un
   client parte dall'ultima posizione buona, come la portata. Ogni `Hurtbox` è una capsula in piedi nel figlio `Collision`.
+- **Attorno** (`circle`, SNZ-299, il turbine) la mira non conta: il cerchio è un cilindro col centro sul petto, largo `radius` e alto
+  `height` sopra e sotto, tutto il giro; il muro lo ferma come in mischia, e per un client ha la stessa portata in più (`remoteReachTolerance`).
+  **Le abilità a colpi** (`pulses`, `durationSeconds`, `paceShare` in `abilita.json`): all'uso partono ricarica, stamina e il loro tempo
+  (`Combatant.Pulses`, `AbilityPulses`), e lo scudo si abbassa; a ogni istante di `pulses`, chi decide (da soli questo PC, in rete l'ospite,
+  dall'ultima posizione buona della pedina: `AbilityCaster.Origin`) cerca di nuovo la forma e applica il colpo (`AbilityService.Pulse`), con gli
+  effetti che valgono a quel colpo (`EffectDef.AppliesOn`: `knockback` con `lastPulse` solo all'ultimo). Finché dura si va a `paceShare` del passo,
+  senza correre e senza scudo; lo scatto, il KO, la morte e il congelamento la fermano, e i colpi che restano non partono. Il client la mostra
+  col suo tempo, senza colpi, e la ferma se l'ospite la rifiuta. Gli altri la vedono da `AbilityUsed`, col gesto dei dati (`gesture`, o il colpo
+  di sempre per chi non ha la clip); i danni arrivano con `HealthUpdate`, e la spinta (`CombatantKnockedBack`, che muove il nemico sull'ospite) con
+  la posizione del nemico: nessun messaggio nuovo.
+- **Verso un compagno** (`ally`, SNZ-300, il balzo del protettore, docs/ABILITA_CLASSE.md §2 e D2): un'abilità a colpi col colpo
+  all'atterraggio (`durationSeconds` = l'ultimo di `pulses`). All'uso `GuardianLeap.Plan` (Core) dice dove porta: il compagno vivo più vicino al
+  mirino entro `range`, senza muri in mezzo e al più `maxRise` più in alto, e l'arrivo a `landGap` da lui dalla parte del nemico più vicino; senza
+  compagni `soloMetres` in avanti. Chi c'è attorno lo misura `LeapScout` (le pedine, il personaggio di qui, i nemici, un raggio contro i muri), senza
+  allocare: lo usa anche lo scudo vuoto sul compagno che si sceglierebbe (`ShelterMarks`). Il corpo vola ad arco (`arcHeight`,
+  `GuardianLeap.Velocity`, `PlayerController.Leap`); in volo non si attacca, non si scatta e non si usa l'altra abilità (`AbilityPulses.IsLeaping`).
+  All'atterraggio chi decide cerca attorno al punto (`TargetFinder.Around`, fin dove arrivano gli effetti: `EffectDef.Reach`) e applica `taunt`
+  (lo stato «provocato»: il cervello `chaser` insegue e attacca solo chi l'ha provocato, senza ritirarsi né girare alle spalle) e `guard_ally`
+  (chi balza protegge sé, con lo scudo alzato da solo, `Combatant.IsWarding`, e il compagno più vicino all'arrivo entro `keepMetres`: i colpi
+  diretti a lui li prende chi protegge, ridotti come dallo scudo, da ogni lato e senza stamina, in `Damage.Settle`). La protezione finisce se chi
+  protegge attacca, usa un'abilità, scatta o va KO, o se il compagno si allontana oltre `keepMetres`; la provocazione se chi l'ha messa va KO.
+  **In rete**, protocollo invariato (38) e nessun messaggio nuovo: il client vola da sé e in volo non manda la posizione; l'ospite, accettata la
+  richiesta, decide lui l'arrivo (coi compagni, i nemici e i muri che vede: un muro sulla strada ferma il balzo `landGap` metri prima,
+  `GuardianLeap.StopAtWall`) e lo aspetta per la durata del volo e `LeapGraceMsec` (`MatchSync.ExpectLeap`): vale solo una posizione sul volo
+  verso quell'arrivo (`GuardianLeap.OnTheWay`, col margine della rete), e arrivato lì la finestra si chiude; il resto lo giudica il controllo di
+  sempre, che riporta indietro un client che dice di essere arrivato altrove. All'atterraggio l'ospite mette la pedina dove l'ha deciso lui
+  (`MatchSync.Land`) finché non arriva lo stato del client. Gli stati viaggiano con `StatusUpdate`; il filo fra chi protegge e il compagno e lo
+  scudo sopra di lui li disegna `ShelterMarks` su ogni PC.
 - **A distanza** (`projectile`) la direzione ha anche l'**altezza**: va dal punto da cui parte il proiettile
   (sull'asse del corpo, a `launchHeight` metri dai piedi) al punto di mira. Dalla SNZ-20, per scelta della persona, il
   proiettile **cade per il suo peso**; si ferma al primo muro, pavimento o nemico, o dopo il suo tempo di volo; attraversa
@@ -2634,6 +2797,17 @@ si ferma sotto `restSpeed` m/s; `vanish` sparisce),
   di chi decide, come le altre forme; sul client che tira, lo stesso proiettile parte solo per farsi vedere (`AbilityCaster.Show`).
 - **Il tiro** del personaggio di questo PC è di `PlayerCombat`: se l'attacco base ha un proiettile, tenendo l'attacco si mira (si cammina a
   `combat.aimingPace`) e si tende, rilasciando si tira. Come si vede (la posa, la corda, la camera) è `BowAim`, che non decide niente.
+- **Le frecce da incoccare** (SNZ-301, docs/ABILITA_CLASSE.md §4-§6, D3): un'abilità di un posto con `"nocks": true` (solo con la forma
+  `projectile`) il suo comando non la chiede ma la mette sull'arco (`Core/Rules/Combat/ArrowNock`, lo stato di chi tira sul suo PC): il tiro
+  seguente chiede lei al posto dell'attacco base, una volta sola, e la ricarica e la stamina partono col tiro. Ripremendo torna la freccia normale,
+  l'altro comando passa all'altra; non si incocca ciò che adesso non partirebbe (`AbilityService.WhyNot`: in ricarica, senza la stamina che costa);
+  riponendo l'arco, da KO, da morti o con la stamina finita torna nella faretra; la carica resta. Gli effetti `burn` (`seconds`, `tickSeconds`,
+  `scalePerTick` del danno di chi tira, senza la riduzione del bersaglio) e `freeze` (`seconds`; dopo, temprato, e il boss col gelo, coi numeri di
+  `status`) mettono gli stati di §6.1 solo su chi il colpo raggiunge davvero (`Damage.Afflicts`: non i compagni, gli oggetti, i morti, i protetti
+  né chi lo schiva). Un proiettile senza la sua scena si vede con `standIn` (`ProjectileShot.LookPath`): le frecce speciali hanno quella di
+  sempre finché non arrivano i loro modelli; la freccia in cocca prende l'aspetto di quella che partirà, e `BowAim` mostra la clip `bow_nock` se
+  l'aspetto la ha. **In rete** nessun messaggio nuovo (protocollo 38): la richiesta è quella del tiro, con l'abilità incoccata; l'ospite tiene la
+  carica dal tiro di prima con qualunque freccia (`AbilityService.SinceShot`), e gli stati arrivano con `StatusUpdate`.
 - **In rete** il colpo lo decide l'ospite: la richiesta è quella di ogni abilità (§6.1), con la carica (`AbilityRequest.Draw`, tenuta fra 0
   e 1 e non oltre il tempo dal tiro di prima, `AbilitySlots.SinceUse`, col margine della ricarica, diviso `combat.chargeSeconds`: scritta a
   mano non tira più forte di un tiro carico del tutto, né carico del tutto a ogni ricarica), e l'ospite fa partire il proiettile dalla pedina, con la direzione e la
@@ -2659,11 +2833,20 @@ si ferma sotto `restSpeed` m/s; `vanish` sparisce),
 - L'ambiente è quello del luogo del giocatore locale (§6.4). `Forward+`, MSAA 4×, niente SSAO né illuminazione
   globale finché una misura non dice che ci stanno.
 
-**La luce dell'ora** (SNZ-23). `World/DayLight` modula ciò che l'ambiente del luogo ha di suo: alle 12:30 il luogo è quello disegnato in
+**La luce dell'ora** (SNZ-23). `World/DayLight` modula ciò che l'ambiente del luogo ha di suo: alle 12:30 il sole del luogo è quello disegnato in
 `scenes/world/ambienti/`. I momenti della giornata stanno in `gioco/dati/luce.json`; fra uno e l'altro si passa poco a poco, e
 `Data/Graphics/Daylight` dà la luce a ogni ora senza creare memoria. Di ogni momento: di quanto gira e quanto è alto il sole, la sua
-forza, il suo colore e quanto resta di quello del luogo, il suo alone, il colore che si moltiplica al cielo (da cui vengono anche la nebbia e
-la luce d'ambiente) e la forza della luce d'ambiente.
+forza, il suo colore e quanto resta di quello del luogo, quanto si vedono il suo disco e l'alone, la forza della luce d'ambiente e,
+dalla SNZ-271, i colori del cielo (in alto, all'orizzonte, sotto), delle nuvole (alla luce e in ombra) e quanto si vedono le stelle.
+
+**Il cielo** (SNZ-271). All'aperto è lo shader `asset/materiali/cielo.tres`: il colore dell'ora, le nuvole dipinte che scorrono col vento,
+le stelle e il disco della luce del luogo, che è la luna quando il sole non ha il colore del luogo (`DaylightLook.IsMoon`). La luce d'ambiente
+e la nebbia vengono dal cielo, ma nel passaggio della luce d'ambiente lo shader dà solo il colore: nuvole, stelle e disco non la cambiano.
+Il vento, quanto vanno e quanto coprono le nuvole stanno nell'oggetto `clouds` di `luce.json`. Le nuvole a voxel, provate, sono state
+tolte per scelta della persona (18/12/2026): restano solo quelle dipinte. Al chiuso non c'è cielo. È grafica locale, ma tutti vedono lo
+stesso cielo: colori e posto delle nuvole vengono dall'ora di gioco, che è di tutti. Le nuvole non usano `TIME`, che ricomincia ogni ora:
+di quanto la loro tela è scorsa lo dà `CloudSettings.PaintedShift` dai minuti di gioco (velocità per minuto di gioco), già dentro il periodo,
+e `DayLight` lo passa a ogni fotogramma; la tela si ripete ogni `PaintedPeriod`, quindi al giro non c'è salto.
 
 - Il sole di notte fa da luna: un sole solo, quindi nessun costo in più e gli stessi valori a ogni livello di grafica. Passa dall'altra parte
   del cielo quando la sua forza è 0, e lì anche l'alone è 0, se no nel cielo resterebbe un disco scuro.
@@ -2767,14 +2950,14 @@ Come sono fatti (SNZ-96):
 | `grafica.json` | I tre livelli di grafica e le misure di ombre e distanze (SNZ-96, §7.6). Non è una regola: non entra in `contentHash`. Un errore ferma l'avvio come negli altri file |
 | `luce.json` | La luce dei luoghi all'aperto a ogni ora (SNZ-23, §7.6). Come `grafica.json`: fuori da `contentHash`, e un errore ferma l'avvio |
 | `oggetti.json` | Definizioni degli oggetti: id, tipo (arma, armatura, pozione, risorsa, prodotto), misura nella griglia dell'inventario (`width` × `height`, da 1, non più grande della griglia; dalla SNZ-198), quanti in una pila (`maxStack`, da 1; armi e armature 1), valori, il modello da cui nasce l'icona (`model`, SNZ-199, §7.4); l'icona ha la misura `width` × `height`. Dalla SNZ-209 armi e armature dicono il loro posto dell'equipaggiamento (`slot`, obbligatorio: `head`, `neck`, `chest`, `legs`, `hands`, `feet`, `weapon`, `offhand`; un'arma solo `weapon` o `offhand`, un'armatura mai `weapon`) e i pezzi che si vedono addosso (`wear`, facoltativo: `socket` del corpo base e `model`, coi suoi colori, accanto ai pezzi della classe; uno uguale a quello che la classe ha già su quel socket non si ripete). Dalla SNZ-254 `deposit` (facoltativo): `true` o `false` se va da solo nella grande cassa del gruppo all'arrivo, al posto di ciò che dice il suo tipo (§7.5 «La grande cassa del gruppo») |
-| `classi.json`, `razze.json`, `job.json` | Classi con abilità, razza MVP, job con struttura |
+| `classi.json`, `razze.json`, `job.json` | Classi con abilità, razza MVP, job con struttura. Dalla SNZ-345 ogni classe ha l'albero, `tree` (D-90, RF-139): nodi `{ id, cost, requires?, effect }`, con `id` unico nella classe, `cost` in punti di quella classe (da 1), `requires` gli `id` di altri nodi dello stesso albero, ed `effect` di tipo `ability` (`ability`, da `abilita.json`), `modifier` (`stat`, `kind`, `value`, come i modificatori della classe: vale solo nelle run con quella classe, fonte `class_tree`) o `subclass` (`class`, un'altra classe di `classi.json`). Una sottoclasse nomina la madre con `parent` (che esiste, non è lei e non ci torna: `cycle`), e i potenziamenti sbloccati nell'albero della madre, e delle madri di lei, valgono anche nelle sue run (D5 di SNZ-346); testi `class.<classe>.node.<nodo>.name` e `.desc`. La validazione dice prerequisiti che non esistono, cicli (`cycle`) e costi non positivi, col nodo nel dettaglio. Il contenuto vero lo scrive il game designer; finché ND-05 e ND-07 non li usano, gli effetti `ability` e `subclass` si sbloccano e basta |
 | `vestiti.json`, `tinte.json` | L'aspetto del personaggio (SNZ-121, §7.4): vestiti, capelli e barbe (`id`, `part`, `model` o `null`, `dye` di partenza) e tinte (`id`, `use`, i quattro `tones`) |
 | `occhi.json`, `espressioni.json` | La faccia (SNZ-147, §7.4): le forme degli occhi (`id`, `model`, testo `eyes.<id>.name`) e le espressioni (`id`, le pose `brows`, `eyes` e `mouth`, `blinks`). I colori degli occhi sono in `tinte.json` con `use` `eyes`; lì anche `brows` sui capelli e `mouth` sulla pelle |
 | `azioni_faccia.json` | Che faccia fa chi compie un'azione (SNZ-152, §7.4): `id` dell'azione, `priority`, `faces` (in fila, `expression` e `seconds`) |
-| `strutture.json`, `ricette.json` | Strutture costruibili (costo, job, deposito, le categorie delle ricette `categories`: SNZ-253), ricette di Fucina e Laboratorio (con la loro `category`) |
+| `strutture.json`, `ricette.json` | Strutture costruibili (costo, job, deposito, le categorie delle ricette `categories`: SNZ-253), ricette di Fucina e Laboratorio (con la loro `category` e, facoltativo, il lavoro a mano `handwork` con le sue fasi `smelt`, `hammer`, `quench`, `sequence`: SNZ-274, MINIGIOCO_FABBRO §5.2) |
 | `mercanti.json` | Mercanti, cataloghi, soglie e premi di reputazione |
 | `dialoghi.json` | I dialoghi degli NPC (SNZ-308), uno per NPC, con l'`id` dell'NPC (oggi un mercante): `openings` (`node`, `when`: la prima che vale; l'ultima senza condizioni) e `nodes` (`id`, `choices`: `id`, `next` o niente per chiudere, `when`, `effects`). Condizioni (`type`): `time_of_day` (`from`, `to`), `job`, `class`, `race`; effetti: `open_shop`. I testi si ricavano: `dialogue.<npc>.<nodo>` e `dialogue.<npc>.<nodo>.<scelta>` |
-| `specie.json` | Specie e stadi (dalla 1.39): per stadio `visual`, `brain`, `baseStats` (vita, danno, riduzione, velocità), `senses` (vista, sguardo, udito, rinuncia, avviso, rancore), `abilities` (la prima è l'attacco), `loot` (oggetto, quanti, probabilità), `evolveAt` dal secondo, `body` (la capsula e gli occhi, dalla 1.42), `tactics` (schivate e riposizionamento, dalla 1.56); poi la regola della memoria della specie (T-046) |
+| `specie.json` | Specie e stadi (dalla 1.39): per stadio `visual`, `brain`, `baseStats` (vita, danno, riduzione, velocità), `senses` (vista, sguardo, udito, rinuncia, avviso, rancore), `abilities` (la prima è l'attacco), `loot` (oggetto, quanti, probabilità), `evolveAt` dal secondo, `body` (la capsula e gli occhi, dalla 1.42), `tactics` (schivate e riposizionamento, dalla 1.56), `rank` e `statusResist` (il boss e la resistenza agli stati, facoltativi, dalla 1.62); poi la regola della memoria della specie (T-046) |
 >
 | `specie.json` | Specie e stadi (dalla 1.39): per stadio `visual`, `brain`, `baseStats` (vita, danno, riduzione, velocità), `senses` (vista, sguardo, udito, rinuncia, avviso, rancore), `abilities` (la prima è l'attacco), `loot` (oggetto, quanti, probabilità), `evolveAt` dal secondo; poi la regola della memoria della specie (T-046) |
 | `pezzi.json` | Pezzi d'ambiente: modello o scena, che cosa fermano, ombra, luce, quanto si diradano (§7.5). Non hanno un nome a schermo, quindi nessun testo |
@@ -2815,7 +2998,8 @@ Campaign
   time: { gameDay: int, minuteOfDay: int, totalGameMinutes: long }        (SNZ-23)
   members:    [ { memberId, displayName } ]
   characters: [ { characterId, memberId, name, race, characterClass, job,
-                  level, experience, coins,
+                  level, experience, coins, jobExperience,
+                  classes: [ { class, points, unlocked: [ { node, cost } ] } ] (SNZ-345),
                   appearance: { skin, hair, hairDye, top, topDye, bottom, bottomDye, shoes, shoesDye, eyes, eyesDye, beard },
                   inventory: [ { x, y, item: ItemStack } ] (la griglia, SNZ-198),
                   equipment: { head, neck, chest, legs, hands, feet, weapon, offhand } (SNZ-209; prima { weapon, armor }),
@@ -2824,6 +3008,7 @@ Campaign
   baseCampGround: [ItemStack]                                                (SNZ-198)
   spentSpots: [ { key, readyDay } ]                                          (SNZ-34)
   chests: [ { key, gatheringId, week: long|null, items: [ { x, y, item: ItemStack } ] } ]  (SNZ-241)
+  openHandwork: [ { structureId, recipeId, characterId } ]                  (SNZ-275, i lavori a mano aperti dopo la colata)
   structureStores: [ { structureId, items: [ { x, y, item: ItemStack } ] } ] (SNZ-216, strutture non costruite)
   baseCamp:   { plots: [ { plotId, structureId|null, store?: [ { x, y, item } ] } ], sharedChest: [ItemStack] }  (T-025, T-026, SNZ-216)
   town:       { reputation: [ { merchantId, points } ] }                      (D-41)
@@ -2839,7 +3024,7 @@ Campaign
                   lootTaken: [ spawnPointId ], brokenBreakables: [ breakableId ],
                   corpses: [Corpse], groundItems: [GroundItem],
                   speciesMemory: [ { species, veteransLastExpedition: int } ] } ]  (T-047)
-ItemStack  = { itemInstanceId, itemId, quantity }
+ItemStack  = { itemInstanceId, itemId, quantity, grade }   (grade: common|good|fine|masterwork, SNZ-272)
 Corpse     = { corpseId, characterId, killerEnemyId|null, items: [ItemStack], coins, x, y, z,
                expiresAtMinute|null }
 GroundItem = { itemStack: ItemStack, x, y, z }
@@ -2926,6 +3111,35 @@ hanno la griglia (`store`), la settimana del piano in cui si sono riempite (`nul
 la mette vuota. La lettura controlla voce e pile come quelle dell'inventario; una pila senza un posto giusto va nel primo libero, e le pile di
 una voce che non è più una cassa aspettano in `baseCampGround`. La grande cassa del gruppo (SNZ-254) è una di queste casse, con la voce `group_chest`: nessuna versione
 nuova.
+**La versione 16 (SNZ-272)** aggiunge a ogni pila il suo grado di qualità, `grade` (`common`, `good`, `fine`, `masterwork`; MINIGIOCO_FABBRO §4.1):
+la migrazione dalla 15 lo mette `common` a ogni oggetto JSON con `itemInstanceId` e `itemId`, dovunque stia (zaino, equipaggiamento, corpi, terra,
+depositi, casse); un grado che non c'è rende la partita illeggibile. Il grado è dell'oggetto (`ItemPile.Grade`, `Data/Definitions/ItemGrade`): pile di
+gradi diversi non si impilano (`ItemRules`, `GridAim`), e il bonus del grado indossato (`inventory.grades` in `parametri.json`, per le armi il danno,
+per le armature la riduzione) lo somma `ItemRules.BonusOf`. In rete viaggia come testo in `NetItem.Grade` (`protocolVersion` 38): lo decide chi crea
+la pila, cioè l'ospite; una pila di un grado che non c'è non si legge, e un rapporto che ne ha una non si tiene. Il nome a schermo lo dice col testo
+`inventory.grade.<grado>` (il Comune è il nome e basta) e la pila ha la cornice del tipo `ItemGrade<Grado>` del tema «Forgia» (`UI/ItemGradeFrame`). La
+console di prova lo chiede con `dai ‹oggetto› [quanti] [grado]`.
+**La versione 17 (SNZ-273)** aggiunge a ogni personaggio l'esperienza del suo job, `jobExperience` (MINIGIOCO_FABBRO §4.3): la migrazione dalla 16 la mette 0; un
+numero negativo rende la partita illeggibile. Si conta soltanto (livelli e sblocchi del job non ci sono: D-3). Vive nel `CharacterProgress` accanto al livello e
+all'esperienza, e `CharacterProgression.OnItemCrafted` (sottoscritto in `SimulationBuilder` all'`ItemCrafted` col suo `CrafterId`) dà `crafting.quickCraftExperience`
+a chi ha lavorato una ricetta, alla Fucina come al Laboratorio; `crafting.gradeExperience` (10/15/20/30 per grado) aspetta il lavoro a mano. In rete la decide l'ospite:
+viaggia in `NetCharacter.JobExperience` e in `ProgressUpdate.JobExperience` (`protocolVersion` 39). La scheda del personaggio la mostra (`inventory.job_experience`).
+**La versione 18 (SNZ-275)** aggiunge i lavori a mano rimasti aperti dopo la colata, `openHandwork: [ { structureId, recipeId, characterId } ]`
+(`Save/CampaignHandwork`, MINIGIOCO_FABBRO §6): la migrazione dalla 17 mette la lista vuota; una struttura o una ricetta che i dati non hanno rende la partita
+illeggibile. Li scrive chi decide a ogni salvataggio, coi depositi; alla lettura li chiude come un Comune nel deposito della struttura, con l'esperienza del clic per
+il personaggio. La struttura resta libera anche col deposito pieno: il Comune che non entra aspetta un posto (e resta in `openHandwork`), ed entra, con
+l'esperienza, appena dal deposito si prende qualcosa (`MatchItems.DeliverWaiting`). Un lavoro prima della colata non si salva: non ha tolto niente.
+**La versione 19 (SNZ-345)** aggiunge a ogni personaggio le sue classi, `classes: [ { class, points, unlocked: [ { node, cost } ] } ]` (`Save/CampaignClassStanding`,
+D-90): per classe i punti non spesi e i nodi sbloccati dell'albero, nell'ordine in cui si sono sbloccati, col costo pagato; la migrazione dalla 18 mette la lista
+vuota (che cosa diventano livelli ed esperienza lo dice ND-05). Una classe che i dati non hanno, una classe o un nodo ripetuti, punti negativi o un costo non
+positivo rendono la partita illeggibile; un nodo che l'albero non ha più no (gli alberi cambiano con gli aggiornamenti, commento 2689 della card): all'apertura si
+toglie, il suo costo torna ai punti non spesi della classe e una riga lo dice nel registro (`CampaignStore`, parametro `log`). In memoria stanno nel
+`CharacterProgress` (`ClassBook`, `Rules/Characters`), quindi restano alla morte e al reset come il resto della crescita (due progressi con gli stessi numeri
+sono uguali: `ClassBook` e `ClassStanding` si confrontano per valore, e nessun libro vale il libro vuoto); le regole sono in `ClassTrees`
+(sblocco coi punti e i prerequisiti, o il no col motivo: `class_tree_requires` «Serve prima: ‹nodo›», `class_tree_not_enough_points` «Punti insufficienti»). In
+rete decide l'ospite (`gioco/src/Net/MatchClasses`): il client chiede con `ClassNodeRequest`, l'ospite sblocca sulla crescita della sua simulazione, salva e
+risponde con `ClassNodeAnswer`; il libro nuovo viaggia in `ProgressUpdate.Classes` e, all'ingresso, in `NetCharacter.Classes` (`protocolVersion` 43). La prova
+di rete è in `test-gruppo` (`primo` chiede, l'ospite dà i punti e decide).
 **La versione 3 (T-015)** aggiunge `equipment: { weapon, armor }` (due `ItemStack|null`; la
 migrazione dalla 2 li mette a `null`) e la lettura rifiuta una pila con `quantity` ≤ 0, una pila da più
 di uno di un oggetto che non si impila, e nell'equipaggiamento una pila che non sia un oggetto solo del
@@ -2935,6 +3149,15 @@ può usare `Rules` (§11.4), il passaggio fra `ItemStack` e `ItemPile` sta in Go
 (`gioco/src/Gameplay/CarriedItems`). I campioni stanno in `core/Sanzen.Core.Tests/Save/Campioni/`. In Godot la cartella è
 `Boot/SaveLocation`: `user://`, o quella data dopo `--` con `--saves-dir=<cartella>`, che
 `strumenti/test-game` passa sempre (`build/prove-salvataggi`).
+
+**Il server dedicato** (A-46, dalla 1.62; SERVER_DEDICATO.md §2.3, §3): la cartella è `dati-server`
+(`--cartella=`), con `server.json`, `campaigns/<campaignId>/campaign.json` nello stesso schema, il
+registro e `riserva/`. Tutto ciò che salva l'ospite resta; in più il server salva **ogni
+`autosaveMinutes`** minuti reali (5) se c'è qualcuno collegato o qualcosa è cambiato, **allo
+spegnimento** (§6.6) e **quando esce l'ultimo giocatore**. A ogni salvataggio a intervalli tiene una
+**copia di riserva** datata in `riserva/` (al più `backupsKept`, 48, più una al giorno per 7 giorni), con
+la stessa scrittura atomica. La partita del server è **nuova** (creata al primo avvio con
+`"campaign": "nuova"`); il server non ha un `memberId` né un personaggio, e non scrive `settings.json`.
 
 ## 9. Convenzioni di codice
 
@@ -3017,7 +3240,7 @@ giudica nel **collaudo fra case** della persona (R-6), con una lista.
 
 ### 9.6 Comandi (in `strumenti/`, uno script per verbo)
 
-`build` (esportazione Windows in `build/`), `test-core`, `test-game`, `test-net`, `test-oggetti`, `test-combattimento`, `test-incastri`, `test-tempo`, `test-quote` (SNZ-143), `test-gruppo` (SNZ-130), `test-console` (SNZ-213), `test-costruire` (SNZ-26), `test-interfaccia` (SNZ-75: il tema «Forgia» su ogni schermata e, con `-Catture`, le catture in `build/da-guardare/forgia/`, ridipinte senza finestra), `import`, `format`,
+`build` (esportazione Windows in `build/`), `test-core`, `test-game`, `test-net`, `test-oggetti`, `test-combattimento`, `test-incastri`, `test-tempo`, `test-quote` (SNZ-143), `test-gruppo` (SNZ-130), `test-console` (SNZ-213), `test-boss` (SNZ-40: il comando «boss», le mosse del Re dei Lumi col caso fissato e l'uscita verso la città, `BossCheck`), `test-costruire` (SNZ-26), `test-fucina` (SNZ-275: il lavoro a mano fra l'ospite e un client che bara), `test-interfaccia` (SNZ-75: il tema «Forgia» su ogni schermata e, con `-Catture`, le catture in `build/da-guardare/forgia/`, ridipinte senza finestra), `import`, `format`,
 `verifica_modelli` (dalla T-063; non usa Godot), `icone` (SNZ-199; non usa Godot).
 Ogni script lancia Godot solo con `--headless`, legge il percorso da `SANZEN_GODOT`, termina col codice
 d'uscita del test e scrive l'uscita lunga in un file sotto `build/log/`.
@@ -3031,7 +3254,7 @@ rete diretta con UPnP e codice d'invito, prova tecnica sulla rete prima di T-009
 |---|---|---|
 | A-01 | Motore: **Godot 4, edizione .NET** | Formati testuali leggibili, CLI headless, editor, MIT senza account né costi |
 | A-02 | Linguaggio **C#**; regole in una libreria pura `Sanzen.Core` | Il compilatore e `dotnet test` danno agli agenti un riscontro rapido senza motore |
-| A-03 | **Ospite autorevole** (listen server), niente migrazione a caldo | È ciò che chiedono D-24 e RF-06; nessun server da gestire |
+| A-03 | ~~**Ospite autorevole** (listen server), niente migrazione a caldo~~ — **sostituita da A-46** (1.62, 18/12/2026) | È ciò che chiedono D-24 e RF-06; nessun server da gestire |
 | A-04 | Movimento del proprio personaggio deciso dal client, con controllo di plausibilità; tutto il resto dall'ospite | Reattività senza predizione; fra amici basta |
 | A-05 | Luoghi in un unico `World3D`, a 2000 m l'uno dall'altro; repliche filtrate per luogo | D-40 con il minimo di macchinario |
 | A-06 | Si simulano solo i luoghi occupati; i cambi a tempo sono istanti di scadenza in minuti di gioco | Meno carico sull'ospite; D-17 vero per costruzione |
@@ -3104,6 +3327,22 @@ dall'Architetto. A-37 è la proposta approvata dal coordinatore; A-38 registra l
 | A-43 | **Scivolata e scatto sono uno slancio solo** (SNZ-119, §6.1, §7.3): una forma (velocità in quote della corsa, durata, attesa) che client e ospite leggono dagli stessi parametri, e il suo tipo in ogni stato, `protocolVersion` 10. Direzione bloccata, niente colpi intanto, un'attesa sola per tutti | L'ospite sa quanta strada può fare ogni tratto, quindi non serve tolleranza in più; la velocità segue quella del personaggio. Con attese separate, scivolata e scatto a turno batterebbero la corsa |
 | A-44 | **Il salto lo dice chi salta, e l'ospite ne conosce l'arco** (SNZ-118, §6.1, §7.3, §7.5): «per aria» e il numero del salto in ogni stato, `protocolVersion` 11. Dove non si sale lo dicono scatole invisibili calcolate dal luogo, su uno strato loro | Col numero, un atterraggio perso non unisce due salti in uno, e il secondo a mezz'aria si vede. Alzare muri e ringhiere avrebbe cambiato i modelli, la camera e la mira; uno strato a parte no, e chi disegna un luogo non deve ricordarsene |
 | A-45 | **La schivata è una finestra dell'ospite, e un colpo su chi è collegato si decide quando lui lo vede** (SNZ-113, §6.1, §7.3): 0,15 s dall'arrivo del dash, e il colpo aspetta il giro di rete più l'interpolazione, al più 0,3 s. Il dash è uno slancio (A-43) che passa avanti alla scivolata, in proporzione alla corsa, e dopo si va per 0,5 s al passo; `protocolVersion` 12 | Decidere subito, con 150 ms di giro, chiederebbe di scattare un quarto di secondo prima di vedere il colpo; credere all'istante detto dal client permetterebbe schivate a cose fatte. Senza il passo dopo il dash, ripeterlo batterebbe la corsa del 5 % |
+
+Dalla versione 1.62 (18/12/2026), **approvata**: fonte, le risposte della persona del 18/12/2026 sulla proposta
+`docs/proposte/SERVER_DEDICATO.md` (SNZ-288, commento del coordinatore sulla card): «Linux con IPv4 fisso»; «Sì, si
+ferma»; «Una nuova»; «Sempre col relay». Sostituisce A-03.
+
+| # | Decisione | Motivo |
+|---|---|---|
+| A-46 | **Ospite autorevole: un giocatore che ospita (listen server) oppure il gioco in modalità server**, senza finestra e senza personaggio, su una macchina Linux sempre accesa, che **apre la sua partita sul relay** come partita fissa (chiave del server, `CLAIM`, `RENEW`, codice che non cambia; SERVER_DEDICATO.md §6.4, card SD-11) e **non apre porte** in ingresso. Regole d'autorità uguali (§6.1); niente migrazione a caldo; sul server 4 client, tempo fermo senza giocatori, la copia del server vince, salvataggio a intervalli con copie di riserva, partita nuova (§2, §6.4-§6.6, §8.2) | La persona vuole una partita sempre accesa che non dipenda dal PC di un amico. Lo stesso gioco come ospite tiene un solo codice di regole e le stesse versioni; il relay sempre in mezzo lascia il server chiuso a internet e i codici come oggi; il mondo fermo tiene vere D-17 e D-23 senza codice nuovo |
+
+Dalla versione 1.65 (18/12/2026, card SNZ-339, AG-0), **approvata**: fonte, la decisione della persona del 18/12/2026
+sulla proposta `docs/proposte/AGGIORNAMENTI_GIOCO.md` revisione 3 (SNZ-336, commento 2666: «Sì, approvo»; consegna del
+token «Di persona o chat cifrata»; verifica in due passi «No»), coi pareri di sicurezza 2652, 2658 e 2664; in REQUISITI è D-94.
+
+| # | Decisione | Motivo |
+|---|---|---|
+| A-47 | **Aggiornamenti del gioco dalle release del repository GitHub privato, strada T** (§12): un token fine-grained di sola lettura della persona per ogni amico, cifrato con DPAPI sul suo PC; manifesto firmato dalla persona con **ECDSA P-256 / SHA-256, firma DER in base64** (K-1), chiave privata solo sul suo PC (regola 70); mai all'indietro; il rifiuto per versione porta **`serverGameVersion`**, senza alzare `protocolVersion`, e **la forma di `JoinReply` da qui non cambia più** (eccezione a §11.5); regole in `Core/Update`, solo `Common`. Verifica in due passi su GitHub spenta: rischio accettato dalla persona (§12.9) | Gli amici non scrivono nel repository, quindi la catena che la persona firma resta chiusa, a 0 € e senza superfici nuove sulla macchina di BroTeam; la firma rende innocuo ciò che GitHub o un token rubato possono fare; senza la versione del server il client non sa quale release chiedere, e `JoinReply` deve leggersi fra versioni diverse |
 
 ## 11. Estendibilità (dalla 1.1)
 
@@ -3189,8 +3428,8 @@ un array di definizioni; ogni definizione ha `id` come primo campo. Chiavi `came
 | Punto | Dove | Nella MVP | Come si aggiunge un tipo nuovo |
 |---|---|---|---|
 | **Registri dei contenuti** | `Core/Data` | tutti i file di §8.1 | Una definizione nel file JSON: nessun codice |
-| **Effetti delle abilità** | `Core/Rules/Combat/Effects` | `damage`, `heal`, `modifier` (a tempo), `knockback`, `dash` (li conferma il Game designer con T-019/T-020) | Un record `XxxEffectDef : EffectDef` con discriminatore `type` (polimorfismo di `System.Text.Json`), un `IEffectHandler` e la registrazione; un test di livello 1 |
-| **Bersagli delle abilità** | `gioco/src/Gameplay/Targeting` | `self`, `melee_arc`, `circle`, `projectile` | Una forma in più è codice Godot e un valore dell'enum: la fisica trova i bersagli, Core applica gli effetti (`AbilityService.Use(caster, abilityId, targets)`). Dalla 1.5 ogni forma riceve la **direzione della mira** (imbardata e inclinazione), non lo sguardo del corpo (§7.6) |
+| **Effetti delle abilità** | `Core/Rules/Combat/Effects` | `damage`, `heal`, `modifier` (a tempo), `knockback` (SNZ-299: `metres` in `seconds`, lontano dal centro del colpo; `lastPulse`), `taunt` e `guard_ally` (SNZ-300: `radius`, `seconds`, `keepMetres` attorno all'atterraggio del balzo), `burn` e `freeze` (SNZ-301: le frecce speciali), `dash` (li conferma il Game designer con T-019/T-020) | Un record `XxxEffectDef : EffectDef` con discriminatore `type` (polimorfismo di `System.Text.Json`), un `IEffectHandler` e la registrazione; un test di livello 1 |
+| **Bersagli delle abilità** | `gioco/src/Gameplay/Targeting` | `self`, `melee_arc`, `circle`, `projectile`, `ally` (SNZ-300) | Una forma in più è codice Godot e un valore dell'enum: la fisica trova i bersagli, Core applica gli effetti (`AbilityService.Use(caster, abilityId, targets)`). Dalla 1.5 ogni forma riceve la **direzione della mira** (imbardata e inclinazione), non lo sguardo del corpo (§7.6) |
 | **Cervelli dell'IA** | `Core/Rules/Ai` (decisione) e `gioco/src/Gameplay/Enemies` (percezione ed esecuzione) | `chaser` (pattuglia, inseguimento, rinuncia, ritorno: T-021) | Un `IEnemyBrain.Decide(perception, self) → AiIntent` e la registrazione; lo stadio lo sceglie con `brain`; un test di livello 1 sulla decisione |
 | **Eventi di dominio** | `Core/Events` | `PlayerKilled`, `EnemyKilled`, `ItemCrafted`, `ItemsSold`, `DayStarted`, `DungeonEntered`, `DungeonReset` (si aggiungono con le card che li producono) | Un record `IDomainEvent`; chi reagisce si sottoscrive in `SimulationBuilder` |
 | **Sistemi della simulazione** | `Core/Sim` | tempo, ricariche ed effetti a tempo, IA, timer del dungeon | Un `ISimSystem.Tick(SimTick)` nell'elenco ordinato di `SimulationBuilder`; ciò che è giornaliero si sottoscrive a `DayStarted` |
@@ -3222,6 +3461,7 @@ Sanzen.Core/
 ├─ Sim/          GameState (uno stato per area), ISimSystem, SimulationBuilder
 ├─ Save/         modello, serializzazione, Migrations/
 ├─ Net/Protocol/ messaggi, protocolVersion
+├─ Update/       versioni del gioco, manifesto, firma, percorsi e tetti degli aggiornamenti (§12)
 └─ Levels/ · Models/
 ```
 
@@ -3236,6 +3476,7 @@ Sanzen.Core/
 | `Net/Protocol` | `Common`, gli ID di `Data` |
 | `Levels` (A-39) | `Common`, `Data`: i pezzi di `pezzi.json` e la forma degli errori |
 | `Models` (dalla 1.4, già `Voxel`) | `Common` |
+| `Update` (dalla 1.65, A-47) | `Common` |
 
 Un test di livello 1 (nella card di fondazione, T-061 da creare) legge i sorgenti di `Sanzen.Core` e fallisce se un file viola la
 tabella (un `using Sanzen.Core.Rules.Economy` in `Rules/Combat`, per esempio): basta il testo, nessun
@@ -3272,7 +3513,7 @@ regge: chi sviluppa si ferma e lo scrive nella nota della card per l'Architetto.
 
 **Una specie nuova (o uno stadio nuovo)**
 1. `gioco/dati/specie.json`: la definizione, con stadi (`evolveAt`, `visual`, `brain`, `baseStats`,
-   `senses`, `body` se non è un umanoide, `abilities`, `loot`) ed `evolutionPoints`.
+   `senses`, `body` se non è un umanoide, `abilities`, `loot`, e se serve `rank` e `statusResist`, SNZ-298) ed `evolutionPoints`.
 2. `gioco/dati/abilita.json`: le abilità nuove, se servono, con tipi di effetto esistenti, e per l'attacco `windupSeconds` (l'istante
    del colpo della clip) e, se si sposta, `lunge`.
 3. `gioco/dati/biomi.json`: la specie nell'elenco di uno o più biomi, col suo peso.
@@ -3318,7 +3559,8 @@ regge: chi sviluppa si ferma e lo scrive nella nota della card per l'Architetto.
 
 **Una classe nuova** (SNZ-5)
 1. `gioco/dati/classi.json`: `tags`, `basicAttack`, modificatori, `visual` e, se l'attacco è fatto per l'arma che tiene, `showsWeapon`; se para con
-   lo scudo, `guard` (SNZ-190, §7.4 «Lo scudo»).
+   lo scudo, `guard` (SNZ-190, §7.4 «Lo scudo»). Le abilità dei due posti in `abilities` (SNZ-297), con le loro voci in `abilita.json`: i comandi
+   `ability_1` e `ability_2` le chiedono a chi decide come l'attacco base (`AbilityService`, la richiesta all'ospite di sempre).
 2. I pezzi (`mod_*`) e la scena `gioco/scenes/visual/<visual>.tscn`, copiata da `warrior.tscn`: `Modules`, l'arma nel suo `BoneAttachment3D` in mano, un
    `Marker3D` col suo nome dove sta riposta e `DrawGesture` (§7.4, «Le armi riposte»). Se un pezzo sporge dove cadono i capelli, la sua forma in
    `HairSupports`, e in `HairSupports/Stowed` quella di un'arma riposta (§7.4, «I capelli e i pezzi della classe»).
@@ -3363,6 +3605,229 @@ di `biomi.json`, un `.livello` di regione, un gruppo di stanze e il portale che 
 | **T-052 Sottoclassi** | `classi.json` con `subclasses` (modificatori, abilità, livello di scelta); `characters[].subclass` nel salvataggio, con migrazione | La scelta (regola e schermata); il calcolo delle statistiche non cambia |
 | **T-058 Stagioni** | Un sistema di calendario che pubblica `SeasonChanged`; `availableSeasons` facoltativo sui nodi di risorse in `biomi.json`; ambiente per stagione nella definizione del bioma | Il sistema e la lettura in Godot dell'ambiente |
 | **Un bioma nuovo** | §11.6; i luoghi hanno un posto assegnato (A-22) e i salvataggi hanno già `regions[]` e `dungeons[]` | Nessuno |
+
+## 12. Aggiornamenti del gioco (dalla 1.65, A-47)
+
+Fonte: la proposta `docs/proposte/AGGIORNAMENTI_GIOCO.md`, revisione 3 (SNZ-336, 927138dc), che resta
+come allegato col confronto delle strade, la tabella dei fallimenti (§2.3), le istruzioni della prima
+volta (§6) e le verifiche su GitHub (§3.7); le decisioni della persona del 18/12/2026 (commenti 2654,
+2660, 2666 su SNZ-336); i pareri di sicurezza 2652, 2658 e 2664. Le condizioni si citano con la loro
+sigla (K, M, W, P, G, Z): il testo intero è nei pareri e in §7 della proposta. Questa sezione **decide**;
+dove la proposta e questa sezione dicono cose diverse vale questa.
+
+### 12.1 La decisione in breve
+
+- Il gioco Windows nuovo arriva agli amici **dalle release del repository GitHub privato di oggi**
+  (account personale, nessuna organizzazione), **strada T**: la persona crea **un token fine-grained per
+  ogni amico** (solo il repository del gioco, «Contents: read-only» più il «Metadata: read-only» che
+  GitHub aggiunge, nessun permesso d'account, scadenza un anno, nome «Sanzen – ‹amico›»), glielo consegna
+  **di persona o in una chat cifrata da un capo all'altro**, mai per email né in un gruppo (G-9, 2666).
+  Gli amici **non sono collaboratori**: non scrivono nel repository.
+- **Nessun token comune** nel gioco, nel repository o nel pacchetto. **Nessun aggiornamento di nascosto**:
+  il gioco chiede sempre. **Nessun aggiornamento del server dal gioco** (lo fa la persona, SNZ-335).
+- L'integrità la dà **la firma della persona** sul manifesto (§12.3), non GitHub: chi entra in GitHub o
+  in un token può al più non dare l'aggiornamento o darne uno che il gioco rifiuta.
+- **Mai all'indietro**, **una** versione vecchia per PC in `precedente/`, **nessuna revoca** della chiave
+  (decisioni 2654). La prima versione che sa aggiornarsi passa a mano un'ultima volta (proposta §6).
+- Valgono **K-1…K-6, M-1…M-5, W-1…W-6, P-1, P-2, G-1…G-4, G-6…G-12, Z-1**. **G-5** (organizzazione) e
+  **S-1…S-7** (strada A) **cadono**; **G-13** (verifica in due passi) **non è adottata** (§12.9).
+- La regola di progetto **70** (P-2): nessun agente crea, legge, copia, sposta o usa la chiave privata, la
+  sua password o la sua copia cifrata; nessun agente lancia `strumenti/chiave-rilascio` né
+  `strumenti/firma-rilascio`, né legge o elenca la cartella della chiave. Nessun agente vede, scrive o
+  prova un token vero (regola 21): le prove usano un finto GitHub; il collaudo col token vero è della
+  persona.
+
+### 12.2 Il rifiuto per versione porta `serverGameVersion` (AG-3)
+
+- **`JoinReply`** (tipo 2, `Net/Protocol`) diventa `JoinReply(string? Rejection, string? ServerGameVersion)`,
+  in JSON `{"rejection": …, "serverGameVersion": …}`. `ServerGameVersion` vale `GameVersion.Current`
+  dell'ospite (giocatore o server, A-46) **solo** quando `Rejection` è `join.version_mismatch`; negli altri
+  casi, compreso l'ingresso accolto, è `null`. Lo scrivono l'ospite e il server da `JoinPolicy`, nello
+  stesso punto in cui oggi scelgono il codice.
+- **Eccezione a §11.5, a registro (A-47)**: questo cambio **non alza `protocolVersion`**. `JoinReply` si
+  legge prima del confronto delle versioni, quindi la sua forma deve valere fra versioni diverse; **da qui
+  in avanti la forma di `JoinReply` non cambia più** (nessun campo aggiunto, tolto o rinominato; un nuovo
+  motivo di rifiuto è solo un codice nuovo in `Rejection`). Un client 0.1.0, che non conosce il campo, non
+  legge la risposta (`JsonDefaults.Strict` rifiuta i campi sconosciuti) e ricade su «Versione diversa»
+  (`JoinReply.FromBytes`): lo stesso esito di oggi. Un client nuovo davanti a un ospite vecchio riceve il
+  campo mancante, cioè `null`.
+- **La forma di una versione** (M-2, G-7), una sola regola in `Core/Update/GameVersionNumber`: tre parti
+  separate da «.», ognuna un intero da 0 a 9999 senza zeri in testa (`0` sì, `07` no), niente altro (né
+  `v`, né spazi, né suffissi); lunghezza al più 14 caratteri. Il confronto è parte per parte, come numeri
+  (`0.10.0` viene dopo `0.9.0`). `GameVersion.Current` rispetta la stessa forma (un test lo prova).
+- **Che cosa fa il client** al rifiuto `join.version_mismatch`:
+  - `serverGameVersion` assente, non nella forma, o uguale alla propria → «Versione diversa», come oggi;
+  - **più vecchia** della propria → «Il server ha una versione più vecchia: avvisa chi lo gestisce»;
+  - **più nuova** → il percorso di §12.5. Nessuna chiamata a GitHub in nessun altro momento (mai
+    all'avvio).
+- **Limite, scritto**: il rifiuto del **relay** per versione (`RelayRefusalCode.VersionMismatch`, «Relay da
+  aggiornare») arriva prima dell'ospite e non porta nessuna versione del gioco. Una versione del gioco che
+  alza `RelayWire.ProtocolVersion` **non si può avere con «Aggiorna ora»** da chi ha la versione di prima:
+  la card che la alza lo scrive nei suoi criteri, e quella versione la persona la passa a mano (proposta
+  §6), a meno che una card a parte non faccia accettare al relay anche la versione precedente.
+
+### 12.3 La firma (K-1 per iscritto, K-2…K-6)
+
+- **Algoritmo** (K-1): **ECDSA sulla curva P-256 (secp256r1) con SHA-256**, con l'`ECDsa` del .NET, nessun
+  pacchetto nuovo. Si firmano **i byte esatti** di `aggiornamento.json` così come stanno nella release
+  (nessuna normalizzazione degli a capo, nessun BOM aggiunto o tolto).
+- **Formato della firma**: **DER** (`DSASignatureFormat.Rfc3279DerSequence`, cioè la `SEQUENCE { r, s }`
+  di RFC 3279), **non** l'IEEE P1363 a 64 byte che il .NET usa di default: si passa sempre il formato
+  esplicito, sia in `SignData` sia in `VerifyData`. Il file **`aggiornamento.firma`** contiene il DER in
+  **base64 standard** (alfabeto `A-Z a-z 0-9 + /`, col `=` di riempimento), **una riga sola**, seguita al
+  più da un `\n`; niente altro (al più 256 byte, M-1). Chi legge rifiuta qualsiasi altro carattere.
+- **Chiave pubblica**: `gioco/dati/chiave-rilascio.pub`, PEM `-----BEGIN PUBLIC KEY-----` (SubjectPublicKeyInfo,
+  `ExportSubjectPublicKeyInfoPem`), letta con `ImportFromPem` e rifiutata se la curva non è P-256. È
+  **l'unica** che il gioco usa (K-5): né il manifesto, né il server, né `user://`, né la riga di comando la
+  cambiano. Non entra in `contentHash`. La chiave di prova vive solo in `core/Sanzen.Core.Tests/` e
+  `strumenti/` la rifiuta nel pacchetto (K-6).
+- **Controllo a mano, anche sul server Linux**: `base64 -d aggiornamento.firma > firma.der && openssl dgst
+  -sha256 -verify chiave-rilascio.pub -signature firma.der aggiornamento.json` deve stampare `Verified OK`.
+  AG-1 ha un test che verifica una firma DER fatta con la chiave di prova e rifiuta la stessa firma in P1363.
+- **Chiave privata** (K-2, K-3, regola 70): la crea la persona con `strumenti/chiave-rilascio`, PKCS#8
+  cifrato (`ExportEncryptedPkcs8PrivateKeyPem` con `PbeEncryptionAlgorithm.Aes256Cbc`, `SHA256`, **almeno
+  600 000 iterazioni**), in una cartella dell'utente fuori da ogni repository e worktree; copia cifrata
+  su una chiavetta, password a memoria o nel gestore della persona. La password si chiede senza eco, mai
+  da argomento, variabile d'ambiente o file, mai nei registri. `.gitignore` porta `chiave-rilascio*` e
+  `!chiave-rilascio.pub` (AG-2).
+- **`strumenti/firma-rilascio`** (K-4) prima di chiedere la password mostra versione, commit, numero dei file
+  e peso totale, e rifiuta un albero sporco o un commit che non sta su `develop`.
+
+### 12.4 Il manifesto e l'ordine dei controlli (AG-1, M-1…M-5)
+
+- **`aggiornamento.json`**, JSON UTF-8 senza BOM, chiavi camelCase (forma letta con `JsonDefaults.Strict`):
+  `{ "formato": 1, "gameVersion": "0.2.0", "protocolVersion": 18, "contentHash": "…", "zip": { "nome":
+  "Sanzen-windows-0.2.0.zip", "byte": 123, "sha256": "…" }, "file": [ { "percorso": "Sanzen.exe", "byte":
+  123, "sha256": "…" }, … ] }`. Le impronte in esadecimale minuscolo di 64 caratteri. `formato` diverso da
+  1 → rifiuto.
+- **L'ordine è fisso** (M-1), una funzione sola in `Core/Update/ManifestVerifier`: (1) tetti — manifesto al
+  più 1 MB, firma come in §12.3; (2) **la firma sui byte grezzi**; (3) solo ora il JSON; (4) le versioni —
+  `gameVersion` nella forma di §12.2, **strettamente più alta** della propria e **uguale** a
+  `serverGameVersion` (M-2); (5) i percorsi (M-3); (6) i tetti (M-4); solo dopo si scarica lo zip.
+- **Percorsi** (M-3, `Core/Update/UpdatePaths`): relativi, separati da «/»; vietati «..», «\\», «:», una
+  lettera di unità, un nome riservato di Windows in qualsiasi parte (`CON`, `PRN`, `AUX`, `NUL`,
+  `COM1`…`COM9`, `LPT1`…`LPT9`, anche con un'estensione), una parte che finisce con un punto o uno spazio,
+  due percorsi uguali a meno delle maiuscole, la prima parte `aggiornamento` o `precedente`, e il file
+  `*.console.exe` (W-5).
+- **Tetti** (M-4), numeri in `parametri.json` nel gruppo `aggiornamenti` (regola 4): `maxManifestBytes`
+  1 048 576, `maxFiles` 4096, `maxFileBytes` 1 073 741 824, `maxTotalBytes` 2 147 483 648, e spazio libero
+  richiesto almeno 2 volte il totale (`freeSpaceFactor` 2). Lo scaricamento si ferma alla dimensione
+  dichiarata. Un file «già uguale» si tiene solo se la sua impronta ricalcolata coincide (M-5).
+- **Lo zip** (Z-1): si apre solo dopo che la sua impronta torna col manifesto; si estraggono solo le voci
+  con un nome identico a un percorso del manifesto (una voce in più → rifiuto di tutto); ogni voce si
+  ferma alla dimensione dichiarata; attributi e percorsi scritti nello zip si ignorano; ogni file estratto
+  si ricontrolla con la sua impronta.
+- **Dove**: le regole (versioni, manifesto, firma, percorsi, tetti, piano dell'estrazione) in
+  `core/Sanzen.Core/Update/`, che usa solo `Common` (riga nuova di §11.4), coi test; la chiave di prova
+  solo nei test. Lo scaricamento, il token e la sostituzione dei file in `gioco/src/Update/`.
+
+### 12.5 GitHub: le chiamate (AG-4, G-2…G-4, G-8, G-12)
+
+- **Dati fissi del gioco**, in `parametri.json` nel gruppo `aggiornamenti`, non segreti: `repository`
+  (`proprietario/nome`), `publisherAccountId` (l'identificativo **numerico** dell'account della persona,
+  G-8), `tokenExpiryWarningDays` 30. Finché valgono i segnaposto (`""` e `0`) il gioco non offre
+  aggiornamenti, e il pacchetto di AG-2 fallisce; i valori veri li scrive la persona seguendo le
+  istruzioni di AG-2.
+- **Solo `https://api.github.com`**, certificato controllato dal sistema, nessuna opzione per spegnerlo
+  (nemmeno di debug); User-Agent generico `Sanzen-aggiornamenti`; intestazioni `Accept:
+  application/vnd.github+json`, `X-GitHub-Api-Version: 2022-11-28`, `Authorization: Bearer ‹token›`.
+  Nessun indirizzo viene dal server, dal manifesto o dalla riga di comando (G-2). Risposte lette con tetti
+  (G-4): al più 1 MB di JSON.
+- **Le chiamate**, in quest'ordine:
+  1. `GET /repos/{repository}/releases/tags/v{serverGameVersion}` (la versione già controllata nella
+     forma, G-7). 404 → «Aggiornamento non ancora disponibile: riprova più tardi». La release vale solo se
+     `author.id` e l'`uploader.id` di `aggiornamento.json`, `aggiornamento.firma` e dello zip sono
+     `publisherAccountId` (G-8); i nomi delle voci della release non decidono niente oltre a trovare quei
+     tre file (G-4).
+  2. Manifesto e firma, poi lo zip: `GET /repos/{repository}/releases/assets/{id}` con `Accept:
+     application/octet-stream` e **`AllowAutoRedirect = false`** (G-3): la risposta 302 dà `Location`, che
+     si accetta solo in HTTPS e verso un elenco chiuso di domini dei file di GitHub (in `parametri.json`,
+     `assetHosts`; [da verificare] dalla persona quali sono oggi); la richiesta a `Location` parte **senza
+     `Authorization`**. Per riprendere con `Range` si richiede a `api.github.com` un indirizzo nuovo.
+- **Il token incollato** (G-12): prima di salvarlo, `GET /user/repos?visibility=private&per_page=2` deve
+  rispondere **un solo** repository, con `full_name` uguale a `repository` (senza badare alle maiuscole);
+  altrimenti il token non si salva e il gioco dice «Questo token apre troppo: chiedine uno nuovo» [da
+  verificare dalla persona, §3.7 della proposta: che per un token fine-grained l'elenco dia solo i
+  repository scelti]. Un permesso in più del token l'API non lo mostra: lo copre la lista «che cosa devi
+  vedere» di G-9 (§12.9).
+- **Risposte**: 401 → il token salvato **si cancella** (non si riprova) e «Il tuo accesso a GitHub non vale
+  più: chiedine uno nuovo»; 403 e 429 → ci si ferma, si rispetta `Retry-After`, nessun tentativo in
+  ciclo; la scadenza del token si legge dall'intestazione `github-authentication-token-expiration` [da
+  verificare] e, a 30 giorni dalla fine, il gioco dice di chiederne uno nuovo.
+- **Le prove** (AG-4) girano contro un finto GitHub locale (un server HTTP del test), con un rimando finto
+  verso un dominio fuori elenco che deve essere rifiutato e una richiesta a `Location` che deve arrivare
+  senza `Authorization`. Nessuna prova usa la rete.
+
+### 12.6 Il token sul PC dell'amico (G-1)
+
+- Accettato solo se comincia per `github_pat_`; `ghp_`, `gho_`, `ghu_`, `ghs_`, `ghr_` e ogni altra forma si
+  rifiutano spiegando perché. La casella si svuota dopo il salvataggio; un tasto nelle opzioni lo toglie.
+- Si salva in `user://aggiornamenti/token.bin`, cifrato con **DPAPI dell'utente corrente** chiamando
+  direttamente `CryptProtectData`/`CryptUnprotectData` di `crypt32.dll` (P/Invoke, nessun pacchetto
+  NuGet). Se DPAPI fallisce, o fuori da Windows, **non si salva** e si chiede ogni volta; mai in chiaro.
+  La cartella `aggiornamenti/` sta fuori dalle copie di riserva e dalla copia della partita (§6.5, §8.2).
+- Mai nei registri, nei messaggi d'errore né nelle intestazioni stampate. Limite scritto: un programma che
+  gira come l'amico lo legge.
+
+### 12.7 La sostituzione su Windows (AG-4, W-1…W-6)
+
+La sequenza è quella della proposta §2.2, coi fallimenti della tabella §2.3 (compresa la riga W-3 del
+cambio interrotto) e i testi in `testi.csv`. In più, qui si fissa:
+
+- lo zip e i file estratti in `aggiornamento/` e `aggiornamento/<versione>/`, dentro la cartella del
+  gioco; il **file di stato** è `aggiornamento/stato.json`; la versione vecchia in `precedente/`, una sola;
+- la versione nuova si avvia con l'opzione utente `--sanzen-installa ‹PID del gioco vecchio›` (dopo `--`
+  di Godot) e ricava la cartella di destinazione **da due livelli sopra il proprio eseguibile**, mai dalla
+  riga di comando (W-2); con quell'opzione ricontrolla firma e impronte prima di spostare qualsiasi cosa;
+- aspetta il gioco vecchio per PID col suo handle e un tempo massimo, mai per nome; gli spostamenti sono
+  rinomine sullo stesso disco; i reparse point si rifiutano; ciò che non è nel manifesto va in
+  `precedente/` (W-3, W-4);
+- avvio col percorso pieno, argomenti tra virgolette, mai via `cmd` o la shell, senza console;
+  `precedente/` non si avvia mai da solo (W-5); nessuna elevazione dei privilegi, nessuna richiesta di
+  escludere il gioco dall'antivirus (W-1); il collaudo dice che cosa fa Defender (W-6).
+
+### 12.8 La release, a ogni versione (AG-2, P-1, P-2)
+
+1. La persona aggiorna il server (SNZ-335).
+2. `strumenti/build` costruisce lo zip Windows con `aggiornamento.json` e `SHA256SUMS`; il controllo P-1
+   fallisce se trova `chiave-rilascio*` (tranne `.pub`), `*.pem`, `*.key`, `*.pfx`, i testi «BEGIN PRIVATE
+   KEY», «BEGIN ENCRYPTED PRIVATE KEY», «BEGIN EC PRIVATE KEY» (anche dentro `.pck` e DLL),
+   `settings.json`, un `memberId` o la chiave del gruppo, la chiave di prova (K-6) o i segnaposto di §12.5.
+3. La persona lancia `strumenti/firma-rilascio` (regola 70), poi crea la release `v‹versione›` e carica tre
+   file: lo zip, `aggiornamento.json`, `aggiornamento.firma` (dalla pagina, o col comando `gh release
+   create` che lo script stampa già scritto; `gh` lo usa solo lei, regola 55). L'ordine server-prima
+   non è un vincolo di sicurezza: una release in anticipo resta invisibile finché il server non ha quella
+   versione (M-2).
+4. **AG-5** (security engineer) controlla, prima del primo token, ciò che un token legge (tutti i rami,
+   i tag, la storia, le release vecchie; G-6, §3.4 della proposta), e lo ripete a campione dopo ogni
+   release. Un segreto trovato si cambia alla fonte.
+
+### 12.9 Rischi accettati dalla persona
+
+- **Verifica in due passi spenta sull'account GitHub della persona** (G-13 proposta dal security engineer
+  nel parere 2664, **non adottata**: «No», decisione della persona del 18/12/2026, commento 2666). Quell'account
+  è la radice di repository, release e token degli amici: chi ne prende la password può leggere e cambiare
+  il repository, creare o cancellare release e token, e togliere l'accesso agli amici. **Non può far
+  installare niente** senza anche la chiave di firma e la sua password (§12.3), che non stanno su GitHub.
+  Rischio accettato da lei; si riapre solo se lo chiede lei.
+- **Nessuna revoca della chiave**: chiave e password rubate insieme bloccano gli amici su una versione
+  falsa finché non si ripassa il gioco a mano (proposta §6, parere 2652).
+- **La firma dice da dove viene la build, non che cosa contiene**: la persona firma ciò che costruiscono
+  gli script; la catena di costruzione resta chiusa perché gli amici non scrivono (strada T).
+- **Un token letto da altri legge tutto il repository** (codice, storia, documenti sulla macchina di
+  BroTeam) a nome della persona, che lo scopre solo da «Last used»: la difesa è la revoca del singolo token.
+  Un token creato con l'accesso sbagliato lo ferma G-12 per gli altri repository, non per i permessi in più:
+  per quelli vale la lista di G-9.
+- **DPAPI** non protegge da un programma che gira come l'amico; **SmartScreen** non guarda i file scaricati
+  dal gioco: il controllo è tutto nella firma.
+
+### 12.10 Le card
+
+AG-1 (developer, core: §12.2 la forma delle versioni, §12.3, §12.4), AG-2 (devops: §12.3 strumenti della
+chiave, §12.8, istruzioni per la persona e per gli amici, con SNZ-335), AG-3 (developer di rete: §12.2),
+AG-4 (developer Godot: §12.5-§12.7), AG-5 (security engineer: §12.8 punto 4, poi la review di AG-2 e
+AG-4). Prima dei token: le verifiche della proposta §3.7 (punti 1, 2, 3, 6, 7, più 8, 9 e 10 del parere
+2664), gesti della persona.
 
 ## Appendice A — Alternative scartate (09/12/2026)
 

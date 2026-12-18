@@ -174,6 +174,9 @@ public partial class InventoryScreen : Control, IWalkableScreen
 
     public Label ExperienceLabel => GetNode<Label>("Panel/Box/Stats/Experience");
 
+    /// <summary>L'esperienza del job del personaggio (SNZ-273): il nome del job e il totale, senza livelli per ora.</summary>
+    public Label JobExperienceLabel => GetNode<Label>("Panel/Box/Stats/JobExperience");
+
     public Label MaxHealthLabel => GetNode<Label>("Panel/Box/Stats/MaxHealth");
 
     public Label DamageLabel => GetNode<Label>("Panel/Box/Stats/Damage");
@@ -1102,6 +1105,9 @@ public partial class InventoryScreen : Control, IWalkableScreen
         ExperienceLabel.Text = Progression.ExperienceForNextLevel(progress.Level, _content.Parameters.Progression) is { } next
             ? Fill("inventory.experience", ("experience", Number(progress.Experience)), ("next", Number(next)))
             : Fill("inventory.experience_max", ("experience", Number(progress.Experience)));
+        JobExperienceLabel.Text = _carried is { } carried
+            ? Fill("inventory.job_experience", ("job", Tr($"job.{carried.Job.Value}.name")), ("experience", Number(progress.JobExperience)))
+            : string.Empty;
         MaxHealthLabel.Text = Fill("inventory.max_health", ("value", Number(stats.MaxHealth)));
         DamageLabel.Text = Fill("inventory.damage", ("value", Number(stats.Damage)));
         DefenseLabel.Text = Fill("inventory.defense", ("value", Number(stats.DamageReduction)));
@@ -1123,7 +1129,7 @@ public partial class InventoryScreen : Control, IWalkableScreen
         }
 
         var pile = _detailSource?.Invoke();
-        Details.ShowItem(pile is null ? null : _content.Items.Get(pile.ItemId), pile?.Quantity ?? 0);
+        Details.ShowItem(pile is null ? null : _content.Items.Get(pile.ItemId), pile?.Quantity ?? 0, pile?.Grade ?? ItemGrade.Common, _content.Parameters.Inventory.Grades);
         RefreshTip();
     }
 

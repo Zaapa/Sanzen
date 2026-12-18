@@ -34,6 +34,20 @@ public partial class SmokeTest : Node
             return;
         }
 
+        // SNZ-338: con --solo=<nome> (strumenti/test-game -Solo) solo la prova di quel nome, per riprovarla senza aspettare le altre.
+        if (OS.GetCmdlineUserArgs().FirstOrDefault(arg => arg.StartsWith(SoloArgument, StringComparison.Ordinal)) is { } solo)
+        {
+            var only = await Solo(solo[SoloArgument.Length..], scene);
+            foreach (var failure in only)
+            {
+                GD.PrintErr($"[test-game] FALLITO: {failure}");
+            }
+
+            GD.Print(only.Count == 0 ? $"[test-game] RIUSCITO: {solo}" : $"[test-game] {only.Count} controlli falliti");
+            GameExit.Quit(GetTree(), only.Count == 0 ? 0 : 1);
+            return;
+        }
+
         var failures = new List<string>();
         failures.AddRange(await MainSceneLoads(scene, mainScenePath));
         failures.AddRange(await BrokenDataStopsTheGame(scene));
@@ -66,6 +80,7 @@ public partial class SmokeTest : Node
         failures.AddRange(await CraftingScreenCheck.Run(this, scene));
         failures.AddRange(await DialogueCheck.Run(this, scene));
         failures.AddRange(await DialogueTesterCheck.Run(this, scene));
+        failures.AddRange(await HandworkCheck.Run(this, scene));
         failures.AddRange(await CombatCheck.Run(this, scene));
         failures.AddRange(await ShotCheck.Run(this, scene));
         failures.AddRange(await StrikeCheck.Run(this, scene));
@@ -89,6 +104,11 @@ public partial class SmokeTest : Node
         failures.AddRange(await HeldAttackCheck.Run(this, scene));
         failures.AddRange(await LockOnCheck.Run(this, scene));
         failures.AddRange(await StaminaCheck.Run(this, scene));
+        failures.AddRange(await AbilityKeysCheck.Run(this, scene));
+        failures.AddRange(await StatusCheck.Run(this, scene));
+        failures.AddRange(await WhirlwindCheck.Run(this, scene));
+        failures.AddRange(await LeapCheck.Run(this, scene));
+        failures.AddRange(await NockCheck.Run(this, scene));
         failures.AddRange(await LoftCheck.Run(this, scene));
         failures.AddRange(await RunCheck.RunAll(this, scene));
         failures.AddRange(await CrouchCheck.RunAll(this, scene));
@@ -122,6 +142,15 @@ public partial class SmokeTest : Node
             : $"[test-game] {failures.Count} controlli falliti");
         GameExit.Quit(GetTree(), failures.Count == 0 ? 0 : 1);
     }
+
+    private const string SoloArgument = "--solo=";
+
+    // Le prove che si lanciano da sole, per nome.
+    private async Task<List<string>> Solo(string name, PackedScene scene) => name switch
+    {
+        "lavoro-a-mano" => await HandworkCheck.Run(this, scene),
+        _ => [$"--solo: nessuna prova si chiama «{name}» (ci sono: lavoro-a-mano)"],
+    };
 
     /// <summary>
     /// Le scene che il gioco riapre (SNZ-92) non sono mai abbandonate al GC: ricaricarne una abbandonata fra la raccolta e

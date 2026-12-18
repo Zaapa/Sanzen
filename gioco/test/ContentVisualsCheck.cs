@@ -13,7 +13,8 @@ namespace Sanzen.Tests;
 /// scena <c>res://scenes/visual/&lt;visual&gt;.tscn</c>, e ogni <c>vfx</c> la sua in
 /// <c>res://scenes/vfx/</c>. Un errore nomina la definizione e la scena mancante. Ogni oggetto ha la sua icona e il
 /// modello che nomina (SNZ-199); un oggetto senza modello è un avviso. Il <c>visual</c> di una struttura (SNZ-26) non è una scena ma
-/// l'edificio che si mette sul lotto, <c>res://livelli/edifici/&lt;visual&gt;.livello</c>: che stia nei lotti lo controlla Core.
+/// l'edificio che si mette sul lotto, <c>res://livelli/edifici/&lt;visual&gt;.livello</c>: che stia nei lotti lo controlla Core. Un proiettile con
+/// l'aspetto di ripiego (SNZ-301, <c>standIn</c>) senza la sua scena è un avviso, se la scena del ripiego c'è.
 /// </summary>
 public static class ContentVisualsCheck
 {
@@ -27,7 +28,24 @@ public static class ContentVisualsCheck
             return failures;
         }
 
-        failures.AddRange(MissingScenes(content.Value.VisualReferences));
+        // SNZ-301: un proiettile la cui scena non c'è ancora si vede con quella di ripiego; senza nemmeno quella, è un errore.
+        var standIns = content.Value.Projectiles.All.Where(projectile => projectile.StandIn is not null).ToDictionary(projectile => projectile.Id.Value, projectile => projectile.StandIn!);
+        var standingIn = content.Value.VisualReferences
+            .Where(reference => reference.File == ProjectilesFile && standIns.ContainsKey(reference.EntryId) && !ResourceLoader.Exists(ScenePath(reference)))
+            .ToList();
+        failures.AddRange(MissingScenes(content.Value.VisualReferences.Except(standingIn)));
+        foreach (var reference in standingIn)
+        {
+            var standIn = $"res://scenes/visual/{standIns[reference.EntryId]}.tscn";
+            if (ResourceLoader.Exists(standIn))
+            {
+                GD.Print($"[test-game] avviso: {ProjectilesFile} · {reference.EntryId}: manca la scena {ScenePath(reference)}, si vede con {standIn}");
+            }
+            else
+            {
+                failures.Add($"{ProjectilesFile} · {reference.EntryId}: mancano la scena {ScenePath(reference)} e quella di ripiego {standIn}");
+            }
+        }
         failures.AddRange(
             from piece in content.Value.Pieces.All
             where piece.Model is not null && !ResourceLoader.Exists($"res://asset/modelli/{piece.Model}.bbmodel")
@@ -59,6 +77,7 @@ public static class ContentVisualsCheck
     }
 
     private const string StructuresFile = "strutture.json";
+    private const string ProjectilesFile = "proiettili.json";
 
     public static IReadOnlyList<string> MissingScenes(IEnumerable<VisualReference> references) =>
         references

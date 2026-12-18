@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Sanzen.Core.Data.Parameters;
 
 /// <summary>
@@ -21,4 +23,11 @@ public sealed record GameParameters(
     NoiseParameters Noise,
     DeathParameters Death,
     KnockoutParameters Knockout,
-    ToastParameters Toasts);
+    ToastParameters Toasts,
+    CraftingParameters Crafting,
+    StatusParameters Status,
+    [property: JsonPropertyName(GameParameters.UpdatesGroup)] UpdateParameters Updates)
+{
+    /// <summary>Il nome del gruppo degli aggiornamenti nel file, come lo fissa ARCHITETTURA §12.4.</summary>
+    public const string UpdatesGroup = "aggiornamenti";
+}

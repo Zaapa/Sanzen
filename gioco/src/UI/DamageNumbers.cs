@@ -29,11 +29,16 @@ public partial class DamageNumbers : CanvasLayer
     /// <summary>La chiave del segno della schivata.</summary>
     public const string DodgeKey = "hud.damage.dodge";
 
+    /// <summary>La chiave della parola del colpo preso da chi protegge (SNZ-298).</summary>
+    public const string CoveredKey = "hud.damage.covered";
+
     private static readonly StringName EnemyType = "DamageEnemyLabel";
     private static readonly StringName AllyType = "DamageAllyLabel";
     private static readonly StringName HealType = "DamageHealLabel";
     private static readonly StringName ParryType = "DamageParryLabel";
     private static readonly StringName DodgeType = "DamageDodgeLabel";
+    private static readonly StringName BurnType = "DamageBurnLabel";
+    private static readonly StringName CoveredType = "DamageCoveredLabel";
 
     private DamageNumberBoard _board = null!;
     private Label[] _labels = [];
@@ -177,6 +182,8 @@ public partial class DamageNumbers : CanvasLayer
             DamageNumberKind.Heal => HealType,
             DamageNumberKind.Parry => ParryType,
             DamageNumberKind.Dodge => DodgeType,
+            DamageNumberKind.Burn => BurnType,
+            DamageNumberKind.Covered => CoveredType,
             _ => EnemyType,
         };
         label.Text = number.Kind switch
@@ -184,6 +191,7 @@ public partial class DamageNumbers : CanvasLayer
             DamageNumberKind.Heal => Tr(HealKey).Replace("{amount}", Value(number), StringComparison.Ordinal),
             DamageNumberKind.Parry => Tr(ParryKey),
             DamageNumberKind.Dodge => Tr(DodgeKey),
+            DamageNumberKind.Covered => Tr(CoveredKey),
             _ => Value(number),
         };
         label.ResetSize();

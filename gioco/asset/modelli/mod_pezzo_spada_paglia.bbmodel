@@ -1,0 +1,342 @@
+{
+	"ai_agents": "claude-code",
+	"ai_used": true,
+	"elements": [
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						8,
+						18,
+						9.0,
+						21
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						9,
+						17,
+						12,
+						18.0
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						15,
+						27,
+						16.0,
+						28.0
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						15,
+						16,
+						16.0,
+						17.0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						6,
+						22,
+						7.0,
+						25
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						3,
+						21,
+						6,
+						22.0
+					]
+				}
+			},
+			"from": [
+				-0.5,
+				-0.5,
+				-2
+			],
+			"locked": false,
+			"name": "codolo",
+			"origin": [
+				0.0,
+				0.0,
+				-0.5
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				0.5,
+				0.5,
+				1
+			],
+			"type": "cube",
+			"uuid": "780ce175-675f-5df6-bc90-c0a68b11a1f9"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						4,
+						0,
+						6,
+						13
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						3,
+						3,
+						16,
+						4.0
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						12,
+						2,
+						14,
+						3.0
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						8,
+						4,
+						10,
+						5.0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						12,
+						3,
+						14,
+						16
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						2,
+						1,
+						15,
+						2.0
+					]
+				}
+			},
+			"from": [
+				-1,
+				-0.5,
+				-15
+			],
+			"locked": false,
+			"name": "lama",
+			"origin": [
+				0.0,
+				0.0,
+				-8.5
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				1,
+				0.5,
+				-2
+			],
+			"type": "cube",
+			"uuid": "d63ddd76-6ca0-5948-be5f-fa0a254fbb46"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						5,
+						12,
+						6.0,
+						14
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						0,
+						1,
+						2,
+						2.0
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						3,
+						14,
+						4.0,
+						15.0
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						6,
+						14,
+						7.0,
+						15.0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						12,
+						7,
+						13.0,
+						9
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						4,
+						4,
+						6,
+						5.0
+					]
+				}
+			},
+			"from": [
+				-0.5,
+				-0.5,
+				-17
+			],
+			"locked": false,
+			"name": "punta",
+			"origin": [
+				0.0,
+				0.0,
+				-16.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				0.5,
+				0.5,
+				-15
+			],
+			"type": "cube",
+			"uuid": "85e7fd78-6621-5153-a677-9b2562d2f8ac"
+		},
+		{
+			"ignore_inherited_scale": false,
+			"locked": false,
+			"name": "socket_colpo",
+			"position": [
+				0,
+				0.5,
+				-2.5
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"type": "locator",
+			"uuid": "544d4473-6904-549f-9360-8e278734c5db",
+			"visibility": true
+		}
+	],
+	"groups": [
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"name": "pezzo",
+			"origin": [
+				0,
+				0,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"uuid": "f65b663a-5096-5616-a1af-5b8657680f75",
+			"visibility": true
+		}
+	],
+	"meta": {
+		"box_uv": false,
+		"format_version": "5.0",
+		"model_format": "free"
+	},
+	"name": "mod_pezzo_spada_paglia",
+	"outliner": [
+		{
+			"children": [
+				"780ce175-675f-5df6-bc90-c0a68b11a1f9",
+				"d63ddd76-6ca0-5948-be5f-fa0a254fbb46",
+				"85e7fd78-6621-5153-a677-9b2562d2f8ac",
+				"544d4473-6904-549f-9360-8e278734c5db"
+			],
+			"uuid": "f65b663a-5096-5616-a1af-5b8657680f75"
+		}
+	],
+	"resolution": {
+		"height": 32,
+		"width": 16
+	},
+	"textures": [
+		{
+			"folder": "",
+			"height": 32,
+			"id": "0",
+			"internal": true,
+			"name": "mod_pezzo_spada_paglia_emissivo.png",
+			"relative_path": "mod_pezzo_spada_paglia_emissivo.png",
+			"render_mode": "emissive",
+			"saved": true,
+			"uuid": "f7000340-1501-5161-ad7a-18db11ff9978",
+			"uv_height": 32,
+			"uv_width": 16,
+			"visible": true,
+			"width": 16,
+			"wrap_mode": "limited"
+		}
+	]
+}

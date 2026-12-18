@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Godot;
 using Sanzen.Boot;
 using Sanzen.Core.Data.Localization;
+using Sanzen.Core.Net.Protocol;
 using Sanzen.Net;
 
 namespace Sanzen.UI;
@@ -17,11 +18,16 @@ namespace Sanzen.UI;
 public partial class JoinScreen : VBoxContainer, IMenuScreen
 {
     private const string ErrorKeyPrefix = "error.";
+
+    // «Versione diversa» con la versione dell'ospite e la propria (SNZ-342, §12.2).
+    private const string VersionMismatchWithKey = "error.join.version_mismatch_with";
     private static readonly StringName CancelAction = "ui_cancel";
 
     private Session? _session;
     private string? _statusKey;
     private string? _reasonCode;
+    private string? _serverVersion;
+    private string? _ownVersion;
 
     public event Action? Closed;
 
@@ -102,6 +108,8 @@ public partial class JoinScreen : VBoxContainer, IMenuScreen
     private void OnJoinFailed(string code)
     {
         JoinButton.Disabled = false;
+        _serverVersion = code == JoinRejectionCodes.VersionMismatch ? _session?.RejectedServerVersion : null;
+        _ownVersion = _session?.Identity?.GameVersion;
         ShowStatus("menu.join.failed", code);
         if (IsVisibleInTree())
         {
@@ -135,6 +143,11 @@ public partial class JoinScreen : VBoxContainer, IMenuScreen
 
     private void ShowStatus(string? key, string? reasonCode)
     {
+        if (key != "menu.join.failed")
+        {
+            _serverVersion = null;
+        }
+
         _statusKey = key;
         _reasonCode = reasonCode;
         RefreshStatus();
@@ -148,7 +161,23 @@ public partial class JoinScreen : VBoxContainer, IMenuScreen
             ? string.Empty
             : TextTemplate.Fill(Tr(_statusKey), new Dictionary<string, string>
             {
-                ["reason"] = _reasonCode is null ? string.Empty : Tr(ErrorKeyPrefix + _reasonCode),
+                ["reason"] = Reason(),
+            });
+    }
+
+    private string Reason()
+    {
+        if (_reasonCode is null)
+        {
+            return string.Empty;
+        }
+
+        return _serverVersion is null
+            ? Tr(ErrorKeyPrefix + _reasonCode)
+            : TextTemplate.Fill(Tr(VersionMismatchWithKey), new Dictionary<string, string>
+            {
+                ["server"] = _serverVersion,
+                ["own"] = _ownVersion ?? string.Empty,
             });
     }
 }

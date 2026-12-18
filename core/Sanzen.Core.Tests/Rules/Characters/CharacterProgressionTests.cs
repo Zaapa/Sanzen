@@ -1,4 +1,5 @@
 using System.Numerics;
+using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Data.Loading;
 using Sanzen.Core.Events;
 using Sanzen.Core.Rules.Characters;
@@ -96,6 +97,58 @@ public class CharacterProgressionTests
         simulation.Events.Publish(new EnemyKilled(Valley, Vector3.Zero, 300));
 
         Assert.Equal([new CharacterLeveledUp(Aiko, 1, 3)], leveledUp);
+    }
+
+    // SNZ-273: l'esperienza del job sale con ogni lavoro riuscito, alla Fucina come al Laboratorio, a chi l'ha fatto e a nessun altro; si
+    // conta soltanto, e la tolgono né la fine di un nemico né un'altra lavorazione.
+    [Theory]
+    [InlineData("forge", "blacksmith")]
+    [InlineData("laboratory", "alchemist")]
+    public void ACraftedRecipe_GivesTheQuickCraftExperienceToTheCrafterOnly(string structure, string product)
+    {
+        var (simulation, _) = Compose();
+        var progression = simulation.State.Progression;
+        Enter(progression, Aiko, new CharacterProgress(2, 120, 5), Valley, Vector3.Zero);
+        Enter(progression, Bruno, CharacterProgress.Start, Valley, Vector3.Zero);
+
+        simulation.Events.Publish(new ItemCrafted(new RecipeId(product), new StructureId(structure), new ItemId("iron_sword"), 1) { CrafterId = Aiko });
+        simulation.Events.Publish(new ItemCrafted(new RecipeId(product), new StructureId(structure), new ItemId("iron_sword"), 1) { CrafterId = Aiko });
+
+        Assert.Equal(new CharacterProgress(2, 120, 25), progression.ProgressOf(Aiko));
+        Assert.Equal(CharacterProgress.Start, progression.ProgressOf(Bruno));
+    }
+
+    [Fact]
+    public void ACraftWithoutACrafterOrOfSomeoneNotInTheGame_GivesNothing()
+    {
+        var (simulation, _) = Compose();
+        var progression = simulation.State.Progression;
+        Enter(progression, Aiko, CharacterProgress.Start, Valley, Vector3.Zero);
+
+        simulation.Events.Publish(new ItemCrafted(new RecipeId("iron_sword"), new StructureId("forge"), new ItemId("iron_sword"), 1));
+        simulation.Events.Publish(new ItemCrafted(new RecipeId("iron_sword"), new StructureId("forge"), new ItemId("iron_sword"), 1) { CrafterId = Chiara });
+
+        Assert.Equal(CharacterProgress.Start, progression.ProgressOf(Aiko));
+        Assert.DoesNotContain(Chiara, progression.Characters);
+    }
+
+    [Fact]
+    public void TheJobExperience_SurvivesAKillAndALevelUp()
+    {
+        var (simulation, leveledUp) = Compose();
+        var progression = simulation.State.Progression;
+        Enter(progression, Aiko, new CharacterProgress(1, 80, 40), Valley, Vector3.Zero);
+
+        simulation.Events.Publish(new EnemyKilled(Valley, Vector3.Zero, 30));
+
+        Assert.Equal(new CharacterProgress(2, 110, 40), progression.ProgressOf(Aiko));
+        Assert.Single(leveledUp);
+    }
+
+    [Fact]
+    public void ANegativeJobExperience_IsADefect()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => new CharacterProgression().Track(Aiko, new CharacterProgress(1, 0, -1)));
     }
 
     [Fact]

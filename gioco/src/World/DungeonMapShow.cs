@@ -141,10 +141,7 @@ public partial class DungeonMapShow : Node
         if (_sinceObserve >= ObserveSeconds)
         {
             _sinceObserve = 0;
-            _where.Clear();
-            _where.Add(Place.Player.GlobalPosition - here.Corner);
-            _where.AddRange(match!.Avatars.Values.Where(IsInstanceValid).Select(avatar => avatar.GlobalPosition - here.Corner));
-            _map.Observe(here.Dungeon, DungeonFloorPlaces.Week, here.Floor, here.Chart, _where);
+            ObserveFrom(match!, here, _map);
         }
 
         // Chi la tiene in mano si guarda solo quando è ora di ridisegnare, non a ogni passo.
@@ -153,6 +150,16 @@ public partial class DungeonMapShow : Node
         {
             Paint(here, match!);
         }
+    }
+
+    // Fuori da _PhysicsProcess: la funzione che cattura <paramref name="here"/> farebbe creare l'oggetto delle variabili catturate a ogni passo,
+    // anche fuori dai piani dove qui non si arriva (SNZ-296).
+    private void ObserveFrom(MatchSync match, (string Dungeon, int Floor, FloorChart Chart, Vector3 Corner) here, MatchDungeonMap map)
+    {
+        _where.Clear();
+        _where.Add(Place.Player.GlobalPosition - here.Corner);
+        _where.AddRange(match.Avatars.Values.Where(IsInstanceValid).Select(avatar => avatar.GlobalPosition - here.Corner));
+        map.Observe(here.Dungeon, DungeonFloorPlaces.Week, here.Floor, here.Chart, _where);
     }
 
     private bool AnyHolds(MatchSync match)

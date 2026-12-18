@@ -148,10 +148,20 @@ public partial class PlayerAvatar : Node3D
     /// <summary>È stato colpito: la faccia di dolore (SNZ-147). Una parata perfetta non fa male (SNZ-190).</summary>
     public void ShowHurt() => CharacterFace.Of(this)?.Hurt();
 
-    /// <summary>Parte il gesto dell'abilità; oggi sono tutte colpi, e il gesto è uno.</summary>
-    public void ShowAbility(AbilityId abilityId)
+    /// <summary>
+    /// Parte il gesto dell'abilità: il suo, se i dati gliene danno uno (<paramref name="gesture"/>, SNZ-299: il turbine), se no il colpo di sempre.
+    /// </summary>
+    public void ShowAbility(AbilityId abilityId, string? gesture = null)
     {
-        Animator.PlayAttack();
+        if (gesture is not null)
+        {
+            Animator.PlayAttack(gesture);
+        }
+        else
+        {
+            Animator.PlayAttack();
+        }
+
         AbilityUsed?.Invoke(abilityId);
     }
 }

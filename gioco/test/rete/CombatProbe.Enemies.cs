@@ -53,6 +53,10 @@ public partial class CombatProbe
         await WaitUntil(() => IdOf(Dario) is { } id && Fighters.TryGet(id, out _), StepTimeoutSec);
         var dario = Fighter(Dario);
         await HearOnTheHost();
+        await StatusesOnTheHost();
+        await WhirlwindOnTheHost();
+        await LeapOnTheHost();
+        await ArrowsOnTheHost();
 
         // Uno stadio che lascia sempre qualcosa: il bottino si vede di sicuro.
         var content = _main.Simulation!.Content;
@@ -144,6 +148,7 @@ public partial class CombatProbe
     {
         await Enter(Enea);
         await WalkTo(EneaAside);
+        await ArrowsOfEnea();
         Step("n-enea-fermo");
         var loot = await WaitStep("n-ucciso");
         Check(await WaitUntil(() => EnemyCorpses() is [var corpse] && Signature(corpse) == loot, 3), $"Enea vede il corpo col bottino ({string.Join("; ", EnemyCorpses().Select(Signature))}, atteso {loot})");
@@ -249,6 +254,9 @@ public partial class CombatProbe
         await WalkTo(DarioAt);
         Step("n-dario-fermo");
         await SeeHeardOnDario();
+        await SeeStatusesOnDario();
+        await WhirlwindOfDario();
+        await LeapOfDario();
         var born = (await WaitStep("n-nato")).Split(' ');
         var entity = int.Parse(born[0], CultureInfo.InvariantCulture);
         var id = Guid.Parse(born[1]);

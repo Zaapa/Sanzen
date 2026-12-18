@@ -136,7 +136,7 @@ public static class CommandLine
 
     private static bool Matches(string name, string typed) => name.StartsWith(typed, StringComparison.OrdinalIgnoreCase);
 
-    private static bool IsName(CommandArgumentKind kind) => kind is CommandArgumentKind.Place or CommandArgumentKind.Species or CommandArgumentKind.Item;
+    private static bool IsName(CommandArgumentKind kind) => kind is CommandArgumentKind.Place or CommandArgumentKind.Species or CommandArgumentKind.Item or CommandArgumentKind.Grade;
 
     private static string[] Words(string line) => line.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
 
@@ -172,6 +172,7 @@ public static class CommandLine
             case CommandArgumentKind.Place:
             case CommandArgumentKind.Species:
             case CommandArgumentKind.Item:
+            case CommandArgumentKind.Grade:
                 var known = names(kind).FirstOrDefault(name => string.Equals(name, word, StringComparison.OrdinalIgnoreCase));
                 if (known is null)
                 {
@@ -179,6 +180,7 @@ public static class CommandLine
                     {
                         CommandArgumentKind.Place => CommandErrorCodes.UnknownPlace,
                         CommandArgumentKind.Species => CommandErrorCodes.UnknownSpecies,
+                        CommandArgumentKind.Grade => CommandErrorCodes.UnknownGrade,
                         _ => CommandErrorCodes.UnknownItem,
                     }, word);
                     return null;

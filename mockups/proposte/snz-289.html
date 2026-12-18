@@ -1,0 +1,172 @@
+<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><title>SNZ-289 · Le prime abilità di classe (guerriero e arciere)</title>
+<style>body{font-family:system-ui,sans-serif;background:#15171c;color:#e8e6e1;margin:24px}h1{font-size:20px}h2{font-size:17px;margin-top:32px;border-top:1px solid #333845;padding-top:18px}h3{font-size:14px;color:#e8c48a}
+p,li{max-width:84ch;color:#bdb9b0;line-height:1.5}code{color:#9fb4d8}
+.g{display:grid;grid-template-columns:minmax(320px,600px) minmax(280px,1fr);gap:20px;align-items:start}
+figure{margin:0;background:#1d2027;border-radius:8px;padding:10px}figcaption{font-size:13px;line-height:1.4;margin-top:6px;color:#bdb9b0}
+svg{width:100%;height:auto;display:block}svg text{font-family:system-ui,sans-serif}
+table{border-collapse:collapse;font-size:13px;color:#bdb9b0;margin:6px 0}td,th{border:1px solid #333845;padding:4px 8px;text-align:left;vertical-align:top}th{color:#e8e6e1}
+.q td:first-child{font-weight:600;color:#e8c48a}.nota{font-size:13px;color:#8f8a80}</style></head><body>
+<h1>SNZ-289 · Le prime abilità di classe: guerriero e arciere</h1>
+<p>Ogni classe ha due abilità, oltre all'attacco di oggi. Il guerriero: <b>Balzo del protettore</b> e <b>Turbine</b>. L'arciere: <b>Freccia di fuoco</b> e <b>Freccia di ghiaccio</b>. Sono una proposta: i numeri sono un punto di partenza, si sistemano giocando. Il documento tecnico completo è <code>docs/ABILITA_CLASSE.md</code>. In fondo ci sono <b>5 domande</b> per te, ciascuna con la mia proposta.</p>
+
+<h2>I tasti</h2>
+<div class="g"><figure><svg viewBox="0 0 560 210" role="img" aria-label="Tasti delle abilità su tastiera e controller">
+<text x="20" y="24" fill="#e8e6e1" font-size="14">Tastiera</text>
+<g font-size="13" fill="#15171c">
+<rect x="20" y="40" width="44" height="40" rx="6" fill="#5a6070"/><text x="36" y="66" fill="#e8e6e1">Q</text>
+<rect x="70" y="40" width="44" height="40" rx="6" fill="#5a6070"/><text x="86" y="66" fill="#e8e6e1">E</text>
+<rect x="120" y="40" width="44" height="40" rx="6" fill="#e8a24a"/><text x="136" y="66">R</text>
+<rect x="132" y="86" width="44" height="40" rx="6" fill="#e8a24a"/><text x="148" y="112">F</text>
+</g>
+<text x="20" y="150" fill="#bdb9b0" font-size="12">R = abilità 1 · F = abilità 2</text>
+<text x="20" y="168" fill="#8f8a80" font-size="12">(Q scatto ed E interagire restano come sono)</text>
+<text x="300" y="24" fill="#e8e6e1" font-size="14">Controller</text>
+<rect x="300" y="40" width="70" height="24" rx="8" fill="#e8a24a"/><text x="316" y="57" font-size="13" fill="#15171c">LB tieni</text>
+<circle cx="450" cy="100" r="16" fill="#4a7ad0"/><text x="445" y="105" font-size="13" fill="#fff">X</text>
+<circle cx="480" cy="72" r="16" fill="#d0b84a"/><text x="475" y="77" font-size="13" fill="#15171c">Y</text>
+<circle cx="510" cy="100" r="16" fill="#5a6070"/><text x="505" y="105" font-size="13" fill="#fff">B</text>
+<circle cx="480" cy="128" r="16" fill="#5a6070"/><text x="475" y="133" font-size="13" fill="#fff">A</text>
+<text x="300" y="150" fill="#bdb9b0" font-size="12">LB tenuto + X = abilità 1 · LB tenuto + Y = abilità 2</text>
+<text x="300" y="168" fill="#8f8a80" font-size="12">LB toccato da solo = cambio di spalla, come oggi</text>
+<text x="300" y="186" fill="#8f8a80" font-size="12">LB + A e LB + B restano per le abilità 3 e 4</text>
+</svg><figcaption>Sulla tastiera R ed F sono liberi e vicini a WASD. Sul controller ogni pulsante è già usato, quindi si tiene il dorsale sinistro e si preme X o Y (domanda D1).</figcaption></figure>
+<div><h3>Le regole uguali per tutte</h3><ul>
+<li>Ogni abilità costa <b>stamina</b> e poi ha una <b>ricarica</b> (secondi in cui non si può riusare).</li>
+<li>Con la stamina <b>finita</b> le abilità non partono (domanda D4). Gli attacchi normali restano «più piano, non fermi», come hai deciso il 17/12.</li>
+<li>Ci sono dal livello 1. Lo sblocco per livello si potrà aggiungere dopo.</li>
+<li>Le decide chi ospita: tutti vedono la stessa cosa.</li>
+<li>Bruciatura e provocazione <b>non si sommano</b>: una seconda ricomincia da capo.</li></ul></div></div>
+
+<h2>Guerriero 1 · Balzo del protettore</h2>
+<div class="g"><figure><svg viewBox="0 0 560 360" role="img" aria-label="Schema dall'alto del balzo del protettore">
+<rect width="560" height="360" fill="#1a1d23"/>
+<circle cx="90" cy="200" r="216" fill="none" stroke="#6b7280" stroke-dasharray="6 5"/>
+<text x="96" y="22" fill="#8f8a80" font-size="11">fin dove arriva: compagno entro 12 m</text>
+<circle cx="312" cy="196" r="144" fill="#e8a24a" fill-opacity="0.08" stroke="#e8a24a" stroke-dasharray="4 4"/>
+<text x="380" y="346" fill="#e8a24a" font-size="11">provocazione: 8 m</text>
+<circle cx="312" cy="196" r="72" fill="none" stroke="#e8c48a" stroke-width="1.5"/>
+<text x="250" y="116" fill="#e8c48a" font-size="11">protezione: 4 m</text>
+<path d="M90 200 Q200 60 306 190" fill="none" stroke="#e8e6e1" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#fr)"/>
+<defs><marker id="fr" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0 0L8 4L0 8z" fill="#e8e6e1"/></marker>
+<marker id="fr2" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0 0L8 4L0 8z" fill="#e05050"/></marker></defs>
+<text x="150" y="96" fill="#e8e6e1" font-size="12">salto 0,5 s</text>
+<line x1="312" y1="196" x2="282" y2="204" stroke="#f0c040" stroke-width="3"/>
+<circle cx="90" cy="200" r="10" fill="#6b7280"/><text x="62" y="228" fill="#8f8a80" font-size="11">partenza</text>
+<circle cx="282" cy="204" r="10" fill="#4caf7a"/><text x="242" y="236" fill="#4caf7a" font-size="12">compagno</text>
+<rect x="302" y="186" width="20" height="20" rx="3" fill="#e8a24a"/><text x="318" y="182" fill="#e8a24a" font-size="12">guerriero</text>
+<g fill="#e05050"><circle cx="390" cy="150" r="9"/><circle cx="405" cy="215" r="9"/><circle cx="365" cy="262" r="9"/></g>
+<g stroke="#e05050" stroke-width="1.5" marker-end="url(#fr2)"><line x1="382" y1="156" x2="330" y2="188"/><line x1="396" y1="213" x2="330" y2="201"/><line x1="360" y1="254" x2="324" y2="210"/></g>
+<text x="400" y="140" fill="#e05050" font-size="12">provocati: vanno sul guerriero</text>
+<circle cx="510" cy="80" r="9" fill="#6b7280"/><text x="440" y="66" fill="#8f8a80" font-size="11">fuori dagli 8 m: niente</text>
+</svg><figcaption>Visto dall'alto. Il guerriero salta dal compagno più vicino al mirino, atterra fra lui e i nemici, e i nemici entro 8 m lo prendono di mira. Il filo dorato è il legame di protezione.</figcaption></figure>
+<div><table><tr><th>Tasto</th><td>R · LB + X</td></tr><tr><th>Costo</th><td>30 di stamina</td></tr><tr><th>Ricarica</th><td>16 s</td></tr>
+<tr><th>Distanza</th><td>compagno entro 12 m, senza muri in mezzo</td></tr><tr><th>Provoca</th><td>i nemici entro 8 m, per 5 s</td></tr>
+<tr><th>Protegge</th><td>per 4 s, finché il compagno è entro 4 m</td></tr></table>
+<ul><li><b>Protezione</b>: per 4 s lo scudo del guerriero è alzato da solo. Ogni colpo diretto al compagno lo prende lui, ridotto del 70 %, da qualunque lato, senza spendere stamina.</li>
+<li><b>Provocazione</b>: i nemici attaccano solo il guerriero, sanno sempre dov'è, non scappano e non girano alle sue spalle. Chi dormiva si sveglia. Dopo 5 s gli resta il solito rancore, poi torna normale. Il boss: 2,5 s.</li>
+<li><b>Da soli</b> (domanda D2): balza in avanti di 6 m, provoca lo stesso, protegge solo se stesso.</li>
+<li><b>Come si vede</b>: salto con lo scudo avanti, un'onda color brace a terra all'atterraggio, il filo dorato fra i due, un'aura a scudo sul compagno. Sui nemici provocati un segno rosso a forma di scudo. Lo vedono tutti.</li></ul></div></div>
+
+<h2>Guerriero 2 · Turbine</h2>
+<div class="g"><figure><svg viewBox="0 0 420 300" role="img" aria-label="Schema dall'alto del turbine">
+<rect width="420" height="300" fill="#1a1d23"/>
+<circle cx="200" cy="150" r="90" fill="#c9d3e0" fill-opacity="0.08" stroke="#c9d3e0" stroke-dasharray="5 4"/>
+<path d="M200 82 A68 68 0 1 1 134 140" fill="none" stroke="#c9d3e0" stroke-width="3" marker-end="url(#fr3)"/>
+<defs><marker id="fr3" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0 0L8 4L0 8z" fill="#c9d3e0"/></marker></defs>
+<rect x="190" y="140" width="20" height="20" rx="3" fill="#e8a24a"/>
+<g fill="#e05050"><circle cx="252" cy="108" r="9"/><circle cx="140" cy="192" r="9"/><circle cx="215" cy="226" r="9"/></g>
+<g fill="#ffd166" font-size="12"><text x="262" y="100">−5 −5</text><text x="96" y="214">−5 −5</text><text x="226" y="248">−5 −5</text></g>
+<circle cx="160" cy="98" r="9" fill="#4caf7a"/><text x="104" y="80" fill="#4caf7a" font-size="12">compagno: mai colpito</text>
+<circle cx="345" cy="160" r="9" fill="#6b7280"/><text x="312" y="190" fill="#8f8a80" font-size="11">fuori: niente</text>
+<text x="212" y="285" fill="#c9d3e0" font-size="12">raggio 3 m, tutto attorno</text>
+</svg><figcaption>Visto dall'alto. Due giri in 1 secondo: ogni nemico dentro i 3 m prende due colpi (al livello 1, 5 + 5) e al secondo viene spinto indietro di 1 m.</figcaption></figure>
+<div><table><tr><th>Tasto</th><td>F · LB + Y</td></tr><tr><th>Costo</th><td>40 di stamina</td></tr><tr><th>Ricarica</th><td>10 s</td></tr>
+<tr><th>Durata</th><td>1 s, due giri</td></tr><tr><th>Area</th><td>cerchio di 3 m attorno a lui</td></tr><tr><th>Danno</th><td>2 colpi da 0,9 volte l'attacco</td></tr></table>
+<ul><li>Durante il giro si muove a metà passo; niente scudo e niente corsa. Lo scatto lo interrompe.</li>
+<li>Rompe anche casse e vasi; i compagni non li tocca.</li>
+<li><b>Come si vede</b>: la spada tesa in orizzontale, una scia circolare color acciaio, polvere a terra; i numeri del danno su ogni nemico, due volte. Uguale per tutti.</li></ul></div></div>
+
+<h2>Arciere 1 · Freccia di fuoco</h2>
+<div class="g"><figure><svg viewBox="0 0 560 280" role="img" aria-label="Freccia di fuoco e bruciatura nel tempo">
+<rect width="560" height="280" fill="#1a1d23"/>
+<line x1="0" y1="150" x2="560" y2="150" stroke="#333845"/>
+<rect x="40" y="100" width="18" height="50" rx="3" fill="#4caf7a"/><text x="22" y="170" fill="#4caf7a" font-size="12">arciere</text>
+<path d="M62 112 Q240 50 420 112" fill="none" stroke="#ff8a3a" stroke-width="2" stroke-dasharray="3 6"/>
+<g fill="#ff8a3a"><circle cx="120" cy="90" r="2"/><circle cx="180" cy="76" r="2.5"/><circle cx="240" cy="72" r="2"/><circle cx="300" cy="76" r="2.5"/><circle cx="360" cy="90" r="2"/></g>
+<rect x="420" y="96" width="24" height="54" rx="3" fill="#e05050"/>
+<g fill="#ffb347"><path d="M424 96 l4 -12 l4 12z"/><path d="M432 96 l4 -16 l4 16z"/><path d="M438 110 l5 -10 l3 10z"/></g>
+<text x="460" y="110" fill="#e8e6e1" font-size="12">in fiamme</text>
+<text x="30" y="200" fill="#e8e6e1" font-size="12">Danno nel tempo (livello 1):</text>
+<g font-size="12"><line x1="40" y1="240" x2="520" y2="240" stroke="#6b7280"/>
+<g fill="#8f8a80"><text x="36" y="258">0 s</text><text x="126" y="258">1</text><text x="206" y="258">2</text><text x="286" y="258">3</text><text x="366" y="258">4</text><text x="446" y="258">5 s</text></g>
+<text x="34" y="228" fill="#ffd166">5</text><text x="18" y="214" fill="#8f8a80" font-size="10">impatto</text>
+<g fill="#ff8a3a"><text x="126" y="228">2</text><text x="206" y="228">2</text><text x="286" y="228">2</text><text x="366" y="228">2</text><text x="446" y="228">2</text></g>
+<rect x="40" y="232" width="410" height="4" fill="#ff8a3a" fill-opacity="0.6"/></g>
+<text x="300" y="200" fill="#bdb9b0" font-size="12">in tutto 5 + 10 = 15 (un goblin ha 30)</text>
+</svg><figcaption>Di lato. La freccia colpisce come una normale; poi il nemico brucia per 5 secondi, 2 punti al secondo al livello 1 (cresce col livello). Una seconda freccia ricomincia dai 5 s, non raddoppia.</figcaption></figure>
+<div><table><tr><th>Tasto</th><td>R · LB + X: incocca la freccia</td></tr><tr><th>Costo</th><td>35 di stamina al tiro (la normale ne costa 25)</td></tr><tr><th>Ricarica</th><td>8 s dal tiro</td></tr>
+<tr><th>Distanza</th><td>quella dell'arco di oggi</td></tr><tr><th>Bruciatura</th><td>5 s, ogni secondo 0,4 volte il danno dell'arciere</td></tr></table>
+<ul><li><b>Come si vede</b>: punta in fiamme, scia di braci in volo; sul nemico fiammelle arancioni e ogni secondo un numero piccolo arancione; sopra di lui un'icona a fiamma che si svuota. Tutti vedono lo stesso.</li>
+<li>Su un nemico congelato lo scongela (e lo fa bruciare).</li></ul></div></div>
+
+<h2>Arciere 2 · Freccia di ghiaccio</h2>
+<div class="g"><figure><svg viewBox="0 0 560 250" role="img" aria-label="Congelamento su un nemico normale e su un boss">
+<rect width="560" height="250" fill="#1a1d23"/>
+<text x="20" y="26" fill="#e8e6e1" font-size="13">Un nemico normale</text>
+<rect x="20" y="40" width="120" height="26" fill="#7cc6f0"/><text x="30" y="58" font-size="12" fill="#15171c">congelato 3 s</text>
+<rect x="140" y="40" width="240" height="26" fill="#6b7280"/><text x="150" y="58" font-size="12" fill="#e8e6e1">temprato 6 s: altra freccia = solo rallentato</text>
+<rect x="380" y="40" width="160" height="26" fill="none" stroke="#4caf7a"/><text x="390" y="58" font-size="12" fill="#4caf7a">di nuovo congelabile</text>
+<text x="20" y="110" fill="#e8e6e1" font-size="13">Un boss (domanda D5)</text>
+<g font-size="12"><rect x="20" y="124" width="70" height="26" fill="#bfe3f7"/><text x="26" y="142" fill="#15171c">gelo 1</text>
+<rect x="90" y="124" width="70" height="26" fill="#9fd3f3"/><text x="96" y="142" fill="#15171c">gelo 2</text>
+<rect x="160" y="124" width="70" height="26" fill="#7cc6f0"/><text x="166" y="142" fill="#15171c">gelo 3</text>
+<rect x="230" y="124" width="50" height="26" fill="#3a9ad9"/><text x="236" y="142" fill="#fff">1 s</text>
+<rect x="280" y="124" width="260" height="26" fill="#6b7280"/><text x="290" y="142" fill="#e8e6e1">temprato 15 s</text></g>
+<text x="20" y="176" fill="#bdb9b0" font-size="12">ogni freccia: −20 % a passo e attacchi, per 4 s · alla terza: fermo 1 s</text>
+<rect x="430" y="190" width="30" height="44" rx="3" fill="#7cc6f0"/><g fill="#d8f0ff"><rect x="424" y="222" width="10" height="10"/><rect x="456" y="218" width="12" height="14"/><rect x="438" y="196" width="8" height="8"/></g>
+<text x="300" y="216" fill="#7cc6f0" font-size="12">nemico congelato:</text><text x="300" y="232" fill="#7cc6f0" font-size="12">azzurro, fermo, ghiaccio addosso</text>
+</svg><figcaption>Il nemico colpito resta fermo come una statua per 3 secondi: non cammina, non attacca, non schiva; un colpo che stava preparando si annulla. Poi per 6 secondi non si ricongela. Il boss invece si rallenta un po' a ogni freccia.</figcaption></figure>
+<div><table><tr><th>Tasto</th><td>F · LB + Y: incocca la freccia</td></tr><tr><th>Costo</th><td>40 di stamina al tiro</td></tr><tr><th>Ricarica</th><td>12 s dal tiro</td></tr>
+<tr><th>Distanza</th><td>quella dell'arco di oggi</td></tr><tr><th>Congelamento</th><td>3 s; poi 6 s temprato</td></tr><tr><th>Danno</th><td>0,8 volte la freccia normale</td></tr></table>
+<ul><li>I colpi non lo liberano: lo libera solo il fuoco.</li>
+<li><b>Come si vede</b>: punta di cristallo azzurro, scia di brina; il nemico diventa azzurro con cubetti di ghiaccio, si ferma, e quando si scongela il ghiaccio va in pezzi. Sopra di lui un fiocco (grigio quando è temprato). Uguale per tutti.</li>
+<li>Alcune creature potranno resistere o essere immuni (una di fuoco alla bruciatura, una di ghiaccio al gelo): si scrive nei dati della specie.</li></ul></div></div>
+
+<h2>Come si sceglie la freccia speciale</h2>
+<div class="g"><figure><svg viewBox="0 0 560 150" role="img" aria-label="I passi per tirare una freccia speciale">
+<rect width="560" height="150" fill="#1a1d23"/>
+<g font-size="12"><rect x="10" y="40" width="120" height="60" rx="8" fill="#2a2f3a"/><text x="22" y="64" fill="#e8a24a">1. R (o F)</text><text x="22" y="84" fill="#bdb9b0">incocchi</text>
+<rect x="150" y="40" width="120" height="60" rx="8" fill="#2a2f3a"/><text x="162" y="64" fill="#e8e6e1">2. tieni l'attacco</text><text x="162" y="84" fill="#bdb9b0">miri e tendi (0,8 s)</text>
+<rect x="290" y="40" width="120" height="60" rx="8" fill="#2a2f3a"/><text x="302" y="64" fill="#e8e6e1">3. rilasci</text><text x="302" y="84" fill="#bdb9b0">tiri, paghi stamina</text>
+<rect x="430" y="40" width="120" height="60" rx="8" fill="#2a2f3a"/><text x="442" y="64" fill="#4caf7a">4. torna normale</text><text x="442" y="84" fill="#bdb9b0">parte la ricarica</text></g>
+<g stroke="#6b7280" stroke-width="2"><line x1="130" y1="70" x2="150" y2="70"/><line x1="270" y1="70" x2="290" y2="70"/><line x1="410" y1="70" x2="430" y2="70"/></g>
+<text x="10" y="130" fill="#8f8a80" font-size="12">Ripremere lo stesso tasto: torna normale, gratis · l'altro tasto: cambia freccia · riporre l'arco: torna normale</text>
+</svg><figcaption>Non c'è una ruota da aprire: un tasto per freccia è più veloce. La carica funziona come oggi; il fuoco e il ghiaccio fanno effetto pieno a qualunque carica.</figcaption></figure>
+<div><h3>Lo schermo</h3><svg viewBox="0 0 300 110" role="img" aria-label="Le icone delle abilità vicino alla barra della stamina">
+<rect width="300" height="110" fill="#1a1d23" rx="6"/>
+<rect x="20" y="16" width="200" height="10" fill="#c94040"/><rect x="20" y="32" width="140" height="8" fill="#d8c060"/><text x="226" y="40" fill="#8f8a80" font-size="10">vita · stamina</text>
+<rect x="20" y="52" width="44" height="44" rx="6" fill="#3a2a20" stroke="#ff8a3a" stroke-width="3"/><path d="M36 86 l6 -22 l6 22z" fill="#ff8a3a"/><text x="24" y="64" fill="#e8e6e1" font-size="10">R</text>
+<rect x="74" y="52" width="44" height="44" rx="6" fill="#20303a"/><rect x="74" y="52" width="44" height="26" rx="6" fill="#0d1014" fill-opacity="0.7"/><text x="88" y="80" fill="#e8e6e1" font-size="14">7</text><text x="78" y="64" fill="#e8e6e1" font-size="10">F</text>
+<text x="128" y="70" fill="#bdb9b0" font-size="10">fuoco incoccato (bordo acceso)</text><text x="128" y="86" fill="#bdb9b0" font-size="10">ghiaccio in ricarica: 7 s</text>
+</svg><p class="nota">Due icone accanto alla stamina, col tasto scritto sopra; in ricarica si scuriscono e contano i secondi. Sopra i nemici, accanto all'icona dell'attenzione, le icone di fiamma, fiocco e scudo rosso.</p></div></div>
+
+<h2>Che cosa serve per costruirle</h2>
+<p>Le card si creano solo dopo il tuo sì. Le prime tre possono partire insieme.</p>
+<table><tr><th>Card</th><th>Chi</th><th>Dopo</th></tr>
+<tr><td>A · Due posti abilità per classe, i tasti, costo e ricarica, la richiesta a chi ospita</td><td>Developer Godot</td><td>il tuo sì</td></tr>
+<tr><td>B · Gli stati: provocato, in fiamme, congelato, temprato, gelo, protetto; resistenze e boss nei dati</td><td>Developer Godot</td><td>il tuo sì</td></tr>
+<tr><td>C · Turbine</td><td>Developer Godot</td><td>A</td></tr>
+<tr><td>D · Balzo del protettore e la provocazione nei nemici</td><td>Developer Godot</td><td>A, B</td></tr>
+<tr><td>E · Frecce di fuoco e di ghiaccio</td><td>Developer Godot</td><td>A, B</td></tr>
+<tr><td>F · Lo schermo: icone, ricariche, freccia incoccata, icone sopra i nemici</td><td>Developer Godot</td><td>A, B</td></tr>
+<tr><td>G · Animazioni (salto con lo scudo, turbine, incoccare), le due frecce, gli effetti (onda, filo dorato, scia, fiamme, ghiaccio), le icone</td><td>Voxel artist (il «character designer»)</td><td>il tuo sì</td></tr>
+<tr><td>H · I numeri nei dati, i testi in italiano e inglese, la prova giocando</td><td>Game designer</td><td>C, D, E, F</td></tr></table>
+
+<h2>Le domande per te</h2>
+<table class="q"><tr><th>#</th><th>Domanda</th><th>La mia proposta</th></tr>
+<tr><td>D1</td><td>Sul controller i pulsanti sono tutti usati. Va bene <b>LB tenuto + X o Y</b> per le abilità, con LB toccato da solo che resta il cambio di spalla?</td><td>Sì. L'alternativa è LB e RB diretti, spostando altrove il cambio di spalla e la vista frontale.</td></tr>
+<tr><td>D2</td><td>Il Balzo del protettore <b>senza compagni vicini</b> (anche giocando da soli) che cosa fa?</td><td>Balza in avanti di 6 m verso il mirino, provoca lo stesso e protegge solo se stesso.</td></tr>
+<tr><td>D3</td><td>La freccia speciale vale <b>per un tiro solo</b> o resta finché non la cambi?</td><td>Un tiro solo, poi torna normale.</td></tr>
+<tr><td>D4</td><td>Con la <b>stamina finita</b> le abilità partono più piano, come gli attacchi, o non partono?</td><td>Non partono; gli attacchi normali restano «più piano, non fermi».</td></tr>
+<tr><td>D5</td><td>Il <b>boss</b> si congela come gli altri?</td><td>No: ogni freccia di ghiaccio lo rallenta un po', alla terza resta fermo 1 s, poi per 15 s solo rallentato.</td></tr></table>
+</body></html>

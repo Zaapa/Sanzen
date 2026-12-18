@@ -273,6 +273,7 @@ da Git Bash).
 | Script | Che cosa fa |
 |---|---|
 | `build` | esportazione Windows in `build/windows/` e avvio di controllo headless |
+| `pacchetto-server` | il pacchetto del server dedicato per Linux x86_64 (SNZ-293): esportazione col preset **Linux**, poi `build/server/Sanzen-server-<versione>/` e il suo `.tar.gz` da una lista chiusa (il gioco e i file di `server/`, con `SHA256SUMS`), coi controlli di `docs/proposte/SERVER_DEDICATO_SICUREZZA.md` §4.8. Senza rete: il .NET per linux-x64 dev'essere già nella cache di NuGet (scaricarlo è un gesto della persona). `-Esportazione <cartella>` usa un'esportazione già fatta. Le istruzioni per la persona sono in `server/ISTRUZIONI.md` |
 | `import` | compilazione C# del gioco e importazione headless del progetto; fallisce se il motore scrive errori. Va lanciato dopo ogni `.tscn` modificato a mano |
 | `test-core` | test di livello 1: `dotnet test` su `core/Sanzen.Core.Tests` |
 | `test-relay` | test di livello 1 del relay: `dotnet test` su `relay/Sanzen.Relay.Tests` (i socket veri solo su `127.0.0.1`, porte 49950-49984) |

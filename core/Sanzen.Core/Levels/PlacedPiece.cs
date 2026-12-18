@@ -11,4 +11,8 @@ namespace Sanzen.Core.Levels;
 /// <param name="Scale">La scala.</param>
 /// <param name="Light">La sua luce, se il pezzo ne ha una.</param>
 /// <param name="InBuilding">Se è di un edificio.</param>
-public readonly record struct PlacedPiece(PieceDef Piece, float X, float Y, float Z, float Degrees, float Scale, LevelLightSpec? Light, bool InBuilding);
+public readonly record struct PlacedPiece(PieceDef Piece, float X, float Y, float Z, float Degrees, float Scale, LevelLightSpec? Light, bool InBuilding)
+{
+    /// <summary>Il gruppo della sua copia (<see cref="LevelCopy.Group"/>, SNZ-40); <c>null</c> se non ne ha.</summary>
+    public string? Group { get; init; }
+}

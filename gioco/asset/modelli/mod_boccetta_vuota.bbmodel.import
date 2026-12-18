@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bo1k65266i7vr"
+path="res://.godot/imported/mod_boccetta_vuota.bbmodel-544dfa3c84786a4a9fa62db045bffd12.scn"
+
+[deps]
+
+source_file="res://asset/modelli/mod_boccetta_vuota.bbmodel"
+dest_files=["res://.godot/imported/mod_boccetta_vuota.bbmodel-544dfa3c84786a4a9fa62db045bffd12.scn"]
+
+[params]
+

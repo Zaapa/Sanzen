@@ -23,11 +23,12 @@ public partial class LockOnKeeper : CanvasLayer
     /// <summary>Il nome del nodo nella scena del luogo.</summary>
     public const string NodeName = "LockOn";
 
-    // A che parte dell'altezza degli occhi del nemico si guarda e sta il segno: il petto. Solo aspetto.
-    private const float ChestShare = 0.65f;
+    // A che parte dell'altezza degli occhi del nemico si guarda e sta il segno: il busto alto. Solo aspetto.
+    private const float ChestShare = 0.85f;
 
     private readonly List<LockOnCandidate> _candidates = [];
     private LockOn? _rule;
+    private float _maxDown;
     private LockOnPainter? _painter;
 
     /// <summary>La camera del luogo.</summary>
@@ -46,7 +47,11 @@ public partial class LockOnKeeper : CanvasLayer
     public LockOnPainter Painter => _painter ??= GetNode<LockOnPainter>("Painter");
 
     /// <summary>Da ora si aggancia coi numeri di <paramref name="parameters"/> (<c>combat.lockOn*</c>).</summary>
-    public void Bind(CombatParameters parameters) => _rule = new LockOn(parameters);
+    public void Bind(CombatParameters parameters)
+    {
+        _rule = new LockOn(parameters);
+        _maxDown = (float)parameters.LockOnMaxDownDegrees;
+    }
 
     public override void _PhysicsProcess(double delta)
     {
@@ -76,7 +81,9 @@ public partial class LockOnKeeper : CanvasLayer
             }
         }
 
+        camera.LockMaxDownDegrees = _maxDown;
         camera.LockedAt = Target is { } locked ? Chest(locked) : null;
+        player.Combat.IsLockedOn = Target is not null;
     }
 
     public override void _Process(double delta)

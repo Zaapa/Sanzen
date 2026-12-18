@@ -9,7 +9,10 @@ namespace Sanzen.Core.Save;
 /// chiusura improvvisa lascia intatto il salvataggio precedente. Un file che non si legge non ferma
 /// gli altri: la sua voce porta l'errore.
 /// </summary>
-public sealed class CampaignStore(ISaveStorage storage, ContentDb content)
+/// <param name="storage">Dove stanno i file.</param>
+/// <param name="content">I dati, contro cui si rilegge ogni partita.</param>
+/// <param name="log">Dove va una riga del registro per ciò che la lettura sistema da sé (SNZ-345: un nodo che l'albero non ha più); senza, da nessuna parte.</param>
+public sealed class CampaignStore(ISaveStorage storage, ContentDb content, Action<string>? log = null)
 {
     public const string CampaignsDirectory = "campaigns";
     public const string CampaignFile = "campaign.json";
@@ -118,7 +121,7 @@ public sealed class CampaignStore(ISaveStorage storage, ContentDb content)
             return Unreadable(path, exception.Message);
         }
 
-        var read = CampaignCodec.Read(text, _content);
+        var read = CampaignCodec.Read(text, _content, log);
         if (!read.IsSuccess)
         {
             return Result<Campaign>.Failure(read.Errors.Select(error => error with { Detail = $"{path}: {error.Detail}" }));

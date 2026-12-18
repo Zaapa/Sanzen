@@ -33,6 +33,8 @@ public static class CampaignCodec
             StructureStores = stores.Where(store => !built.Contains(store.StructureId)).ToList(),
             DungeonMaps = campaign.DungeonMaps ?? [],
             Chests = campaign.Chests ?? [],
+            OpenHandwork = campaign.OpenHandwork ?? [],
+            Characters = [.. campaign.Characters.Select(character => character with { Classes = character.Classes ?? [] })],
         });
     }
 
@@ -52,7 +54,7 @@ public static class CampaignCodec
     /// <see cref="Campaign.StructureStores"/>. Le casse (SNZ-241) sono di <c>raccolta.json</c>, con la chiave, e le loro pile vanno nella griglia
     /// della loro voce come quelle dell'inventario; quelle di una voce che non è più una cassa aspettano al campo base.
     /// </summary>
-    public static Result<Campaign> Read(string text, ContentDb content)
+    public static Result<Campaign> Read(string text, ContentDb content, Action<string>? log = null)
     {
         ArgumentNullException.ThrowIfNull(content);
         var read = VersionedJson.Read<Campaign>(text, CampaignMigrations.Chain, SaveErrorCodes.SaveUnreadable, SaveErrorCodes.SaveNewerVersion, DropBrokenAppearanceText);
@@ -136,6 +138,8 @@ public static class CampaignCodec
             }
         }
 
+        // SNZ-275: i lavori a mano aperti dopo la colata.
+        RequireNoNull(read.Value.OpenHandwork ?? [], "openHandwork", missing);
         RequireNoNull(Corpses.Of(read.Value), "corpses", missing);
         foreach (var (corpse, index) in Corpses.Of(read.Value).Select((corpse, index) => (corpse, index)).Where(pair => pair.corpse is not null))
         {
@@ -166,6 +170,12 @@ public static class CampaignCodec
                 unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{field}.experience: {character.Experience.ToString(CultureInfo.InvariantCulture)} ∉ [0, ∞)"));
             }
 
+            if (character.JobExperience < 0)
+            {
+                unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{field}.jobExperience: {character.JobExperience.ToString(CultureInfo.InvariantCulture)} ∉ [0, ∞)"));
+            }
+
+            CheckClasses(content, character.Classes ?? [], $"{field}.classes", unknown);
             Check(content, character.Race, $"{field}.race", unknown);
             Check(content, character.CharacterClass, $"{field}.characterClass", unknown);
             Check(content, character.Job, $"{field}.job", unknown);
@@ -221,6 +231,13 @@ public static class CampaignCodec
             }
         }
 
+        var open = read.Value.OpenHandwork ?? [];
+        for (var index = 0; index < open.Count; index++)
+        {
+            Check(content, open[index].StructureId, $"openHandwork[{index}].structureId", unknown);
+            Check(content, open[index].RecipeId, $"openHandwork[{index}].recipeId", unknown);
+        }
+
         CheckBaseCamp(content, read.Value.BaseCamp ?? CampaignBaseCamp.Empty, unknown);
         if (unknown.Count > 0)
         {
@@ -234,6 +251,7 @@ public static class CampaignCodec
         var placedCharacters = characters.Select(character => InOwnSlots(content, character)).Select(character => character with
         {
             Appearance = Appearances.OrStarting(content, character.Appearance),
+            Classes = RefundVanishedNodes(content, character, log),
             Inventory = InGrid(content, characterGrid, character.Inventory, leftOver),
         }).ToList();
         return Result<Campaign>.Success(read.Value with
@@ -246,6 +264,7 @@ public static class CampaignCodec
             BaseCampGround = leftOver,
             BaseCamp = read.Value.BaseCamp is { } baseCamp ? baseCamp with { Plots = baseCamp.Plots.Select(plot => plot with { Store = null }).ToList() } : CampaignBaseCamp.Empty,
             DungeonMaps = [.. (read.Value.DungeonMaps ?? []).Select(map => map with { Floors = [.. (map.Floors ?? []).Select(floor => floor with { Areas = floor.Areas ?? [] })] })],
+            OpenHandwork = open,
         });
     }
 
@@ -491,6 +510,94 @@ public static class CampaignCodec
         {
             unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{field}.stage: la specie '{enemy.Species.Value}' non ha lo stadio '{enemy.Stage.Value}'"));
         }
+    }
+
+    /// <summary>
+    /// SNZ-345: le classi di un personaggio. Una classe che i dati non hanno, ripetuta o con punti negativi, o un nodo ripetuto o con un costo
+    /// non positivo, non li scrive il gioco: la partita è illeggibile. Un nodo che l'albero non ha più sì (gli alberi cambiano con gli
+    /// aggiornamenti): lo toglie <see cref="RefundVanishedNodes"/>.
+    /// </summary>
+    private static void CheckClasses(ContentDb content, IReadOnlyList<CampaignClassStanding> classes, string field, List<Error> unknown)
+    {
+        for (var index = 0; index < classes.Count; index++)
+        {
+            var standing = classes[index];
+            var at = $"{field}[{index.ToString(CultureInfo.InvariantCulture)}]";
+            if (standing is null || standing.Unlocked is null)
+            {
+                unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{at}: è null o non ha unlocked"));
+                continue;
+            }
+
+            if (standing.Points < 0)
+            {
+                unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{at}.points: {standing.Points.ToString(CultureInfo.InvariantCulture)} ∉ [0, ∞)"));
+            }
+
+            if (classes.Take(index).Any(each => each?.Class == standing.Class))
+            {
+                unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{at}.class: '{standing.Class.Value}' ripetuta"));
+            }
+
+            if (!content.Contains(standing.Class))
+            {
+                Check(content, standing.Class, $"{at}.class", unknown);
+                continue;
+            }
+
+            var tree = content.Classes.Get(standing.Class);
+            for (var entry = 0; entry < standing.Unlocked.Count; entry++)
+            {
+                var place = $"{at}.unlocked[{entry.ToString(CultureInfo.InvariantCulture)}]";
+                if (standing.Unlocked[entry] is not { } unlocked)
+                {
+                    unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{place}: è null"));
+                    continue;
+                }
+
+                var node = unlocked.Node;
+                if (unlocked.Cost <= 0)
+                {
+                    unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{place}.cost: {unlocked.Cost.ToString(CultureInfo.InvariantCulture)} ∉ [1, ∞)"));
+                }
+
+                // Un nodo che l'albero non ha più non costa la partita: lo toglie, col rimborso, RefundVanishedNodes.
+                if (standing.Unlocked.Take(entry).Any(each => each?.Node == node))
+                {
+                    unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{place}: nodo '{node.Value}' ripetuto"));
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// SNZ-345 (commento 2689): le classi del personaggio senza i nodi che l'albero della loro classe non ha più; il costo pagato per ognuno torna
+    /// ai punti non spesi di quella classe, e una riga nel registro lo dice. Le altre restano come sono.
+    /// </summary>
+    private static List<CampaignClassStanding> RefundVanishedNodes(ContentDb content, CampaignCharacter character, Action<string>? log)
+    {
+        var classes = new List<CampaignClassStanding>();
+        foreach (var standing in character.Classes ?? [])
+        {
+            var tree = content.Classes.Get(standing.Class);
+            var vanished = standing.Unlocked.Where(node => tree.NodeOf(node.Node) is null).ToList();
+            if (vanished.Count == 0)
+            {
+                classes.Add(standing);
+                continue;
+            }
+
+            var refund = (int)Math.Min(vanished.Sum(node => (long)node.Cost) + standing.Points, int.MaxValue);
+            foreach (var node in vanished)
+            {
+                log?.Invoke(string.Create(CultureInfo.InvariantCulture,
+                    $"[Sanzen] salvataggio: il personaggio {character.CharacterId:D} aveva il nodo '{node.Node.Value}' di '{standing.Class.Value}', che l'albero non ha più: tolto, i suoi {node.Cost} punti tornano alla classe"));
+            }
+
+            classes.Add(standing with { Points = refund, Unlocked = [.. standing.Unlocked.Except(vanished)] });
+        }
+
+        return classes;
     }
 
     private static void Check<TId>(ContentDb content, TId id, string field, List<Error> unknown)

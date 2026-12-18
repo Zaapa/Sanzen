@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bccsrfgr3qwjm"
+path="res://.godot/imported/mod_pezzo_corazza_paglia.bbmodel-34017c048ed1029df5a607fece22d031.scn"
+
+[deps]
+
+source_file="res://asset/modelli/mod_pezzo_corazza_paglia.bbmodel"
+dest_files=["res://.godot/imported/mod_pezzo_corazza_paglia.bbmodel-34017c048ed1029df5a607fece22d031.scn"]
+
+[params]
+

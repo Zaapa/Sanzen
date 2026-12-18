@@ -1,5 +1,14 @@
 # Backlog — Sanzen
 
+> **Versione 2.0** (18/12/2026, card SNZ-307) — **la nuova direzione** (`docs/REQUISITI.md` 0.13, D-86 … D-93;
+> `docs/NUOVA_DIREZIONE.md`): niente regioni e un unico dungeon col portale sull'altare in cima alla città verticale; hub
+> personale da sbloccare con le monete; niente grande cassa ma un deposito personale; crescita solo a punti di classe, con
+> la classe scelta a ogni run. **Annullate** T-025, T-033, T-036, T-037, T-052 (e, sulla board, SNZ-254 e SNZ-258);
+> **superata** T-014; **cambiano** T-017, T-019, T-035, SNZ-141 e SNZ-255 (criteri nuovi in `docs/NUOVA_DIREZIONE.md` §2);
+> nuove le schede **ND-01 … ND-19** (sezione «La nuova direzione»). **ND-nn è un numero provvisorio**, come DG-nn. La MVP è
+> riscritta (riga «MVP» sotto il Riepilogo). Le domande per la persona sono PA-30 … PA-42; il 18/12/2026 la persona ha
+> risposto a PA-31, PA-37, PA-39 e PA-42 (D-95 … D-98) e sono nate le card ND-03 … ND-11 (SNZ-345 … SNZ-352: tabella in
+> `docs/NUOVA_DIREZIONE.md` §3).
 > **Versione 1.9** (16/12/2026) — le risposte della persona (`docs/REQUISITI.md` 0.12, D-72 … D-81): 10 piani, specie nuove
 > nei piani 1-4 (DG-20 … DG-22), tipologie di stanze da provare (DG-01, DG-24), stanza di riposo e d'estrazione in ogni piano
 > (DG-13, DG-18 entrano nella MVP), avviso al reset (T-041), blocco fino al mattino (T-044), ordalia (DG-23).
@@ -81,18 +90,18 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
 | T-011 | Entrare e uscire durante la sessione | Rete | Sì | Alta | T-010, T-013 |
 | T-012 | Copia condivisa della partita e cambio di ospite | Rete | Sì | Media | T-011 |
 | T-013 | Creazione del personaggio | UI | Sì | Alta | T-007, T-008, T-061 |
-| T-014 | Esperienza, livello e statistiche | Gameplay | Sì | Alta | T-013 |
+| T-014 | Esperienza, livello e statistiche (chiusa; **superata il 18/12/2026** da ND-05) | Gameplay | No | Alta | T-013 |
 | T-015 | Inventario ed equipaggiamento | Gameplay | Sì | Alta | T-013, T-061 |
 | T-016 | Schermata di inventario ed equipaggiamento | UI | Sì | Alta | T-015 |
-| T-017 | HUD | UI | Sì | Alta | T-014, T-018, T-067 |
+| T-017 | HUD (cambiata il 18/12/2026: `docs/NUOVA_DIREZIONE.md` §2.4) | UI | Sì | Alta | T-014, T-018, T-067 |
 | T-018 | Combattimento di base e pozioni | Gameplay | Sì | Alta | T-004, T-015, T-061 |
-| T-019 | Classe da mischia | Gameplay | Sì | Alta | T-018, T-068 |
+| T-019 | Classe da mischia (cambiata il 18/12/2026: `docs/NUOVA_DIREZIONE.md` §2.5) | Gameplay | Sì | Alta | T-018, T-068 |
 | T-020 | Classe a distanza | Gameplay | Sì | Alta | T-018, T-068 |
 | T-021 | Il Goblin: comportamento e bottino | Gameplay | Sì | Alta | T-018, T-005, T-068, T-070 |
 | T-022 | Difficoltà secondo il numero di giocatori | Gameplay | Sì | Media | T-021, T-010 |
 | T-023 | Calendario, giorno/notte e sonno | Gameplay | Sì | Alta | T-008, T-024 |
 | T-024 | Il campo base | Mondo | Sì | Alta | T-006, T-004, T-060, T-067 |
-| T-025 | Il baule condiviso | Gameplay | Sì | Alta | T-024, T-015 |
+| T-025 | Il baule condiviso (**annullata il 18/12/2026**, D-89) | Gameplay | No | Alta | T-024, T-015 |
 | T-026 | Costruire le strutture sui lotti | Gameplay | Sì | Alta | T-024, T-031 |
 | T-027 | La Fucina (job Fabbro) | Gameplay | Sì | Alta | T-026 |
 | T-028 | Il Laboratorio (job Alchimista) | Gameplay | Sì | Alta | T-026 |
@@ -100,11 +109,11 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
 | T-030 | La città e i due mercanti | Mondo | Sì | Alta | T-006, T-004, T-060, T-067 |
 | T-031 | Compravendita, monete e reputazione | Gameplay | Sì | Alta | T-030, T-015 |
 | T-032 | Schermata del negozio | UI | Sì | Alta | T-031 |
-| T-033 | La regione: disegno della mappa | Mondo | Sì | Alta | T-006, T-060, T-067 |
+| T-033 | La regione: disegno della mappa (**annullata il 18/12/2026**, D-86) | Mondo | No | Alta | T-006, T-060, T-067 |
 | T-034 | Raccolta delle risorse e oggetti distruttibili | Gameplay | Sì | Alta | T-033, T-015, T-023 |
-| T-035 | Viaggiare fra campo base, città e regione | Gameplay | Sì | Alta | T-024, T-030, T-033, T-010 |
-| T-036 | Scoperta del dungeon e persistenza della regione | Gameplay | Sì | Alta | T-035, T-021 |
-| T-037 | Mappa della regione | UI | Sì | Media | T-036 |
+| T-035 | Viaggiare fra città, dungeon e campo base (cambiata il 18/12/2026: `docs/NUOVA_DIREZIONE.md` §2.1) | Gameplay | Sì | Alta | T-024, T-030, T-010 |
+| T-036 | Scoperta del dungeon e persistenza della regione (**annullata il 18/12/2026**, D-86) | Gameplay | No | Alta | T-035, T-021 |
+| T-037 | Mappa della regione (**annullata il 18/12/2026**, D-86) | UI | No | Media | T-036 |
 | T-038 | Le stanze del dungeon | Mondo | Sì | Alta | T-006, T-060, T-067 |
 | T-039 | Composizione del dungeon dalle stanze | Gameplay | Sì | Alta | T-038, T-036 |
 | T-040 | Il boss e l'uscita del dungeon | Gameplay | Sì | Alta | T-039, T-021 |
@@ -119,7 +128,7 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
 | T-049 | Terzo stadio: Goblin Capo | Gameplay | No | Media | T-047 |
 | T-050 | Evoluzione per vittorie e per tempo | Gameplay | No | Media | T-047 |
 | T-051 | NPC assunto in una struttura di job | Gameplay | No | Alta | T-027, T-028 |
-| T-052 | Sottoclassi | Gameplay | No | Media | T-019, T-020 |
+| T-052 | Sottoclassi (**annullata il 18/12/2026**: ND-03, ND-06, ND-07) | Gameplay | No | Media | T-019, T-020 |
 | T-053 | Relazioni con gli NPC: dialoghi e regali | Gameplay | No | Media | T-031 |
 | T-054 | Musica ed effetti sonori | Audio | No | Media | T-001 |
 | T-055 | Rimappatura dei comandi | UI | No | Bassa | T-007 |
@@ -164,8 +173,32 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
 | DG-22 | Le specie dei piani 1-4 in gioco | Gameplay | Sì | Alta | DG-20, DG-21, DG-02 |
 | DG-23 | L'ordalia | Gameplay | No | Media | DG-04 |
 | DG-24 | Le tipologie di stanze da provare in gioco | Mondo | Sì | Alta | DG-01 |
+| ND-01 | Il dungeon senza regione: si entra e si esce dall'altare | Gameplay | Sì | Alta | T-035, T-039 |
+| ND-02 | L'altare col portale del dungeon | Asset | Sì | Media | — |
+| ND-03 | L'albero della classe: nodi, punti e sblocchi | Gameplay | Sì | Alta | T-019, T-020 |
+| ND-04 | I punti di classe a fine run | Gameplay | Sì | Alta | ND-03, T-041, DG-13 |
+| ND-05 | Niente più esperienza e livello del personaggio | Gameplay | Sì | Alta | ND-03, ND-04 |
+| ND-06 | Gli alberi delle due classi base (Esegue: `game-designer`) | — | Sì | Alta | ND-03 |
+| ND-07 | La sottoclasse sbloccata diventa una classe con cui partire | Gameplay | Sì | Alta | ND-03, ND-06 |
+| ND-08 | La scelta della classe prima di ogni run | Gameplay | Sì | Alta | ND-01, ND-07 |
+| ND-09 | La schermata dell'albero della classe | UI | Sì | Alta | ND-03 |
+| ND-10 | La schermata della scelta della classe all'altare | UI | Sì | Alta | ND-08 |
+| ND-11 | Creazione del personaggio: la classe di partenza non è più fissa | UI | Sì | Media | ND-08 |
+| ND-12 | Le risorse nei piani del dungeon | Gameplay | Sì | Alta | ND-01, T-034, T-039 |
+| ND-13 | Il controllo che tutto il bottino si possa vendere | Strumenti | Sì | Media | — |
+| ND-14 | Chi compra il bottino e a quanto (Esegue: `game-designer`) | — | Sì | Media | ND-12, ND-13 |
+| ND-15 | Cominciare, rinascere e dormire in città | Gameplay | Sì | Alta | T-042, T-023 |
+| ND-16 | L'hub personale: un luogo per ogni giocatore | Gameplay | Sì | Alta | T-035 |
+| ND-17 | Sbloccare l'hub con le monete | Gameplay | Sì | Alta | ND-16, T-031 |
+| ND-18 | Il campo base diventa l'hub personale | Mondo | Sì | Alta | T-024, ND-16 |
+| ND-19 | La postazione del job nell'hub | Gameplay | Sì | Alta | ND-17, ND-18, T-026, T-027, T-028 |
 
-**MVP**: T-001 … T-047, T-059 … T-072 e, dal 15-16/12/2026, DG-01 … DG-03, DG-13, DG-18 … DG-22 e DG-24 (71 task).
+**MVP** (riscritta il 18/12/2026, D-93): T-001 … T-047 **tranne** T-014, T-025, T-033, T-036 e T-037; T-059 … T-072;
+DG-01 … DG-03, DG-13, DG-18 … DG-22 e DG-24; **ND-01 … ND-19** (85 task); e, sulla board, SNZ-141 (la città verticale) e
+SNZ-255 (il deposito personale), cambiate (`docs/NUOVA_DIREZIONE.md` §2). Con la sola MVP da 1 a 4 amici arrivano nella
+città verticale, scelgono la classe all'altare, fanno run a estrazione nei 10 piani dell'unico dungeon, vendono il bottino,
+crescono a punti di classe e sottoclassi e, sbloccato il proprio hub con le monete, lavorano col loro job.
+*Fino alla 1.9: T-001 … T-047, T-059 … T-072 e DG-01 … DG-03, DG-13, DG-18 … DG-22 e DG-24 (71 task).*
 
 ---
 
@@ -523,6 +556,7 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
   - A ogni salvataggio automatico, ogni membro collegato riceve la copia aggiornata della partita, che compare nel suo "Continua".
   - Dopo una sessione ospitata da A con B presente, B può ospitare la stessa partita dal suo PC e A vi si unisce ritrovando tutto com'era.
   - Se un membro si unisce con una copia più recente (giorno di gioco più avanti) di quella dell'ospite, entrambi vedono un avviso che lo dice prima che l'ingresso sia completato.
+  - La copia che arriva a un client non contiene il `memberId` degli altri giocatori (né in `members` né in `characters`; decisione della persona del 18/12/2026 su SNZ-305, D-1, e SNZ-306): li tengono solo l'ospite e il server. La guardia di `test-membri` resta verde.
 - **Area**: Rete · **MVP**: Sì · **Priorità**: Media · **Dipendenze**: T-011 · **Stato**: Da fare
 
 ## Personaggio
@@ -566,6 +600,8 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
 - **Area**: UI · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-007, T-008, T-061 · **Stato**: Da fare
 
 ### T-014 Esperienza, livello e statistiche
+
+> **Superata il 18/12/2026** (D-90): niente esperienza né livello; ND-05 li toglie.
 - **Descrizione**: il personaggio cresce combattendo (RF-12).
 - **Criteri di accettazione**:
   - Uccidere un nemico dà esperienza a tutti i giocatori vicini (entro la distanza del parametro), nella quantità del parametro.
@@ -611,6 +647,9 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
 - **Area**: UI · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-015 · **Stato**: Da fare
 
 ### T-017 HUD
+
+> **Cambiata il 18/12/2026**: al posto di esperienza e livello, la classe della run e i suoi punti
+> (`docs/NUOVA_DIREZIONE.md` §2.4).
 - **Descrizione**: le informazioni sempre a schermo.
 - **Criteri di accettazione**:
   - Si vedono: vita, esperienza e livello, le abilità con il tempo di ricarica che scorre, le pozioni sul tasto rapido col loro numero, le monete, il giorno e l'ora.
@@ -669,6 +708,8 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
 - **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-004, T-015, T-061 · **Stato**: Da fare
 
 ### T-019 Classe da mischia
+
+> **Cambiata il 18/12/2026**: la seconda abilità si sblocca nell'albero, non a un livello (`docs/NUOVA_DIREZIONE.md` §2.5).
 - **Descrizione**: la prima classe della MVP, da corpo a corpo, con 2 abilità con tempo di ricarica (RF-20). Nome e abilità precise li fissa il Game designer (D-46); qui i vincoli.
 - **Criteri di accettazione**:
   - La classe ha 2 abilità, su due tasti e due pulsanti del controller; almeno una colpisce più nemici vicini insieme.
@@ -760,6 +801,8 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
 - **I pezzi per le stanze nella roccia (SNZ-136)**: pareti, angoli, soffitto, archi, fenditura, sorgente calda e giunto con la casa, montati in `gioco/livelli/prova/grotta_campione.livello` sulla pianta approvata; come si usano è in `docs/ARCHITETTURA.md` §7.5, «Gli interni nella roccia». La persona li ha approvati il 13/12/2026: ora il level designer monta campo e casa.
 
 ### T-025 Il baule condiviso
+
+> **Annullata il 18/12/2026** (D-89: niente deposito del gruppo; il deposito personale è SNZ-255 cambiata).
 - **Descrizione**: dove il gruppo mette al sicuro gli oggetti (RF-53).
 - **Criteri di accettazione**:
   - Avvicinandosi al baule si apre una schermata con il contenuto del baule e il proprio inventario; si spostano oggetti nei due sensi.
@@ -844,6 +887,9 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
 ## Regione
 
 ### T-033 La regione: disegno della mappa
+
+> **Annullata il 18/12/2026** (D-86: niente regioni). Tutta la sezione «Regione» è superata, salvo T-034 (raccolta) e
+> T-035 (viaggio), che restano con le correzioni di ND-12 e di `docs/NUOVA_DIREZIONE.md` §2.1.
 - **Descrizione**: l'unica regione fantasy della MVP, disegnata a mano (D-28, RF-61).
 - **Criteri di accettazione**:
   - La regione ha: il portale di arrivo, almeno 10 nodi di minerale e 10 di erba, almeno 5 oggetti distruttibili, un accampamento di almeno 4 goblin, l'ingresso del dungeon in un punto non visibile dal portale, perché c'è un ostacolo davanti e non solo perché è lontano.
@@ -864,6 +910,9 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
 - **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-033, T-015, T-023 · **Stato**: Da fare
 
 ### T-035 Viaggiare fra campo base, città e regione
+
+> **Cambiata il 18/12/2026**: titolo e criteri nuovi in `docs/NUOVA_DIREZIONE.md` §2.1 (città ↔ dungeon dal portale,
+> città ↔ campo base, poi hub; niente regione).
 - **Descrizione**: portale e passaggi fra i luoghi (RF-60, D-40): ogni giocatore viaggia per conto suo, e i giocatori possono stare in luoghi diversi.
 - **Criteri di accettazione**:
   - Usando il portale del campo base si arriva al portale della regione, e viceversa.
@@ -876,6 +925,8 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
 - **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-024, T-030, T-033, T-010 · **Stato**: Da fare
 
 ### T-036 Scoperta del dungeon e persistenza della regione
+
+> **Annullata il 18/12/2026** (D-86).
 - **Descrizione**: il dungeon va prima scovato (D-09, RF-63); la regione resta com'è stata lasciata (D-13).
 - **Criteri di accettazione**:
   - Avvicinandosi all'ingresso del dungeon per la prima volta, tutti i giocatori vedono "Dungeon scoperto"; da allora l'ingresso è segnato sulla mappa (T-037), anche dopo il salvataggio.
@@ -885,6 +936,8 @@ fisserà quella modifica. Ogni task passa poi dal Code reviewer C#/Godot e dal T
 - **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-035, T-021 · **Stato**: Da fare
 
 ### T-037 Mappa della regione
+
+> **Annullata il 18/12/2026** (D-86). La mappa del dungeon (DG-05) resta.
 - **Descrizione**: la mappa che mostra dove si è e dove sta il dungeon scoperto.
 - **Criteri di accettazione**:
   - Si apre e si chiude con un tasto e con un pulsante del controller.
@@ -1291,6 +1344,222 @@ e DG-24; le altre vengono dopo.
   - Conteggio e generazione reagiscono agli eventi (`EnemyKilled` per le uccisioni dei Veterani, `DungeonReset` per la generazione, T-041), sottoscritti in `SimulationBuilder`; un test di livello 1 pubblica gli eventi e verifica il conteggio e i Veterani generati.
 - **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-046, T-041 · **Stato**: Da fare
 
+## La nuova direzione (18/12/2026)
+
+Da `docs/REQUISITI.md` 0.13 (D-86 … D-93, RF-130 … RF-141) e `docs/NUOVA_DIREZIONE.md` §3. **Aspetta**: la risposta della
+persona che serve prima di cominciare il lavoro; i criteri sono scritti sulla proposta dell'analista. Ruolo: quello
+dell'area (tabella «Area → ruolo»). Stato di tutte: Da fare.
+
+### ND-01 Il dungeon senza regione: si entra e si esce dall'altare
+
+- **Descrizione**: D-86, D-87, RF-130. La regione esce dal gioco: dai dati, dai luoghi e dalle uscite del dungeon, che oggi portano nella regione.
+- **Criteri di accettazione**:
+  - Nei dati di gioco non c'è più nessuna regione: il dungeon ha la sua definizione (piani, gruppi di stanze, specie per piano, bottino) senza passare da una regione, e la validazione all'avvio non trova errori.
+  - Dall'ingresso del piano 1, dall'estrazione da una stanza di riposo e dall'uscita dopo il boss si arriva davanti al portale della città, non più in una regione.
+  - Nessun passaggio, portale o menu porta in una regione; cercando il luogo «regione» nei sorgenti C# fuori dai test e nei dati non si trova niente, salvo la conversione dei salvataggi.
+  - Una partita salvata prima di questa card si apre (D-50): chi era nella regione si ritrova davanti al portale della città.
+  - Prova del motore (estrazione e uscita dal piano 1 → città) e prova di livello 1 della conversione, viste rosse prima.
+- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-035 (cambiata), T-039 · **Aspetta**: — · **Stato**: Da fare
+
+### ND-02 L'altare col portale del dungeon
+
+- **Descrizione**: D-87: in cima alla città verticale c'è l'altare col portale del dungeon. Serve a SNZ-141.
+- **Criteri di accettazione**:
+  - Un modello voxel dell'altare col portale, nello stile del gioco e con la sua tavolozza, che da lontano si riconosce come la meta in cima alla città.
+  - Il portale ha un effetto che si muove (luce o vortice), leggero: resta fluido nelle tre qualità grafiche.
+  - Il dato del portale della città usa il modello nuovo; collisione e invito restano giusti; controlli dei livelli verdi.
+  - `strumenti/verifica_modelli` verde, elenco degli asset aggiornato.
+  - Render per la persona (nello scratchpad o in `mockups/proposte/`), che approva.
+- **Area**: Asset · **MVP**: Sì · **Priorità**: Media · **Dipendenze**: — · **Aspetta**: — · **Stato**: Da fare
+
+### ND-03 L'albero della classe: nodi, punti e sblocchi
+
+- **Descrizione**: D-90, RF-139: ogni classe ha nei dati un albero di nodi da sbloccare coi suoi punti. Qui le regole e i dati; il contenuto degli alberi è ND-06, la schermata ND-09.
+- **Criteri di accettazione**:
+  - Ogni classe ha nei dati il suo albero: nodi con un costo in punti, i prerequisiti (altri nodi) e un effetto: sblocca un'abilità, applica un potenziamento (un modificatore già registrato) o sblocca una sottoclasse.
+  - La validazione all'avvio segnala un nodo con un prerequisito che non esiste, un ciclo di prerequisiti o un costo non positivo, con file, nodo e motivo.
+  - Ogni personaggio ha, per ogni classe, i suoi punti non spesi e i nodi sbloccati; restano dopo il salvataggio, dopo la morte e dopo il reset.
+  - Con punti sufficienti e prerequisiti sbloccati, sbloccare un nodo toglie il costo dai punti di quella classe e lo segna sbloccato; altrimenti è rifiutato con il motivo («Punti insufficienti», «Serve prima: ‹nodo›») e niente cambia.
+  - I punti di una classe si spendono solo nel suo albero; un potenziamento vale nelle run fatte con quella classe e non con le altre.
+  - Decide l'ospite; prova di livello 1 sulle regole e prova di rete (lo sblocco chiesto da un client), viste rosse prima.
+  - Nessun ramo del codice sugli ID di classi o nodi (E-1): un nodo di prova aggiunto ai dati, coi suoi testi, compare senza toccare il codice.
+- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-019 (cambiata), T-020 · **Aspetta**: — · **Stato**: Da fare
+
+### ND-04 I punti di classe a fine run
+
+- **Descrizione**: D-90, RF-138: ogni run dà punti alla classe con cui si è fatta.
+- **Criteri di accettazione**:
+  - Quando un giocatore esce dal dungeon (estrazione, uscita dal piano 1, uscita dopo il boss) la sua run finisce e riceve i punti della classe con cui l'ha fatta, secondo la regola dei parametri (che cosa conta lo fissa il Game designer); compare «‹Classe›: +N punti».
+  - I punti vanno solo a quella classe; le altre non cambiano.
+  - Una run finita con la morte, anche divorati dal reset, dà i punti dimezzati (D-96: la metà, parametro, arrotondata per difetto).
+  - Ogni giocatore riceve i suoi: due giocatori nella stessa spedizione con classi diverse ricevono ognuno i punti della sua.
+  - Chi esce dalla partita a metà run e rientra (RF-03) continua la stessa run; i punti arrivano una volta sola.
+  - La fine della run pubblica un evento di dominio, a cui i punti reagiscono.
+  - Prova di livello 1 sulla regola, prova del motore (estrazione → punti) e prova di rete con due giocatori, viste rosse prima.
+- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: ND-03, T-041, DG-13 · **Aspetta**: — (PA-37 (a) deciso: D-96) · **Stato**: Da fare
+
+### ND-05 Niente più esperienza e livello del personaggio
+
+- **Descrizione**: D-90, RF-137: tutta la crescita è per i punti di classe; esperienza e livello di T-014 escono dal gioco.
+- **Criteri di accettazione**:
+  - Uccidere un nemico non dà esperienza, e non compare più nessun avviso «Livello N».
+  - Il personaggio non ha più livello né esperienza: vita massima, danno e le altre statistiche vengono dalla classe della run, dai potenziamenti sbloccati nel suo albero e dall'equipaggiamento. Un test di livello 1 lo verifica con e senza un nodo che dà vita.
+  - Le abilità sbloccate a un livello (T-019, T-020) diventano nodi dell'albero: la prima già sbloccata, la seconda da sbloccare.
+  - Nei parametri non restano soglie di esperienza né aumenti per livello.
+  - Un salvataggio di prima si apre (D-50): esperienza e livello spariscono e diventano punti della classe che il personaggio aveva, come dice D-96: 1 punto per ogni livello oltre il primo; le abilità già sbloccate restano sbloccate. Prova su un file campione.
+  - Nessun testo a schermo parla del livello del personaggio (il livello di difficoltà del dungeon resta).
+- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: ND-03, ND-04 · **Aspetta**: — (PA-37 (b) deciso: D-96) · **Stato**: Da fare
+
+### ND-06 Gli alberi delle due classi base
+
+- **Descrizione**: D-90, D-91, D-95 (era PA-31): il contenuto degli alberi della MVP. Esegue: `game-designer`. Card: SNZ-346.
+- **Criteri di accettazione**:
+  - Ognuna delle 2 classi base, Guerriero e Arciere, ha un albero di 6-8 nodi: le 2 abilità di oggi (la prima già sbloccata), almeno 2 potenziamenti e 1 sottoclasse, con effetti già registrati.
+  - Ogni sottoclasse è una classe nei dati, con la classe madre, l'equipaggiamento base, le sue abilità e un suo albero di almeno 3 nodi.
+  - Costi dei nodi e regola dei punti per run stanno nei dati e nei parametri; una tabella dice in quante run si sblocca la sottoclasse, e la persona la approva.
+  - Nomi e descrizioni dei nodi in italiano e in inglese.
+  - La validazione all'avvio non trova errori.
+- **Area**: — (Esegue: `game-designer`) · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: ND-03 · **Aspetta**: — (PA-31 deciso: D-95) · **Stato**: Da fare
+
+### ND-07 La sottoclasse sbloccata diventa una classe con cui partire
+
+- **Descrizione**: D-91: una sottoclasse sbloccata resta per sempre e si può scegliere per la run dopo.
+- **Criteri di accettazione**:
+  - Sbloccando il nodo di una sottoclasse, la sottoclasse diventa una classe sbloccata del personaggio, per sempre; compare «Sottoclasse sbloccata: ‹nome›».
+  - Con la sottoclasse si gioca con le sue abilità e il suo equipaggiamento base, e i punti di quelle run vanno al suo albero.
+  - Prima dello sblocco non si può scegliere; dopo sì, anche dopo la morte, il reset e il salvataggio.
+  - Nessun ramo del codice sulla sottoclasse: è una classe dei dati.
+  - Prova di livello 1 e prova di rete, viste rosse prima.
+- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: ND-03, ND-06 · **Aspetta**: — · **Stato**: Da fare
+
+### ND-08 La scelta della classe prima di ogni run
+
+- **Descrizione**: D-91, RF-140: la classe si sceglie all'altare, prima di attraversare il portale.
+- **Criteri di accettazione**:
+  - Prima di entrare nel dungeon dal portale il giocatore sceglie la classe della run fra le sue classi sbloccate; quella della run di prima è già proposta.
+  - La run si fa con quella classe: abilità, statistiche e potenziamenti del suo albero; durante la run la classe non cambia.
+  - Le abilità delle altre classi non si usano; l'equipaggiamento resta addosso.
+  - Equipaggiamento base (D-97): chi non ha addosso un'arma adatta alla classe scelta riceve gratis l'arma e l'armatura base della classe; chi ha di meglio lo tiene.
+  - Dopo l'uscita si può scegliere di nuovo.
+  - Decide l'ospite; prova di livello 1, prova del motore e prova di rete, viste rosse prima.
+- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: ND-01, ND-07 · **Aspetta**: — (PA-39 deciso: D-97) · **Stato**: Da fare
+
+### ND-09 La schermata dell'albero della classe
+
+- **Descrizione**: RF-139, DIR-02 («in città ti sistemi la classe»). Si apre alla gilda (D-98, era PA-42).
+- **Criteri di accettazione**:
+  - Si apre con E alla gilda (D-98); nel dungeon non si apre.
+  - Mostra le classi sbloccate del personaggio; per ognuna l'albero coi nodi, il costo, i prerequisiti e i punti non spesi; nodi sbloccati, disponibili e bloccati si distinguono a colpo d'occhio.
+  - Scegliendo un nodo disponibile e confermando, il nodo si sblocca (ND-03) e la schermata si aggiorna; un nodo non disponibile mostra il motivo.
+  - Si usa con mouse e con controller; testi in italiano e in inglese.
+  - Si costruisce dai dati: la stessa schermata serve ogni classe, senza rami del codice sulla classe.
+- **Area**: UI · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: ND-03 · **Aspetta**: — (PA-42 deciso: D-98) · **Stato**: Da fare
+
+### ND-10 La schermata della scelta della classe all'altare
+
+- **Descrizione**: D-91: la scelta di ND-08 a schermo.
+- **Criteri di accettazione**:
+  - Avvicinandosi al portale compare l'invito; con E si apre la scelta: le classi sbloccate con il nome, una riga di descrizione e le abilità sbloccate; la classe dell'ultima run è evidenziata.
+  - Confermando si entra nel dungeon (poi la scelta del piano di rientro, SNZ-173); annullando si resta all'altare.
+  - Si usa con mouse e con controller; testi in italiano e in inglese; l'elenco si costruisce dai dati.
+- **Area**: UI · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: ND-08 · **Aspetta**: — · **Stato**: Da fare
+
+### ND-11 Creazione del personaggio: la classe di partenza non è più fissa
+
+- **Descrizione**: RF-141: alla creazione si sceglie la classe di partenza, che poi si cambia all'altare; il job resta fisso.
+- **Criteri di accettazione**:
+  - La schermata di T-013 chiede nome, razza, job e classe di partenza (solo fra le classi base; le sottoclassi non compaiono).
+  - Sotto la classe c'è la riga «La classe si cambia prima di ogni run»; sotto il job «Il job non si cambia».
+  - La classe scelta è la prima classe sbloccata del personaggio, con 0 punti.
+  - Il criterio di T-013 «Dopo la creazione classe e job non si cambiano più» vale solo per il job.
+- **Area**: UI · **MVP**: Sì · **Priorità**: Media · **Dipendenze**: ND-08 · **Aspetta**: — · **Stato**: Da fare
+
+### ND-12 Le risorse nei piani del dungeon
+
+- **Descrizione**: D-86, RF-132: senza regione, minerali ed erbe si raccolgono nel dungeon.
+- **Criteri di accettazione**:
+  - La composizione di ogni piano mette nodi di minerale e di erba e oggetti distruttibili nei punti segnati nelle stanze (con il level designer), nel numero dei dati del piano; con lo stesso seme, gli stessi nodi.
+  - Si raccolgono come in T-034; un nodo raccolto resta esaurito fino al reset (nel dungeon non ricresce a giorni).
+  - Al reset nodi e distruttibili tornano, col seme nuovo.
+  - Tutti i giocatori vedono lo stesso stato dei nodi.
+  - Prova di livello 1 e prova del motore (raccolta, rientro nella stessa settimana, reset), viste rosse prima.
+- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: ND-01, T-034, T-039 · **Aspetta**: — · **Stato**: Da fare
+
+### ND-13 Il controllo che tutto il bottino si possa vendere
+
+- **Descrizione**: D-89, RF-133: si vende quasi tutto, quindi ogni oggetto del dungeon deve avere un compratore.
+- **Criteri di accettazione**:
+  - All'avvio la validazione dei dati segnala ogni oggetto che può comparire nel dungeon (bottino dei piani, dei nemici, dei nodi) che nessun mercante compra e che non è marcato non vendibile, con file, oggetto e motivo.
+  - Un oggetto marcato non vendibile non compare in nessuna lista «Vendi».
+  - Prova: un oggetto di prova nel bottino, senza compratore, fa fallire la validazione; vista rossa prima.
+- **Area**: Strumenti · **MVP**: Sì · **Priorità**: Media · **Dipendenze**: — · **Aspetta**: — · **Stato**: Da fare
+
+### ND-14 Chi compra il bottino e a quanto
+
+- **Descrizione**: D-88, D-89: il bottino si vende, e con le monete si sblocca l'hub. Esegue: `game-designer`.
+- **Criteri di accettazione**:
+  - Ogni oggetto del bottino del dungeon ha almeno un compratore fra fabbro ed erborista (o è marcato non vendibile) e un prezzo nella sua definizione; la validazione di ND-13 è verde.
+  - Una tabella dice in quante run di vendite si paga il prezzo dell'hub (PA-34) e la persona la approva.
+- **Area**: — (Esegue: `game-designer`) · **MVP**: Sì · **Priorità**: Media · **Dipendenze**: ND-12, ND-13 · **Aspetta**: PA-34 · **Stato**: Da fare
+
+### ND-15 Cominciare, rinascere e dormire in città
+
+- **Descrizione**: RF-131, PA-36: senza campo base condiviso, prima dell'hub si comincia, si rinasce e si dorme in città (proposta: la locanda).
+- **Criteri di accettazione**:
+  - Una partita nuova e un personaggio nuovo cominciano in città, alla locanda, di giorno.
+  - Alla morte, e da divorati dal reset, chi non ha l'hub rinasce al letto della locanda; chi ce l'ha, al letto del suo hub.
+  - Si dorme al letto della locanda o dell'hub; la giornata si chiude quando tutti i presenti dormono, ognuno nel suo letto (RF-32).
+  - La locanda ha almeno 4 letti: il level designer la mette nella città di oggi, e SNZ-141 la riprende.
+  - Prova del motore e prova di rete, viste rosse prima.
+- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-042, T-023 · **Aspetta**: PA-36 · **Stato**: Da fare
+
+### ND-16 L'hub personale: un luogo per ogni giocatore
+
+- **Descrizione**: D-88, RF-134: l'hub non è più del gruppo: ogni giocatore ha il suo. Con la rete.
+- **Criteri di accettazione**:
+  - Ogni giocatore ha un hub suo: un luogo a sé, caricato dall'ospite per lui, con il suo stato (letto, lotto, postazione) nel salvataggio, legato al giocatore.
+  - Due giocatori nei rispettivi hub stanno in due luoghi diversi e non si vedono.
+  - (PA-33, proposta) Un compagno entra nell'hub di un altro solo quando il proprietario è dentro, e non usa le sue postazioni né il suo deposito.
+  - Un giocatore nuovo che si unisce alla partita ha il suo hub, bloccato.
+  - Città, dungeon e 4 hub caricati insieme hanno posti diversi (A-22); prova di livello 1.
+  - Prova di rete con due giocatori ognuno nel suo hub, vista rossa prima.
+- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-035 (cambiata) · **Aspetta**: PA-33 · **Stato**: Da fare
+
+### ND-17 Sbloccare l'hub con le monete
+
+- **Descrizione**: D-88, RF-134: l'hub si paga con le monete delle vendite; prima non si lavora.
+- **Criteri di accettazione**:
+  - All'accesso dell'hub in città, chi non l'ha ancora sbloccato vede «Hub: ‹prezzo› monete»; con monete sufficienti conferma e lo sblocca: le monete si tolgono a lui solo, e si entra.
+  - Senza abbastanza monete compare «Monete insufficienti: ne servono ‹prezzo›» e niente cambia.
+  - Il prezzo è un parametro.
+  - Prima dello sblocco non si entra nell'hub e nessuna postazione dei job si usa; in città si compra e si vende come sempre.
+  - Lo sblocco è del solo giocatore e resta nel salvataggio.
+  - Decide l'ospite; prova di livello 1, prova del motore e prova di rete, viste rosse prima.
+- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: ND-16, T-031 · **Aspetta**: PA-34 · **Stato**: Da fare
+
+### ND-18 Il campo base diventa l'hub personale
+
+- **Descrizione**: D-88, PA-33: il luogo di T-024 diventa il modello dell'hub di ciascuno.
+- **Criteri di accettazione**:
+  - Prima di costruire c'è una pianta approvata dalla persona.
+  - Conca, cascata e laghetto di T-024 restano; la casa comune diventa la casa del giocatore, con un letto e il posto del deposito (se PA-35 lo apre anche da casa).
+  - C'è un lotto per la postazione del job (ND-19) e lo spazio libero per campo e cucina di dopo la MVP (DIR-03).
+  - Non ci sono la grande cassa né un baule del gruppo; le casse rimaste sono arredo.
+  - Il passaggio nella roccia porta all'accesso dell'hub in città.
+  - I controlli dei livelli sono verdi; i fotogrammi al secondo restano quelli di T-024.
+- **Area**: Mondo · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: T-024, ND-16 · **Aspetta**: PA-33, PA-34 · **Stato**: Da fare
+
+### ND-19 La postazione del job nell'hub
+
+- **Descrizione**: D-88, D-92, RF-135: nell'hub il proprietario costruisce la postazione del suo job.
+- **Criteri di accettazione**:
+  - Nell'hub sbloccato il proprietario costruisce sul lotto, con monete e materiali come in T-026, la postazione del suo job: la scelta offre solo quella (Fucina per il Fabbro, Laboratorio per l'Alchimista).
+  - Nell'hub di un altro non si costruisce niente.
+  - La postazione è del proprietario e resta nel salvataggio; usarla segue T-027 e T-028.
+  - Le lavorazioni prendono i materiali dallo zaino (e dal deposito, se PA-35 lo apre anche da casa).
+  - Prova di livello 1 e prova di rete, viste rosse prima.
+- **Area**: Gameplay · **MVP**: Sì · **Priorità**: Alta · **Dipendenze**: ND-17, ND-18, T-026, T-027, T-028 · **Aspetta**: PA-34 · **Stato**: Da fare
+
 ## Dopo la MVP
 
 ### T-048 Mutazioni dalla storia del dungeon
@@ -1325,6 +1594,8 @@ e DG-24; le altre vengono dopo.
 - **Area**: Gameplay · **MVP**: No · **Priorità**: Alta · **Dipendenze**: T-027, T-028 · **Stato**: Da fare
 
 ### T-052 Sottoclassi
+
+> **Annullata il 18/12/2026**: la sottoclasse si sblocca nell'albero e diventa una classe di partenza (ND-03, ND-06, ND-07).
 - **Descrizione**: specializzazione della classe (pilastro 4).
 - **Criteri di accettazione**:
   - Al livello del parametro ogni personaggio sceglie una sottoclasse fra almeno 2 della sua classe.

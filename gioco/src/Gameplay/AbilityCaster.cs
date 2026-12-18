@@ -18,7 +18,14 @@ namespace Sanzen.Gameplay;
 /// <para>
 /// Lo chiama solo chi decide (SNZ-92): da soli questo PC, in rete l'ospite, per il suo personaggio e per la pedina di
 /// ogni client, così i bersagli si trovano con lo stesso codice per tutti. Un'abilità con un proiettile (SNZ-20) lo fa partire da qui
-/// (<see cref="ProjectileShot"/>), e i suoi effetti arrivano con lui.
+/// (<see cref="ProjectileShot"/>), e i suoi effetti arrivano con lui. Un'abilità a colpi (SNZ-299, il turbine) parte all'uso col suo tempo
+/// (<see cref="Combatant.Pulses"/>): a ogni colpo dovuto, qui, a ogni passo della fisica, si cercano i bersagli della sua forma da dove sta il corpo
+/// adesso (<see cref="Origin"/>) e Sanzen.Core applica il colpo (<see cref="AbilityService.Pulse"/>).
+/// </para>
+/// <para>
+/// Il balzo del protettore (SNZ-300, la forma <c>ally</c>) è un'abilità a colpi col colpo all'atterraggio: all'uso si sa dove porta
+/// (<see cref="PlanLeap"/>, con <see cref="LeapScout"/>), e all'atterraggio si cerca chi c'è attorno (<see cref="TargetFinder.Around"/>) da dove sta il
+/// corpo, o per la pedina di un client dal punto d'arrivo deciso qui: la sua posizione arriva dopo.
 /// </para>
 /// </summary>
 public partial class AbilityCaster : Node3D
@@ -43,8 +50,66 @@ public partial class AbilityCaster : Node3D
     /// <summary>La carica dell'ultimo proiettile partito da qui, deciso o mostrato; 0 finché non ne parte uno.</summary>
     public float LastDraw { get; private set; }
 
+    /// <summary>
+    /// Da dove partono i colpi di un'abilità a colpi (SNZ-299); senza, da dove si vede il corpo. Per la pedina di un client l'ospite ci mette la sua
+    /// ultima posizione buona, come per l'uso (<see cref="Cast"/>); <c>null</c> se non ne ha una.
+    /// </summary>
+    public Func<Vector3?>? Origin { get; set; }
+
+    /// <summary>Quanti colpi di abilità a colpi sono partiti da qui, e su quanti bersagli in tutto (SNZ-299).</summary>
+    public (int Pulses, int Hits) Pulsed => (_pulses, _pulseHits);
+
+    private int _pulses;
+    private int _pulseHits;
+
+    // La portata in più della mischia per la pedina di un client, dall'ultimo uso: vale anche per i suoi colpi.
+    private double _pulseReach;
+
+    // Dove porta l'ultimo balzo deciso qui (SNZ-300), e chi lo misura.
+    private Vector3? _landing;
+    private LeapScout? _scout;
+
+    private LeapScout? Scout => _scout is not null && IsInstanceValid(_scout) ? _scout : _scout = GetTree().GetFirstNodeInGroup(LeapScout.Group) as LeapScout;
+
+    /// <summary>
+    /// Dove porterebbe adesso <paramref name="abilityId"/>, se è un balzo (SNZ-300), mirando verso <paramref name="aim"/> da <paramref name="from"/> (senza,
+    /// da dove si vede il corpo); <c>null</c> se non è un balzo, il corpo non è in partita o nella scena non c'è chi guarda attorno.
+    /// </summary>
+    public LeapPlan? PlanLeap(AbilityId abilityId, AimDirection aim, Vector3? from = null) =>
+        _simulation is not null && Caster is not null && GetParent() is Node3D body && _simulation.Content.Abilities.Get(abilityId).Targeting is { IsLeap: true } targeting
+        && Scout is { } scout ? scout.Plan(Caster.Id, from ?? body.GlobalPosition, aim.Yaw, targeting) : null;
+
+    /// <summary>Il balzo, se <paramref name="abilityId"/> lo è (SNZ-300): l'abilità coi tempi del volo; <c>null</c> se non lo è o il corpo non è in partita.</summary>
+    public AbilityDef? LeapOf(AbilityId abilityId) =>
+        _simulation is not null && _simulation.Content.Abilities.TryGet(abilityId, out var ability) && ability.Targeting.IsLeap ? ability : null;
+
+    /// <summary>Dove porta l'ultimo balzo deciso qui (SNZ-300); <c>null</c> finché non ce n'è uno.</summary>
+    public Vector3? Landing => _landing;
+
+    /// <summary>
+    /// Per la pedina di un client (SNZ-300): all'atterraggio del balzo, il punto d'arrivo deciso qui, perché chi decide la metta lì finché la sua
+    /// posizione non arriva. <c>null</c> per il corpo di questo PC, che è già lì.
+    /// </summary>
+    public Action<Vector3>? Landed { get; set; }
+
     /// <summary>Il bersaglio di un'abilità, dal registro; <c>null</c> finché il corpo non è in partita.</summary>
     public TargetingDef? TargetingOf(AbilityId abilityId) => _simulation?.Content.Abilities.Get(abilityId).Targeting;
+
+    /// <summary>Il gesto di un'abilità, dai dati (SNZ-299, <c>gesture</c>); <c>null</c> se non ne ha uno o il corpo non è in partita.</summary>
+    public string? GestureOf(AbilityId abilityId) => _simulation is not null && _simulation.Content.Abilities.TryGet(abilityId, out var ability) ? ability.Gesture : null;
+
+    /// <summary>La definizione di <paramref name="abilityId"/>, dal registro (SNZ-302, l'HUD delle abilità); <c>null</c> se non c'è o il corpo non è in partita.</summary>
+    public AbilityDef? AbilityOf(AbilityId abilityId) => _simulation is not null && _simulation.Content.Abilities.TryGet(abilityId, out var ability) ? ability : null;
+
+    /// <summary>Se <paramref name="abilityId"/> è una freccia da incoccare (SNZ-301, <c>nocks</c>); falso se non lo è o il corpo non è in partita.</summary>
+    public bool NocksOf(AbilityId abilityId) => _simulation is not null && _simulation.Content.Abilities.TryGet(abilityId, out var ability) && ability.Nocks;
+
+    /// <summary>
+    /// Perché adesso non si potrebbe usare <paramref name="abilityId"/> (SNZ-301, <see cref="AbilityService.WhyNot"/>: in ricarica, senza stamina…);
+    /// <c>null</c> se si può. Fuori partita, <see cref="CombatErrorCodes.AbilityUnknown"/>.
+    /// </summary>
+    public string? WhyNot(AbilityId abilityId) =>
+        _simulation is not null && Caster is not null ? _simulation.Abilities.WhyNot(Caster, abilityId) : CombatErrorCodes.AbilityUnknown;
 
     /// <summary>Un tipo di proiettile, dal registro; <c>null</c> finché il corpo non è in partita.</summary>
     public ProjectileDef? ProjectileOf(ProjectileId projectileId) => _simulation?.Content.Projectiles.Get(projectileId);
@@ -78,8 +143,14 @@ public partial class AbilityCaster : Node3D
 
         var targeting = _simulation.Content.Abilities.Get(abilityId).Targeting.WithMeleeReach(extraReach);
         var start = from ?? body.GlobalPosition;
+        _pulseReach = extraReach;
         var targets = TargetFinder.Find(body, start, aim, targeting);
         var used = _simulation.Abilities.Use(Caster, abilityId, targets, earlySeconds);
+        if (used.IsSuccess && targeting.IsLeap)
+        {
+            _landing = PlanLeap(abilityId, aim, start)?.Landing is { } landing ? new Vector3(landing.X, landing.Y, landing.Z) : start;
+        }
+
         if (used.IsSuccess && targeting.Projectile is { } projectile)
         {
             // La forma projectile: il bersaglio lo trova il proiettile, in volo, e chi l'ha tirato lo colpisce quando arriva.
@@ -90,6 +161,33 @@ public partial class AbilityCaster : Node3D
         }
 
         return used;
+    }
+
+    public override void _PhysicsProcess(double delta)
+    {
+        if (Caster is not { Pulses.HasDue: true } || _simulation is null || GetParent() is not Node3D body)
+        {
+            return;
+        }
+
+        // I colpi dovuti dell'abilità a colpi in corso: li prende solo chi decide (AbilityService.Use), e qui non si alloca niente finché non ce n'è uno.
+        while (Caster.Pulses.TryTake(out var abilityId, out var pulse, out var pulses))
+        {
+            var ability = _simulation.Content.Abilities.Get(abilityId);
+            var targeting = ability.Targeting.WithMeleeReach(_pulseReach);
+            var start = targeting.IsLeap && Origin is not null && _landing is { } landing ? landing : Origin?.Invoke() ?? body.GlobalPosition;
+            if (targeting.IsLeap && Origin is not null)
+            {
+                Landed?.Invoke(start);
+                Caster.MoveTo(Caster.LocationId, new System.Numerics.Vector3(start.X, start.Y, start.Z)); // le regole contano da dove atterra
+            }
+
+            var targets = targeting.IsLeap ? TargetFinder.Around(body, start, ability.Reach + _pulseReach)
+                : TargetFinder.Find(body, start, new AimDirection(body.GlobalRotation.Y, 0f), targeting);
+            var hit = _simulation.Abilities.Pulse(Caster, abilityId, pulse, pulses, targets, new System.Numerics.Vector3(start.X, start.Y, start.Z));
+            _pulses++;
+            _pulseHits += hit.IsSuccess ? hit.Value.Targets.Count : 0;
+        }
     }
 
     /// <summary>

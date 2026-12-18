@@ -22,10 +22,22 @@ public partial class PointerControl : Node
     /// Se adesso il puntatore è del gioco: c'è il mirino, e mouse e levetta girano la camera. Senza finestra
     /// (nelle prove) il motore non lo cattura davvero: questo è ciò che il gioco chiede.
     /// </summary>
-    public bool Captured => IsInsideTree() && _windowFocused && !IsScreenOpen;
+    public bool Captured => IsInsideTree() && _windowFocused && !HoldsPointer;
 
-    /// <summary>Se una schermata è aperta: un controllo dell'interfaccia ha il focus.</summary>
+    /// <summary>
+    /// Il gruppo delle schermate che tengono il focus ma lasciano il puntatore al gioco (SNZ-334: i minigiochi in prima persona, dove il mouse
+    /// gira lo sguardo): con una di loro il puntatore resta catturato.
+    /// </summary>
+    public const string CapturedGroup = "pointer_captured";
+
+    /// <summary>
+    /// Se una schermata è aperta: un controllo dell'interfaccia ha il focus, anche una del gruppo <see cref="CapturedGroup"/> (SNZ-338: mentre
+    /// si lavora a mano non c'è nessun invito, né i numeri dei danni o i segni fuori schermo).
+    /// </summary>
     public bool IsScreenOpen => GetViewport().GuiGetFocusOwner() is { } focus && focus.IsVisibleInTree();
+
+    // Se il puntatore è dell'interfaccia: una schermata aperta che non è del gruppo CapturedGroup.
+    private bool HoldsPointer => GetViewport().GuiGetFocusOwner() is { } focus && focus.IsVisibleInTree() && !focus.IsInGroup(CapturedGroup);
 
     public override void _Ready()
     {
@@ -53,7 +65,7 @@ public partial class PointerControl : Node
 
     public override void _Input(InputEvent @event)
     {
-        if (IsScreenOpen || @event is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left or MouseButton.Right or MouseButton.Middle })
+        if (HoldsPointer || @event is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left or MouseButton.Right or MouseButton.Middle })
         {
             return;
         }

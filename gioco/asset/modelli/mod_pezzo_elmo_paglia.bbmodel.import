@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://dd2mmv58eg728"
+path="res://.godot/imported/mod_pezzo_elmo_paglia.bbmodel-cc226917bdd4f6c552f5f13daca12e82.scn"
+
+[deps]
+
+source_file="res://asset/modelli/mod_pezzo_elmo_paglia.bbmodel"
+dest_files=["res://.godot/imported/mod_pezzo_elmo_paglia.bbmodel-cc226917bdd4f6c552f5f13daca12e82.scn"]
+
+[params]
+

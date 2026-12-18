@@ -5,6 +5,7 @@ using System.Text.Json;
 using Godot;
 using Sanzen.Boot;
 using Sanzen.Core.Common;
+using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Data.Localization;
 using Sanzen.Core.Data.Registries;
@@ -37,9 +38,9 @@ public partial class Corpse : Node3D
     /// <summary>Di chi è e com'è fatto.</summary>
     public CorpseLook Look { get; private set; } = null!;
 
-    /// <summary>Ciò che porta, come lo dice il suo testo, nell'ordine in cui lo porta.</summary>
-    public IReadOnlyList<ItemPile> Items => [.. Look.Items.Where(item => item is { Quantity: > 0 } && !string.IsNullOrEmpty(item.ItemId))
-        .Select(item => new ItemPile(item.ItemInstanceId, new ItemId(item.ItemId), item.Quantity))];
+    /// <summary>Ciò che porta, come lo dice il suo testo, nell'ordine in cui lo porta, ogni pila col suo grado (SNZ-272).</summary>
+    public IReadOnlyList<ItemPile> Items => [.. Look.Items.Where(item => item is { Quantity: > 0 } && !string.IsNullOrEmpty(item.ItemId) && ItemGrades.Parse(item.Grade) is not null)
+        .Select(item => new ItemPile(item.ItemInstanceId, new ItemId(item.ItemId), item.Quantity, ItemGrades.Parse(item.Grade)!.Value))];
 
     /// <summary>Le animazioni del personaggio a terra; <c>null</c> nel corpo di un nemico.</summary>
     public CharacterAnimator? Animator => GetNodeOrNull<CharacterAnimator>(CharacterAnimator.NodeName);
@@ -145,10 +146,10 @@ public partial class Corpse : Node3D
         }
     }
 
-    // SNZ-214: la fine della clip della morte, ferma; svuotato, sfuma fino a sparire.
+    // SNZ-214: la fine della clip della morte, ferma, anche per le luci (Glow, o Lantern del boss, SNZ-40); svuotato, sfuma fino a sparire.
     private void LieLikeTheEnemy()
     {
-        foreach (var player in new[] { EnemyAnimation, GetNodeOrNull<AnimationPlayer>("Visual/Glow") })
+        foreach (var player in new[] { EnemyAnimation, GetNodeOrNull<AnimationPlayer>("Visual/Glow") ?? GetNodeOrNull<AnimationPlayer>("Visual/Lantern") })
         {
             if (player?.HasAnimation(DeathClip) == true)
             {

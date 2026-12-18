@@ -4,7 +4,10 @@ using System.Linq;
 using Godot;
 using Sanzen.Boot;
 using Sanzen.Core.Common;
+using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Data.Graphics;
+using Sanzen.Core.Data.Ids;
+using Sanzen.Core.Data.Registries;
 using Sanzen.Core.Events;
 using Sanzen.Core.Levels;
 using Sanzen.Core.Rules.Characters;
@@ -45,6 +48,10 @@ public partial class TestPlay : Node3D
 {
     /// <summary>Il parametro (dopo <c>--</c>) che accende i comandi di prova anche in una build esportata.</summary>
     public const string DebugCommandsArgument = "--debug-commands";
+
+    // Si cercano a ogni passo di fisica: da una stringa il percorso nascerebbe nuovo a ogni chiamata (SNZ-296).
+    private static readonly NodePath MatchPath = "Match";
+    private static readonly NodePath EnemiesPath = EnemyPack.NodeName;
 
     /// <summary>Il tasto del comando di prova «nemico ucciso qui».</summary>
     public const Key SimulateKillKey = Key.F9;
@@ -87,6 +94,8 @@ public partial class TestPlay : Node3D
     private const double ThreatSeconds = 2;
 
     private PlayerController? _player;
+    private Func<ClassId, ClassDef?>? _classOf;
+    private ContentDb? _classesOf;
     private ItemRules? _itemRules;
 
     // Fino a quale cambio dell'equipaggiamento i pezzi addosso sono mostrati (SNZ-209); -1, nessuno.
@@ -155,10 +164,13 @@ public partial class TestPlay : Node3D
     public TestDummy? Dummy => Match?.Entities.Values.OfType<TestDummy>().FirstOrDefault();
 
     /// <summary>I sensi e il bottino dei nemici (SNZ-21).</summary>
-    public EnemyPack Enemies => GetNode<EnemyPack>(EnemyPack.NodeName);
+    public EnemyPack Enemies => GetNode<EnemyPack>(EnemiesPath);
 
     /// <summary>Le icone sopra i nemici che stanno per notarci (SNZ-222); prima che la scena abbia il personaggio non ci sono.</summary>
     public AwarenessMarks? Awareness => GetNodeOrNull<AwarenessMarks>(AwarenessMarks.NodeName);
+
+    /// <summary>I segni del balzo del protettore (SNZ-300): il filo, lo scudo sul compagno protetto e quello che si sceglierebbe.</summary>
+    public ShelterMarks? Shelters => GetNodeOrNull<ShelterMarks>(ShelterMarks.NodeName);
 
     /// <summary>L'aggancio del personaggio di questo PC al nemico (SNZ-267); prima che la scena abbia il personaggio non c'è.</summary>
     public LockOnKeeper? Lock => GetNodeOrNull<LockOnKeeper>(LockOnKeeper.NodeName);
@@ -178,7 +190,7 @@ public partial class TestPlay : Node3D
     /// <summary>I luoghi del gioco (SNZ-24); senza, c'è solo la scena di prova.</summary>
     public GamePlaces? Places => GetNodeOrNull<GamePlaces>(GamePlaces.NodeName);
 
-    private MatchSync? Match => GetNodeOrNull<MatchSync>("Match");
+    private MatchSync? Match => GetNodeOrNull<MatchSync>(MatchPath);
 
     /// <summary>Se adesso c'è l'invito a rianimare un compagno KO (SNZ-203): gli altri inviti tacciono. Lo mette chi apre la scena; senza, mai.</summary>
     public Func<bool>? OffersRescue { get; set; }
@@ -481,8 +493,8 @@ public partial class TestPlay : Node3D
     {
         var content = play.Simulation.Content;
         _itemRules = new ItemRules(content.Items, content.Parameters.Inventory, Guid.NewGuid);
-        var level = play.Simulation.State.Progression.ProgressOf(play.CharacterId).Level;
-        var combatant = PlayerCombatants.Create(play.CharacterId, carried.CharacterClass, level, _itemRules.BonusOf(carried.Equipment), content.Parameters);
+        var progress = play.Simulation.State.Progression.ProgressOf(play.CharacterId);
+        var combatant = PlayerCombatants.Create(play.CharacterId, carried.CharacterClass, progress.Level, _itemRules.BonusOf(carried.Equipment), content.Parameters, progress.Book, ClassOf(content));
         combatant.Protect(play.ProtectionSeconds);
         play.Simulation.State.Combat.Add(combatant);
         Player.GetNode<Hurtbox>("Hurtbox").Combatant = combatant;
@@ -493,8 +505,28 @@ public partial class TestPlay : Node3D
         PlayerCombat.Bind(combatant, carried.CharacterClass, potions, carried.Inventory, play.Combat, quick, () => carried.Settling);
         PlayerCombat.CarryWeapon(content.Parameters.Combat, play.Events);
         PlayerCombat.CrawlShare = content.Parameters.Knockout.CrawlShare;
+        Toasts.Parameters ??= content.Parameters.Toasts;
+        PlayerCombat.AbilityRefused = ShowAbilityRefusal;
         Hud.Bind(combatant, PlayerCombat);
     }
+
+    /// <summary>Quanti segni di un'abilità rifiutata per la stamina sono comparsi (SNZ-297): per le prove.</summary>
+    public int StaminaRefusals { get; private set; }
+
+    /// <summary>
+    /// Un'abilità dei posti non è partita, qui o perché l'ospite non l'ha accettata (SNZ-297): senza stamina sufficiente un avviso piccolo lo dice
+    /// (la persona, 18/12, D4). Gli altri perché (la ricarica) non hanno segno: lo avranno le icone delle abilità.
+    /// </summary>
+    public void ShowAbilityRefusal(string code)
+    {
+        if (code == CombatErrorCodes.NotEnoughStamina && Toasts.Parameters is not null)
+        {
+            StaminaRefusals++;
+            Toasts.Show([new ToastLine(null, Tr(AbilityRefusalKeyPrefix + code))]);
+        }
+    }
+
+    private const string AbilityRefusalKeyPrefix = "error.";
 
     // Da dove parte il numero del danno di qualcuno (SNZ-225): sopra gli occhi di un nemico, che ha la sua altezza; sopra la testa (e il nome) di un
     // personaggio, di questo PC o di un compagno, e di ciò che si può solo colpire; null per chi qui non si vede.
@@ -543,6 +575,13 @@ public partial class TestPlay : Node3D
             marks.Name = AwarenessMarks.NodeName;
             (marks.Camera, marks.Viewer, marks.Pack, marks.Parameters) = (Camera, Player, pack, play.Simulation.Content.Parameters.Enemies.Awareness);
             AddChild(marks);
+        }
+
+        if (GetNodeOrNull<LeapScout>(LeapScout.NodeName) is null)
+        {
+            // Chi c'è attorno al balzo del protettore (SNZ-300), e i suoi segni: il filo, lo scudo sul compagno, quello che si sceglierebbe.
+            AddChild(new LeapScout { Name = LeapScout.NodeName, Player = Player, Pack = pack });
+            AddChild(new ShelterMarks { Name = ShelterMarks.NodeName, Camera = Camera, Player = Player });
         }
 
         if (Lock is null)
@@ -605,7 +644,7 @@ public partial class TestPlay : Node3D
 
     private void ReportPlace()
     {
-        if (Play is not { } play || !IsInsideTree())
+        if (Play is not { HasCharacter: true } play || !IsInsideTree())
         {
             return;
         }
@@ -632,9 +671,22 @@ public partial class TestPlay : Node3D
             // In gruppo, vita e massima come le dice l'ospite, insieme: qui la massima cambia prima, e sembrerebbe una cura.
             var (health, most) = Match?.Combat?.ToldLife(combatant.Id) ?? (combatant.Health.Current, combatant.Health.Max);
             Player.Animator.ShowHealth(health, most);
-            var level = play.Simulation.State.Progression.ProgressOf(play.CharacterId).Level;
-            PlayerCombatants.Refresh(combatant, level, _itemRules.BonusOf(carried.Equipment), play.Simulation.Content.Parameters.Progression);
+            // SNZ-345: anche i potenziamenti sbloccati nell'albero della classe con cui gioca.
+            var progress = play.Simulation.State.Progression.ProgressOf(play.CharacterId);
+            PlayerCombatants.Refresh(combatant, progress.Level, _itemRules.BonusOf(carried.Equipment), play.Simulation.Content.Parameters.Progression, carried.CharacterClass, progress.Book, ClassOf(play.Simulation.Content));
         }
+    }
+
+    // SNZ-345: dove si trova la classe madre, per i potenziamenti del suo albero nella sottoclasse; uno per i dati, così il passo non alloca.
+    private Func<ClassId, ClassDef?> ClassOf(ContentDb content)
+    {
+        if (_classOf is null || !ReferenceEquals(_classesOf, content))
+        {
+            _classesOf = content;
+            _classOf = id => content.Classes.TryGet(id, out var found) ? found : null;
+        }
+
+        return _classOf;
     }
 
     private static CoreVector3 ToCore(Vector3 vector) => new(vector.X, vector.Y, vector.Z);

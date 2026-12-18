@@ -5,6 +5,7 @@ using Godot;
 using Sanzen.Boot;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Data.Localization;
+using Sanzen.Core.Rules.Characters;
 using Sanzen.Core.Rules.Combat;
 using Sanzen.Gameplay;
 
@@ -15,7 +16,8 @@ namespace Sanzen.UI;
 /// questo PC in una barra sottile, coi numeri «x/y» a destra sulla stessa riga, senza scritta, e sotto la stamina per chi ce l'ha (SNZ-246), spenta mentre è finita; nell'angolo in basso a destra
 /// il rombo delle quattro scorciatoie (<see cref="QuickBarKeeper"/>: su, destra, giù, sinistra), ognuna con l'icona del suo oggetto,
 /// quante se ne hanno e il tasto. Un posto che adesso non si può usare è spento. Le misure stanno nel tema (<c>HudBars</c>,
-/// <c>QuickRombo</c>). Solo presentazione: vita, resistenza e scorciatoie le dice Sanzen.Core.
+/// <c>QuickRombo</c>). A sinistra della vita le due abilità della classe, sotto la vita gli stati di chi gioca (SNZ-302, <c>CombatHud.Abilities.cs</c>).
+/// Solo presentazione: vita, resistenza, scorciatoie, abilità e stati le dice Sanzen.Core.
 /// </summary>
 public partial class CombatHud : CanvasLayer
 {
@@ -35,8 +37,10 @@ public partial class CombatHud : CanvasLayer
     private (int Current, int Max, string Language)? _shown;
     private (int Stamina, bool Spent)? _shownStamina;
     private ProgressBar? _staminaBar;
+    private VBoxContainer? _bars;
     private bool _quickShown;
     private Control? _rombo;
+    private ControlDeviceTracker? _devices;
 
     public Label HealthLabel => GetNode<Label>("Bars/HealthBar/Health");
 
@@ -47,7 +51,7 @@ public partial class CombatHud : CanvasLayer
     public ProgressBar StaminaBar => _staminaBar ??= GetNode<ProgressBar>("Bars/StaminaBar");
 
     /// <summary>La colonna delle barre, in basso al centro.</summary>
-    public VBoxContainer Bars => GetNode<VBoxContainer>("Bars");
+    public VBoxContainer Bars => _bars ??= GetNode<VBoxContainer>("Bars");
 
     /// <summary>Il rombo delle scorciatoie, nell'angolo in basso a destra.</summary>
     public Control Rombo => _rombo ??= GetNode<Control>("Quick");
@@ -68,6 +72,7 @@ public partial class CombatHud : CanvasLayer
     {
         Visible = false;
         BuildRombo();
+        BuildAbilities();
         Layout();
     }
 
@@ -79,13 +84,21 @@ public partial class CombatHud : CanvasLayer
         _shown = null;
         _shownStamina = null;
         _quickShown = false;
+        _devices = player.GetParentOrNull<PlayerController>()?.Devices;
+        AbilityOf = player.Caster.AbilityOf;
+        (_glyphsFor, _enlarged) = (null, null);
+        foreach (var icon in _abilities)
+        {
+            icon.Show(null, null, Abilities);
+        }
+
         Visible = true;
         Refresh();
     }
 
     public override void _Process(double delta) => Refresh();
 
-    /// <summary>Riscrive barre, testi e rombo se vita, stamina, scorciatoie o lingua sono cambiate.</summary>
+    /// <summary>Riscrive barre, testi, rombo, abilità e stati se vita, stamina, scorciatoie, abilità, stati o lingua sono cambiati.</summary>
     public void Refresh()
     {
         if (_combatant is null)
@@ -108,6 +121,8 @@ public partial class CombatHud : CanvasLayer
 
         RefreshStamina();
         RefreshQuick();
+        RefreshAbilities();
+        RefreshOwnStatuses();
     }
 
     // La stamina: la barra si riscrive solo se il suo numero intero o l'essere finita sono cambiati, senza allocare (il nodo e i nomi dell'aspetto
@@ -228,5 +243,7 @@ public partial class CombatHud : CanvasLayer
             _slots[i].Position = places[i];
             _slots[i].Size = new Vector2(size, size);
         }
+
+        PlaceAbilities(false);
     }
 }

@@ -1,0 +1,20 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/Gameplay/Enemies/BossGrate.cs" id="1_grate"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_iron"]
+albedo_color = Color(0.16, 0.15, 0.17, 1)
+metallic = 0.6
+roughness = 0.55
+
+[node name="BossGrate" type="Node3D"]
+script = ExtResource("1_grate")
+
+[node name="Body" type="StaticBody3D" parent="."]
+collision_layer = 0
+collision_mask = 0
+
+[node name="Bars" type="Node3D" parent="."]
+
+[node name="Sample" type="MeshInstance3D" parent="Bars"]
+material_override = SubResource("StandardMaterial3D_iron")

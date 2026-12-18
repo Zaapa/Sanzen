@@ -1,4 +1,6 @@
+using System.Globalization;
 using Sanzen.Core.Common;
+using Sanzen.Core.Data.Definitions.Trees;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Data.Validation;
 
@@ -22,6 +24,17 @@ public sealed record ClassDef(ClassId Id) : IContentDef<ClassId>
     public AbilityId? BasicAttack { get; init; }
 
     /// <summary>
+    /// I posti abilità di una classe (SNZ-297, docs/ABILITA_CLASSE.md §1): quanti comandi delle abilità ci sono, <c>ability_1</c> e <c>ability_2</c>.
+    /// </summary>
+    public const int AbilitySlotCount = 2;
+
+    /// <summary>
+    /// Le abilità della classe, in ordine di posto (SNZ-297): la prima va col comando <c>ability_1</c>, la seconda con <c>ability_2</c>; al più
+    /// <see cref="AbilitySlotCount"/>, tutte diverse. Le ha ogni personaggio della classe dal livello 1. Vuoto se non ne ha.
+    /// </summary>
+    public IReadOnlyList<AbilityId> Abilities { get; init; } = [];
+
+    /// <summary>
     /// La scena <c>gioco/scenes/visual/&lt;visual&gt;.tscn</c> coi pezzi che la classe ha addosso (SNZ-5, ARCHITETTURA §7.4); senza, non si
     /// vede niente. Che ci sia lo controlla <c>test-game</c>.
     /// </summary>
@@ -41,6 +54,35 @@ public sealed record ClassDef(ClassId Id) : IContentDef<ClassId>
     /// </summary>
     public StaminaDef? Stamina { get; init; }
 
+    /// <summary>
+    /// L'albero della classe (SNZ-345, RF-139): i nodi che si sbloccano coi punti di questa classe, nell'ordine del file; vuoto se non ne
+    /// ha. La forma è in ARCHITETTURA §8.1; il contenuto lo scrive il game designer.
+    /// </summary>
+    public IReadOnlyList<ClassNodeDef> Tree { get; init; } = [];
+
+    /// <summary>
+    /// La classe madre, per una sottoclasse (SNZ-345, D5 di SNZ-346): i potenziamenti sbloccati nell'albero della madre (e della madre di
+    /// lei) valgono anche nelle run fatte con questa. <c>null</c> per una classe base.
+    /// </summary>
+    public ClassId? Parent { get; init; }
+
+    /// <summary>Quante classi madri si risalgono al più (SNZ-345): la validazione esclude i giri, questo tetto è solo una cintura.</summary>
+    public const int MaxLineage = 16;
+
+    /// <summary>Il nodo <paramref name="node"/> dell'albero; <c>null</c> se l'albero non l'ha.</summary>
+    public ClassNodeDef? NodeOf(ClassNodeId node)
+    {
+        for (var index = 0; index < Tree.Count; index++)
+        {
+            if (Tree[index].Id == node)
+            {
+                return Tree[index];
+            }
+        }
+
+        return null;
+    }
+
     public static bool IsValidTag(string? tag) => ContentIdFormat.IsValid(tag);
 
     public void Validate(ValidationScope scope)
@@ -59,11 +101,14 @@ public sealed record ClassDef(ClassId Id) : IContentDef<ClassId>
             scope.RequireReference(basicAttack, "basicAttack");
         }
 
+        ValidateAbilities(scope);
         for (var index = 0; index < Modifiers.Count; index++)
         {
             Modifiers[index].Validate(scope, $"modifiers[{index}]");
         }
 
+        ValidateParent(scope);
+        ClassTreeCheck.Validate(scope, Id, Tree);
         Stamina?.Validate(scope, "stamina");
         if (Guard is { } guard)
         {
@@ -71,6 +116,55 @@ public sealed record ClassDef(ClassId Id) : IContentDef<ClassId>
             if (Stamina is null)
             {
                 scope.Report("stamina", ContentErrorCodes.MissingField, "lo scudo spende la stamina della classe");
+            }
+        }
+    }
+
+    // SNZ-345: la classe madre esiste, non è questa, e risalendo le madri non si torna qui.
+    private void ValidateParent(ValidationScope scope)
+    {
+        if (Parent is not { } parent)
+        {
+            return;
+        }
+
+        if (parent == Id)
+        {
+            scope.Report("parent", ContentErrorCodes.Cycle, $"{Id.Value} → {Id.Value}");
+            return;
+        }
+
+        scope.RequireReference(parent, "parent");
+        var lineage = new List<ClassId> { Id, parent };
+        for (var current = scope.ClassOf(parent); current?.Parent is { } next && lineage.Count <= MaxLineage; current = scope.ClassOf(next))
+        {
+            lineage.Add(next);
+            if (next == Id)
+            {
+                scope.Report("parent", ContentErrorCodes.Cycle, string.Join(" → ", lineage.Select(each => each.Value)));
+                return;
+            }
+        }
+    }
+
+    private void ValidateAbilities(ValidationScope scope)
+    {
+        if (Abilities.Count > AbilitySlotCount)
+        {
+            scope.Report("abilities", ContentErrorCodes.OutOfRange, $"{Abilities.Count} abilità, ma i posti sono {AbilitySlotCount}");
+            return;
+        }
+
+        for (var index = 0; index < Abilities.Count; index++)
+        {
+            var field = $"abilities[{index.ToString(CultureInfo.InvariantCulture)}]";
+            if (Abilities.Take(index).Contains(Abilities[index]))
+            {
+                scope.Report(field, ContentErrorCodes.InvalidValue, $"'{Abilities[index].Value}' è già in un altro posto");
+            }
+            else
+            {
+                scope.RequireReference(Abilities[index], field);
             }
         }
     }

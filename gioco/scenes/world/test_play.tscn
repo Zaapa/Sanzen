@@ -20,8 +20,10 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/damage_numbers.tscn" id="20_numbers"]
 [ext_resource type="Script" path="res://src/World/LevelTrial.cs" id="18_trial"]
 [ext_resource type="Script" path="res://src/World/DayLight.cs" id="19_daylight"]
+[ext_resource type="Shader" path="res://asset/materiali/cielo.tres" id="21_sky"]
 
-[sub_resource type="ProceduralSkyMaterial" id="SkyMaterial_main"]
+[sub_resource type="ShaderMaterial" id="SkyMaterial_main"]
+shader = ExtResource("21_sky")
 
 [sub_resource type="Sky" id="Sky_main"]
 sky_material = SubResource("SkyMaterial_main")

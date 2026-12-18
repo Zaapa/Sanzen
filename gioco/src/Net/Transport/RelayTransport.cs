@@ -102,7 +102,7 @@ public sealed class RelayTransport(ITransportFactory direct) : ITransportFactory
         return error;
     }
 
-    public IRelayHost? OpenRelay(MultiplayerPeer hostPeer, RelayParameters relay, byte[] groupKey, string bindAddress)
+    public IRelayHost? OpenRelay(MultiplayerPeer hostPeer, RelayParameters relay, byte[] key, string bindAddress, uint fixedMatch = 0)
     {
         if (hostPeer is not ENetMultiplayerPeer enet)
         {
@@ -110,7 +110,7 @@ public sealed class RelayTransport(ITransportFactory direct) : ITransportFactory
         }
 
         _host?.Close();
-        _host = new RelayHostChannel(enet, relay, groupKey, bindAddress);
+        _host = new RelayHostChannel(enet, relay, key, bindAddress, fixedMatch);
         return _host;
     }
 

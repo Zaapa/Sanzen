@@ -11,7 +11,8 @@ public sealed record ContentTextKey(string Type, string Id, string Key);
 /// Le chiavi dei testi dei contenuti si ricavano dal tipo e dall'ID, non si scrivono nelle definizioni
 /// (ARCHITETTURA §11.2): <c>&lt;tipo&gt;.&lt;id&gt;.name</c> e, dove c'è, <c>&lt;tipo&gt;.&lt;id&gt;.desc</c>.
 /// Un tipo nuovo è una riga in <see cref="For"/>; gli stadi delle specie hanno il loro nome
-/// (<c>species.&lt;specie&gt;.stage.&lt;stadio&gt;.name</c>, SNZ-21). Razze (SNZ-195), classi e job hanno la descrizione che
+/// (<c>species.&lt;specie&gt;.stage.&lt;stadio&gt;.name</c>, SNZ-21), e i nodi degli alberi delle classi i loro
+/// (<c>class.&lt;classe&gt;.node.&lt;nodo&gt;.name</c> e <c>.desc</c>, SNZ-345). Razze (SNZ-195), classi e job hanno la descrizione che
 /// mostra la creazione del personaggio (T-013), gli oggetti quella dell'inventario (T-015, T-016).
 /// </summary>
 public static class ContentTextKeys
@@ -34,6 +35,15 @@ public static class ContentTextKeys
 
     /// <summary>La chiave del nome di uno stadio di una specie: <c>species.&lt;specie&gt;.stage.&lt;stadio&gt;.name</c>.</summary>
     public static string StageNameKey(string species, string stage) => $"species.{species}.stage.{stage}.name";
+
+    /// <summary>Il tipo dei testi dei nodi degli alberi delle classi (SNZ-345).</summary>
+    public const string ClassNodeType = "class_node";
+
+    /// <summary>La chiave del nome di un nodo dell'albero di una classe (SNZ-345): <c>class.&lt;classe&gt;.node.&lt;nodo&gt;.name</c>.</summary>
+    public static string ClassNodeNameKey(string characterClass, string node) => $"class.{characterClass}.node.{node}.name";
+
+    /// <summary>La chiave della descrizione di un nodo dell'albero di una classe (SNZ-345): <c>class.&lt;classe&gt;.node.&lt;nodo&gt;.desc</c>.</summary>
+    public static string ClassNodeDescriptionKey(string characterClass, string node) => $"class.{characterClass}.node.{node}.desc";
 
     public static IReadOnlyList<ContentTextKey> For(ContentDb db)
     {
@@ -73,6 +83,16 @@ public static class ContentTextKeys
             foreach (var stage in species.Stages)
             {
                 keys.Add(new ContentTextKey("species", species.Id.Value, StageNameKey(species.Id.Value, stage.Id.Value)));
+            }
+        }
+
+        // SNZ-345: ogni nodo dell'albero di una classe ha il suo nome e la sua descrizione.
+        foreach (var characterClass in db.Classes.All)
+        {
+            foreach (var node in characterClass.Tree)
+            {
+                keys.Add(new ContentTextKey(ClassNodeType, $"{characterClass.Id.Value}.{node.Id.Value}", ClassNodeNameKey(characterClass.Id.Value, node.Id.Value)));
+                keys.Add(new ContentTextKey(ClassNodeType, $"{characterClass.Id.Value}.{node.Id.Value}", ClassNodeDescriptionKey(characterClass.Id.Value, node.Id.Value)));
             }
         }
 

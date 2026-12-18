@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
@@ -16,6 +17,8 @@ public partial class PieceBlock : MultiMeshInstance3D
 {
     // Tre righe di quattro numeri per copia: la trasformazione, come la vuole MultiMesh.Buffer.
     private const int Numbers = 12;
+
+    private PlacedPiece[] _placed = [];
 
     public PieceDef Piece { get; private init; } = null!;
 
@@ -42,6 +45,7 @@ public partial class PieceBlock : MultiMeshInstance3D
 
         return new PieceBlock
         {
+            _placed = [.. copies],
             Piece = piece,
             Copies = copies.Count,
             Bounds = bounds ?? default,
@@ -76,6 +80,22 @@ public partial class PieceBlock : MultiMeshInstance3D
         }
 
         return IsVisibleInTree() ? null : "il nodo è nascosto";
+    }
+
+    /// <summary>
+    /// Nasconde la copia <paramref name="placed"/>, o la rimette al suo posto (<paramref name="shown"/>): il lavoro a mano (SNZ-334) mette al suo
+    /// posto una copia che si muove. Falso se il blocco non ha quella copia.
+    /// </summary>
+    public bool Show(PlacedPiece placed, bool shown)
+    {
+        var index = Array.IndexOf(_placed, placed);
+        if (index < 0)
+        {
+            return false;
+        }
+
+        Multimesh.SetInstanceTransform(index, shown ? LevelPlace.TransformOf(placed) : new Transform3D(new Basis(Vector3.Zero, Vector3.Zero, Vector3.Zero), LevelPlace.TransformOf(placed).Origin));
+        return true;
     }
 
     public override void _Ready()

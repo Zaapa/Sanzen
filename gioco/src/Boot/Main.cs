@@ -78,6 +78,7 @@ public partial class Main : Node3D
     private static readonly StringName MenuAction = "menu_toggle";
     private const double LastReportSeconds = 0.25;
     private const string HostLeftNotice = "menu.main.host_left";
+    private const string ServerStoppedNotice = "menu.main.server_stopped";
 
     // Coi comandi di prova, dopo «--»: le partite nuove cominciano nella scena di prova (SNZ-24).
     private const string TestSceneArgument = "--scena-di-prova";
@@ -174,6 +175,9 @@ public partial class Main : Node3D
     /// <see cref="CraftingScreen.Open"/>; <c>null</c> senza personaggio.
     /// </summary>
     public CraftingScreen? Crafting => World.GetChildCount() > 0 ? World.GetChild(0).GetNodeOrNull<CraftingScreen>("CraftingScreen") : null;
+
+    /// <summary>Il lavoro a mano (SNZ-276), che «Lavora a mano» della lavorazione comincia; <c>null</c> senza personaggio.</summary>
+    public HandworkScreen? Handwork => World.GetChildCount() > 0 ? World.GetChild(0).GetNodeOrNull<HandworkScreen>("HandworkScreen") : null;
 
     /// <summary>
     /// La schermata della costruzione del personaggio di questo PC (SNZ-26), chiusa finché qualcuno non la apre su un lotto con
@@ -274,7 +278,16 @@ public partial class Main : Node3D
             talk: npc => Dialogue?.Open(npc) == true);
         GD.Print($"[vestiti] {Wardrobe.Tints.Count} materiali tinti pronti in {Time.GetTicksMsec() - began} ms");
         Session.Relay = Simulation.Content.Parameters.Relay;
-        ShowMenu(Simulation);
+        if (ServerOptions.IsRequested(OS.GetCmdlineUserArgs()))
+        {
+            // Il server dedicato (SNZ-291): niente menu, la partita si apre da sé.
+            StartServer();
+        }
+        else
+        {
+            ShowMenu(Simulation);
+        }
+
         StyleSamples.CheckIfAsked(this);
     }
 
@@ -391,10 +404,10 @@ public partial class Main : Node3D
         var progression = simulation.State.Progression;
         foreach (var character in campaign.Characters)
         {
-            progression.Track(character.CharacterId, new CharacterProgress(character.Level, character.Experience));
+            progression.Track(character.CharacterId, SavedProgress(character));
         }
 
-        if (!_remoteCharacter && _match?.Items is { Stores: { } stores } && _storesOf != campaign.CampaignId)
+        if (!_remoteCharacter && _match?.Items is { Stores: { } stores } hosted && _storesOf != campaign.CampaignId)
         {
             // I depositi delle strutture (SNZ-216) li tiene chi decide: si rileggono dalla partita una volta, poi vivono nella scena.
             if (StoredItems.Load(stores, campaign.StructureStores ?? []) > 0)
@@ -402,6 +415,8 @@ public partial class Main : Node3D
                 GD.PrintErr("[Sanzen] un deposito salvato non sta nella sua griglia: resta com'era");
             }
 
+            // SNZ-275: i lavori a mano rimasti aperti dopo la colata si chiudono come un Comune nel deposito, ora che c'è.
+            hosted.CloseSavedHandwork(campaign.OpenHandwork ?? []);
             _storesOf = campaign.CampaignId;
         }
 
@@ -418,6 +433,11 @@ public partial class Main : Node3D
 
         _carried = local is null ? null : new CarriedItems(local, simulation.Content);
         _carriedBy = local?.CharacterId;
+        if (local is null && BindServerScene(campaign))
+        {
+            return;
+        }
+
         if (local is null || _carried is null || World.GetChildCount() == 0 || World.GetChild(0) is not TestPlay testPlay)
         {
             return;
@@ -546,19 +566,42 @@ public partial class Main : Node3D
         var testPlay = World.GetChild<TestPlay>(0);
         testPlay.AddChild(screen);
 
+        // SNZ-276: il lavoro a mano, in prima persona, dalla stessa schermata; e le pose di chi lavora, viste da fuori.
+        HandworkScreen? handwork = null;
+        if (items.HandworkRules is { } handworkRules && _match is { } match)
+        {
+            screen.Handwork = items;
+            handwork = GameScenes.Instantiate<HandworkScreen>(HandworkScreen.Scene);
+            testPlay.AddChild(handwork);
+            handwork.Setup(items, handworkRules, content, carried, testPlay.Player, testPlay.Camera, () => testPlay.GetNodeOrNull<LevelTrial>("LevelTrial")?.Level is { } trial && testPlay.Places?.Current is null ? trial : testPlay.Places?.Level ?? testPlay.GetNodeOrNull<LevelTrial>("LevelTrial")?.Level);
+            screen.HandworkRequested += handwork.Ask;
+            handwork.Refused += screen.ShowRefusal;
+            handwork.Entered += screen.Close;
+            var watch = new HandworkWatch(items, content, peer => match.Avatars.GetValueOrDefault(peer), handwork.TakeTools);
+            handwork.TreeExiting += watch.Stop;
+        }
+
         // SNZ-253: aperta la lavorazione, il rombo dell'HUD non si vede, come con l'inventario; torna alla chiusura.
         var covered = testPlay.Hud.RomboCovered;
-        testPlay.Hud.RomboCovered = () => (covered?.Invoke() ?? false) || (IsInstanceValid(screen) && screen.Visible);
+        testPlay.Hud.RomboCovered = () => (covered?.Invoke() ?? false) || (IsInstanceValid(screen) && screen.Visible)
+            || (handwork is not null && IsInstanceValid(handwork) && handwork.Visible);
 
         // E non si vedono la barra della vita e, sotto, quella della stamina (la colonna Bars); tornano alla chiusura.
         var hud = testPlay.Hud;
-        screen.VisibilityChanged += () =>
+        // SNZ-276: anche mentre si lavora a mano, che apre la sua schermata mentre la lavorazione si chiude.
+        void ShowBars()
         {
             if (IsInstanceValid(hud))
             {
-                hud.Bars.Visible = !screen.Visible;
+                hud.Bars.Visible = !screen.Visible && !(handwork is not null && IsInstanceValid(handwork) && handwork.Visible);
             }
-        };
+        }
+
+        screen.VisibilityChanged += ShowBars;
+        if (handwork is not null)
+        {
+            handwork.VisibilityChanged += ShowBars;
+        }
     }
 
     /// <summary>La schermata della costruzione (SNZ-26), chiusa: la apre un lotto libero, e decide <see cref="MatchItems"/>.</summary>
@@ -600,6 +643,8 @@ public partial class Main : Node3D
                     {
                         Level = progression.ProgressOf(character.CharacterId).Level,
                         Experience = progression.ProgressOf(character.CharacterId).Experience,
+                        JobExperience = progression.ProgressOf(character.CharacterId).JobExperience,
+                        Classes = ClassBooks.ToSave(progression.ProgressOf(character.CharacterId).Book),
                     }
                     : character)
                 .Select(character => _carried is not null && character.CharacterId == _carriedBy ? _carried.WriteTo(character) with { Location = PlaceNow(character) } : character)
@@ -607,6 +652,8 @@ public partial class Main : Node3D
             // I depositi (SNZ-216) li scrive chi li tiene, se sono quelli di questa partita.
             StructureStores = !_remoteCharacter && _storesOf == Campaign.CampaignId && _match?.Items?.Stores is { } stores ? StoredItems.ToSave(stores) : Campaign.StructureStores,
             Chests = !_remoteCharacter && _chestsOf == Campaign.CampaignId && _match?.Items?.Chests is { } chests ? StoredItems.ToSave(chests) : Campaign.Chests,
+            // SNZ-275: il lavoro a mano aperto dopo la colata lo tiene chi decide, coi depositi.
+            OpenHandwork = !_remoteCharacter && _storesOf == Campaign.CampaignId && _match?.Items is { } items ? items.OpenHandworkToSave() : Campaign.OpenHandwork,
         };
         if (_remoteCharacter)
         {
@@ -621,7 +668,7 @@ public partial class Main : Node3D
             return Result<Campaign>.Success(current);
         }
 
-        var saved = new CampaignStore(SaveLocation.OpenStorage(), Simulation.Content).Save(current, DateTimeOffset.Now);
+        var saved = Store(Simulation.Content).Save(current, DateTimeOffset.Now);
         if (saved.IsSuccess)
         {
             Campaign = saved.Value;
@@ -640,6 +687,8 @@ public partial class Main : Node3D
     /// </summary>
     public override void _ExitTree()
     {
+        // Il server dedicato che il sistema chiude per un'altra via: salva come allo spegnimento (SNZ-292).
+        SaveServerOnExit();
         if (!_remoteCharacter && Campaign?.Characters.FirstOrDefault(character => character.CharacterId == _carriedBy) is { } mine
             && (PlaceNow(mine) != mine.Location || TimeNow(Campaign) != Campaign.Time))
         {
@@ -817,9 +866,12 @@ public partial class Main : Node3D
                     Locate = point => _map is { } map && map.At(point.X) is { } place ? (place.Name, point - (place.CornerX * Vector3.Right)) : (null, point),
                 };
                 match.DungeonMap = new MatchDungeonMap(match, () => Campaign, campaign => CommitHosted(campaign, false));
+                // SNZ-345: lo sblocco dei nodi dell'albero della classe lo decide chi decide, sulla crescita della simulazione, e salva.
+                match.Classes = new MatchClasses(match, simulation.Content, simulation.State.Progression, () => _carried?.CharacterId, SaveCampaign);
                 match.Items = new MatchItems(match, rules, () => _carried, SaveCampaign)
                 {
                     Crafting = new CraftingRules(simulation.Content.Recipes, rules, Guid.NewGuid, simulation.Events.Publish),
+                    HandworkRules = new HandworkRules(simulation.Content.Parameters.Crafting),
                     Stores = NewStores(simulation.Content),
                     Building = new BuildingRules(simulation.Content.Structures, rules),
                     BaseCamp = match.BaseCamp,
@@ -852,6 +904,8 @@ public partial class Main : Node3D
                 }
                 match.Combat = new MatchCombat(match, simulation, GameEvents, rules, () => _carried, TestPlayLocationId,
                     character => MemberCharacters.ProtectionSeconds(character.Location, Places, simulation.Content.Parameters.Dungeon), SaveCampaign);
+                // SNZ-297: un'abilità che l'ospite non accetta per la stamina ha lo stesso segno di quella che non parte qui.
+                match.Combat.Refused += (_, code) => testPlay.ShowAbilityRefusal(code);
                 // Il luogo del proprio corpo non è chiuso a nessuno finché non c'è il blocco del morto (SNZ-44).
                 var spots = new MatchDeaths.Places(BedOf, PointOf, at => LocationOf(new(at.X, at.Y, at.Z)), place => Places.IsDungeon(place), (_, _) => false);
                 match.Deaths = new MatchDeaths(match, simulation, GameEvents, () => _own, new(() => Campaign, (campaign, save) => CommitHosted(campaign, save)), spots);
@@ -901,7 +955,7 @@ public partial class Main : Node3D
     private void ShowMenu(Simulation simulation)
     {
         var menu = GameScenes.Instantiate<MainMenu>(MainMenuScene);
-        menu.Campaigns = new CampaignStore(SaveLocation.OpenStorage(), simulation.Content);
+        menu.Campaigns = Store(simulation.Content);
         menu.Choices = CharacterChoices.From(simulation.Content);
         menu.Wardrobe = Wardrobe;
         menu.NewGameRequested += CreateNewGame;
@@ -919,6 +973,30 @@ public partial class Main : Node3D
         var session = Session;
         session.Identity = new HostIdentity(GameVersion.Current, NetProtocol.Version, contentHash);
         session.DebugCommands = DebugCommandsOverride ?? TestPlay.HasDebugCommands;
+        if (ServerOptions.IsRequested(OS.GetCmdlineUserArgs()))
+        {
+            // Il server dedicato non è un membro e non scrive settings.json (ARCHITETTURA §8.2): niente memberId, le impostazioni di base.
+            session.MemberId = Guid.Empty;
+            CameraOptions.Use(CameraSettings.Default);
+            DamageNumberOptions.Use(false);
+            GraphicsOptions.Load(graphics, GraphicsSettings.Default);
+        }
+        else
+        {
+            UseLocalSettings(session, graphics);
+        }
+
+        // La chiave del gruppo (R-3) si rilegge a ogni «Ospita»: le Opzioni la possono cambiare nel frattempo.
+        session.GroupKeySource = ReadGroupKey;
+        session.Joined += OnJoined;
+        session.CharacterOffered += OnCharacterOffered;
+        session.HostLeft += () => ReturnToMenu(Session.HostStopped ? ServerStoppedNotice : HostLeftNotice);
+        session.HostingStarted += OnHostingStarted;
+        session.HostingEnded += OnHostingEnded;
+    }
+
+    private static void UseLocalSettings(Session session, GraphicsData graphics)
+    {
         var settings = new SettingsStore(SaveLocation.OpenStorage()).LoadOrCreate(Guid.NewGuid);
         if (settings.IsSuccess)
         {
@@ -942,14 +1020,6 @@ public partial class Main : Node3D
             GraphicsOptions.Load(graphics, GraphicsSettings.Default);
             GD.PrintErr($"[Sanzen] rete: memberId di passaggio, impostazioni non lette ({settings.Errors[0]})");
         }
-
-        // La chiave del gruppo (R-3) si rilegge a ogni «Ospita»: le Opzioni la possono cambiare nel frattempo.
-        session.GroupKeySource = ReadGroupKey;
-        session.Joined += OnJoined;
-        session.CharacterOffered += OnCharacterOffered;
-        session.HostLeft += () => ReturnToMenu(HostLeftNotice);
-        session.HostingStarted += OnHostingStarted;
-        session.HostingEnded += OnHostingEnded;
     }
 
     // ---------------------------------------------------------------- T-011: ospite
@@ -967,7 +1037,7 @@ public partial class Main : Node3D
 
         if (Campaign?.CampaignId != campaignId)
         {
-            var loaded = new CampaignStore(SaveLocation.OpenStorage(), Simulation.Content).Load(campaignId);
+            var loaded = Store(Simulation.Content).Load(campaignId);
             if (!loaded.IsSuccess)
             {
                 GD.PrintErr($"[Sanzen] partita ospitata {campaignId:D} non letta, i membri entrano senza personaggio: {string.Join("; ", loaded.Errors)}");
@@ -977,7 +1047,7 @@ public partial class Main : Node3D
             Campaign = loaded.Value;
             foreach (var character in loaded.Value.Characters)
             {
-                Simulation.State.Progression.Track(character.CharacterId, new CharacterProgress(character.Level, character.Experience));
+                Simulation.State.Progression.Track(character.CharacterId, SavedProgress(character));
             }
         }
 
@@ -1004,11 +1074,21 @@ public partial class Main : Node3D
         var progression = Simulation!.State.Progression;
         foreach (var character in campaign.Characters.Where(character => !progression.Characters.Contains(character.CharacterId)))
         {
-            progression.Track(character.CharacterId, new CharacterProgress(character.Level, character.Experience));
+            progression.Track(character.CharacterId, SavedProgress(character));
         }
 
         return save ? SaveCampaign() : Result<Campaign>.Success(campaign);
     }
+
+    /// <summary>
+    /// Le partite salvate di questo PC, lette coi dati <paramref name="content"/>; ciò che la lettura sistema da sé (SNZ-345: un nodo che
+    /// l'albero della classe non ha più, col rimborso) va nel registro.
+    /// </summary>
+    private static CampaignStore Store(ContentDb content) => new(SaveLocation.OpenStorage(), content, line => GD.Print(line));
+
+    /// <summary>La crescita salvata del personaggio: livello, esperienze e, dalla SNZ-345, le classi coi punti e i nodi sbloccati.</summary>
+    private static CharacterProgress SavedProgress(CampaignCharacter character) =>
+        new(character.Level, character.Experience, character.JobExperience, ClassBooks.Of(character.Classes));
 
     /// <summary>Dove l'ospite ha visto l'ultima volta il personaggio del peer, nella scena di prova.</summary>
     private CharacterLocation? LastSeen(int peer) =>
@@ -1206,7 +1286,7 @@ public partial class Main : Node3D
 
         var member = new CampaignMember(settings.Value.MemberId, settings.Value.DisplayName ?? request.CharacterName.Trim());
         var character = request.ToCharacter(Guid.NewGuid(), member, Places.BaseCamp);
-        var store = new CampaignStore(SaveLocation.OpenStorage(), Simulation.Content);
+        var store = Store(Simulation.Content);
         var created = NewGame.Create(store, Simulation.Content, Guid.NewGuid(), request.CampaignName, character, GameVersion.Current, DateTimeOffset.Now);
         if (!created.IsSuccess)
         {
@@ -1232,7 +1312,7 @@ public partial class Main : Node3D
         GD.Print($"[Sanzen] Continua: partita {campaignId:D} (scena di prova)");
         var loaded = Simulation is null
             ? Result<Campaign>.Failure([new CoreError(SaveErrorCodes.SaveUnreadable, "dati di gioco non caricati")])
-            : new CampaignStore(SaveLocation.OpenStorage(), Simulation.Content).Load(campaignId);
+            : Store(Simulation.Content).Load(campaignId);
         if (!loaded.IsSuccess)
         {
             // L'elenco di «Continua» mostra solo partite leggibili: se nel frattempo il file si è rotto,
