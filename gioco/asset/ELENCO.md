@@ -229,6 +229,10 @@ nella mano sinistra da sé, nelle tre clip.
 
 ### Il lavoro a mano nella Fucina (SNZ-277)
 
+Li usa il gioco dal lavoro a mano di SNZ-276: `scenes/gameplay/handwork_body.tscn` monta martello e pinza con le trasformazioni qui sotto e
+sceglie il pezzo dello stadio, `CharacterAnimator.ForgeAnimations` legge le clip di `base_fucina`, `handwork_screen.tscn` porta gli sguardi
+della prima persona.
+
 Da `docs/MINIGIOCO_FABBRO.md` §9 riga 6. Li scrive `prova/genera_fucina.py`, modelli e clip insieme; `--misure` stampa prese, pieghe, dove
 batte il martello e che cosa vede la prima persona, senza scrivere. `prova/guarda_fucina.py` monta le pose ferme in `build/da-guardare/fucina/`;
 i render per la persona, fatti da Blockbench senza finestra, in `mockups/proposte/snz-277/` (`01`-`14` dagli occhi, `20`-`27` da fuori, `30`-`32`

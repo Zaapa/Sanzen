@@ -1505,6 +1505,60 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
         Assert.True(Between(motion.Rotations[arm], plain.Rotations[arm]) < 0.5f, "ripostala, le braccia non tornano");
     }
 
+    // SNZ-276: al lavoro a mano busto e braccia fanno le pose della Fucina (base_fucina, SNZ-277): la clip riparte a ogni gesto e si ferma
+    // sull'ultima posa, entrando e uscendo sfumata; le gambe restano quelle del passo. Smesso il lavoro, la posa torna quella di prima; chi non
+    // ha le clip della Fucina, o una clip che non c'è, non cambia posa.
+    [Fact]
+    public void PlayForge_PosesTheArmsWithTheForgeClips_AndStopForgeGivesThemBack()
+    {
+        var withForge = Create(Clips().Concat(ForgeClips()));
+        Assert.True(withForge.IsSuccess, string.Join('\n', withForge.Errors));
+        var (motion, plain, without) = (withForge.Value, Create(), Create());
+        foreach (var one in new[] { motion })
+        {
+            (one.WalkSpeed, one.RunSpeed, one.SlideSeconds, one.DashSeconds) = (Speed, RunSpeed, SlideSeconds, DashSeconds);
+            (one.TakeOffSpeed, one.FlightSeconds) = (TakeOff, 2f * TakeOff / 15f);
+        }
+
+        var (arm, thigh) = (Rig.Find("upper_arm_r"), Rig.Find("thigh_l"));
+        var hammer = ForgeClips().Single(clip => clip.Name == CharacterMotion.ForgeHammer);
+        void All(float seconds)
+        {
+            Run(motion, seconds, 0f, 0f, () => { });
+            Run(plain, seconds, 0f, 0f, () => { });
+            Run(without, seconds, 0f, 0f, () => { });
+        }
+
+        Assert.Null(motion.ForgeGesture);
+        motion.PlayForge(CharacterMotion.ForgeHammer);
+        without.PlayForge(CharacterMotion.ForgeHammer);
+        All(0.05f);
+        Assert.Equal(CharacterMotion.ForgeHammer, motion.ForgeGesture);
+        Assert.InRange(motion.ForgeTime, 0.03f, 0.07f);
+        All(hammer.Length + 0.5f);
+        Assert.Equal(1f, motion.ForgeWeight);
+        Assert.Equal(hammer.Length, motion.ForgeTime, 3);
+        var wanted = hammer.Rotation(arm, hammer.Length) ?? Quaternion.Identity;
+        Assert.True(Between(motion.Rotations[arm], wanted) < 1f, "il braccio non è nell'ultima posa della martellata");
+        Assert.True(Between(motion.Rotations[arm], plain.Rotations[arm]) > 5f, "il braccio non lavora");
+        Assert.True(Between(motion.Rotations[thigh], plain.Rotations[thigh]) < 0.5f, "le gambe non stanno come prima");
+        Assert.Null(without.ForgeGesture);
+        Assert.True(Between(without.Rotations[arm], plain.Rotations[arm]) < 0.01f, "senza le clip della Fucina la posa è cambiata");
+
+        // Un gesto nuovo riparte dall'inizio; una clip che non c'è non cambia niente.
+        motion.PlayForge(CharacterMotion.ForgeHammer);
+        All(0.05f);
+        Assert.InRange(motion.ForgeTime, 0.03f, 0.07f);
+        motion.PlayForge("forge_nothing");
+        Assert.Equal(CharacterMotion.ForgeHammer, motion.ForgeGesture);
+
+        motion.StopForge();
+        All(0.5f);
+        Assert.Null(motion.ForgeGesture);
+        Assert.Equal(0f, motion.ForgeWeight);
+        Assert.True(Between(motion.Rotations[arm], plain.Rotations[arm]) < 0.5f, "smesso il lavoro, il braccio non torna");
+    }
+
     // SNZ-243: ripensandoci a metà, il gesto contrario riparte dalla stessa posa (map_stow è map_draw al contrario), non dall'inizio.
     [Fact]
     public void IsHoldingMap_ChangedHalfway_TurnsBackFromTheSamePose()
@@ -1648,6 +1702,15 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
         var bone = Rig.Find("torso");
         var wanted = clip.Rotation(bone, time) ?? Quaternion.Identity;
         return MathF.Abs(Quaternion.Dot(wanted, motion.Rotations[bone])) > 0.99f;
+    }
+
+    // Le pose del lavoro a mano (SNZ-277), con lo stesso scheletro.
+    private static IEnumerable<PoseClip> ForgeClips()
+    {
+        var read = BlockModelReader.Read("base_fucina.bbmodel", File.ReadAllText(Path.Combine(RepositoryPaths.Models, "base_fucina.bbmodel")));
+        Assert.True(read.IsSuccess, string.Join('\n', read.Errors));
+        Assert.Equal(Rig.Names, read.Value.Bones.Select(bone => bone.Name));
+        return read.Value.Animations.Select(animation => PoseClips.Sample(read.Value, animation));
     }
 
     private static IEnumerable<PoseClip> Clips()

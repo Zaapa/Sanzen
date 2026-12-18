@@ -44,6 +44,22 @@ public sealed class UiPicture
         }
     }
 
+    /// <summary>Riempie tutto con un'immagine, stirata alla misura: una vista del mondo disegnata altrove (SNZ-276, dagli occhi di SNZ-277).</summary>
+    public void Backdrop(Image view)
+    {
+        ArgumentNullException.ThrowIfNull(view);
+        var image = (Image)view.Duplicate();
+        image.Convert(Image.Format.Rgba8);
+        image.Resize(_width, _height, Image.Interpolation.Bilinear);
+        for (var y = 0; y < _height; y++)
+        {
+            for (var x = 0; x < _width; x++)
+            {
+                Blend(x, y, image.GetPixel(x, y) with { A = 1f }, 1f);
+            }
+        }
+    }
+
     /// <summary>Dipinge i Control visibili sotto <paramref name="root"/>, livello per livello come il motore.</summary>
     public void Paint(Node root)
     {

@@ -175,6 +175,9 @@ public partial class Main : Node3D
     /// </summary>
     public CraftingScreen? Crafting => World.GetChildCount() > 0 ? World.GetChild(0).GetNodeOrNull<CraftingScreen>("CraftingScreen") : null;
 
+    /// <summary>Il lavoro a mano (SNZ-276), che «Lavora a mano» della lavorazione comincia; <c>null</c> senza personaggio.</summary>
+    public HandworkScreen? Handwork => World.GetChildCount() > 0 ? World.GetChild(0).GetNodeOrNull<HandworkScreen>("HandworkScreen") : null;
+
     /// <summary>
     /// La schermata della costruzione del personaggio di questo PC (SNZ-26), chiusa finché qualcuno non la apre su un lotto con
     /// <see cref="BuildScreen.Open"/>; <c>null</c> senza personaggio.
@@ -546,19 +549,42 @@ public partial class Main : Node3D
         var testPlay = World.GetChild<TestPlay>(0);
         testPlay.AddChild(screen);
 
+        // SNZ-276: il lavoro a mano, in prima persona, dalla stessa schermata; e le pose di chi lavora, viste da fuori.
+        HandworkScreen? handwork = null;
+        if (items.HandworkRules is { } handworkRules && _match is { } match)
+        {
+            screen.Handwork = items;
+            handwork = GameScenes.Instantiate<HandworkScreen>(HandworkScreen.Scene);
+            testPlay.AddChild(handwork);
+            handwork.Setup(items, handworkRules, content, carried, testPlay.Player, testPlay.Camera, () => testPlay.GetNodeOrNull<LevelTrial>("LevelTrial")?.Level is { } trial && testPlay.Places?.Current is null ? trial : testPlay.Places?.Level ?? testPlay.GetNodeOrNull<LevelTrial>("LevelTrial")?.Level);
+            screen.HandworkRequested += handwork.Ask;
+            handwork.Refused += screen.ShowRefusal;
+            handwork.Entered += screen.Close;
+            var watch = new HandworkWatch(items, content, peer => match.Avatars.GetValueOrDefault(peer));
+            handwork.TreeExiting += watch.Stop;
+        }
+
         // SNZ-253: aperta la lavorazione, il rombo dell'HUD non si vede, come con l'inventario; torna alla chiusura.
         var covered = testPlay.Hud.RomboCovered;
-        testPlay.Hud.RomboCovered = () => (covered?.Invoke() ?? false) || (IsInstanceValid(screen) && screen.Visible);
+        testPlay.Hud.RomboCovered = () => (covered?.Invoke() ?? false) || (IsInstanceValid(screen) && screen.Visible)
+            || (handwork is not null && IsInstanceValid(handwork) && handwork.Visible);
 
         // E non si vedono la barra della vita e, sotto, quella della stamina (la colonna Bars); tornano alla chiusura.
         var hud = testPlay.Hud;
-        screen.VisibilityChanged += () =>
+        // SNZ-276: anche mentre si lavora a mano, che apre la sua schermata mentre la lavorazione si chiude.
+        void ShowBars()
         {
             if (IsInstanceValid(hud))
             {
-                hud.Bars.Visible = !screen.Visible;
+                hud.Bars.Visible = !screen.Visible && !(handwork is not null && IsInstanceValid(handwork) && handwork.Visible);
             }
-        };
+        }
+
+        screen.VisibilityChanged += ShowBars;
+        if (handwork is not null)
+        {
+            handwork.VisibilityChanged += ShowBars;
+        }
     }
 
     /// <summary>La schermata della costruzione (SNZ-26), chiusa: la apre un lotto libero, e decide <see cref="MatchItems"/>.</summary>

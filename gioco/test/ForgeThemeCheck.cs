@@ -396,6 +396,10 @@ public static class ForgeThemeCheck
             crafting.Close();
             await Frames(host, 2);
 
+            // SNZ-276: il lavoro a mano, nelle quattro fasi dell'elmo, la conferma di «Smetti» e l'esito; le catture sopra le viste dagli occhi
+            // di SNZ-277 (mockups/proposte/snz-277), perché il motore headless il mondo non lo disegna.
+            failures.AddRange(await Handwork(host, shots, main));
+
             // SNZ-253: il Laboratorio, con le sue schede.
             crafting.Open(new Sanzen.Core.Data.Ids.StructureId("laboratory"));
             await Frames(host, 3);
@@ -582,12 +586,48 @@ public static class ForgeThemeCheck
     }
 
     // Una schermata: i testi abbastanza grandi, dentro lo schermo alle tre misure, e la cattura.
-    private static async Task<List<string>> Look(Node host, Shots shots, Main main, Node root, string name, string what)
+    private static async Task<List<string>> Handwork(Node host, Shots shots, Main main)
+    {
+        if (main.Handwork is not { } handwork)
+        {
+            return ["forgia: la scena non ha il lavoro a mano"];
+        }
+
+        var failures = new List<string>();
+        var helmet = new Sanzen.Core.Data.Ids.RecipeId("iron_helmet");
+        (int Phase, double Seconds, int Presses, string Name, string View, string What)[] samples =
+        [
+            (0, 2.2, 6, "lavoro-fusione", "04-mantice-occhi-1-leva-su", "la fusione"),
+            (1, 0.62, 0, "lavoro-martellatura", "01-martellata-occhi-1-alzato", "la martellatura"),
+            (2, 1.9, 0, "lavoro-tempra", "08-tempra-occhi-1-colore", "la tempra"),
+            (3, 0.35, 0, "lavoro-ribattini", "11-rivetti-occhi-1-pronto", "i ribattini"),
+        ];
+        foreach (var (phase, seconds, presses, name, view, what) in samples)
+        {
+            handwork.ShowSample(helmet, phase, seconds, presses);
+            failures.AddRange(await Look(host, shots, main, handwork, name, what, view));
+            if (!handwork.Gauge.IsVisibleInTree() || handwork.HintLabel.Text.Length == 0 || handwork.TitleLabel.Text.Length == 0)
+            {
+                failures.Add($"forgia: nel lavoro a mano, {what} senza indicatore, titolo o indicazione («{handwork.TitleLabel.Text}», «{handwork.HintLabel.Text}»)");
+            }
+        }
+
+        handwork.ShowSampleStop();
+        failures.AddRange(await Look(host, shots, main, handwork, "lavoro-smetti", "la conferma di «Smetti»", "11-rivetti-occhi-1-pronto"));
+        failures.AddRange(await ControllerFocusIsEmber(host, handwork.StopButton, handwork, "la conferma di «Smetti»"));
+        handwork.ShowSampleResult(Sanzen.Core.Data.Definitions.ItemGrade.Fine, 84, 24);
+        failures.AddRange(await Look(host, shots, main, handwork, "lavoro-esito", "l'esito del lavoro a mano", "12-rivetti-occhi-2-colpo"));
+        handwork.HideSample();
+        await Frames(host, 2);
+        return failures;
+    }
+
+    private static async Task<List<string>> Look(Node host, Shots shots, Main main, Node root, string name, string what, string? view = null)
     {
         await Frames(host, 2);
         var failures = TextsAreBigEnough(root, what);
         failures.AddRange(await FitsAtEverySize(host, root, what));
-        await shots.Take(main, name);
+        await shots.Take(main, name, view);
         return failures;
     }
 
@@ -743,7 +783,7 @@ public static class ForgeThemeCheck
     // Le catture, se c'è una cartella: il mondo 3D non si disegna, al suo posto una sfumatura.
     private sealed class Shots(Node host, string? folder)
     {
-        public async Task Take(Node root, string name)
+        public async Task Take(Node root, string name, string? view = null)
         {
             if (folder is null)
             {
@@ -752,7 +792,16 @@ public static class ForgeThemeCheck
 
             await Frames(host, 2);
             var picture = new UiPicture(Base);
-            picture.Backdrop(new Color(0.42f, 0.5f, 0.56f), new Color(0.3f, 0.32f, 0.26f));
+            var eyes = view is null ? null : Image.LoadFromFile(ProjectSettings.GlobalizePath($"res://../mockups/proposte/snz-277/{view}.png"));
+            if (eyes is not null)
+            {
+                picture.Backdrop(eyes);
+            }
+            else
+            {
+                picture.Backdrop(new Color(0.42f, 0.5f, 0.56f), new Color(0.3f, 0.32f, 0.26f));
+            }
+
             picture.Paint(root);
             var path = Path.Combine(folder, $"{name}.png");
             var error = picture.ToImage().SavePng(path);

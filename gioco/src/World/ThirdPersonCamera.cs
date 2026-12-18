@@ -118,6 +118,7 @@ public partial class ThirdPersonCamera : Camera3D
     // Scattando (SNZ-113) la testa per la camera parte con la velocità di prima, resta indietro e arriva dolce: di quanto adesso, a che
     // velocità andava, quanto conta ancora ciò che il corpo fa, e dove si vedeva.
     private Vector3 _lag;
+    private float _ahead;
     private Vector3 _lagBase;
     private Vector3 _shownVelocity;
     private Vector3? _shownAt;
@@ -410,6 +411,23 @@ public partial class ThirdPersonCamera : Camera3D
         }
     }
 
+    /// <summary>
+    /// Vero durante il lavoro a mano alla Fucina (SNZ-276): si passa agli occhi anche dove di solito non si passa, e lo sguardo lo guida il
+    /// minigioco, postazione per postazione (<see cref="SetWorkLook"/>), senza i limiti della mira; il mouse e la levetta non girano la camera
+    /// perché il lavoro tiene il focus.
+    /// </summary>
+    public bool IsAtWork { get; set; }
+
+    /// <summary>Lo sguardo del lavoro a mano (SNZ-276), in radianti: senza i limiti di <see cref="MinPitchDegrees"/> e <see cref="MaxPitchDegrees"/>.</summary>
+    public void SetWorkLook(float yaw, float pitch)
+    {
+        _yaw = Mathf.Wrap(yaw, -Mathf.Pi, Mathf.Pi);
+        _pitch = Mathf.Clamp(pitch, -Mathf.Pi / 2f + WorkPitchMargin, Mathf.Pi / 2f - WorkPitchMargin);
+    }
+
+    // Lo sguardo del lavoro non arriva mai a guardare dritto in giù: la base della camera si piegherebbe.
+    private const float WorkPitchMargin = 0.05f;
+
     /// <summary>Dove scende lo sguardo, in gradi, quando si estrae la mappa (SNZ-243): la pergamena tenuta con <c>map_hold</c> sta lì dagli occhi.</summary>
     [Export]
     public float MapPitchDegrees { get; set; }
@@ -459,7 +477,7 @@ public partial class ThirdPersonCamera : Camera3D
     private void LookFromTheEyes(float delta)
     {
         var eye = Eye(delta);
-        _indoor = Mathf.MoveToward(_indoor, (IsIndoors || HoldsMap) && !FrontView && !IsDead ? 1f : 0f, delta / IndoorSeconds);
+        _indoor = Mathf.MoveToward(_indoor, (IsIndoors || HoldsMap || IsAtWork) && !FrontView && !IsDead ? 1f : 0f, delta / IndoorSeconds);
         var share = Mathf.SmoothStep(0f, 1f, _indoor);
         _aimFrom = _aimFrom.Lerp(eye, share);
         Fov = Mathf.Lerp(Fov, IndoorFov, share); // da quello che c'è: mirando con l'arco è quello della mira
@@ -479,7 +497,11 @@ public partial class ThirdPersonCamera : Camera3D
         _eye = _indoor <= 0f ? target : _eye.Lerp(target, 1f - Mathf.Exp(-delta / EyeSeconds));
         var from = Head + (Vector3.Up * (EyeUp + _eye.Y));
         var ahead = IsBlocked(from, forward * (_eye.X + WallGap)) ? Mathf.Max(0f, from.DistanceTo(_wall.GetCollisionPoint()) - WallGap) : _eye.X;
-        return from + (forward * ahead);
+
+        // Al lavoro (SNZ-276) la testa si china sull'incudine o sulla vasca, e il raggio tocca e non tocca: gli occhi si ritirano e tornano
+        // avanti dolci, senza scatti (per un attimo possono sfiorare il pezzo).
+        _ahead = IsAtWork ? Mathf.Lerp(_ahead, ahead, 1f - Mathf.Exp(-delta / EyeSeconds)) : ahead;
+        return from + (forward * _ahead);
     }
 
     // In prima persona la testa si chiude nel collo, coi capelli, la barba e la faccia; l'ombra resta intera (HeadShadow).
@@ -786,7 +808,7 @@ public partial class ThirdPersonCamera : Camera3D
         // La vista frontale gira e basta: perno, distanza e spalla sono gli stessi per tutto il giro.
         _front = Mathf.MoveToward(_front, FrontView ? 1f : 0f, delta / FrontSeconds);
         var front = Mathf.SmoothStep(0f, 1f, _front);
-        var basis = Basis.FromEuler(new Vector3(ClampPitch(_pitch + (front * _frontLook.Y)), _yaw + (front * (_frontTurn + _frontLook.X)), 0f));
+        var basis = Basis.FromEuler(new Vector3(IsAtWork ? _pitch : ClampPitch(_pitch + (front * _frontLook.Y)), _yaw + (front * (_frontTurn + _frontLook.X)), 0f));
         Lower(_player.IsLow || WouldCoverHead(basis), delta);
         Soften(delta);
         Trail(delta);
@@ -817,7 +839,7 @@ public partial class ThirdPersonCamera : Camera3D
 
         GlobalTransform = new Transform3D(basis * Basis.FromEuler(Kicked), Head + _arm.Offset(basis));
         ComeClose(basis, delta);
-        if (_indoor > 0f || IsIndoors || HoldsMap)
+        if (_indoor > 0f || IsIndoors || HoldsMap || IsAtWork)
         {
             LookFromTheEyes(delta);
         }

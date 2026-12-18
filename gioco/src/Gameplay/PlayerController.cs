@@ -101,6 +101,12 @@ public partial class PlayerController : CharacterBody3D
     /// </summary>
     public (Vector3 At, Vector3 Facing)? KneelAt { get; set; }
 
+    /// <summary>
+    /// Durante il lavoro a mano alla Fucina (SNZ-276) il corpo lo mette il minigioco, postazione per postazione: dove sta e dove guarda, a ogni
+    /// passo. Non cammina, non cade e non sbatte: scivola fra le postazioni come lo porta chi lo guida. <c>null</c> fuori dal lavoro.
+    /// </summary>
+    public (Vector3 At, float Yaw)? WorkPose { get; set; }
+
     /// <summary>A che parte dell'andatura si cammina mirando con un'arma da tiro (<c>combat.aimingPace</c>, SNZ-20): lo dice chi combatte.</summary>
     public float AimingPace { get; set; } = 1f;
 
@@ -334,6 +340,13 @@ public partial class PlayerController : CharacterBody3D
 
         camera.HoldsMap = _map.IsOpen;
         Animator.IsHoldingMap = _map.IsOpen;
+        if (WorkPose is { } work)
+        {
+            (GlobalPosition, Rotation, Velocity) = (work.At, new Vector3(0f, work.Yaw, 0f), Vector3.Zero);
+            Animator.IsAirborne = false;
+            return;
+        }
+
         var holdsRun = Input.IsActionPressed(Run) && !camera.IsAimingWeapon && !Combat.IsGuarding && !IsDown && _map.AllowsActions; // con lo scudo alzato non si corre (SNZ-190), da KO nemmeno, con la mappa in mano neanche
         var holdsCrouch = !isStill && !IsDown && Input.IsActionPressed(Crouch);
         var way = Movement.Velocity(move, camera.LookYaw, 1f);

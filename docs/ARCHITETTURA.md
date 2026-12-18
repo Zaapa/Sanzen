@@ -904,6 +904,18 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
   è nello stesso luogo. Chi esce o cade col lavoro aperto lo chiude come *Smetti* (`MatchItems.ForgetHandwork`); quello dopo la colata sta
   nella partita (`openHandwork`, §8.2) e, se l'ospite chiude prima, al prossimo avvio diventa un Comune nel deposito
   (`MatchItems.CloseSavedHandwork`). La prova è `strumenti/test-fucina` (§9.6).
+  **L'interfaccia del lavoro a mano** (SNZ-276, MINIGIOCO_FABBRO §2-§7). «Lavora a mano» (Y) sta accanto a «Lavora» nella lavorazione, per le
+  ricette con `handwork`; `UI/HandworkScreen` chiede di cominciare e, al sì, chiude la lavorazione e tiene il focus fino alla chiusura
+  dell'esito. Le regole del minigioco stanno in `Rules/Crafting/HandworkPlay` (Sanzen.Core: il mantice, la colata, l'anello, il raffreddamento,
+  i segni, la posa, la postazione e lo stadio del pezzo, i gesti da mostrare; i rapporti di fase che si mandano all'ospite); il nodo legge i
+  comandi `craft_act` e `craft_up/right/down/left`, fa avanzare il gioco e mostra. Il personaggio resta in prima persona
+  (`ThirdPersonCamera.IsAtWork`, lo sguardo da `SetWorkLook` con gli angoli delle pose di ELENCO.md) e scivola da una postazione all'altra senza
+  camminare (`PlayerController.WorkPose`, al più alla velocità della corsa, che l'ospite accetta): le postazioni sono i pezzi d'arredo del
+  luogo più vicini al segno della struttura (`World/HandworkStations`; quali pezzi, le distanze e gli sguardi in `handwork_screen.tscn`).
+  Busto e braccia fanno le clip `forge_*` di `base_fucina` (`CharacterMotion.PlayForge`, sopra la locomozione come la mappa); martello, pinza,
+  pezzo, crogiolo, scintille e vapore sono `Gameplay/HandworkBody` (`handwork_body.tscn`), uguali per chi guarda da fuori
+  (`Gameplay/HandworkWatch`, dagli eventi `GestureSeen` e `WorkChanged`). Gli indicatori (`UI/HandworkGauge`, tipo di tema `HandworkGauge`)
+  sono pannelli che cambiano misura, senza allocare a ogni fotogramma. La prova è `HandworkCheck` (§9.5).
 
   **La console di prova** (SNZ-213, `protocolVersion` 26, dopo il 25 della lavorazione). Coi comandi di prova il tasto sotto Esc apre la
   riga di `UI/DebugConsole`; i comandi stanno in una tabella sola, `World/DebugCommands` (una riga e una funzione), e la riga la legge

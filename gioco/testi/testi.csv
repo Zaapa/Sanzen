@@ -362,7 +362,7 @@ crafting.ingredient,{item} {have}/{need},{item} {have}/{need}
 crafting.craft,Lavora,Craft
 crafting.close,Chiudi,Close
 crafting.crafted,Pronto: {item} è nel deposito,Done: {item} is in the store
-crafting.hint,"Scegli una ricetta e premi Lavora (Invio o A) · LB/RB o Q/E: schede · dal deposito trascina nello zaino, o scegli e premi Nello zaino · Esc o B: chiudi","Pick a recipe and press Craft (Enter or A) · LB/RB or Q/E: tabs · drag from the store into the bag, or pick and press Into the bag · Esc or B: close"
+crafting.hint,"Scegli una ricetta e premi Lavora (Invio o A) o Lavora a mano (Y) · LB/RB o Q/E: schede · dal deposito trascina nello zaino, o scegli e premi Nello zaino · Esc o B: chiudi","Pick a recipe and press Craft (Enter or A) or Work by hand (Y) · LB/RB or Q/E: tabs · drag from the store into the bag, or pick and press Into the bag · Esc or B: close"
 crafting.recipes,Ricette,Recipes
 crafting.category.all,Tutto,All
 crafting.needs,Servono,Needs
@@ -375,6 +375,46 @@ crafting.stat.defense,Difesa {value},Defence {value}
 crafting.stat.heal,Cura {value},Heals {value}
 crafting.compare.worn,"{stat} · indossi {worn} ({difference})","{stat} · you wear {worn} ({difference})"
 crafting.compare.nothing,"{stat} · non indossi niente","{stat} · nothing worn"
+crafting.handwork,Lavora a mano,Work by hand
+handwork.phase.smelt,Fusione,Smelting
+handwork.phase.hammer,Martellatura,Hammering
+handwork.phase.quench,Tempra,Quenching
+handwork.phase.grindstone,Affilatura,Sharpening
+handwork.phase.rivets,Rivettatura,Riveting
+handwork.phase.string,Incordatura,Stringing
+handwork.title,"{phase} · {index} di {count}","{phase} · {index} of {count}"
+handwork.do.bellows,"{key} a ritmo: il termometro nella fascia","{key} in rhythm: keep the gauge in the band"
+handwork.do.pour,"Tieni {key}, lascia alla tacca","Hold {key}, let go at the mark"
+handwork.do.ring,"{key} quando l'anello tocca il segno","{key} when the ring meets the mark"
+handwork.do.cool,"{key} quando è giallo paglia","{key} when it turns straw yellow"
+handwork.do.steam,"Tieni {key} finché c'è vapore","Hold {key} while it steams"
+handwork.do.prompt,"Premi il segno prima che la barra si vuoti","Press the sign before the bar runs out"
+handwork.do.wait,Un attimo…,One moment…
+handwork.hit.perfect,Perfetto!,Perfect!
+handwork.hit.good,Buono,Good
+handwork.hit.miss,Fuori,Off
+handwork.heat.cold,Freddo,Cold
+handwork.heat.right,Giusto,Right
+handwork.heat.hot,Troppo caldo,Too hot
+handwork.stop,{key} Smetti,{key} Stop
+handwork.stop.before,"Smetti? Non hai ancora colato: i materiali restano tuoi.","Stop? You have not poured yet: you keep the materials."
+handwork.stop.after,"Smetti? Il metallo è colato: il pezzo esce Comune.","Stop? The metal is poured: the piece comes out Common."
+handwork.stop.yes,Smetti,Stop
+handwork.stop.no,Continua,Keep working
+handwork.grade.common,Comune,Common
+handwork.grade.good,Buono,Good
+handwork.grade.fine,Fine,Fine
+handwork.grade.masterwork,Capolavoro,Masterwork
+handwork.result.title,{item} · {grade},{item} · {grade}
+handwork.result.score,Punteggio {score} su 100,Score {score} out of 100
+handwork.result.saved,Risparmiati: {items},Saved: {items}
+handwork.result.saved_none,Nessun materiale risparmiato,No materials saved
+handwork.result.experience,+{value} esperienza da {job},+{value} {job} experience
+handwork.result.store,È nel deposito della {structure},It is in the {structure} store
+handwork.result.close,{key} Chiudi,{key} Close
+handwork.stopped.before,"Hai smesso: i materiali sono ancora tuoi","You stopped: the materials are still yours"
+handwork.stopped.after,"Hai smesso: {item} esce Comune ed è nel deposito","You stopped: {item} comes out Common and is in the store"
+handwork.ended,Il lavoro a mano si è chiuso,The handwork has ended
 building.title,Costruisci sul lotto,Build on the plot
 building.job,Per chi fa il {job},For the {job}
 building.cost_item,{item} {have}/{need},{item} {have}/{need}
@@ -592,6 +632,12 @@ controls.action.interact_previous,Scelta prima nell'elenco degli inviti,Previous
 controls.action.interact_next,Scelta dopo nell'elenco degli inviti,Next choice in the interaction list
 controls.action.menu_tab_previous,Scheda prima (nei menu),Previous tab (in menus)
 controls.action.menu_tab_next,Scheda dopo (nei menu),Next tab (in menus)
+controls.action.craft_handwork,Lavora a mano (alla Fucina),Work by hand (at the Forge)
+controls.action.craft_act,Lavora a mano: il gesto,Work by hand: the gesture
+controls.action.craft_up,Lavora a mano: il segno in alto,Work by hand: the top sign
+controls.action.craft_right,Lavora a mano: il segno a destra,Work by hand: the right sign
+controls.action.craft_down,Lavora a mano: il segno in basso,Work by hand: the bottom sign
+controls.action.craft_left,Lavora a mano: il segno a sinistra,Work by hand: the left sign
 debug.console.prompt,"Scrivi un comando: «aiuto» li elenca, Tab completa i nomi","Type a command: «aiuto» lists them, Tab completes names"
 debug.console.help,Comandi:{commands},Commands:{commands}
 debug.console.help_line,{usage} — {help},{usage} — {help}

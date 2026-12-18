@@ -108,7 +108,16 @@ theme_override_constants/separation = 6
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="Craft" type="Button" parent="Box/Body/Detail"]
+[node name="Actions" type="HBoxContainer" parent="Box/Body/Detail"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Craft" type="Button" parent="Box/Body/Detail/Actions"]
+layout_mode = 2
+size_flags_horizontal = 0
+auto_translate_mode = 2
+
+[node name="Handwork" type="Button" parent="Box/Body/Detail/Actions"]
 layout_mode = 2
 size_flags_horizontal = 0
 auto_translate_mode = 2

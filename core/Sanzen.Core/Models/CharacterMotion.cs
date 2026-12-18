@@ -35,6 +35,30 @@ public sealed class CharacterMotion
     /// <summary>Riporla.</summary>
     public const string MapStow = MapMotion.Stow;
 
+    /// <summary>Le pose del lavoro a mano (SNZ-276, <c>base_fucina.bbmodel</c> di SNZ-277): il mantice, una volta.</summary>
+    public const string ForgeBellows = "forge_bellows";
+
+    /// <summary>La colata: la pinza col crogiolo che gira.</summary>
+    public const string ForgePour = "forge_pour";
+
+    /// <summary>Un colpo di martello, che batte a 0,1 s.</summary>
+    public const string ForgeHammer = "forge_hammer";
+
+    /// <summary>Il pezzo giù nell'acqua.</summary>
+    public const string ForgeQuench = "forge_quench";
+
+    /// <summary>Il pezzo su dall'acqua.</summary>
+    public const string ForgeQuenchLift = "forge_quench_lift";
+
+    /// <summary>Un tratto della lama sulla mola.</summary>
+    public const string ForgeGrind = "forge_grind";
+
+    /// <summary>Un colpo piccolo sul ribattino.</summary>
+    public const string ForgeRivet = "forge_rivet";
+
+    /// <summary>Un tratto della corda dell'arco.</summary>
+    public const string ForgeString = "forge_string";
+
     public const string Guard = "guard";
     public const string JabLeft = "jab_left";
     public const string JabRight = "jab_right";
@@ -97,6 +121,7 @@ public sealed class CharacterMotion
     private readonly DrawMotion _draw;
     private readonly ShieldMotion _shield;
     private readonly MapMotion _map;
+    private readonly ForgeMotion _forge;
     private readonly IReadOnlyDictionary<string, PoseClip> _clips;
     private readonly Soles _soles;
     private readonly int _pelvis;
@@ -164,6 +189,7 @@ public sealed class CharacterMotion
         _draw = new DrawMotion(rig);
         _shield = new ShieldMotion(rig, clips);
         _map = new MapMotion(rig, clips, settings);
+        _forge = new ForgeMotion(rig, clips, settings);
         _posed = new ModelPose[rig.Names.Count];
         _strides = [.. _steps.Select(clip => soles.SpeedOf(clip) * clip.Length * scale)];
     }
@@ -224,6 +250,15 @@ public sealed class CharacterMotion
 
     /// <summary>A che punto è <see cref="MapGesture"/>, in secondi: per <see cref="MapScrollOpening"/>.</summary>
     public float MapTime => _map.Time;
+
+    /// <summary>La posa del lavoro a mano che si vede adesso (una delle clip <c>forge_</c>, SNZ-276); <c>null</c> se non c'è.</summary>
+    public string? ForgeGesture => _forge.Playing;
+
+    /// <summary>Quanto conta la posa del lavoro a mano, da 0 a 1.</summary>
+    public float ForgeWeight => _forge.Weight;
+
+    /// <summary>A che punto è <see cref="ForgeGesture"/>, in secondi.</summary>
+    public float ForgeTime => _forge.Time;
 
     /// <summary>Vero se il corpo è basso (SNZ-112): si abbassa e si rialza in <see cref="MotionSettings.CrouchSeconds"/>; chi lo è già quando compare è basso da subito.</summary>
     public bool IsLow { get; set; }
@@ -368,6 +403,15 @@ public sealed class CharacterMotion
     /// </summary>
     public void PlayAttack() => _hits.Play(IsArmed, _draw.IsMainStowed);
 
+    /// <summary>
+    /// Un gesto del lavoro a mano (SNZ-276): la clip <paramref name="clip"/> della Fucina riparte dall'inizio e si ferma sull'ultima posa; busto e
+    /// braccia la fanno, le gambe restano quelle del passo. Una clip che non c'è non cambia niente.
+    /// </summary>
+    public void PlayForge(string clip) => _forge.Play(clip);
+
+    /// <summary>Smesso il lavoro a mano: la posa della Fucina esce sfumando.</summary>
+    public void StopForge() => _forge.Stop();
+
     /// <summary>Il colpo con l'arma è andato a segno: la posa di chi colpisce si ferma per <paramref name="seconds"/> secondi, le gambe no.</summary>
     public void HoldHit(float seconds) => _hits.Hold(seconds);
 
@@ -447,6 +491,7 @@ public sealed class CharacterMotion
         _draw.Step(seconds, IsWeaponDrawn, IsAttacking, _hits.Drawing, isSliding || IsDashing, IsDead);
         _shield.Step(seconds, IsGuarding && !lies);
         _map.Step(seconds, IsHoldingMap && !lies);
+        _forge.Step(seconds, !lies);
         _deathTime = lies ? _deathTime + seconds : _dying > 0f ? _deathTime : 0f;
         _dying = Math.Clamp(_dying + ((lies ? seconds : -seconds) / _settings.BlendSeconds), 0f, 1f);
         var crawls = IsDown && _koCrawl is not null && velocity.Length() >= StillSpeed / 4f;
@@ -578,8 +623,8 @@ public sealed class CharacterMotion
 
             // Il bacino ha un conto suo, in TurnTowardsTheWay. Da bassi la testa resta alta come prima del colpo: il busto è piegato.
             (rotation, position) = _air.Pose(bone, Quaternion.Normalize(rotation), position);
-            rotation = _map.Pose(bone, _shield.Pose(bone, _draw.Pose(bone, rotation)));
-            position = bone == _pelvis ? position : Vector3.Lerp(_map.Shift(bone, _shield.Shift(bone, _draw.Shift(bone, position))), _hits.Positions[bone], hit);
+            rotation = _forge.Pose(bone, _map.Pose(bone, _shield.Pose(bone, _draw.Pose(bone, rotation))));
+            position = bone == _pelvis ? position : Vector3.Lerp(_forge.Shift(bone, _map.Shift(bone, _shield.Shift(bone, _draw.Shift(bone, position)))), _hits.Positions[bone], hit);
             var weight = bone == _pelvis ? 0f : _isOfLegs[bone] ? hitOfLegs : bone == _head ? hit * (1f - low) : hit;
             _rotations[bone] = _draw.PoseOfLeft(bone, weight > 0f ? _shield.PoseOfShield(bone, Quaternion.Slerp(rotation, _hits.Rotations[bone], weight)) : rotation);
             _positions[bone] = position;

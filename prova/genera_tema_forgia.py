@@ -446,6 +446,15 @@ def forgia():
     # spada occupa quanto un elmo. Gli ingredienti hanno tutti un posto quadrato di ingredient_icon px; recipe_padding è il margine del riquadro.
     t.tipo('CraftingScreen', costanti={'recipe_icon': CELLA, 'recipe_height': CELLA + (2 * MARGINE_ICONA) + 24, 'recipe_padding': 12,
                                        'ingredient_icon': 44, 'icon_margin': MARGINE_ICONA})
+    # Il lavoro a mano (SNZ-276, HandworkGauge): gli indicatori piccoli delle quattro fasi. Il termometro col suo track e la fascia giusta
+    # (band), la tacca della colata (mark), l'anello che si stringe sul segno, il pezzo che si raffredda dal rosso al grigio passando per il
+    # giallo paglia, la barra del segno; perfect, good e miss sono i colori dell'esito. gauge_width e gauge_height sono la misura di ognuno,
+    # line la grossezza dei tratti.
+    t.tipo('HandworkGauge', colori={'light': colore('#f6e8d2'), 'dark': colore('#160d09', 0.82), 'track': colore('#3a2118'), 'fill': colore('#f2a640'),
+                                     'band': colore('#7fae5a'), 'mark': colore('#f6e8d2'), 'perfect': colore('#f6c47e'), 'good': colore('#f2a640'),
+                                     'miss': colore('#e2503a'), 'cold': colore('#6f8fb0'), 'hot': colore('#e2503a'), 'red': colore('#b8261a'),
+                                     'orange': colore('#e8762a'), 'straw': colore('#e8c860'), 'grey': colore('#8c8a86'), 'steam': colore('#e6e2dc', 0.85)},
+           costanti={'gauge_width': 220, 'gauge_height': 150, 'line': 6})
     t.scrivi(USCITA)
 
 
