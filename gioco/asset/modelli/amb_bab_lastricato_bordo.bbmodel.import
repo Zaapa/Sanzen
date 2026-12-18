@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://cnf4p2f04lfsp"
+path="res://.godot/imported/amb_bab_lastricato_bordo.bbmodel-3fb3f5a6265e32278598906cd3ac85a9.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bab_lastricato_bordo.bbmodel"
+dest_files=["res://.godot/imported/amb_bab_lastricato_bordo.bbmodel-3fb3f5a6265e32278598906cd3ac85a9.scn"]
+
+[params]
+

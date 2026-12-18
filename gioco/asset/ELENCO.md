@@ -407,7 +407,7 @@ La prima serie di pezzi della città sulla montagna (SNZ-310, SNZ-355): pietra c
 verde e l'acqua. Li scrive `prova/genera_babilonia.py`, che si rilancia uguale: modelli e PNG, i colori «città babilonese, …» in fondo a
 `tavolozza.json`, le righe in `gioco/dati/pezzi.json` (id `bab_*`, dopo `lanterna_strada`), le scene e i materiali qui sotto; poi
 `strumenti/verifica_modelli --correggi`. Le texture sono più pulite di quelle di prima: tinte quasi piatte a fasce, fughe nette, niente sporco.
-**Una texture sola per tutti**, `amb_babilonia.png` (208 × 256): la pietra si disegna con un materiale, il verde con due (`babilonia_piante.tres`,
+**Una texture sola per tutti**, `amb_babilonia.png` (224 × 256): la pietra si disegna con un materiale, il verde con due (`babilonia_piante.tres`,
 `babilonia_palme.tres`) sulla stessa texture; l'acqua ha `amb_babilonia_acqua.png`, le fiamme `amb_babilonia_emissivo.png`. Chi si posa contro un
 muro ha il muro a +Z; i pezzi larghi più celle hanno l'origine nella prima e vanno verso +X. Un pavimento, e il ruscello, stanno da 0 a 1 m.
 
@@ -454,6 +454,25 @@ e non fermano. Chi sta contro un muro ha il muro a +Z, e i pezzi di più celle v
 | `amb_bab_vetrina` · `amb_bab_banco_negozio` | 216 · 156 | I negozi, due celle: la vetrina col vetro sopra la merce (anelli, cristalli, un vasetto, un pugnale) e il banco di pietra con la bilancia, un rotolo di stoffa e i vasetti. |
 | `amb_bab_rete` · `amb_bab_rete_mucchio` | 252 · 120 | Il pescatore: la rete appesa al muro a tre pioli, due celle, con le maglie vere e i galleggianti; la rete ammucchiata a terra con la corda. |
 | `amb_bab_altare` · `amb_bab_cristalli` · `amb_bab_stele` | 240 · 132 · 168 | L'altare mistico: il blocco di due celle col riquadro blu e le rosette e il grappolo d'ametista sopra; il piedistallo dei cristalli; la stele di 2,5 m con la stella d'oro. Altare e cristalli hanno una luce viola ferma in `pezzi.json`. |
+
+**I pavimenti e l'arredo urbano** (SNZ-376): le strade, le piazze e gli interni hanno finalmente un pavimento loro. Stesso generatore,
+stessa texture e stesso stile pulito. Un pavimento è una cella piena come `amb_bab_terrazza` (da 0 a 1 m, i fianchi di pietre a
+corsi): si posa al suo posto, nello stesso strato, e si calpesta alla stessa quota. La faccia sopra si ripete in tondo, quindi due
+celle vicine dello stesso pavimento non hanno giunte; il lato decorato (cordolo, fascia) è −Z, e si gira coi `giri`. Le toppe nuove
+stanno a destra dell'atlante, che passa da 208 a 224 di larghezza: i pezzi di prima hanno le stesse UV. Il colore nuovo
+(alabastro) è in fondo a `tavolozza.json`. Panchine e fontane si posano sopra un pavimento, come gli arredi.
+
+| Pezzo | Triangoli | Uso |
+|---|---|---|
+| `amb_bab_lastricato` · `amb_bab_lastricato_bordo` · `amb_bab_lastricato_consumato` · `amb_bab_lastricato_scolo` | 12 · 12 · 12 · 12 | Il lastricato chiaro delle strade, setti a file sfalsate; col cordolo a filo e la cunetta sul lato −Z (non fa inciampare); consumato, coi setti opachi, una buca col ciuffo d'erba e una crepa; con lo scolo, la grata di bronzo nel mezzo. |
+| `amb_bab_mosaico` · `amb_bab_mosaico_fascia` | 12 · 12 | Il mosaico di mattonelle blu col puntino d'oro ogni mezzo metro, per piazze e altare; con la fascia di rosette d'oro sul lato −Z, per orlarli. |
+| `amb_bab_pietra_levigata` | 12 | Lastre di alabastro di mezzo metro a scacchi di due toni, col lucido: gilda e biblioteca. |
+| `amb_bab_assi` | 12 | Le assi di legno lungo X coi giunti sfalsati e i chiodi: taverna e negozi. |
+| `amb_bab_passaggio` | 36 | Il passaggio alla stessa quota fra la terrazza (−Z) e la strada (+Z): lastricato della terrazza, soglia di pietre lunghe, selciato, ognuno al punto giusto della sua toppa. |
+| `amb_bab_gradini_strada` | 48 | La scala di una strada larga una cella, coi gradini di `amb_bab_gradini` (1 m in 2 verso −Z) e le pedate di lastricato; origine nella cella in cima, collisione nella rampa. |
+| `amb_bab_molo` | 60 | Una cella del molo: le tavole grigie lungo Z da 0,75 a 1 m (si calpesta alla quota delle terrazze), due travi di noce e due pali che scendono 1 m sotto la base. Ferma solo con le tavole. |
+| `amb_bab_panchina` · `amb_bab_panchina_schienale` | 36 · 60 | Panchine di pietra di due celle (verso +X), la seduta a 0,5 m sui piedi con la fascia di rosette; quella con lo schienale lo ha a +Z, con la fascia blu davanti e la cimasa (1,25 m). |
+| `amb_bab_fontana` · `amb_bab_fontana_muro` | 312 · 252 | La fontana da piazza, 3 × 3 celle (origine nella prima, verso +X e +Z): vasca alta 0,75 m con la fascia blu e la cimasa, il fusto con l'anello blu, la tazza di mattonelle orlata d'oro che trabocca in quattro veli e il getto fino a 2,6 m. La fontana a muro, una cella (muro a +Z): la lastra col riquadro blu orlato d'oro e la fascia di rosette, la bocca d'oro e il filo d'acqua nella vaschetta. Si istanzia la scena: l'acqua è quella del ruscello (`babilonia_acqua.tres`). |
 
 ### Le botteghe dei mestieri e l'androne (SNZ-158)
 
