@@ -6,6 +6,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Godot;
 using Sanzen.Boot;
+using Sanzen.Core.Common;
 using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Data.Loading;
 using Sanzen.Core.Net.Protocol;
@@ -28,7 +29,8 @@ namespace Sanzen.Tests.Net;
 /// l'ospite preme F7 e tutti e due sono nel campo, ognuno al suo posto, col luogo costruito; <c>primo</c> preme F7 e legge l'avviso, poi
 /// cammina, corre e salta; <c>secondo</c> entra a partita iniziata e arriva al campo; l'ospite preme F6 e tutti sono nel dungeon, dove i
 /// due client passano dalla porta della stanza; <c>secondo</c> esce e rientra (<c>secondo-2</c>, la stessa cartella) e arriva nel dungeon.
-/// Nessuno è mai riportato indietro dall'ospite, e ognuno vede gli altri.
+/// Nessuno è mai riportato indietro dall'ospite, e ognuno vede gli altri. Prima di tutti (SNZ-342), <c>versione</c>, una copia di un'altra
+/// versione del gioco, resta nel menu con «Versione diversa» e la versione dell'ospite.
 /// <para>La raccolta (SNZ-34), nel campo campione: <c>primo</c> vede interi tutti i nodi e i distruttibili (i segni nati dalle entità
 /// dell'ospite), cammina fino a un ciuffo d'erba e lo raccoglie con l'invito, poi fino a una cassa e la colpisce; l'ospite li vede
 /// consumati e li ha nel salvataggio; <c>secondo</c>, che entra dopo, li vede consumati e gli altri interi.</para>
@@ -41,6 +43,7 @@ public partial class GroupProbe : Node
     private const string First = "primo";
     private const string Second = "secondo";
     private const string Back = "secondo-2";
+    private const string OtherVersion = "versione";
 
     // Il testo dell'avviso a chi si è unito e preme F7 o F6.
     private const string HostDecidesKey = StyleSamples.HostDecidesKey;
@@ -110,7 +113,12 @@ public partial class GroupProbe : Node
             await NextFrame();
             _main.Session.Settings = NetworkSettings.Loopback(_options.RequireInt("port"), _options.GetInt("local-port", 0));
             _main.Session.Transport = new EnetUpnpTransport(() => new FakePortOpener(false, string.Empty));
-            await (_role == Host ? RunHost() : RunClient());
+            await (_role switch
+            {
+                Host => RunHost(),
+                OtherVersion => RunOtherVersion(),
+                _ => RunClient(),
+            });
             Finish(_failures == 0 ? 0 : 1);
         }
         catch (Exception e)
@@ -182,6 +190,25 @@ public partial class GroupProbe : Node
     }
 
     // ---------------------------------------------------------------- client
+
+    // SNZ-342 (§12.2): una copia di un'altra versione del gioco (--game-version, solo nell'identità della sessione) resta nel menu con
+    // «Versione diversa» e la versione dell'ospite, che arriva nel rifiuto (serverGameVersion).
+    private async Task RunOtherVersion()
+    {
+        var session = _main.Session;
+        var own = _options.Require("game-version");
+        session.Identity = session.Identity! with { GameVersion = own };
+        var menu = _main.Menu!;
+        menu.JoinButton.EmitSignal(BaseButton.SignalName.Pressed);
+        menu.JoinScreen.Address.Text = $"127.0.0.1:{_options.RequireInt("port")}";
+        menu.JoinScreen.JoinButton.EmitSignal(BaseButton.SignalName.Pressed);
+        var answered = await WaitUntil(() => Play is not null || (session.State == SessionState.Idle && menu.JoinScreen.Status.Text.Length > 0
+            && !menu.JoinScreen.Status.Text.Contains("…", StringComparison.Ordinal)), 60);
+        var text = menu.JoinScreen.Status.Text;
+        Check(answered && Play is null && session.State == SessionState.Idle && text.Contains("Versione diversa", StringComparison.Ordinal)
+              && text.Contains(GameVersion.Current, StringComparison.Ordinal) && text.Contains(own, StringComparison.Ordinal),
+            $"con la versione {own} non entra e legge «{text}», con la versione dell'ospite {GameVersion.Current}");
+    }
 
     private async Task RunClient()
     {
