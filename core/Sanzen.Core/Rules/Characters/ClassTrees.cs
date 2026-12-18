@@ -104,5 +104,91 @@ public static class ClassTrees
         return [.. characterClass.Tree.Where(node => standing.Has(node.Id))];
     }
 
+    /// <summary>
+    /// Lo stato del nodo <paramref name="node"/> dell'albero di <paramref name="characterClass"/> per chi ha <paramref name="book"/> (SNZ-351): sbloccato,
+    /// disponibile se <see cref="Unlock"/> passerebbe adesso, altrimenti bloccato col no che darebbe (il primo nodo richiesto che manca, o i punti).
+    /// </summary>
+    public static ClassNodeStatus StatusOf(ClassBook book, ClassDef characterClass, ClassNodeId node)
+    {
+        ArgumentNullException.ThrowIfNull(book);
+        ArgumentNullException.ThrowIfNull(characterClass);
+        if (book.Of(characterClass.Id).Has(node))
+        {
+            return new ClassNodeStatus(ClassNodeState.Unlocked, null);
+        }
+
+        var unlocked = Unlock(book, characterClass, node);
+        return unlocked.IsSuccess ? new ClassNodeStatus(ClassNodeState.Available, null) : new ClassNodeStatus(ClassNodeState.Locked, unlocked.Errors[0]);
+    }
+
+    /// <summary>
+    /// Le classi sbloccate di chi ha <paramref name="book"/> (D-91, SNZ-351), nell'ordine di <paramref name="classes"/>: ogni classe base (senza
+    /// <see cref="ClassDef.Parent"/>) e ogni sottoclasse che un nodo sbloccato, in un albero qualunque, sblocca (<see cref="SubclassNodeEffectDef"/>).
+    /// </summary>
+    public static IReadOnlyList<ClassDef> UnlockedClasses(ClassBook book, IEnumerable<ClassDef> classes)
+    {
+        ArgumentNullException.ThrowIfNull(book);
+        ArgumentNullException.ThrowIfNull(classes);
+        var all = classes.ToList();
+        var opened = new HashSet<ClassId>();
+        foreach (var owner in all)
+        {
+            var standing = book.Of(owner.Id);
+            foreach (var node in owner.Tree)
+            {
+                if (node.Effect is SubclassNodeEffectDef subclass && standing.Has(node.Id))
+                {
+                    opened.Add(subclass.Class);
+                }
+            }
+        }
+
+        return [.. all.Where(each => each.Parent is null || opened.Contains(each.Id))];
+    }
+
+    /// <summary>
+    /// I gradini dell'albero di <paramref name="characterClass"/> (SNZ-351), per disegnarlo: nel primo i nodi che non richiedono niente, in ognuno dopo
+    /// quelli il cui nodo richiesto più in basso sta nel gradino prima; dentro un gradino, nell'ordine del file. Un albero vuoto non ne ha.
+    /// </summary>
+    public static IReadOnlyList<IReadOnlyList<ClassNodeDef>> Tiers(ClassDef characterClass)
+    {
+        ArgumentNullException.ThrowIfNull(characterClass);
+        var depth = new Dictionary<ClassNodeId, int>();
+        int DepthOf(ClassNodeDef node, int guard)
+        {
+            if (depth.TryGetValue(node.Id, out var known))
+            {
+                return known;
+            }
+
+            // La validazione esclude i giri; il tetto è solo una cintura.
+            var below = -1;
+            foreach (var required in node.Requires)
+            {
+                if (guard < characterClass.Tree.Count && characterClass.NodeOf(required) is { } prior)
+                {
+                    below = Math.Max(below, DepthOf(prior, guard + 1));
+                }
+            }
+
+            depth[node.Id] = below + 1;
+            return below + 1;
+        }
+
+        var tiers = new List<List<ClassNodeDef>>();
+        foreach (var node in characterClass.Tree)
+        {
+            var tier = DepthOf(node, 0);
+            while (tiers.Count <= tier)
+            {
+                tiers.Add([]);
+            }
+
+            tiers[tier].Add(node);
+        }
+
+        return [.. tiers.Where(tier => tier.Count > 0).Select(tier => (IReadOnlyList<ClassNodeDef>)tier)];
+    }
+
     private static Result<ClassBook> Refuse(string code, ClassNodeId node) => Result<ClassBook>.Failure([new Error(code, node.Value)]);
 }

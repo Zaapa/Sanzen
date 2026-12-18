@@ -69,6 +69,7 @@ public sealed class LevelReader
         ["struttura"] = LevelMarkerKind.Structure,
         ["grande_cassa"] = LevelMarkerKind.GroupChest,
         ["punto"] = LevelMarkerKind.Point,
+        ["albero_classe"] = LevelMarkerKind.ClassTree,
         [BossPoints.Boss] = LevelMarkerKind.Point,
         [BossPoints.Summon] = LevelMarkerKind.Point,
         [BossPoints.Closure] = LevelMarkerKind.Point,

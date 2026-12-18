@@ -38,8 +38,12 @@ public static class PlaceUse
         _ => null,
     };
 
-    /// <summary>Se nel luogo di tipo <paramref name="place"/> il marcatore <paramref name="marker"/> offre la sua interazione.</summary>
-    public static bool Offers(LevelKind place, LevelMarkerKind marker) => ActOf(marker) is not { } act || Allows(place, act);
+    /// <summary>
+    /// Se nel luogo di tipo <paramref name="place"/> il marcatore <paramref name="marker"/> offre la sua interazione. L'albero della classe si apre
+    /// fuori dal dungeon (SNZ-351, D-98): nelle sue stanze no.
+    /// </summary>
+    public static bool Offers(LevelKind place, LevelMarkerKind marker) =>
+        marker == LevelMarkerKind.ClassTree ? !place.IsDungeonRoom() : ActOf(marker) is not { } act || Allows(place, act);
 
     /// <summary>Se nel luogo di tipo <paramref name="place"/> il pezzo <paramref name="piece"/> si rompe; se no ferma come un altro.</summary>
     public static bool Breaks(LevelKind place, PieceDef piece)

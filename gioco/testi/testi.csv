@@ -893,3 +893,22 @@ dialogue.hint,"Scegli con le frecce o la croce e premi Invio o A, o fai clic · 
 error.dialogue_none,Non ha niente da dire.,They have nothing to say.
 error.dialogue_unknown_node,Il dialogo si è perso.,The conversation got lost.
 error.dialogue_choice_unavailable,Adesso non si può dire.,That can't be said right now.
+class_tree.title,Albero della classe,Class tree
+class_tree.points,Punti non spesi: {points},Unspent points: {points}
+class_tree.parent,Eredita i potenziamenti di: {class},Inherits the upgrades of: {class}
+class_tree.cost,Costo: {points} punti,Cost: {points} points
+class_tree.tile_cost,{points} punti,{points} points
+class_tree.requires,Richiede: {nodes},Requires: {nodes}
+class_tree.requires_none,Nessun requisito,No requirements
+class_tree.unlock,Sblocca ({points} punti),Unlock ({points} points)
+class_tree.unlocked,{node}: sbloccato,{node}: unlocked
+class_tree.state.unlocked,Sbloccato,Unlocked
+class_tree.state.available,Disponibile,Available
+class_tree.state.locked,Bloccato,Locked
+class_tree.close,Chiudi,Close
+class_tree.empty,Questa classe non ha ancora un albero,This class has no tree yet
+class_tree.hint,"Scegli un nodo e conferma con «Sblocca»; LB/RB cambiano classe","Pick a node and confirm with «Unlock»; LB/RB switch class"
+interaction.class_tree,Albero della classe,Class tree
+debug.console.about.class_tree,apre l'albero della classe (fuori dal dungeon),opens the class tree (outside the dungeon)
+debug.console.done.class_tree,Albero della classe aperto,Class tree opened
+debug.console.class_tree.dungeon,Nel dungeon l'albero della classe non si apre,The class tree does not open in the dungeon

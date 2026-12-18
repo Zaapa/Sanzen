@@ -10,7 +10,9 @@ using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Net.Protocol;
 using Sanzen.Core.Rules.Combat;
 using Sanzen.Core.Rules.Guild;
+using Sanzen.Core.Sim;
 using Sanzen.Net;
+using Sanzen.UI;
 
 namespace Sanzen.World;
 
@@ -64,6 +66,10 @@ public partial class DebugCommands : Node
     public const string QuestTakenKey = "debug.console.done.quest_taken";
     public const string QuestPaidKey = "debug.console.done.quest_paid";
 
+    // SNZ-351: l'albero della classe, finché la gilda non è in città; nel dungeon non si apre.
+    public const string ClassTreeKey = "debug.console.done.class_tree";
+    public const string ClassTreeDungeonKey = "debug.console.class_tree.dungeon";
+
     private const string Tag = "[Sanzen] console:";
 
     // Dove nascono i nemici del comando: a quanti metri davanti a chi l'ha chiesto, e a quanti l'uno dall'altro.
@@ -84,6 +90,7 @@ public partial class DebugCommands : Node
         new(new("bacheca", "debug.console.about.board", []), (commands, peer, line) => commands.Board(), Here: true),
         new(new("prendi", "debug.console.about.take", [new("debug.console.arg.quest", CommandArgumentKind.Quest)]), (commands, peer, line) => commands.Take(line), Here: true),
         new(new("consegna", "debug.console.about.turn_in", [new("debug.console.arg.quest", CommandArgumentKind.Quest)]), (commands, peer, line) => commands.TurnIn(line), Here: true),
+        new(new("albero", "debug.console.about.class_tree", []), (commands, peer, line) => commands.ClassTree(), Here: true),
         new(new("aiuto", "debug.console.about.help", []), (commands, peer, line) => commands.Help(), Here: true),
     ];
 
@@ -328,6 +335,23 @@ public partial class DebugCommands : Node
 
         fighter.Health.Restore(fighter.Health.Max);
         return Done(HealKey, ("health", Number(fighter.Health.Current)));
+    }
+
+    // SNZ-351: apre su questo PC la schermata dell'albero della classe, come il posto della gilda; nei piani del dungeon no (D-98).
+    private DebugCommandOutcome ClassTree()
+    {
+        if (Place.Play is not { HasCharacter: true } play || Place.GetNodeOrNull<ClassTreeScreen>("ClassTreeScreen") is not { } screen)
+        {
+            return Failed(CannotKey, ("value", "albero"));
+        }
+
+        if (play.Simulation.State.Progression.PlaceOf(play.CharacterId) is { } at && !ClassTreeAccess.Opens(play.Simulation.Content, at.LocationId))
+        {
+            return Failed(ClassTreeDungeonKey);
+        }
+
+        screen.Open();
+        return Done(ClassTreeKey);
     }
 
     // SNZ-367: la bacheca, il diario, la presa e la consegna, chiesti a chi decide coi messaggi della bacheca (MatchQuests): su un client li
