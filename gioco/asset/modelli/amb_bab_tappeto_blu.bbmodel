@@ -1,0 +1,149 @@
+{
+	"ai_agents": "claude-code",
+	"ai_used": true,
+	"elements": [
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						68,
+						44,
+						78,
+						45
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						71,
+						53,
+						117,
+						54
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						68,
+						44,
+						114,
+						45
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						1,
+						227,
+						47,
+						237
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						107,
+						25,
+						117,
+						26
+					]
+				}
+			},
+			"from": [
+				-7,
+				0,
+				-5
+			],
+			"locked": false,
+			"name": "tappeto",
+			"origin": [
+				16.0,
+				0.5,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				39,
+				1,
+				5
+			],
+			"type": "cube",
+			"uuid": "0b5ecff5-318f-528e-bb25-c67931c1bd02"
+		}
+	],
+	"groups": [
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"name": "pezzo",
+			"origin": [
+				0,
+				0,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"uuid": "0a62633a-ca36-54ac-b451-c863639ebf24",
+			"visibility": true
+		}
+	],
+	"meta": {
+		"box_uv": false,
+		"format_version": "5.0",
+		"model_format": "free"
+	},
+	"name": "amb_bab_tappeto_blu",
+	"outliner": [
+		{
+			"children": [
+				"0b5ecff5-318f-528e-bb25-c67931c1bd02"
+			],
+			"uuid": "0a62633a-ca36-54ac-b451-c863639ebf24"
+		}
+	],
+	"resolution": {
+		"height": 256,
+		"width": 224
+	},
+	"textures": [
+		{
+			"folder": "",
+			"height": 256,
+			"id": "0",
+			"internal": true,
+			"name": "amb_babilonia.png",
+			"relative_path": "amb_babilonia.png",
+			"render_mode": "default",
+			"saved": true,
+			"uuid": "292e9e36-32aa-5f7f-b6aa-ca85ebe1e945",
+			"uv_height": 256,
+			"uv_width": 224,
+			"visible": true,
+			"width": 224,
+			"wrap_mode": "limited"
+		}
+	]
+}

@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://cw2eemc8bvfcf"
+path="res://.godot/imported/amb_bab_mosaico.bbmodel-7513168c2711bd25bbe374a6bdc583fe.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bab_mosaico.bbmodel"
+dest_files=["res://.godot/imported/amb_bab_mosaico.bbmodel-7513168c2711bd25bbe374a6bdc583fe.scn"]
+
+[params]
+

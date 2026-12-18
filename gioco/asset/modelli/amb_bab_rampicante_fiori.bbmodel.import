@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://4yfl83ktdueb"
+path="res://.godot/imported/amb_bab_rampicante_fiori.bbmodel-a3ca45a9abc3668c851aea91eb20fbb1.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bab_rampicante_fiori.bbmodel"
+dest_files=["res://.godot/imported/amb_bab_rampicante_fiori.bbmodel-a3ca45a9abc3668c851aea91eb20fbb1.scn"]
+
+[params]
+

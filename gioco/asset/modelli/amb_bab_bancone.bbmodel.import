@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bgqcqawxhpaqk"
+path="res://.godot/imported/amb_bab_bancone.bbmodel-c7a7d792b882e553b549fec3fb9a8b73.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bab_bancone.bbmodel"
+dest_files=["res://.godot/imported/amb_bab_bancone.bbmodel-c7a7d792b882e553b549fec3fb9a8b73.scn"]
+
+[params]
+

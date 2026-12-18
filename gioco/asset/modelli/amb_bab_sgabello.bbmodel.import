@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://cg8gi7uiesdxu"
+path="res://.godot/imported/amb_bab_sgabello.bbmodel-8892ab24198d8f99278a758b652d1640.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bab_sgabello.bbmodel"
+dest_files=["res://.godot/imported/amb_bab_sgabello.bbmodel-8892ab24198d8f99278a758b652d1640.scn"]
+
+[params]
+

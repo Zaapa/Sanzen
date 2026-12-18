@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://c4o43jggn2o6j"
+path="res://.godot/imported/amb_bab_fontana_muro.bbmodel-78ec33e36aeaadf93e96372461a8a1ce.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bab_fontana_muro.bbmodel"
+dest_files=["res://.godot/imported/amb_bab_fontana_muro.bbmodel-78ec33e36aeaadf93e96372461a8a1ce.scn"]
+
+[params]
+

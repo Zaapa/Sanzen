@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://cd3tcwciepqba"
+path="res://.godot/imported/amb_bab_pietra_levigata.bbmodel-d451ebee500122813178047710b00a9e.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bab_pietra_levigata.bbmodel"
+dest_files=["res://.godot/imported/amb_bab_pietra_levigata.bbmodel-d451ebee500122813178047710b00a9e.scn"]
+
+[params]
+

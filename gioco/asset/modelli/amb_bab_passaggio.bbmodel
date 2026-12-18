@@ -1,0 +1,323 @@
+{
+	"ai_agents": "claude-code",
+	"ai_used": true,
+	"elements": [
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						21,
+						64,
+						27,
+						80
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						11,
+						64,
+						27,
+						80
+					]
+				},
+				"south": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						48,
+						112,
+						64,
+						118
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						11,
+						64,
+						17,
+						80
+					]
+				}
+			},
+			"from": [
+				-8,
+				0,
+				-8
+			],
+			"locked": false,
+			"name": "terrazza",
+			"origin": [
+				0.0,
+				8.0,
+				-5.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				8,
+				16,
+				-2
+			],
+			"type": "cube",
+			"uuid": "8943a1ba-d5a9-583d-b500-85bc883f78d3"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						18,
+						64,
+						21,
+						80
+					]
+				},
+				"north": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"south": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						208,
+						80,
+						224,
+						83
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						17,
+						64,
+						20,
+						80
+					]
+				}
+			},
+			"from": [
+				-8,
+				0,
+				-2
+			],
+			"locked": false,
+			"name": "soglia",
+			"origin": [
+				0.0,
+				8.0,
+				-0.5
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				8,
+				16,
+				1
+			],
+			"type": "cube",
+			"uuid": "2843ae91-814f-5e81-aa18-1ee8c53fca82"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						11,
+						64,
+						18,
+						80
+					]
+				},
+				"north": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						11,
+						64,
+						27,
+						80
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						208,
+						73,
+						224,
+						80
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						20,
+						64,
+						27,
+						80
+					]
+				}
+			},
+			"from": [
+				-8,
+				0,
+				1
+			],
+			"locked": false,
+			"name": "strada",
+			"origin": [
+				0.0,
+				8.0,
+				4.5
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				8,
+				16,
+				8
+			],
+			"type": "cube",
+			"uuid": "6cc30452-4fdc-52d6-ae5e-3c0e9b2d5e7c"
+		}
+	],
+	"groups": [
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"name": "pezzo",
+			"origin": [
+				0,
+				0,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"uuid": "2a99d764-9ef3-5e97-8d7b-5a3866308dab",
+			"visibility": true
+		}
+	],
+	"meta": {
+		"box_uv": false,
+		"format_version": "5.0",
+		"model_format": "free"
+	},
+	"name": "amb_bab_passaggio",
+	"outliner": [
+		{
+			"children": [
+				"8943a1ba-d5a9-583d-b500-85bc883f78d3",
+				"2843ae91-814f-5e81-aa18-1ee8c53fca82",
+				"6cc30452-4fdc-52d6-ae5e-3c0e9b2d5e7c"
+			],
+			"uuid": "2a99d764-9ef3-5e97-8d7b-5a3866308dab"
+		}
+	],
+	"resolution": {
+		"height": 256,
+		"width": 224
+	},
+	"textures": [
+		{
+			"folder": "",
+			"height": 256,
+			"id": "0",
+			"internal": true,
+			"name": "amb_babilonia.png",
+			"relative_path": "amb_babilonia.png",
+			"render_mode": "default",
+			"saved": true,
+			"uuid": "9b7063dc-4d3a-52b6-92b6-ec7e74f74a8b",
+			"uv_height": 256,
+			"uv_width": 224,
+			"visible": true,
+			"width": 224,
+			"wrap_mode": "limited"
+		}
+	]
+}
