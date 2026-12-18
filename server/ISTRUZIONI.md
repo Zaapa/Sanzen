@@ -125,8 +125,8 @@ Apri la configurazione del relay con `sudo nano /etc/sanzen-relay/relay.json` e 
 Salva (Ctrl+O, Invio, Ctrl+X) e riavvia il relay, fuori dalle serate di gioco:
 
 ```sh
-docker restart sanzen-relay
-docker logs --since 5m sanzen-relay
+sudo docker restart sanzen-relay
+sudo docker logs --since 5m sanzen-relay
 ```
 
 **Che cosa devi vedere**: nel registro del relay la riga `avvio:` e nessun errore. Se il relay non parte
@@ -198,18 +198,42 @@ sincronizzazione dell'ora (per esempio `sudo timedatectl set-ntp true`, poi rico
 sudo install -o root -g root -m 0644 /opt/sanzen-server/attuale/sanzen-server.service /etc/systemd/system/sanzen-server.service
 ```
 
-Se BroTeam sta su questa macchina, chiudi al server anche le cartelle di BroTeam che non stanno dentro
-Docker (dati, configurazione, segreti, copie):
+Il servizio non lascia al server **nessun indirizzo di rete**, nemmeno quelli di questa macchina: qui ci
+sono anche i servizi di BroTeam, e il gioco non deve poterli raggiungere. Gli permetti solo il relay.
+
+Prima guarda gli indirizzi da permettere:
+
+- l'**IPv4 del relay**, lo stesso che hai scritto in `relayAddress` al passo 6;
+- se il relay sta **su questa macchina, in Docker**, anche la rete del suo contenitore: il sistema
+  manda lì i pacchetti diretti al relay. La leggi con
+
+  ```sh
+  sudo docker network inspect sanzen-relay --format '{{range .IPAM.Config}}{{.Subnet}} {{end}}'
+  ```
+
+  che scrive una rete come `<a.b.c.d>/16`.
+
+Poi apri le aggiunte del servizio:
 
 ```sh
 sudo systemctl edit sanzen-server
 ```
 
-e, nello spazio indicato, scrivi una riga per cartella (al posto di `<cartella di BroTeam>` il percorso
-vero):
+e, nello spazio indicato, scrivi (al posto di `<IPv4 del relay>` e `<rete del contenitore del relay>` i
+valori di sopra; se il relay sta su un'altra macchina, la seconda non c'è):
 
 ```ini
 [Service]
+IPAddressAllow=<IPv4 del relay> <rete del contenitore del relay>
+```
+
+Mai `localhost`, `127.0.0.1` o `any` in quella riga: aprirebbero al gioco i servizi di questa macchina.
+
+Se BroTeam sta su questa macchina, nello stesso spazio chiudi al server anche le cartelle di BroTeam che
+non stanno dentro Docker (dati, configurazione, segreti, copie), una riga per cartella (al posto di
+`<cartella di BroTeam>` il percorso vero):
+
+```ini
 InaccessiblePaths=-<cartella di BroTeam>
 ```
 
@@ -243,7 +267,9 @@ Se invece c'è `avvio fermato:`, la riga dice perché (un valore di `server.json
 permessi): sistema quello e riavvia con `sudo systemctl restart sanzen-server`. Le altre righe della
 partita fissa dicono da sole che cosa non va: `rifiutata` per la chiave o il numero (passi 5 e 6), per
 l'orologio (passo 7) o per un relay da aggiornare (non della versione 3); `persa: il relay non risponde`
-se il relay non risponde a `relayAddress`. Il server riprova da solo: se hai sistemato il relay o
+se il relay non risponde a `relayAddress` o se `IPAddressAllow` del passo 8 non lo comprende (ricontrolla
+gli indirizzi, poi `sudo systemctl edit sanzen-server` e `sudo systemctl restart sanzen-server`). Il
+server riprova da solo: se hai sistemato il relay o
 l'orologio non serve riavviarlo; se hai cambiato `server.json` o la chiave del server, sì.
 
 Il registro non contiene mai la chiave, il segreto o il codice d'invito. Prima di incollarlo a qualcuno,
@@ -449,9 +475,20 @@ la stessa. L'ordine è sempre: **prima il relay** (solo se cambia, «Aggiornare 
    ```
 
    **Che cosa devi vedere**: le righe del passo 9 (senza «partita nuova»: la partita è ripresa). Il codice
-   d'invito non cambia.
+   d'invito non cambia. Le aggiunte del passo 8 (`IPAddressAllow`, le cartelle di BroTeam) restano: stanno
+   in un file loro, che l'aggiornamento non tocca.
 
 5. Gli amici aggiornano il gioco sul loro PC.
+
+6. Dopo una serata giocata bene con la versione nuova, togli le copie vecchie: ne tieni **3**, le più
+   recenti. Contengono i nomi e gli identificativi di tutti, e non devono crescere senza fine.
+
+   ```sh
+   sudo sh -c 'ls -1t /var/backups/sanzen-server/campaigns-*.tar.gz | tail -n +4 | xargs -r rm -f --'
+   sudo ls -l /var/backups/sanzen-server
+   ```
+
+   **Che cosa devi vedere**: al più 3 file `campaigns-….tar.gz`.
 
 ### Tornare indietro
 
@@ -497,6 +534,80 @@ solo con un pacchetto nuovo, che prepara chi coordina il gioco.
 
 ---
 
+## Togliere un amico dalla partita
+
+Se un amico chiede di uscire dalla partita, o non deve più entrare, si tolgono il suo personaggio e il suo
+posto fra i membri. Si fa a mano, a server fermo, con un piccolo programma che lo cerca per nome del
+personaggio (`python3`, che sul server c'è quasi sempre: `python3 --version` deve rispondere).
+
+1. Ferma il server e fai una copia della partita, come al punto 2 di «Aggiornare»:
+
+   ```sh
+   sudo systemctl stop sanzen-server
+   sudo install -d -o root -g root -m 0700 /var/backups/sanzen-server
+   sudo tar -czf "/var/backups/sanzen-server/campaigns-$(date +%Y%m%d-%H%M).tar.gz" -C /var/lib/sanzen-server campaigns
+   sudo ls /var/lib/sanzen-server/campaigns
+   ```
+
+2. Togli il personaggio, al posto di `<numero della partita>` quello di sopra e di `<nome del personaggio>`
+   il nome che ha nel gioco, maiuscole comprese:
+
+   ```sh
+   sudo python3 - /var/lib/sanzen-server/campaigns/<numero della partita>/campaign.json "<nome del personaggio>" <<'FINE'
+   import json, sys
+   percorso, nome = sys.argv[1], sys.argv[2]
+   with open(percorso, encoding="utf-8") as f:
+       partita = json.load(f)
+   via = [c for c in partita["characters"] if c["name"] == nome]
+   if len(via) != 1:
+       sys.exit(f"Nessun personaggio col nome {nome}, o più di uno: non ho cambiato niente")
+   membro, personaggio = via[0]["memberId"], via[0]["characterId"]
+   partita["characters"] = [c for c in partita["characters"] if c["characterId"] != personaggio]
+   partita["members"] = [m for m in partita["members"] if m["memberId"] != membro]
+   partita["openHandwork"] = [w for w in partita.get("openHandwork", []) if w.get("characterId") != personaggio]
+   with open(percorso + ".nuovo", "w", encoding="utf-8") as f:
+       json.dump(partita, f, ensure_ascii=False, indent=2)
+   print(f"Tolto il personaggio {nome}: nella partita restano {len(partita['characters'])} personaggi e {len(partita['members'])} membri")
+   FINE
+   ```
+
+   **Che cosa devi vedere**: `Tolto il personaggio …` coi numeri di chi resta. Se dice `Nessun personaggio
+   col nome …`, non è cambiato niente: ricontrolla il nome.
+
+3. Metti la partita nuova al posto di quella vecchia, coi permessi giusti, e riavvia:
+
+   ```sh
+   sudo install -o sanzen-server -g sanzen-server -m 0600 /var/lib/sanzen-server/campaigns/<numero della partita>/campaign.json.nuovo /var/lib/sanzen-server/campaigns/<numero della partita>/campaign.json
+   sudo rm /var/lib/sanzen-server/campaigns/<numero della partita>/campaign.json.nuovo
+   sudo systemctl start sanzen-server
+   sudo journalctl -u sanzen-server -n 20 --no-pager
+   ```
+
+   **Che cosa devi vedere**: `partita … ripresa (revisione …, … membri)`, con un membro in meno. Se invece
+   dice che la partita non si legge, rimetti la copia del punto 1 come in «Tornare indietro» (senza
+   cambiare `attuale`) e avvisa chi coordina.
+
+Se le iscrizioni sono chiuse (passo 13), l'amico tolto non rientra più; se sono aperte, rientra come
+giocatore nuovo, con un personaggio nuovo. Finché il segreto non cambia ha ancora il codice d'invito: se
+non deve più nemmeno arrivare all'ingresso, cambia anche il codice (sotto) e mandalo solo agli altri.
+
+Il suo personaggio resta nelle **copie di riserva** del server finché le copie nuove non le sostituiscono
+(le 48 recenti dopo circa 4 ore di gioco, quelle di ogni giorno dopo 7 giorni), nelle copie di
+`/var/backups/sanzen-server` finché non le togli (punto 6 di «Aggiornare»), e nelle copie della partita sui
+PC degli amici che hanno giocato. Se ha chiesto di sparire del tutto, togli anche quelle del server: le
+copie di riserva prima del punto 3, a server ancora fermo,
+
+```sh
+sudo find /var/lib/sanzen-server/riserva -name 'campaign-*.json' -delete
+```
+
+e le copie di `/var/backups/sanzen-server` (anche quella del punto 1) solo dopo aver visto al punto 3 che
+la partita si apre:
+
+```sh
+sudo find /var/backups/sanzen-server -name 'campaigns-*.tar.gz' -delete
+```
+
 ## Cambiare il codice d'invito
 
 Se il codice è finito in mani sbagliate, si cambia il segreto della partita. Gli amici dovranno ricevere
@@ -506,7 +617,7 @@ il codice nuovo.
 openssl rand -hex 8 | sudo tee /etc/sanzen-relay/segreto-server > /dev/null
 sudo chown 1654:1654 /etc/sanzen-relay/segreto-server
 sudo chmod 0400 /etc/sanzen-relay/segreto-server
-docker restart sanzen-relay
+sudo docker restart sanzen-relay
 ```
 
 Il server non va toccato: entro un minuto riprende la partita da solo e riscrive il codice. Leggilo come
@@ -523,36 +634,19 @@ openssl rand -hex 16 | sudo tee /etc/sanzen-relay/chiave-server > /dev/null
 sudo chown 1654:1654 /etc/sanzen-relay/chiave-server
 sudo chmod 0400 /etc/sanzen-relay/chiave-server
 sudo install -o sanzen-server -g sanzen-server -m 0400 /etc/sanzen-relay/chiave-server /var/lib/sanzen-server/chiave-server
-docker restart sanzen-relay
+sudo docker restart sanzen-relay
 sudo systemctl restart sanzen-server
 ```
 
 Se il motivo è un furto, cambia anche il codice d'invito (sopra), e considera noti a chi l'ha presa i nomi
 dei giocatori della partita.
 
-## Solo verso il relay (facoltativo, da provare)
-
-Il servizio può impedire al server di mandare pacchetti a chiunque non sia il relay. Va provato una
-volta, perché l'indirizzo da permettere è quello che il server usa davvero (con il relay in Docker sulla
-stessa macchina potrebbe essere un altro). Con `sudo systemctl edit sanzen-server` aggiungi (al posto di
-`<indirizzo del relay>` quello di `relayAddress`):
-
-```ini
-[Service]
-IPAddressDeny=any
-IPAddressAllow=localhost <indirizzo del relay>
-```
-
-poi `sudo systemctl restart sanzen-server`. **Che cosa devi vedere**: dopo un minuto il registro dice
-ancora `aperta sul relay`, e dal tuo PC si entra. Se dice `persa: il relay non risponde`, togli le due righe
-con `sudo systemctl edit sanzen-server`, riavvia, e avvisa chi coordina.
-
 ## Spegnere tutto
 
 - **Fermare il server finché non lo riaccendi**: `sudo systemctl disable --now sanzen-server`. Si
   riaccende con `sudo systemctl enable --now sanzen-server`.
 - **Chiudere anche l'ingresso dal relay**: togli la voce da `fixedMatches` in
-  `/etc/sanzen-relay/relay.json` (resta `"fixedMatches": []`), poi `docker restart sanzen-relay`. La
+  `/etc/sanzen-relay/relay.json` (resta `"fixedMatches": []`), poi `sudo docker restart sanzen-relay`. La
   partita fissa si chiude subito, e il codice d'invito non porta più da nessuna parte.
 
 La partita resta in `/var/lib/sanzen-server`, e si riprende rifacendo i due gesti al contrario.

@@ -65,10 +65,10 @@ MemoryMax=1G
 CPUQuota=150%
 TasksMax=256
 
-# Uscita solo verso il relay (U-6): si accende con «sudo systemctl edit sanzen-server» quando si conosce
-# l'indirizzo che il server usa davvero per il relay (ISTRUZIONI.md, «Solo verso il relay»).
-#IPAddressDeny=any
-#IPAddressAllow=localhost <indirizzo del relay>
+# Solo verso il relay (U-6): qui tutto chiuso, anche il loopback, perché su questa macchina ci sono i servizi
+# di BroTeam. L'indirizzo del relay (e, col relay in Docker sulla stessa macchina, la rete del suo contenitore)
+# si permette con «sudo systemctl edit sanzen-server», passo 8 di ISTRUZIONI.md: senza, il server non lo raggiunge.
+IPAddressDeny=any
 
 [Install]
 WantedBy=multi-user.target

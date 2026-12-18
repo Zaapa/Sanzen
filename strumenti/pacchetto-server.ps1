@@ -10,7 +10,9 @@
 #    chiavi, segreti o codici, 32 o 16 cifre esadecimali isolate nei file di testo, settings.json o altro di user://,
 #    salvataggi, registri, un server.json vero, .env, variabili o indirizzo del canale di BroTeam, percorsi personali,
 #    indirizzi IPv4 nei file di server/, comandi vietati nelle istruzioni, o un servizio senza le righe dell'isolamento;
-# 5. build/server/Sanzen-server-<versione>.tar.gz.
+# 5. build/server/Sanzen-server-<versione>.tar.gz, gia' coi permessi giusti: tutto di root (uid 0), cartelle 0755,
+#    file 0644, eseguibili (gli ELF che non sono librerie, e avvia-server.sh) 0755. Il tar di Windows li scriverebbe
+#    0666/0777: lo si costruisce da un elenco mtree, che dice per ogni voce permessi, proprietario e contenuto.
 # La versione e' GameVersion.Current e il commit (8 cifre), con "-modificato" se l'albero ha modifiche.
 # -Esportazione <cartella>: salta i passi 1 e 2 e usa un'esportazione Linux gia' fatta.
 # Log: build/log/pacchetto*.log
@@ -124,7 +126,7 @@ $script:RigheServizio = @(
     'AmbientCapabilities=', 'RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX', 'UMask=0077',
     'Environment=DOTNET_EnableDiagnostics=0', 'Environment=XDG_DATA_HOME=/var/lib/sanzen-server/godot',
     'StateDirectory=sanzen-server', 'StateDirectoryMode=0700', 'Restart=on-failure', 'RestartSec=10',
-    'StartLimitIntervalSec=600', 'StartLimitBurst=5', 'TimeoutStopSec=90',
+    'StartLimitIntervalSec=600', 'StartLimitBurst=5', 'TimeoutStopSec=90', 'IPAddressDeny=any',
     'ExecStart=/opt/sanzen-server/attuale/avvia-server.sh /var/lib/sanzen-server')
 # Comandi che nelle istruzioni e negli script non stanno mai (par. 4.8).
 $script:ComandiVietati = @(
@@ -200,6 +202,12 @@ function Test-NostriFile([string]$Cartella) {
         foreach ($indirizzo in [regex]::Matches($testo, '(?<![0-9.])([0-9]{1,3}\.){3}[0-9]{1,3}(?![0-9.])')) {
             if ($indirizzo.Value -notmatch '^(0\.0\.0\.0|127\.0\.0\.[01])$') { Add-Problema "$nome contiene l'indirizzo $($indirizzo.Value)" }
         }
+        # U-6 e M-1 del parere finale: su questa macchina c'e' BroTeam, e il gioco non raggiunge mai il loopback.
+        if ($testo -match '(?m)^\s*IPAddressAllow=.*(localhost|127\.|\bany\b|0\.0\.0\.0)') { Add-Problema "$nome permette al gioco il loopback o tutto (IPAddressAllow)" }
+        # Docker solo con sudo: l'utente della persona non sta nel gruppo docker, che vale root.
+        if ($nome -eq 'ISTRUZIONI.md' -and $testo -match '(?<!sudo )(?<![\w-])docker (restart|logs|run|stop|start|rm|network|exec|inspect|build)') {
+            Add-Problema "ISTRUZIONI.md ha un comando docker senza sudo: '$($Matches[0])'"
+        }
         if ($nome -ne 'sanzen-server.service') {
             # Lo script scrive i suoi errori con echo; le istruzioni non hanno nessun echo (mai quello di una chiave).
             foreach ($comando in @($script:ComandiVietati | Where-Object { $nome -eq 'ISTRUZIONI.md' -or $_ -ne 'echo ' })) {
@@ -245,6 +253,50 @@ function Test-Impronte([string]$Cartella) {
         if ($scritte[$relativo] -ne $impronta) { Add-Problema "$($script:Impronte): $relativo manca o non torna" }
     }
     if ($trovati -ne $scritte.Count) { Add-Problema "$($script:Impronte) ha $($scritte.Count) righe per $trovati file" }
+}
+
+# ------------------------------------------------------------------ l'archivio
+
+# Un nome nell'elenco mtree: i caratteri fuori da quelli sicuri come \ooo (ottale, byte UTF-8).
+function ConvertTo-NomeMtree([string]$Testo) {
+    $uscita = New-Object System.Text.StringBuilder
+    foreach ($byte in [System.Text.Encoding]::UTF8.GetBytes($Testo)) {
+        $carattere = [char]$byte
+        if ($byte -lt 128 -and $carattere -match '[A-Za-z0-9._/:+-]') { [void]$uscita.Append($carattere) }
+        else { [void]$uscita.Append('\' + [Convert]::ToString($byte, 8).PadLeft(3, '0')) }
+    }
+    return $uscita.ToString()
+}
+
+function Test-Eseguibile([System.IO.FileInfo]$File) {
+    if ($File.Name -eq 'avvia-server.sh') { return $true }
+    if ($File.Extension -eq '.so' -or $File.Length -lt 4) { return $false }
+    $flusso = [System.IO.File]::OpenRead($File.FullName)
+    try {
+        $inizio = New-Object byte[] 4
+        [void]$flusso.Read($inizio, 0, 4)
+    }
+    finally { $flusso.Dispose() }
+    return ($inizio[0] -eq 0x7F -and $inizio[1] -eq 0x45 -and $inizio[2] -eq 0x4C -and $inizio[3] -eq 0x46)
+}
+
+function Get-ElencoMtree([string]$Cartella, [string]$Nome) {
+    $epoca = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
+    $righe = New-Object System.Collections.Generic.List[string]
+    $righe.Add('#mtree')
+    $righe.Add("/set uid=0 gid=0 uname=root gname=root time=$epoca.0")
+    $righe.Add("./$(ConvertTo-NomeMtree $Nome) type=dir mode=0755")
+    foreach ($voce in Get-ChildItem -LiteralPath $Cartella -Recurse -Force | Sort-Object FullName) {
+        $percorso = "./$(ConvertTo-NomeMtree ($Nome + '/' + (Get-Relativo $Cartella $voce.FullName)))"
+        if ($voce.PSIsContainer) {
+            $righe.Add("$percorso type=dir mode=0755")
+        }
+        else {
+            $modo = if (Test-Eseguibile $voce) { '0755' } else { '0644' }
+            $righe.Add("$percorso type=file mode=$modo contents=$(ConvertTo-NomeMtree $voce.FullName.Replace('\', '/'))")
+        }
+    }
+    return ($righe -join "`n") + "`n"
 }
 
 # ------------------------------------------------------------------ la costruzione
@@ -305,7 +357,10 @@ $quanti = @(Get-ChildItem -LiteralPath $cartella -Recurse -File -Force).Count
 Write-Host "Controlli superati: lista chiusa, nessun file o testo vietato, servizio isolato, $quanti file in $($script:Impronte)."
 
 $tar = Join-Path $env:SystemRoot 'System32\tar.exe'
-$codice = Invoke-Limitato $tar @('-czf', $archivio, '-C', $script:Uscita, $nome) 600 'pacchetto-tar.log'
+$elenco = Join-Path $script:Uscita "$nome.mtree"
+Write-TestoLf $elenco (Get-ElencoMtree $cartella $nome)
+$codice = Invoke-Limitato $tar @('-czf', $archivio, "@$elenco") 600 'pacchetto-tar.log'
+Remove-Item -LiteralPath $elenco -Force
 if ($codice -ne 0 -or -not (Test-Path -LiteralPath $archivio)) { Stop-Pacchetto "archivio non scritto (codice $codice): build/log/pacchetto-tar.log" }
 Write-Host "Pacchetto pronto: build/server/$nome/ e build/server/$nome.tar.gz"
 exit 0
