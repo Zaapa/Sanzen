@@ -7,9 +7,10 @@ public readonly record struct UnlockedNode(ClassNodeId Node, int Cost);
 
 /// <summary>
 /// Come sta un personaggio con una classe (SNZ-345, D-90): i punti non spesi di quella classe e i nodi del suo albero già sbloccati, col
-/// costo pagato per ognuno, che restano per sempre. Non cambia: ogni cambio è uno nuovo (<see cref="ClassBook"/>).
+/// costo pagato per ognuno, che restano per sempre. Non cambia: ogni cambio è uno nuovo (<see cref="ClassBook"/>). Due sono uguali se
+/// hanno gli stessi punti e gli stessi nodi col loro costo, in qualunque ordine.
 /// </summary>
-public sealed class ClassStanding
+public sealed class ClassStanding : IEquatable<ClassStanding>
 {
     private readonly HashSet<ClassNodeId> _unlocked;
 
@@ -47,4 +48,21 @@ public sealed class ClassStanding
 
     /// <summary>Se <paramref name="node"/> è sbloccato. Non alloca niente.</summary>
     public bool Has(ClassNodeId node) => _unlocked.Contains(node);
+
+    public bool Equals(ClassStanding? other) =>
+        other is not null && (ReferenceEquals(this, other) || (Points == other.Points && Paid.Count == other.Paid.Count && Paid.All(other.Paid.Contains)));
+
+    public override bool Equals(object? obj) => Equals(obj as ClassStanding);
+
+    /// <summary>Non dipende dall'ordine dei nodi, come <see cref="Equals(ClassStanding?)"/>.</summary>
+    public override int GetHashCode()
+    {
+        var nodes = 0;
+        foreach (var node in Paid)
+        {
+            nodes ^= node.GetHashCode();
+        }
+
+        return HashCode.Combine(Points, Paid.Count, nodes);
+    }
 }

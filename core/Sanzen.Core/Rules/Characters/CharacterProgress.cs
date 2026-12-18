@@ -13,6 +13,15 @@ public readonly record struct CharacterProgress(int Level, int Experience, int J
     /// <summary>Le classi del personaggio: <see cref="Classes"/>, o il libro vuoto se non ne ha.</summary>
     public ClassBook Book => Classes ?? ClassBook.Empty;
 
+    /// <summary>
+    /// Uguali se hanno gli stessi numeri: livello, esperienza, esperienza del job e classi confrontate per valore (<see cref="ClassBook"/>),
+    /// con <c>null</c> uguale al libro vuoto. Il confronto di un record per riferimento del libro darebbe diversi due progressi uguali.
+    /// </summary>
+    public bool Equals(CharacterProgress other) =>
+        Level == other.Level && Experience == other.Experience && JobExperience == other.JobExperience && Book.Equals(other.Book);
+
+    public override int GetHashCode() => HashCode.Combine(Level, Experience, JobExperience, Book);
+
     /// <summary>Il personaggio appena creato: livello 1, nessuna esperienza.</summary>
     public static CharacterProgress Start => new(1, 0);
 }

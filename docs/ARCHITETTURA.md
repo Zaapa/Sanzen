@@ -3119,7 +3119,8 @@ D-90): per classe i punti non spesi e i nodi sbloccati dell'albero, nell'ordine 
 vuota (che cosa diventano livelli ed esperienza lo dice ND-05). Una classe che i dati non hanno, una classe o un nodo ripetuti, punti negativi o un costo non
 positivo rendono la partita illeggibile; un nodo che l'albero non ha più no (gli alberi cambiano con gli aggiornamenti, commento 2689 della card): all'apertura si
 toglie, il suo costo torna ai punti non spesi della classe e una riga lo dice nel registro (`CampaignStore`, parametro `log`). In memoria stanno nel
-`CharacterProgress` (`ClassBook`, `Rules/Characters`), quindi restano alla morte e al reset come il resto della crescita; le regole sono in `ClassTrees`
+`CharacterProgress` (`ClassBook`, `Rules/Characters`), quindi restano alla morte e al reset come il resto della crescita (due progressi con gli stessi numeri
+sono uguali: `ClassBook` e `ClassStanding` si confrontano per valore, e nessun libro vale il libro vuoto); le regole sono in `ClassTrees`
 (sblocco coi punti e i prerequisiti, o il no col motivo: `class_tree_requires` «Serve prima: ‹nodo›», `class_tree_not_enough_points` «Punti insufficienti»). In
 rete decide l'ospite (`gioco/src/Net/MatchClasses`): il client chiede con `ClassNodeRequest`, l'ospite sblocca sulla crescita della sua simulazione, salva e
 risponde con `ClassNodeAnswer`; il libro nuovo viaggia in `ProgressUpdate.Classes` e, all'ingresso, in `NetCharacter.Classes` (`protocolVersion` 43). La prova
