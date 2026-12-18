@@ -13,8 +13,7 @@ namespace Sanzen.World;
 /// <summary>
 /// Il nemico di prova (T-018), solo nella scena di prova e non nei dati del gioco: i nemici veri sono le
 /// specie di <c>specie.json</c> (T-019, T-021). Ha gli stessi componenti di combattimento di un personaggio
-/// (E-2), coi valori di prova della scena; l'esperienza che dà è quella di base di <c>parametri.json</c>, come il
-/// comando di prova F9. Non attacca (il comportamento è di T-021). A vita zero Sanzen.Core pubblica
+/// (E-2), coi valori di prova della scena; non dà esperienza (SNZ-348), come il comando di prova F9. Non attacca (il comportamento è di T-021). A vita zero Sanzen.Core pubblica
 /// <c>EnemyKilled</c>; qui il corpo si rimpicciolisce per <see cref="DeathSeconds"/> (l'animazione segnaposto)
 /// e sparisce.
 /// <para>In rete è un'entità dell'ospite (SNZ-92): uno solo per tutti, con la stessa identità ovunque; sul client la sua
@@ -86,10 +85,7 @@ public partial class TestDummy : Node3D
             [StatId.Damage] = Damage,
             [StatId.DamageReduction] = DamageReduction,
         });
-        Combatant = new Combatant(id, CombatTeam.Enemies, stats)
-        {
-            ExperienceReward = simulation.Content.Parameters.Progression.ExperiencePerKill,
-        };
+        Combatant = new Combatant(id, CombatTeam.Enemies, stats);
         Combatant.MoveTo(locationId, ToCore(Position));
         simulation.State.Combat.Add(Combatant);
         Hurtbox.Combatant = Combatant;

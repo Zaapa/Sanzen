@@ -45,11 +45,11 @@ namespace Sanzen.Boot;
 /// entità replicate (<see cref="EntityKinds"/>): il suo <see cref="MatchSync"/> sincronizza la partita (T-010).
 /// Alla sessione dà anche il relay di <c>parametri.json</c> e la chiave del gruppo delle impostazioni (R-3).
 /// La versione del gioco, per il salvataggio e per l'ingresso, è una sola: <see cref="GameVersion.Current"/>.
-/// Entrando in una partita (T-014) il livello e l'esperienza dei suoi personaggi passano dal salvataggio
+/// Entrando in una partita (T-014) la crescita dei suoi personaggi (SNZ-348: classi ed esperienza del job) passa dal salvataggio
 /// allo stato della simulazione, la scena di prova riceve il personaggio di questo PC, e
 /// <see cref="SaveCampaign"/> li riscrive nel salvataggio. Il personaggio di questo PC porta nella scena di
 /// prova anche il suo inventario (T-015, <see cref="InventoryScreen"/>): ogni cambio salva la partita, con
-/// inventario ed equipaggiamento; la schermata legge livello ed esperienza dallo stato della simulazione (T-016)
+/// inventario ed equipaggiamento; la schermata legge l'esperienza del job dallo stato della simulazione (T-016)
 /// e vita massima, danno e difesa dalle statistiche del combattente (T-018).
 /// <para>T-011 (ARCHITETTURA §6.5, §6.6): il personaggio di ogni membro vive nella partita dell'ospite. Quando
 /// questo PC apre una partita, Main la legge e la dà alla sessione con <see cref="HostedCharacters"/>, che
@@ -295,8 +295,8 @@ public partial class Main : Node3D
     public void StartTestPlay() => OpenOrReturn(OpenTestPlay);
 
     /// <summary>
-    /// Entra nella partita <paramref name="campaign"/>: il livello e l'esperienza di ogni suo personaggio
-    /// passano allo stato della simulazione, poi la scena di prova, col personaggio
+    /// Entra nella partita <paramref name="campaign"/>: la crescita di ogni suo personaggio
+    /// passa allo stato della simulazione, poi la scena di prova, col personaggio
     /// <paramref name="characterId"/> se è di questo PC (senza, la scena non ha personaggio).
     /// </summary>
     public void EnterCampaign(Campaign campaign, Guid? characterId)
@@ -626,7 +626,7 @@ public partial class Main : Node3D
     }
 
     /// <summary>
-    /// Salva la partita in cui si sta giocando, col livello e l'esperienza che i suoi personaggi hanno ora
+    /// Salva la partita in cui si sta giocando, con la crescita che i suoi personaggi hanno ora
     /// nello stato della simulazione (T-014) e l'inventario e l'equipaggiamento del personaggio di questo PC
     /// (T-015), che è salvato nel punto in cui si trova (D-42), col giorno e l'ora di adesso (SNZ-23). Gli altri campi restano quelli dell'ultimo
     /// salvataggio.
@@ -648,8 +648,6 @@ public partial class Main : Node3D
                 .Select(character => progression.Characters.Contains(character.CharacterId)
                     ? character with
                     {
-                        Level = progression.ProgressOf(character.CharacterId).Level,
-                        Experience = progression.ProgressOf(character.CharacterId).Experience,
                         JobExperience = progression.ProgressOf(character.CharacterId).JobExperience,
                         Classes = ClassBooks.ToSave(progression.ProgressOf(character.CharacterId).Book),
                         Run = ClassBooks.ToSave(Simulation.State.Runs.Of(character.CharacterId)),
@@ -1084,8 +1082,8 @@ public partial class Main : Node3D
     }
 
     /// <summary>
-    /// Tiene la partita ospitata cambiata dai membri e, se chiesto, la salva. Il livello e l'esperienza di un personaggio
-    /// nuovo passano allo stato della simulazione; di chi c'è già valgono quelli dello stato, che li dà l'ospite (SNZ-92).
+    /// Tiene la partita ospitata cambiata dai membri e, se chiesto, la salva. La crescita di un personaggio
+    /// nuovo passa allo stato della simulazione; di chi c'è già vale quella dello stato, che li dà l'ospite (SNZ-92).
     /// </summary>
     private Result<Campaign> CommitHosted(Campaign campaign, bool save)
     {
@@ -1117,9 +1115,9 @@ public partial class Main : Node3D
         }
     }
 
-    /// <summary>La crescita salvata del personaggio: livello, esperienze e, dalla SNZ-345, le classi coi punti e i nodi sbloccati.</summary>
+    /// <summary>La crescita salvata del personaggio: l'esperienza del job e, dalla SNZ-345, le classi coi punti e i nodi sbloccati.</summary>
     private static CharacterProgress SavedProgress(CampaignCharacter character) =>
-        new(character.Level, character.Experience, character.JobExperience, ClassBooks.Of(character.Classes));
+        new(character.JobExperience, ClassBooks.Of(character.Classes));
 
     /// <summary>Il personaggio salvato entra nella simulazione con la sua crescita e, dalla SNZ-347, con la sua run aperta nel dungeon, se ne ha una.</summary>
     private static void TrackSaved(Simulation simulation, CampaignCharacter character)
@@ -1224,7 +1222,7 @@ public partial class Main : Node3D
         var onlyMine = new Campaign(CampaignSchema.CurrentVersion, Guid.Empty, string.Empty, 0, DateTimeOffset.Now, GameVersion.Current, CampaignTime.Start, [member], [character]);
         _remoteCharacter = true;
         OpenOrReturn(() => BindLocal(onlyMine, character.CharacterId, offer.ProtectionSeconds));
-        GD.Print($"[Sanzen] personaggio dall'ospite: {character.CharacterId:D} ({character.Name}), livello {character.Level}, esperienza {character.Experience}, {character.Inventory.Count} pile nell'inventario");
+        GD.Print($"[Sanzen] personaggio dall'ospite: {character.CharacterId:D} ({character.Name}), {character.Inventory.Count} pile nell'inventario");
     }
 
     /// <summary>«Esci dalla partita» dalla creazione del personaggio: si lascia la partita e si torna al menu.</summary>

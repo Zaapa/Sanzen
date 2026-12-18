@@ -21,7 +21,7 @@ namespace Sanzen.UI;
 /// La schermata dell'inventario e dell'equipaggiamento (T-016, sopra le regole di T-015), nello stile Forgia con la griglia di SNZ-81.
 /// Si apre e si chiude con l'azione <c>inventory_toggle</c> (tasto I, Back del controller), si chiude anche con Indietro (Esc, B) e con
 /// Start; non si apre sopra un'altra schermata. Con una pila presa, Indietro (B, Esc) la rimette giù invece di chiudere.
-/// È un pannello verticale sul lato destro, che lascia vedere il gioco: in alto le statistiche in una riga (livello ed esperienza di T-014;
+/// È un pannello verticale sul lato destro, che lascia vedere il gioco: in alto le statistiche in una riga (l'esperienza del job, SNZ-273: livello ed esperienza di T-014 non ci sono più, SNZ-348;
 /// vita massima, danno e difesa dalle statistiche del combattente di T-018, già sommate), poi l'avatar con gli slot e la cintura
 /// (<see cref="InventoryFigure"/>), sotto la griglia (<see cref="InventoryGrid"/>): ogni pila alla sua misura con l'icona e il numero; si
 /// prende e si posa col mouse, col controller o con la tastiera, e lo spostamento lo chiede <see cref="Exchange"/> all'ospite; trascinata
@@ -38,7 +38,7 @@ namespace Sanzen.UI;
 /// che <see cref="ItemRules.CanGive"/> trova entro <c>inventory.giveDistance</c>; senza, la voce è
 /// disattivata. Aperta, la schermata tiene il focus (il personaggio sta fermo, <see cref="PlayerController"/>)
 /// ma non ferma il gioco: niente pausa dell'albero di scena. Il nodo non ha regole: chiama
-/// <see cref="ItemRules"/> e <see cref="Progression"/> e mostra l'esito, col testo <c>error.&lt;codice&gt;</c>.
+/// <see cref="ItemRules"/> e mostra l'esito, col testo <c>error.&lt;codice&gt;</c>.
 /// <para>I comandi comodi (SNZ-251): Maiusc + clic su una pila la indossa subito nel suo posto (come «Indossa», scambiando con ciò che
 /// c'era), su uno slot dell'avatar toglie ciò che c'è; col controller lo fa <c>inventory_quick_equip</c> (Y) sulla cella o sullo slot
 /// col focus. Dalla SNZ-262, Maiusc + clic (o Y) su una pila di un corpo o di una cassa aperti la chiede subito per lo zaino, su una pila
@@ -170,10 +170,6 @@ public partial class InventoryScreen : Control, IWalkableScreen
     /// <summary>I titoli dei corpi a schermo: uno solo, quello aperto, o nessuno.</summary>
     public IReadOnlyList<string> CorpseTitles => Loot.Visible ? [Loot.Title.Text] : [];
 
-    public Label LevelLabel => GetNode<Label>("Panel/Box/Stats/Level");
-
-    public Label ExperienceLabel => GetNode<Label>("Panel/Box/Stats/Experience");
-
     /// <summary>L'esperienza del job del personaggio (SNZ-273): il nome del job e il totale, senza livelli per ora.</summary>
     public Label JobExperienceLabel => GetNode<Label>("Panel/Box/Stats/JobExperience");
 
@@ -209,7 +205,7 @@ public partial class InventoryScreen : Control, IWalkableScreen
 
     /// <summary>
     /// Le regole, ciò che il personaggio ha addosso, i registri (per i testi, i parametri e il comando di
-    /// prova), come leggere il livello e l'esperienza del personaggio nello stato della simulazione e le
+    /// prova), come leggere la crescita del personaggio nello stato della simulazione e le
     /// statistiche del suo combattente (T-018), che la scena tiene aggiornate.
     /// </summary>
     public void Setup(ItemRules rules, CarriedItems carried, ContentDb content, Func<CharacterProgress> progress, Stats stats)
@@ -285,7 +281,7 @@ public partial class InventoryScreen : Control, IWalkableScreen
             return;
         }
 
-        // Il gioco non si ferma: intanto i compagni si muovono, il livello può salire e le statistiche
+        // Il gioco non si ferma: intanto i compagni si muovono, un nodo dell'albero si può sbloccare e le statistiche
         // seguono l'equipaggiamento al passo di fisica dopo il cambio.
         RefreshCompanions();
         RefreshGround();
@@ -1087,7 +1083,7 @@ public partial class InventoryScreen : Control, IWalkableScreen
         }
     }
 
-    /// <summary>Livello ed esperienza, e le statistiche finali del combattente: qui non si somma niente.</summary>
+    /// <summary>La crescita (l'esperienza del job), e le statistiche finali del combattente: qui non si somma niente.</summary>
     private ShownStats? ReadStats() => _progress is null || _stats is null
         ? null
         : new ShownStats(_progress(), _stats.Rounded(StatId.MaxHealth), _stats.Rounded(StatId.Damage), _stats.Rounded(StatId.DamageReduction));
@@ -1101,10 +1097,6 @@ public partial class InventoryScreen : Control, IWalkableScreen
 
         _shownStats = stats;
         var progress = stats.Progress;
-        LevelLabel.Text = Fill("inventory.level", ("level", Number(progress.Level)));
-        ExperienceLabel.Text = Progression.ExperienceForNextLevel(progress.Level, _content.Parameters.Progression) is { } next
-            ? Fill("inventory.experience", ("experience", Number(progress.Experience)), ("next", Number(next)))
-            : Fill("inventory.experience_max", ("experience", Number(progress.Experience)));
         JobExperienceLabel.Text = _carried is { } carried
             ? Fill("inventory.job_experience", ("job", Tr($"job.{carried.Job.Value}.name")), ("experience", Number(progress.JobExperience)))
             : string.Empty;

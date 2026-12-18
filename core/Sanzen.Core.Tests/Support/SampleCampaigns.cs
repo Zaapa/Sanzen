@@ -37,8 +37,6 @@ public static class SampleCampaigns
                     ],
                     CampaignEquipment.Empty,
                     new CharacterLocation("base_camp", 12.25f, 0.5f, -3.75f),
-                    Level: 3,
-                    Experience: 260,
                     Appearance),
             ],
         };

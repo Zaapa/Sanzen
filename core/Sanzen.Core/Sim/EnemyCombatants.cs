@@ -1,5 +1,4 @@
 using Sanzen.Core.Data.Definitions;
-using Sanzen.Core.Data.Parameters;
 using Sanzen.Core.Rules.Combat;
 using Sanzen.Core.Rules.Stats;
 
@@ -13,11 +12,10 @@ namespace Sanzen.Core.Sim;
 public static class EnemyCombatants
 {
     /// <summary>Il combattente del nemico <paramref name="id"/>, dello stadio <paramref name="stage"/> di <paramref name="species"/>, con la vita piena.</summary>
-    public static Combatant Create(Guid id, SpeciesDef species, StageDef stage, ProgressionParameters progression)
+    public static Combatant Create(Guid id, SpeciesDef species, StageDef stage)
     {
         ArgumentNullException.ThrowIfNull(species);
         ArgumentNullException.ThrowIfNull(stage);
-        ArgumentNullException.ThrowIfNull(progression);
         var stats = new Rules.Stats.Stats(new Dictionary<StatId, double>
         {
             [StatId.MaxHealth] = stage.BaseStats.MaxHealth,
@@ -28,7 +26,6 @@ public static class EnemyCombatants
         {
             Species = species.Id,
             Stage = stage.Id,
-            ExperienceReward = progression.ExperiencePerKill,
             Rank = stage.Rank,
             StatusResist = stage.StatusResist ?? StatusResistDef.None,
         };

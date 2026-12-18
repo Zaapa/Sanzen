@@ -124,7 +124,7 @@ public class DungeonRunsTests
     {
         var (simulation, heard) = Compose();
         Place(simulation, Aiko, Floor(10), Warrior);
-        simulation.Events.Publish(new EnemyKilled(Floor(10), Vector3.Zero, 0) { Species = new SpeciesId("goblin_king"), IsBoss = true });
+        simulation.Events.Publish(new EnemyKilled(Floor(10), Vector3.Zero) { Species = new SpeciesId("goblin_king"), IsBoss = true });
 
         Place(simulation, Aiko, Town, Warrior);
 
@@ -209,7 +209,7 @@ public class DungeonRunsTests
     {
         for (var kill = 0; kill < count; kill++)
         {
-            simulation.Events.Publish(new EnemyKilled(floor, Vector3.Zero, 0) { Species = new SpeciesId("pit_grub"), Stage = new StageId("base") });
+            simulation.Events.Publish(new EnemyKilled(floor, Vector3.Zero) { Species = new SpeciesId("pit_grub"), Stage = new StageId("base") });
         }
     }
 

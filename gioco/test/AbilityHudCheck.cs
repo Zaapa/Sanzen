@@ -85,11 +85,11 @@ public static class AbilityHudCheck
         }
 
         var store = new CampaignStore(SaveLocation.OpenStorage(), content);
-        var campaign = CharacterCreation.Add(
+        var campaign = UnlockedAbilities.Of(CharacterCreation.Add(
             store.Create(Guid.NewGuid(), "Prova SNZ-302", "test", DateTimeOffset.Now).Value,
             content,
             new NewCharacter(Guid.NewGuid(), new CampaignMember(main.Session.MemberId, "Ettore"), "Ettore", content.Races.All[0].Id, characterClass.Id, content.Jobs.All[0].Id,
-                new CharacterLocation("test_play", Start.X, Start.Y, Start.Z))).Value;
+                new CharacterLocation("test_play", Start.X, Start.Y, Start.Z))).Value, content);
         store.Save(campaign, DateTimeOffset.Now);
         main.ContinueCampaign(campaign.CampaignId);
         await Frames(host, 2);

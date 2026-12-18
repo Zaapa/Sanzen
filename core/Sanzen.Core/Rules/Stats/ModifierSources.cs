@@ -8,7 +8,6 @@ public static class ModifierSources
 {
     public const string Race = "race";
     public const string Class = "class";
-    public const string Level = "level";
 
     /// <summary>I potenziamenti sbloccati nell'albero della classe della run (SNZ-345).</summary>
     public const string ClassTree = "class_tree";

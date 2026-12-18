@@ -57,7 +57,7 @@ public sealed class ClassOutfitCheck
             check.ANewClassNeedsOnlyData();
             check.TheWornPiecesAreSeen();
             await check.ThePreviewShowsTheClass();
-            foreach (var definition in check.Content.Classes.All)
+            foreach (var definition in check.Content.Classes.All.Where(each => each.Parent is null))
             {
                 await check.TheCharacterWearsIt_CreatedAndReopened(definition);
             }

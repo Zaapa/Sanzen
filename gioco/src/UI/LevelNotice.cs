@@ -4,7 +4,7 @@ namespace Sanzen.UI;
 
 /// <summary>
 /// Un avviso breve in alto (T-014; dal SNZ-130 chi decide in gruppo): compare con <see cref="ShowText"/> e sparisce allo scadere del
-/// timer della scena. Dal SNZ-220 salire di livello non lo mostra più: il livello si legge nell'inventario. Solo presentazione.
+/// timer della scena. Il livello del personaggio non c'è più (SNZ-348): l'avviso dice i punti di classe a fine run (SNZ-347) e altro. Solo presentazione.
 /// </summary>
 public partial class LevelNotice : CanvasLayer
 {

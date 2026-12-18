@@ -18,8 +18,8 @@ public class CharacterProgressEqualityTests
     [Fact]
     public void Same_numbers_in_different_books_are_equal()
     {
-        var one = new CharacterProgress(2, 125, 10, Book(3, new UnlockedNode(Tough, 1), new UnlockedNode(Leap, 2)));
-        var other = new CharacterProgress(2, 125, 10, Book(3, new UnlockedNode(Leap, 2), new UnlockedNode(Tough, 1)));
+        var one = new CharacterProgress(10, Book(3, new UnlockedNode(Tough, 1), new UnlockedNode(Leap, 2)));
+        var other = new CharacterProgress(10, Book(3, new UnlockedNode(Leap, 2), new UnlockedNode(Tough, 1)));
 
         Assert.Equal(one, other);
         Assert.True(one == other);
@@ -29,8 +29,8 @@ public class CharacterProgressEqualityTests
     [Fact]
     public void No_book_is_the_empty_book()
     {
-        var bare = new CharacterProgress(2, 125);
-        var empty = new CharacterProgress(2, 125, 0, ClassBook.Empty.With(Warrior, ClassStanding.None));
+        var bare = new CharacterProgress();
+        var empty = new CharacterProgress(0, ClassBook.Empty.With(Warrior, ClassStanding.None));
 
         Assert.Equal(bare, empty);
         Assert.Equal(bare.GetHashCode(), empty.GetHashCode());
@@ -39,13 +39,13 @@ public class CharacterProgressEqualityTests
     [Fact]
     public void Different_class_numbers_are_not_equal()
     {
-        var progress = new CharacterProgress(2, 125, 0, Book(3, new UnlockedNode(Tough, 1)));
+        var progress = new CharacterProgress(0, Book(3, new UnlockedNode(Tough, 1)));
 
         Assert.NotEqual(progress, progress with { Classes = Book(2, new UnlockedNode(Tough, 1)) });
         Assert.NotEqual(progress, progress with { Classes = Book(3, new UnlockedNode(Tough, 2)) });
         Assert.NotEqual(progress, progress with { Classes = Book(3, new UnlockedNode(Leap, 1)) });
         Assert.NotEqual(progress, progress with { Classes = Book(3) });
-        Assert.NotEqual(progress, new CharacterProgress(2, 125));
-        Assert.True(progress != new CharacterProgress(3, 125, 0, Book(3, new UnlockedNode(Tough, 1))));
+        Assert.NotEqual(progress, new CharacterProgress());
+        Assert.True(progress != new CharacterProgress(1, Book(3, new UnlockedNode(Tough, 1))));
     }
 }

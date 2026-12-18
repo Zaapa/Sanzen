@@ -10,9 +10,9 @@ public static class TestParameters
 
     public static string Valid => With();
 
-    /// <summary>La sezione <c>progression</c> dei test (T-014): raggio 10, 30 per nemico, soglie 100, 250, 450.</summary>
+    /// <summary>La sezione <c>progression</c> dei test (T-014): raggio 10 (SNZ-348: soglie ed esperienza non ci sono più).</summary>
     public const string Progression = """
-        "progression": { "shareRadius": 10.0, "experiencePerKill": 30, "levelThresholds": [100, 250, 450], "maxHealthPerLevel": 12, "damagePerLevel": 3 }
+        "progression": { "shareRadius": 10.0 }
         """;
 
     public static string With(int dayLengthRealMinutes = 20, int resetGameMinutes = 600, int maxHealth = 100, string progression = Progression, int damage = 5, int morningHour = 7) => $$"""

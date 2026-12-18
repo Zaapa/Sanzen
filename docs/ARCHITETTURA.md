@@ -438,10 +438,10 @@ nell'ordine d'arrivo: vince la prima richiesta, la seconda riceve un rifiuto sil
 
 **L'abilità chiesta da un client** (SNZ-92, già T-068; `protocolVersion` 6). La
 richiesta è una RPC affidabile con l'ID dell'abilità, un numero progressivo e la direzione della mira
-(imbardata e inclinazione, in radianti, numeri finiti). L'ospite controlla che l'abilità sia di quella classe e di
-quel livello, la ricarica e che il personaggio sia vivo; parte dall'**ultima posizione buona** della pedina, non
+(imbardata e inclinazione, in radianti, numeri finiti). L'ospite controlla che l'abilità sia di quella classe e
+sbloccata (SNZ-348), la ricarica e che il personaggio sia vivo; parte dall'**ultima posizione buona** della pedina, non
 da una posizione scritta nella richiesta; trova i bersagli, applica gli effetti e lo dice a tutti. Il client mostra
-subito il gesto e la ricarica, e aspetta l'ospite per vita, morti ed esperienza; un rifiuto gli rimette la
+subito il gesto e la ricarica, e aspetta l'ospite per vita e morti; un rifiuto gli rimette la
 ricarica com'era. Il client vede i nemici in ritardo: per chi non è l'ospite la portata **della mischia** è
 allungata di `combat.remoteReachTolerance` metri. Nessun'altra compensazione del ritardo.
 
@@ -456,7 +456,7 @@ Com'è fatto (`gioco/src/Net/MatchCombat`, uno per PC; le RPC sono di `MatchSync
   soli, senza scrivere la posizione nella richiesta.
 - **Ritorno**: `AbilityRefusal` (10: il numero e il motivo, per il registro; 0 se non si legge), solo a chi ha chiesto;
   `HealthUpdate` (11: la vita di un combattente, la sua massima (SNZ-94, `protocolVersion` 7) e chi l'ha colpito se è un
-  colpo, e dalla SNZ-190 che cosa ha fatto lo scudo, `Guard`), a tutti a ogni cambio e tutte a chi entra; `ProgressUpdate` (12: livello ed esperienza), a ognuno i suoi; `AbilityUsed` (13: chi ha usato che cosa, e dalla SNZ-20
+  colpo, e dalla SNZ-190 che cosa ha fatto lo scudo, `Guard`), a tutti a ogni cambio e tutte a chi entra; `ProgressUpdate` (12: la crescita, dalla SNZ-348 senza livello né esperienza), a ognuno i suoi; `AbilityUsed` (13: chi ha usato che cosa, e dalla SNZ-20
   la mira e la carica con cui l'ospite l'ha decisa), agli altri client, solo per mostrare il gesto e il proiettile (§7.6 «I proiettili»).
 - **Gli stati** (SNZ-298, `protocolVersion` 38): li decide l'ospite (`CombatStatuses`, sul combattente). `StatusUpdate` (32, ospite → client, RPC
   `ShowStatus`) dice i secondi che restano a ognuno, le cariche del gelo e chi protegge, a tutti quando uno è messo, rinnovato, finito o tolto
@@ -2982,7 +2982,7 @@ Come sono fatti (SNZ-96):
 | `grafica.json` | I tre livelli di grafica e le misure di ombre e distanze (SNZ-96, §7.6). Non è una regola: non entra in `contentHash`. Un errore ferma l'avvio come negli altri file |
 | `luce.json` | La luce dei luoghi all'aperto a ogni ora (SNZ-23, §7.6). Come `grafica.json`: fuori da `contentHash`, e un errore ferma l'avvio |
 | `oggetti.json` | Definizioni degli oggetti: id, tipo (arma, armatura, pozione, risorsa, prodotto), misura nella griglia dell'inventario (`width` × `height`, da 1, non più grande della griglia; dalla SNZ-198), quanti in una pila (`maxStack`, da 1; armi e armature 1), valori, il modello da cui nasce l'icona (`model`, SNZ-199, §7.4); l'icona ha la misura `width` × `height`. Dalla SNZ-209 armi e armature dicono il loro posto dell'equipaggiamento (`slot`, obbligatorio: `head`, `neck`, `chest`, `legs`, `hands`, `feet`, `weapon`, `offhand`; un'arma solo `weapon` o `offhand`, un'armatura mai `weapon`) e i pezzi che si vedono addosso (`wear`, facoltativo: `socket` del corpo base e `model`, coi suoi colori, accanto ai pezzi della classe; uno uguale a quello che la classe ha già su quel socket non si ripete). Dalla SNZ-254 `deposit` (facoltativo): `true` o `false` se va da solo nella grande cassa del gruppo all'arrivo, al posto di ciò che dice il suo tipo (§7.5 «La grande cassa del gruppo») |
-| `classi.json`, `razze.json`, `job.json` | Classi con abilità, razza MVP, job con struttura. Dalla SNZ-345 ogni classe ha l'albero, `tree` (D-90, RF-139): nodi `{ id, cost, requires?, effect }`, con `id` unico nella classe, `cost` in punti di quella classe (da 1), `requires` gli `id` di altri nodi dello stesso albero, ed `effect` di tipo `ability` (`ability`, da `abilita.json`), `modifier` (`stat`, `kind`, `value`, come i modificatori della classe: vale solo nelle run con quella classe, fonte `class_tree`) o `subclass` (`class`, un'altra classe di `classi.json`). Una sottoclasse nomina la madre con `parent` (che esiste, non è lei e non ci torna: `cycle`), e i potenziamenti sbloccati nell'albero della madre, e delle madri di lei, valgono anche nelle sue run (D5 di SNZ-346); testi `class.<classe>.node.<nodo>.name` e `.desc`. La validazione dice prerequisiti che non esistono, cicli (`cycle`) e costi non positivi, col nodo nel dettaglio. Il contenuto vero lo scrive il game designer; finché ND-05 e ND-07 non li usano, gli effetti `ability` e `subclass` si sbloccano e basta |
+| `classi.json`, `razze.json`, `job.json` | Classi con abilità, razza MVP, job con struttura. Dalla SNZ-345 ogni classe ha l'albero, `tree` (D-90, RF-139): nodi `{ id, cost, requires?, effect }`, con `id` unico nella classe, `cost` in punti di quella classe (da 1), `requires` gli `id` di altri nodi dello stesso albero, ed `effect` di tipo `ability` (`ability`, da `abilita.json`), `modifier` (`stat`, `kind`, `value`, come i modificatori della classe: vale solo nelle run con quella classe, fonte `class_tree`) o `subclass` (`class`, un'altra classe di `classi.json`). Una sottoclasse nomina la madre con `parent` (che esiste, non è lei e non ci torna: `cycle`), e i potenziamenti sbloccati nell'albero della madre, e delle madri di lei, valgono anche nelle sue run (D5 di SNZ-346); testi `class.<classe>.node.<nodo>.name` e `.desc`. La validazione dice prerequisiti che non esistono, cicli (`cycle`) e costi non positivi, col nodo nel dettaglio. Il contenuto vero lo scrive il game designer. Dalla SNZ-348 un'abilità dei posti che un nodo `ability` sblocca si usa solo col nodo sbloccato; finché ND-07 non lo usa, l'effetto `subclass` si sblocca e basta |
 | `vestiti.json`, `tinte.json` | L'aspetto del personaggio (SNZ-121, §7.4): vestiti, capelli e barbe (`id`, `part`, `model` o `null`, `dye` di partenza) e tinte (`id`, `use`, i quattro `tones`) |
 | `occhi.json`, `espressioni.json` | La faccia (SNZ-147, §7.4): le forme degli occhi (`id`, `model`, testo `eyes.<id>.name`) e le espressioni (`id`, le pose `brows`, `eyes` e `mouth`, `blinks`). I colori degli occhi sono in `tinte.json` con `use` `eyes`; lì anche `brows` sui capelli e `mouth` sulla pelle |
 | `azioni_faccia.json` | Che faccia fa chi compie un'azione (SNZ-152, §7.4): `id` dell'azione, `priority`, `faces` (in fila, `expression` e `seconds`) |
@@ -3031,7 +3031,7 @@ Campaign
   time: { gameDay: int, minuteOfDay: int, totalGameMinutes: long }        (SNZ-23)
   members:    [ { memberId, displayName } ]
   characters: [ { characterId, memberId, name, race, characterClass, job,
-                  level, experience, coins, jobExperience,
+                  coins, jobExperience,                                      (level ed experience fino alla versione 21: SNZ-348)
                   classes: [ { class, points, unlocked: [ { node, cost } ] } ] (SNZ-345),
                   appearance: { skin, hair, hairDye, top, topDye, bottom, bottomDye, shoes, shoesDye, eyes, eyesDye, beard },
                   inventory: [ { x, y, item: ItemStack } ] (la griglia, SNZ-198),
@@ -3204,6 +3204,18 @@ in un colpo (`MatchItems.DecideQuestTurnIn`): toglie quelli di una raccolta e me
 premio; ciò che non entra va a terra. La settimana è `DungeonFloorPlaces.Week`, la stessa del dungeon (fissa finché SNZ-41 non la dà dal reset);
 il livello di difficoltà, finché non c'è (RF-116), è il primo. Dalla console di prova: «bacheca», «prendi ‹annuncio›», «consegna ‹annuncio›». La
 prova di rete è `test-bacheca`.
+**La versione 22 (SNZ-348, ND-05)** toglie a ogni personaggio `level` ed `experience` (D-90: tutta la crescita è per i punti di classe). La migrazione
+dalla 21 (`Save/Migrations/CampaignV21ToV22`, D-96, PA-37 b) dà alla classe del personaggio (`characterClass`) 1 punto per ogni livello oltre il primo,
+accanto a quelli che aveva in `classes`; un livello sotto 1 rende la partita illeggibile, come prima. Le abilità che il personaggio aveva restano
+sbloccate: prima le aveva tutte dal livello 1, quindi i nodi dell'albero della sua classe che sbloccano un'abilità dei suoi posti entrano in `unlocked`,
+col costo dei dati come pagato e senza togliere punti. Quei nodi li sa solo chi conosce i dati: la lettura usa la catena di
+`CampaignMigrations.For(content)`; `CampaignMigrations.Chain`, senza dati, non sblocca nodi. In memoria il `CharacterProgress` non ha più livello né
+esperienza (l'esperienza del job e le classi); `Progression`, `LevelBonus`, l'evento `CharacterLeveledUp`, la fonte `level` delle statistiche e
+`Combatant.ExperienceReward` non ci sono più, ed `EnemyKilled` non porta esperienza. Le statistiche del personaggio vengono dalla classe della run, dai
+potenziamenti del suo albero e dall'equipaggiamento (`Sim/PlayerCombatants`). Un'abilità dei posti della classe che un nodo del suo albero sblocca (effetto
+`ability`) sta nel suo posto solo col nodo sbloccato (`ClassTrees.IsAbilityUnlocked`; `AbilitySlots.SlotAt` lascia vuoto il posto prima); quella senza
+nodo, la prima, c'è da subito. In rete `NetCharacter` e `ProgressUpdate` non portano più livello ed esperienza (`protocolVersion` 47). Nei parametri
+`progression` ha solo `shareRadius`.
 **La versione 3 (T-015)** aggiunge `equipment: { weapon, armor }` (due `ItemStack|null`; la
 migrazione dalla 2 li mette a `null`) e la lettura rifiuta una pila con `quantity` ≤ 0, una pila da più
 di uno di un oggetto che non si impila, e nell'equipaggiamento una pila che non sia un oggetto solo del

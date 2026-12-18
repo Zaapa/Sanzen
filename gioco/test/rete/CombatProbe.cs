@@ -248,7 +248,7 @@ public partial class CombatProbe : Node
         for (var round = 1; round <= LastHitRounds; round++)
         {
             var enemy = Enemy!;
-            var before = new[] { HostName, Aldo, Bruna }.Select(Earned).ToList();
+            var before = new[] { HostName, Aldo, Bruna }.Select(Progress).ToList();
             enemy.Health.Lose(enemy.Health.Current - 1);
             kills.Clear();
             var damaged = 0;
@@ -261,10 +261,10 @@ public partial class CombatProbe : Node
             together += both ? 1 : 0;
             await WaitUntil(() => Enemy is null, 5);
             _main.GameEvents.CombatantDamaged -= Count;
-            var gained = new[] { HostName, Aldo, Bruna }.Select(Earned).Zip(before, (now, then) => now - then).ToList();
-            var each = _main.Simulation!.Content.Parameters.Progression.ExperiencePerKill;
-            Check(kills.Count == 1 && kills[0] == enemy.Id && damaged == 1 && gained.All(one => one == each),
-                $"ultimo colpo in due, giro {round}: {(both ? "insieme" : "non insieme")}, morti {kills.Count}, colpi arrivati {damaged}, esperienza {string.Join("/", gained)} (attesa {each} a testa)");
+            // SNZ-348: il nemico ucciso non cambia la crescita di nessuno.
+            var same = new[] { HostName, Aldo, Bruna }.Select(Progress).SequenceEqual(before);
+            Check(kills.Count == 1 && kills[0] == enemy.Id && damaged == 1 && same,
+                $"ultimo colpo in due, giro {round}: {(both ? "insieme" : "non insieme")}, morti {kills.Count}, colpi arrivati {damaged}, crescita {(same ? "invariata" : "cambiata")}");
             await WaitStep($"aldo-morto-{round}");
             await WaitStep($"bruna-morto-{round}");
             Match.SpawnEntity(TestDummy.Kind, DummyAt, 0f, false, Guid.NewGuid().ToString("D"));
@@ -272,7 +272,7 @@ public partial class CombatProbe : Node
         }
 
         Check(together == LastHitRounds, $"i due colpi erano tutti e due accettati e in ricarica in {together} giri su {LastHitRounds}");
-        Step("livelli", $"{Progress(Aldo).Level} {Progress(Aldo).Experience}");
+        Step("livelli", Progress(Aldo).JobExperience.ToString(CultureInfo.InvariantCulture));
 
         // 5. Nessun colpo toglie vita a un compagno (D-37).
         await WaitStep("addosso");
@@ -334,10 +334,10 @@ public partial class CombatProbe : Node
         var (level, most) = (Progress(Carla), carla.Health.Max);
         await WaitStep("carla-richieste");
         Check(Lives() == lives && Progress(Carla) == level && carla.Health.Max == most,
-            $"le richieste e il rapporto di Carla non hanno cambiato niente: livello {Progress(Carla).Level}, esperienza {Progress(Carla).Experience}, vita massima {carla.Health.Max}");
+            $"le richieste e il rapporto di Carla non hanno cambiato niente: esperienza del job {Progress(Carla).JobExperience}, vita massima {carla.Health.Max}");
         var kept = Load(campaignId)?.Characters.FirstOrDefault(character => character.Name == Carla);
-        Check(kept is { Level: 1, Experience: 0 } && kept.Inventory.Count == 1,
-            $"nel salvataggio Carla ha livello {kept?.Level}, esperienza {kept?.Experience} e {kept?.Inventory.Count} pila: il rapporto vale per l'inventario, non per il livello");
+        Check(kept is { JobExperience: 0 } && kept.Inventory.Count == 1,
+            $"nel salvataggio Carla ha esperienza del job {kept?.JobExperience} e {kept?.Inventory.Count} pila: il rapporto vale per l'inventario, non per la crescita");
         await WalkTo(Where(Carla) + new Vector3(-1.2f, 0f, 0f));
         var fallen = Match.SpawnEntity(GroundItem.Kind, Where(Carla), 0f, true, CharacterWire.PileToText(new ItemPile(Guid.NewGuid(), Potion, 2)));
         var (where, turned, own) = (Where(Carla), Pawn(Carla).Rotation.Y, Potions(_main.Campaign, HostName));
@@ -373,7 +373,7 @@ public partial class CombatProbe : Node
         Step("carla-vista");
         await WaitUntil(() => IdOf(Carla) is { } id && !Fighters.TryGet(id, out _), StepTimeoutSec);
         var earned = Progress(Carla);
-        _main.Simulation.Events.Publish(new EnemyKilled(Main.BaseCampStart.LocationId, new(carla.Position.X, carla.Position.Y, carla.Position.Z), 25));
+        _main.Simulation.Events.Publish(new EnemyKilled(Main.BaseCampStart.LocationId, new(carla.Position.X, carla.Position.Y, carla.Position.Z)));
         Check(Progress(Carla) == earned, "uscita, Carla non prende l'esperienza di chi muore dove stava");
 
         // 8. Bruna beve e cade con la risposta in viaggio: la pozione è tolta e la vita è resa, una volta.
@@ -414,8 +414,9 @@ public partial class CombatProbe : Node
         var levels = new[] { HostName, Aldo, Bruna }.ToDictionary(name => name, Progress);
         session.Leave();
         var disk = Load(campaignId);
-        Check(levels.All(pair => disk?.Characters.FirstOrDefault(character => character.Name == pair.Key) is { } saved && (saved.Level, saved.Experience) == (pair.Value.Level, pair.Value.Experience)),
-            $"alla chiusura su disco i livelli dell'ospite: {string.Join(", ", levels.Select(pair => $"{pair.Key} {pair.Value.Level} ({pair.Value.Experience})"))}");
+        Check(levels.All(pair => disk?.Characters.FirstOrDefault(character => character.Name == pair.Key) is { } saved && saved.JobExperience == pair.Value.JobExperience
+            && ClassBooks.Of(saved.Classes).Equals(pair.Value.Book)),
+            $"alla chiusura su disco la crescita dell'ospite: {string.Join(", ", levels.Select(pair => $"{pair.Key} {pair.Value.JobExperience}"))}");
         await Delay(0.5);
     }
 
@@ -845,11 +846,11 @@ public partial class CombatProbe : Node
         Check(hostGestures.Count == before + 2, $"la pedina dell'ospite fa il gesto per i suoi due colpi ({hostGestures.Count - before})");
         Step("aldo-vicino");
         await LastHits("aldo", id);
-        var level = (await WaitStep("livelli")).Split(' ').Select(text => int.Parse(text, CultureInfo.InvariantCulture)).ToArray();
-        var known = (level[0], level[1]);
-        await WaitUntil(() => _main.Simulation!.State.Progression.ProgressOf(Play.Play!.CharacterId) is var mine && (mine.Level, mine.Experience) == known, 3);
-        Check(_main.Simulation!.State.Progression.ProgressOf(Play.Play!.CharacterId) is var shown && (shown.Level, shown.Experience) == known && level[0] == 2,
-            $"il livello e l'esperienza sono quelli dell'ospite: {level[0]}, {level[1]}");
+        // SNZ-348: niente livello né esperienza; la crescita che arriva è quella dell'ospite.
+        var known = int.Parse(await WaitStep("livelli"), CultureInfo.InvariantCulture);
+        await WaitUntil(() => _main.Simulation!.State.Progression.ProgressOf(Play.Play!.CharacterId).JobExperience == known, 3);
+        Check(_main.Simulation!.State.Progression.ProgressOf(Play.Play!.CharacterId).JobExperience == known,
+            $"la crescita è quella dell'ospite: esperienza del job {known}");
 
         // 7. Colpisce Bruna, che gli sta accanto.
         var beside = ParsePosition(await WaitStep("bruna-accanto"));
@@ -1154,8 +1155,8 @@ public partial class CombatProbe : Node
         };
         Check(refused.SequenceEqual(expected), $"ogni richiesta sbagliata ha il suo no: {string.Join(", ", refused)}");
 
-        // Un rapporto che si alza il livello.
-        _main.Simulation!.State.Progression.Track(Play.Play!.CharacterId, new CharacterProgress(9, 5000));
+        // Un rapporto che si alza la crescita.
+        _main.Simulation!.State.Progression.Track(Play.Play!.CharacterId, new CharacterProgress(5000));
         _main.SaveCampaign();
         await Delay(0.5);
         Step("carla-richieste");
@@ -1458,8 +1459,6 @@ public partial class CombatProbe : Node
     private Combatant Fighter(string name) => Fighters.TryGet(IdOf(name) ?? Guid.Empty, out var fighter) ? fighter : throw new InvalidOperationException($"{name} non combatte");
 
     private CharacterProgress Progress(string name) => _main.Simulation!.State.Progression.ProgressOf(IdOf(name)!.Value);
-
-    private int Earned(string name) => Progress(name).Experience;
 
     private int PeerOf(string name) => Match.Present.First(present => present.Name == name).Peer;
 

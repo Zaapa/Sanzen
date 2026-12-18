@@ -16,20 +16,19 @@ public sealed class CharacterMessagesTests
         "human",
         "warrior",
         "blacksmith",
-        3,
-        260,
         [new NetPlacedItem(0, 0, new NetItem(Guid.Parse("a1b2c3d4-e5f6-4789-8abc-def012345678"), "iron_sword", 1, "common"))],
         [new NetWornItem("chest", new NetItem(Guid.Parse("b2c3d4e5-f6a7-4890-9bcd-ef0123456789"), "leather_armor", 1, "common")),
          new NetWornItem("offhand", new NetItem(Guid.Parse("c3d4e5f6-a7b8-4901-8cde-f01234567890"), "wooden_shield", 1, "common"))]);
 
     [Fact]
-    public void TheProtocolVersion_IsFortySix_AndAClientOfFortyFiveIsRefused()
+    public void TheProtocolVersion_IsFortySeven_AndAClientOfFortySixIsRefused()
     {
         // SNZ-292 porta la 40, il lavoro a mano (SNZ-275) la 41, gli stati delle abilità (SNZ-298) la 42, l'albero della classe (SNZ-345) la 43, il lavoro a mano
-        // dell'alchimista (SNZ-283) la 44, i punti di classe a fine run (SNZ-347) la 45, la bacheca della gilda (SNZ-367) la 46.
-        Assert.Equal(46, NetProtocol.Version);
+        // dell'alchimista (SNZ-283) la 44, i punti di classe a fine run (SNZ-347) la 45, la bacheca della gilda (SNZ-367) la 46, il personaggio senza livello
+        // né esperienza (SNZ-348) la 47.
+        Assert.Equal(47, NetProtocol.Version);
         var host = new HostIdentity("0.1.0", NetProtocol.Version, "impronta");
-        var before = new JoinRequest("0.1.0", 45, "impronta", Character.MemberId, "Aiko");
+        var before = new JoinRequest("0.1.0", 46, "impronta", Character.MemberId, "Aiko");
 
         Assert.Equal(JoinRejection.VersionMismatch, JoinPolicy.Check(before, host, playersInSession: 1));
         Assert.Null(JoinPolicy.Check(before with { ProtocolVersion = NetProtocol.Version }, host, playersInSession: 1));
@@ -99,7 +98,7 @@ public sealed class CharacterMessagesTests
         var refusal = new AbilityRefusal(7, "ability_not_ready");
         var hit = new HealthUpdate(Guid.NewGuid(), 12, 30, Character.CharacterId, 5);
         var healed = new HealthUpdate(Character.CharacterId, 80, 110, null, 0);
-        var progress = new ProgressUpdate(Character.CharacterId, 2, 125, 45); // SNZ-273: anche l'esperienza del job
+        var progress = new ProgressUpdate(Character.CharacterId, 45); // SNZ-273: anche l'esperienza del job
         var used = new AbilityUsed(Character.CharacterId, "arrow_shot", 1.2345678f, -0.3f, 0.45f); // SNZ-20: la mira e la carica, per la freccia degli altri
 
         Assert.Equal(request, AbilityRequest.FromBytes(request.ToBytes()));
@@ -116,7 +115,7 @@ public sealed class CharacterMessagesTests
         Assert.Null(HealthUpdate.FromBytes((hit with { Guard = (GuardOutcome)7 }).ToBytes()));
         Assert.Equal(progress, ProgressUpdate.FromBytes(progress.ToBytes()));
         Assert.Equal(45, ProgressUpdate.FromBytes(progress.ToBytes())!.JobExperience);
-        Assert.Equal(0, ProgressUpdate.FromBytes(new ProgressUpdate(Character.CharacterId, 2, 125).ToBytes())!.JobExperience);
+        Assert.Equal(0, ProgressUpdate.FromBytes(new ProgressUpdate(Character.CharacterId).ToBytes())!.JobExperience);
         Assert.Equal(used, AbilityUsed.FromBytes(used.ToBytes()));
         Assert.True(used.IsFinite);
         Assert.Null(AbilityRequest.FromBytes(refusal.ToBytes()));

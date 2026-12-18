@@ -40,7 +40,7 @@ public class GoblinTests
     {
         var (species, stage) = FirstStage();
 
-        var enemy = EnemyCombatants.Create(Guid.NewGuid(), species, stage, Real.Value.Parameters.Progression);
+        var enemy = EnemyCombatants.Create(Guid.NewGuid(), species, stage);
 
         Assert.Equal((CombatTeam.Enemies, stage.BaseStats.MaxHealth, stage.BaseStats.Damage), (enemy.Team, enemy.Health.Current, enemy.Stats.Rounded(StatId.Damage)));
         Assert.Equal(stage.Abilities, enemy.Abilities.Abilities);
@@ -55,9 +55,9 @@ public class GoblinTests
         var published = new List<PlayerKilled>();
         var simulation = SimulationBuilder.CreateStandard(content).Subscribe<PlayerKilled>(published.Add).Build();
         var characterClass = content.Classes.All.First(each => each.Tags.Count > 0);
-        var player = PlayerCombatants.Create(Guid.NewGuid(), characterClass, 1, EquipmentBonus.None, content.Parameters);
+        var player = PlayerCombatants.Create(Guid.NewGuid(), characterClass, EquipmentBonus.None, content.Parameters);
         player.MoveTo("campo_base", new Vector3(3, 0, 4));
-        var enemy = EnemyCombatants.Create(Guid.NewGuid(), species, stage, content.Parameters.Progression);
+        var enemy = EnemyCombatants.Create(Guid.NewGuid(), species, stage);
         simulation.State.Combat.Add(player);
         simulation.State.Combat.Add(enemy);
         var attack = stage.Abilities[0];

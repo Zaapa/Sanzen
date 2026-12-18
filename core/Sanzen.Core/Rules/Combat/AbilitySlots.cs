@@ -3,14 +3,14 @@ using Sanzen.Core.Data.Ids;
 namespace Sanzen.Core.Rules.Combat;
 
 /// <summary>
-/// Le abilità di chi combatte e le loro ricariche (ARCHITETTURA §11.1 E-2). Le abilità della classe (con lo
-/// sblocco ai livelli, T-019) e dello stadio di una specie (T-021) stanno in <see cref="Abilities"/>; la
+/// Le abilità di chi combatte e le loro ricariche (ARCHITETTURA §11.1 E-2). Le abilità della classe (quelle che il personaggio ha sbloccato,
+/// SNZ-348) e dello stadio di una specie (T-021) stanno in <see cref="Abilities"/>; la
 /// ricarica vale per ogni abilità usata, anche quella di un oggetto (la pozione).
 /// </summary>
 public sealed class AbilitySlots
 {
     private readonly List<AbilityId> _abilities = [];
-    private readonly List<AbilityId> _slotted = [];
+    private readonly List<AbilityId?> _slots = [];
     private readonly Dictionary<AbilityId, double> _cooldowns = [];
     private readonly Dictionary<AbilityId, double> _sinceUse = [];
 
@@ -29,22 +29,38 @@ public sealed class AbilitySlots
     /// Le abilità dei posti della classe (SNZ-297, <c>abilities</c> di <c>classi.json</c>), in ordine di posto: le usano i comandi <c>ability_1</c> e
     /// <c>ability_2</c>, e senza stamina sufficiente non partono (<see cref="AbilityService"/>). Vuoto per chi non ne ha.
     /// </summary>
-    public IReadOnlyList<AbilityId> Slotted => _slotted;
+    /// <remarks>Un posto vuoto (un'abilità non ancora sbloccata, SNZ-348) non c'è in questo elenco, e i posti dopo scalano: il posto vero lo dice <see cref="InSlot"/>.</remarks>
+    public IReadOnlyList<AbilityId> Slotted => [.. _slots.OfType<AbilityId>()];
 
     /// <summary>L'abilità del posto <paramref name="index"/> (da 0), o <c>null</c> se il posto non c'è o è vuoto.</summary>
-    public AbilityId? InSlot(int index) => index >= 0 && index < _slotted.Count ? _slotted[index] : null;
+    public AbilityId? InSlot(int index) => index >= 0 && index < _slots.Count ? _slots[index] : null;
 
     /// <summary>Vero se <paramref name="ability"/> sta in un posto della classe.</summary>
-    public bool IsSlotted(AbilityId ability) => _slotted.Contains(ability);
+    public bool IsSlotted(AbilityId ability) => _slots.Contains(ability);
 
     /// <summary>Mette <paramref name="ability"/> nel primo posto libero, e la impara; se c'è già non cambia niente.</summary>
     public void Slot(AbilityId ability)
     {
-        Learn(ability);
-        if (!_slotted.Contains(ability))
+        if (!_slots.Contains(ability))
         {
-            _slotted.Add(ability);
+            SlotAt(_slots.IndexOf(null) is var free and >= 0 ? free : _slots.Count, ability);
         }
+    }
+
+    /// <summary>
+    /// Mette <paramref name="ability"/> nel posto <paramref name="index"/> (da 0), e la impara: i posti prima restano vuoti se non hanno già
+    /// un'abilità (SNZ-348: la prima abilità della classe può non essere sbloccata quando la seconda lo è). Se è già lì non cambia niente.
+    /// </summary>
+    public void SlotAt(int index, AbilityId ability)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(index);
+        Learn(ability);
+        while (_slots.Count <= index)
+        {
+            _slots.Add(null);
+        }
+
+        _slots[index] = ability;
     }
 
     public void Learn(AbilityId ability)

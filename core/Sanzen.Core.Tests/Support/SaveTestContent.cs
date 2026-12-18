@@ -6,7 +6,7 @@ using Sanzen.Core.Data.Registries;
 namespace Sanzen.Core.Tests.Support;
 
 /// <summary>
-/// I contenuti che citano i salvataggi di prova: una razza (con la vita), una classe (col suo albero di due nodi, SNZ-345), un job, gli
+/// I contenuti che citano i salvataggi di prova: una razza (con la vita), una classe (con due abilità nei posti, SNZ-348, e il suo albero di tre nodi, SNZ-345: il primo sblocca la seconda abilità), un job, gli
 /// oggetti, due strutture (SNZ-26), una ricetta (SNZ-275) e tre annunci della bacheca (SNZ-366), letti dal disco come nel gioco.
 /// </summary>
 public static class SaveTestContent
@@ -15,6 +15,7 @@ public static class SaveTestContent
     [
         new ContentFile<ItemId, ItemDef>("oggetti.json"),
         new ContentFile<RaceId, TestRaceDef>("razze.json"),
+        new ContentFile<AbilityId, AbilityDef>("abilita.json"),
         new ContentFile<ClassId, ClassDef>("classi.json"),
         new ContentFile<JobId, JobDef>("job.json"),
         new ContentFile<WearableId, WearableDef>("vestiti.json"),
@@ -38,7 +39,12 @@ public static class SaveTestContent
         new TestDataDirectory()
             .Write("oggetti.json", """{ "entries": [ { "id": "iron_sword", "kind": "weapon", "slot": "weapon", "height": 2 }, { "id": "healing_herb", "kind": "resource", "maxStack": 20 }, { "id": "leather_armor", "kind": "armor", "slot": "chest", "width": 2, "height": 2 }, { "id": "iron_helmet", "kind": "armor", "slot": "head" }, { "id": "iron_boots", "kind": "armor", "slot": "feet" } ] }""")
             .Write("razze.json", $$"""{ "entries": [ { "id": "human", "maxHealth": {{humanMaxHealth}} } ] }""")
-            .Write("classi.json", """{ "entries": [ { "id": "warrior", "tree": [ { "id": "tough_skin", "cost": 1, "effect": { "type": "modifier", "stat": "max_health", "kind": "add", "value": 10 } }, { "id": "iron_will", "cost": 2, "requires": ["tough_skin"], "effect": { "type": "modifier", "stat": "damage", "kind": "add", "value": 1 } } ] } ] }""")
+            .Write("abilita.json", """
+                { "entries": [
+                  { "id": "battle_cry", "targeting": { "shape": "self" }, "cooldownSeconds": 5, "effects": [ { "type": "modifier", "stat": "damage", "kind": "multiply", "value": 0.5, "durationSeconds": 3 } ] },
+                  { "id": "war_leap", "targeting": { "shape": "self" }, "cooldownSeconds": 5, "effects": [ { "type": "modifier", "stat": "damage", "kind": "multiply", "value": 0.5, "durationSeconds": 3 } ] } ] }
+                """)
+            .Write("classi.json", """{ "entries": [ { "id": "warrior", "abilities": ["battle_cry", "war_leap"], "tree": [ { "id": "warrior_leap", "cost": 3, "effect": { "type": "ability", "ability": "war_leap" } }, { "id": "tough_skin", "cost": 1, "effect": { "type": "modifier", "stat": "max_health", "kind": "add", "value": 10 } }, { "id": "iron_will", "cost": 2, "requires": ["tough_skin"], "effect": { "type": "modifier", "stat": "damage", "kind": "add", "value": 1 } } ] } ] }""")
             .Write("job.json", """{ "entries": [ { "id": "blacksmith" } ] }""")
             .Write("vestiti.json", """
                 { "entries": [

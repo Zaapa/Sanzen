@@ -227,9 +227,9 @@ public static class CombatCheck
 
         failures.AddRange(await PotionsHealAndAreConsumed(host, main, testPlay, carried, potion, hurt));
 
-        // Il nemico a vita zero: EnemyKilled dà l'esperienza, poi l'animazione e la sparizione.
+        // Il nemico a vita zero: EnemyKilled non dà esperienza (SNZ-348), poi l'animazione e la sparizione.
         var progression = main.Simulation.State.Progression;
-        var experience = progression.ProgressOf(characterId).Experience;
+        var before = progression.ProgressOf(characterId);
         await host.ToSignal(host.GetTree(), SceneTree.SignalName.PhysicsFrame);
         for (var swing = 0; swing < 100 && !enemy.Health.IsDead; swing++)
         {
@@ -237,18 +237,16 @@ public static class CombatCheck
             testPlay.PlayerCombat.Attack();
         }
 
-        var gained = progression.ProgressOf(characterId).Experience - experience;
-        if (!enemy.Health.IsDead || gained != content.Parameters.Progression.ExperiencePerKill)
+        if (!enemy.Health.IsDead || progression.ProgressOf(characterId) != before)
         {
-            failures.Add($"combattimento: il nemico di prova morto {enemy.Health.IsDead} dà {gained} di esperienza, non {content.Parameters.Progression.ExperiencePerKill}");
+            failures.Add($"combattimento: il nemico di prova morto {enemy.Health.IsDead} cambia la crescita del personaggio");
         }
 
-        // L'esperienza dell'uccisione è già nel salvataggio, senza aspettare un altro salvataggio.
+        // L'uccisione salva subito la partita, senza aspettare un altro salvataggio.
         var afterKill = new CampaignStore(SaveLocation.OpenStorage(), content).Load(main.Campaign!.CampaignId);
-        var savedExperience = afterKill.IsSuccess ? afterKill.Value.Characters[0].Experience : -1;
-        if (savedExperience != progression.ProgressOf(characterId).Experience)
+        if (!afterKill.IsSuccess)
         {
-            failures.Add($"combattimento: dopo l'uccisione il salvataggio ha esperienza {savedExperience}, non {progression.ProgressOf(characterId).Experience}");
+            failures.Add($"combattimento: dopo l'uccisione la partita non si rilegge ({afterKill.Errors[0]})");
         }
 
         // Comincia a morire quando il colpo si vede arrivare.

@@ -34,13 +34,12 @@ public static class GameComposition
         var builder = SimulationBuilder.CreateStandard(content.Value);
         if (gameEvents is not null)
         {
-            builder.Subscribe<CharacterLeveledUp>(gameEvents.Raise);
             builder.Subscribe<CombatantDamaged>(gameEvents.Raise);
             builder.Subscribe<CombatantDodged>(gameEvents.Raise);
             builder.Subscribe<CombatantKnockedBack>(gameEvents.Raise);
             builder.Subscribe<CombatantHealed>(gameEvents.Raise);
 
-            // Dopo l'esperienza (sottoscritta in CreateStandard): chi salva trova già i valori nuovi.
+            // Dopo i conti di Sanzen.Core (sottoscritti in CreateStandard): chi salva trova già i valori nuovi.
             builder.Subscribe<EnemyKilled>(gameEvents.Raise);
 
             // SNZ-42: dopo chi conta il tempo della morte (in CreateStandard), così chi lascia il corpo trova già chi aspetta.

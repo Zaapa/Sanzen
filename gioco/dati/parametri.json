@@ -45,11 +45,7 @@
     "strikeTurnHoldSeconds": 0.7
   },
   "progression": {
-    "shareRadius": 15.0,
-    "experiencePerKill": 25,
-    "levelThresholds": [100, 250, 450, 700, 1000, 1350, 1750, 2200, 2700],
-    "maxHealthPerLevel": 10,
-    "damagePerLevel": 2
+    "shareRadius": 15.0
   },
   "inventory": {
     "width": 8,

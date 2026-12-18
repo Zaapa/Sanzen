@@ -7,6 +7,7 @@ using Godot;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Net.Protocol;
 using Sanzen.Core.Levels;
+using Sanzen.Core.Rules.Characters;
 using Sanzen.Core.Rules.Combat;
 using Sanzen.Core.Rules.Death;
 using Sanzen.Core.Rules.Inventory;
@@ -58,7 +59,7 @@ public partial class CombatProbe
         Check(await WaitUntil(() => Character(Elio)?.Inventory.Any(stack => stack.Item.ItemId == Coin) == true && IdOf(Elio) is { } id && Fighters.TryGet(id, out _), StepTimeoutSec),
             "Elio combatte e il suo rapporto, con le monete, è arrivato");
         var elio = Fighter(Elio);
-        var level = (Character(Elio)!.Level, Character(Elio)!.Experience);
+        var level = (Character(Elio)!.JobExperience, ClassBooks.Of(Character(Elio)!.Classes));
         var carried = Character(Elio)!.Inventory.Select(placed => placed.Item).Select(stack => stack.ItemInstanceId).Order().ToList();
 
         // SNZ-203: KO e rianimazione, prima della morte.
@@ -88,7 +89,7 @@ public partial class CombatProbe
         Check(elio.Health.IsDead, "Elio non rinasce prima del tempo");
         Check(await WaitUntil(() => !elio.Health.IsDead && Where(Elio).DistanceTo(bed) < 1f, 6),
             $"Elio rinasce al letto ({Where(Elio)}, letto {bed}), a vita {elio.Health.Current}/{elio.Health.Max}");
-        Check(elio.Health.Current == elio.Health.Max && (Character(Elio)!.Level, Character(Elio)!.Experience) == level, "a vita piena, col livello e l'esperienza di prima");
+        Check(elio.Health.Current == elio.Health.Max && Grown(Elio).Equals(level), "a vita piena, con la crescita di prima");
         Step("m-rinato", FormatPosition(bed));
         await KnockOutFulviaByTheCorpse();
         await WaitStep("m-fine-elio");
@@ -113,7 +114,7 @@ public partial class CombatProbe
         await Delay(1.5);
         Check(Where(Elio).DistanceTo(bed) < 1.5f && !elio.Health.IsDead && elio.Health.Current == elio.Health.Max, $"e ci resta, a vita piena ({Where(Elio)}, {elio.Health.Current}/{elio.Health.Max})");
         Check(Character(Elio)!.Inventory.Select(placed => placed.Item).Select(stack => $"{stack.ItemId.Value}×{stack.Quantity}").Order().SequenceEqual(carriedAgain)
-            && (Character(Elio)!.Level, Character(Elio)!.Experience) == level, "l'ospite tiene l'inventario, il livello e l'esperienza di Elio com'erano");
+            && Grown(Elio).Equals(level), "l'ospite tiene l'inventario e la crescita di Elio com'erano");
         Step("m-vuoto-fine", FormatPosition(bed));
         await WaitStep("m-vuoto-fine-elio");
         await WaitStep("m-vuoto-fine-fulvia");
@@ -282,7 +283,7 @@ public partial class CombatProbe
 
         // La rianima un compagno delle sole regole, accanto a lei, sull'orologio delle regole; poi se ne va.
         var content = simulation.Content;
-        var friend = PlayerCombatants.Create(Guid.NewGuid(), content.Classes.All[0], 1, EquipmentBonus.None, content.Parameters);
+        var friend = PlayerCombatants.Create(Guid.NewGuid(), content.Classes.All[0], EquipmentBonus.None, content.Parameters);
         Fighters.Add(friend);
         friend.MoveTo(fulvia.LocationId, fulvia.Position);
         var why = simulation.State.Knockouts.Hold(friend, fulvia, parameters);
@@ -320,4 +321,7 @@ public partial class CombatProbe
         await WaitStep("m-fulvia-rialzata");
         Check(await WaitUntil(() => !Own.Health.IsDown, 5), "rialzata dall'ospite, Fulvia torna in piedi");
     }
+
+    // SNZ-348: la crescita salvata di un personaggio, senza livello né esperienza: l'esperienza del job e le classi, confrontate per valore.
+    private (int JobExperience, ClassBook Classes) Grown(string name) => (Character(name)!.JobExperience, ClassBooks.Of(Character(name)!.Classes));
 }

@@ -11,9 +11,6 @@ namespace Sanzen.Boot;
 /// </summary>
 public sealed class GameEvents
 {
-    /// <summary>Un personaggio è salito di livello (T-014).</summary>
-    public event Action<CharacterLeveledUp>? CharacterLeveledUp;
-
     /// <summary>Qualcuno ha subito un colpo (T-018): il segnale sul colpito.</summary>
     public event Action<CombatantDamaged>? CombatantDamaged;
 
@@ -29,7 +26,7 @@ public sealed class GameEvents
     /// <summary>Qualcuno ha schivato un colpo (SNZ-113): il segno discreto su di lui.</summary>
     public event Action<CombatantDodged>? CombatantDodged;
 
-    /// <summary>Un nemico è stato ucciso (T-018): la scena salva la partita con l'esperienza appena data.</summary>
+    /// <summary>Un nemico è stato ucciso (T-018): la scena salva la partita col conto appena cambiato.</summary>
     public event Action<EnemyKilled>? EnemyKilled;
 
     internal void Raise(EnemyKilled kill) => EnemyKilled?.Invoke(kill);
@@ -75,8 +72,6 @@ public sealed class GameEvents
     internal void Raise(FloorReached reached) => QuestsCounted?.Invoke(reached.Present);
 
     internal void Raise(BossDefeated defeated) => QuestsCounted?.Invoke(defeated.Present);
-
-    internal void Raise(CharacterLeveledUp leveledUp) => CharacterLeveledUp?.Invoke(leveledUp);
 
     /// <summary>Il colpo è arrivato, a schermo.</summary>
     public void Land(CombatantDamaged damaged) => BlowLanded?.Invoke(damaged);

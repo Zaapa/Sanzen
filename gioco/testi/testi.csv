@@ -519,9 +519,6 @@ inventory.grade.masterwork,{item} · Capolavoro,{item} · Masterwork
 inventory.equip,Indossa,Equip
 inventory.drop,Lascia a terra,Drop
 inventory.give,Dai a un compagno vicino,Give to a nearby companion
-inventory.level,Liv. {level},Lv. {level}
-inventory.experience,Esp. {experience}/{next},XP {experience}/{next}
-inventory.experience_max,Esp. {experience} (max),XP {experience} (max)
 inventory.job_experience,{job} · Esp. {experience},{job} · XP {experience}
 inventory.max_health,Vita {value},Health {value}
 inventory.damage,Danno {value},Damage {value}

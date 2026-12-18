@@ -45,7 +45,17 @@ public partial class CombatProbe
         var classes = JsonNode.Parse(Godot.FileAccess.GetFileAsString($"{DataDirectory}/classi.json"))!.AsObject();
         foreach (var entry in classes["entries"]!.AsArray())
         {
-            if (entry!["tags"] is JsonArray tags && tags.Any(tag => tag?.GetValue<string>() == "ranged"))
+            // SNZ-348: un nodo dell'albero che sblocca un'abilità dei posti la tiene vuota finché non si sblocca; qui le prove vogliono i posti pieni
+            // da subito, quindi quei nodi sbloccano l'attacco base, che non sta in un posto.
+            foreach (var node in entry!["tree"] is JsonArray tree ? tree.OfType<JsonObject>() : [])
+            {
+                if (node["effect"] is JsonObject { } effect && effect["type"]?.GetValue<string>() == "ability")
+                {
+                    effect["ability"] = entry["basicAttack"]!.GetValue<string>();
+                }
+            }
+
+            if (entry["tags"] is JsonArray tags && tags.Any(tag => tag?.GetValue<string>() == "ranged"))
             {
                 continue; // la classe che tira tiene le sue frecce da incoccare (SNZ-301, CombatProbe.Arrows.cs)
             }

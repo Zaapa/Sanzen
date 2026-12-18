@@ -59,7 +59,7 @@ public sealed class AppearanceTests
 
         Assert.True(read.IsSuccess, string.Join("; ", read.Errors));
         Assert.Equal(Starting, read.Value.Characters[0].Appearance);
-        Assert.Equal(260, read.Value.Characters[0].Experience);
+        Assert.Equal("Aiko", read.Value.Characters[0].Name);
     }
 
     [Theory]
@@ -147,7 +147,7 @@ public sealed class AppearanceTests
     public void AReport_DoesNotChangeTheAppearance()
     {
         var campaign = SampleCampaigns.WithCharacter(Empty());
-        var reported = campaign.Characters[0] with { Appearance = Starting, Level = 1 };
+        var reported = campaign.Characters[0] with { Appearance = Starting, JobExperience = 1 };
 
         var updated = MemberCharacters.Report(campaign, SaveTestContent.Load(), SampleCampaigns.MemberId, reported).Value;
 

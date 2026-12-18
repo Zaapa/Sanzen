@@ -7,12 +7,10 @@ using Sanzen.Core.Events;
 namespace Sanzen.Core.Rules.Characters;
 
 /// <summary>
-/// Lo stato della crescita dei personaggi in partita (T-014), uno per simulazione dentro
-/// <c>GameState</c>: per ogni personaggio presente il livello, l'esperienza e dove si trova. Al nemico
-/// ucciso (<see cref="EnemyKilled"/>, sottoscritto in <c>SimulationBuilder</c>) dà l'esperienza a tutti i
-/// personaggi vicini, nell'ordine in cui sono entrati, e pubblica <see cref="CharacterLeveledUp"/> per chi
-/// sale di livello. Il livello e l'esperienza vengono dal salvataggio (<see cref="Track"/>) e ci tornano
-/// (<see cref="ProgressOf"/>).
+/// Lo stato della crescita dei personaggi in partita (T-014), uno per simulazione dentro <c>GameState</c>: per ogni personaggio presente la sua
+/// crescita (<see cref="CharacterProgress"/>: i punti e i nodi delle classi, l'esperienza del job) e dove si trova. Dalla SNZ-348 (ND-05) un
+/// nemico ucciso non dà più niente: i punti di classe arrivano a fine run (<see cref="OnClassRunEnded"/>) e dalle quest. La crescita viene dal
+/// salvataggio (<see cref="Track"/>) e ci torna (<see cref="ProgressOf"/>).
 /// </summary>
 public sealed class CharacterProgression
 {
@@ -23,11 +21,9 @@ public sealed class CharacterProgression
     /// <summary>I personaggi presenti, nell'ordine in cui sono entrati.</summary>
     public IReadOnlyList<Guid> Characters => _order;
 
-    /// <summary>Il personaggio <paramref name="characterId"/> entra in partita col livello e l'esperienza salvati.</summary>
+    /// <summary>Il personaggio <paramref name="characterId"/> entra in partita con la crescita salvata.</summary>
     public void Track(Guid characterId, CharacterProgress progress)
     {
-        ArgumentOutOfRangeException.ThrowIfLessThan(progress.Level, 1, nameof(progress));
-        ArgumentOutOfRangeException.ThrowIfNegative(progress.Experience, nameof(progress));
         ArgumentOutOfRangeException.ThrowIfNegative(progress.JobExperience, nameof(progress));
         if (!_progress.ContainsKey(characterId))
         {
@@ -49,15 +45,14 @@ public sealed class CharacterProgression
     }
 
     /// <summary>
-    /// Il personaggio è uscito: non è più vicino a niente, quindi non riceve esperienza. Il livello e l'esperienza
-    /// restano, e il salvataggio li scrive.
+    /// Il personaggio è uscito: non è più vicino a niente. La sua crescita resta, e il salvataggio la scrive.
     /// </summary>
     public void Leave(Guid characterId) => _places.Remove(characterId);
 
     /// <summary>L'ultimo posto detto dal gioco per il personaggio; <c>null</c> se non ne ha ancora detto uno.</summary>
     public CharacterPlace? PlaceOf(Guid characterId) => _places.TryGetValue(characterId, out var place) ? place : null;
 
-    /// <summary>Il livello e l'esperienza del personaggio presente <paramref name="characterId"/>.</summary>
+    /// <summary>La crescita del personaggio presente <paramref name="characterId"/>.</summary>
     public CharacterProgress ProgressOf(Guid characterId) =>
         _progress.TryGetValue(characterId, out var progress)
             ? progress
@@ -117,30 +112,6 @@ public sealed class CharacterProgression
         if (ended.Points > 0 && _progress.ContainsKey(ended.CharacterId))
         {
             AddClassPoints(ended.CharacterId, ended.Class, ended.Points);
-        }
-    }
-
-    /// <summary>L'esperienza di <paramref name="kill"/> ai personaggi vicini; un <see cref="CharacterLeveledUp"/> per chi sale.</summary>
-    public void OnEnemyKilled(EnemyKilled kill, ProgressionParameters parameters, Action<IDomainEvent> publish)
-    {
-        ArgumentNullException.ThrowIfNull(kill);
-        ArgumentNullException.ThrowIfNull(parameters);
-        ArgumentNullException.ThrowIfNull(publish);
-        foreach (var characterId in _order)
-        {
-            // Un personaggio di cui il gioco non ha ancora detto dove sia non è vicino a niente.
-            if (!_places.TryGetValue(characterId, out var place) || !Progression.SharesKill(place, kill, parameters))
-            {
-                continue;
-            }
-
-            var before = _progress[characterId];
-            var after = Progression.Gain(before, kill.Experience, parameters);
-            _progress[characterId] = after;
-            if (after.Level > before.Level)
-            {
-                publish(new CharacterLeveledUp(characterId, before.Level, after.Level));
-            }
         }
     }
 }

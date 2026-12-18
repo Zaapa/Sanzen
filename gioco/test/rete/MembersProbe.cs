@@ -10,7 +10,6 @@ using Sanzen.Boot;
 using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Data.Registries;
-using Sanzen.Core.Events;
 using Sanzen.Core.Net.Protocol;
 using Sanzen.Core.Rules.Combat;
 using Sanzen.Core.Rules.Inventory;
@@ -177,7 +176,7 @@ public partial class MembersProbe : Node
         var bruna = onDisk?.Characters.FirstOrDefault(character => character.Name == "Bruna");
         Check(seats.Count == 2 && aldo is not null && bruna is not null
               && seats.Select(seat => seat.MemberId).Order().SequenceEqual(new[] { aldo.MemberId, bruna.MemberId }.Order())
-              && aldo.CharacterClass.Value == "archer" && aldo.Level == 1,
+              && aldo.CharacterClass.Value == "archer" && (aldo.Classes ?? []).Count == 0,
             $"i due membri nuovi hanno creato il loro personaggio, legato al loro memberId e salvato: {Describe(onDisk)}");
         if (aldo is null || bruna is null)
         {
@@ -190,15 +189,12 @@ public partial class MembersProbe : Node
         Check(Load(main, campaignId) is { } looks && LookOf(looks, AldoName) == ExpectedLook(main, AldoName) && LookOf(looks, BrunaName) == ExpectedLook(main, BrunaName),
             $"su disco l'aspetto scelto da Aldo, e quello di partenza a Bruna che ne ha mandato uno che non esiste: {LookOf(Load(main, campaignId)!, BrunaName)}");
 
-        // L'esperienza la dà l'ospite (SNZ-92): un nemico muore accanto ad Aldo, che si è spostato, finché sale.
+        // La crescita la dà l'ospite (SNZ-92): Aldo, che si è spostato, riceve dei punti della sua classe (SNZ-348: niente più esperienza).
         var aldoSeat = seats.First(seat => seat.MemberId == aldo.MemberId);
         var sync = Play!.GetNode<MatchSync>("Match");
         await WaitUntil(() => sync.PositionOf(aldoSeat.PeerId) is { } at && at.DistanceTo(PointOf(_main!.Places.BaseCamp)) > FarFromBaseCamp, 30);
         var simulation = main.Simulation!;
-        for (var kill = 0; kill < 10 && simulation.State.Progression.ProgressOf(aldo.CharacterId).Level < 2 && sync.PositionOf(aldoSeat.PeerId) is { } near; kill++)
-        {
-            simulation.Events.Publish(new EnemyKilled(Camp, new(near.X, near.Y, near.Z), simulation.Content.Parameters.Progression.ExperiencePerKill));
-        }
+        simulation.State.Progression.AddClassPoints(aldo.CharacterId, aldo.CharacterClass, GivenPoints);
 
         // Aldo esce: sparisce per gli altri, e il suo personaggio è salvato come l'ha lasciato.
         var aldoPeer = seats.First(seat => seat.MemberId == aldo.MemberId).PeerId;
@@ -216,11 +212,11 @@ public partial class MembersProbe : Node
         Check(!match.Avatars.ContainsKey(aldoPeer), $"la pedina di Aldo (peer {aldoPeer}) è tolta");
         var left = ReadState(_options.Require("aldo-file"));
         var saved = Load(main, campaignId)?.Characters.FirstOrDefault(character => character.CharacterId == aldo.CharacterId);
-        Check(left is not null && saved is not null && saved.Level == left.Level && saved.Experience == left.Experience && left.Level >= 2
+        Check(left is not null && saved is not null && PointsOf(saved) == left.Points && left.Points >= GivenPoints
               && Stacks(saved).SequenceEqual(left.Inventory) && left.Inventory.Length > 0
               && saved.Location.LocationId == Town
               && PointOf(saved.Location).DistanceTo(new Vector3(left.X, left.Y, left.Z)) < PositionTolerance,
-            $"Aldo è salvato come l'ha lasciato: su disco livello {saved?.Level}, esperienza {saved?.Experience}, {saved?.Inventory.Count} pile, in {saved?.Location}; lui diceva livello {left?.Level}, esperienza {left?.Experience}, {left?.Inventory.Length} pile, in ({left?.X:0.00}, {left?.Y:0.00}, {left?.Z:0.00})");
+            $"Aldo è salvato come l'ha lasciato: su disco {(saved is null ? 0 : PointsOf(saved))} punti, {saved?.Inventory.Count} pile, in {saved?.Location}; lui diceva {left?.Points} punti, {left?.Inventory.Length} pile, in ({left?.X:0.00}, {left?.Y:0.00}, {left?.Z:0.00})");
         var moveRejections = 0;
         match.MoveRejected += _ => moveRejections++;
         WriteAtomically(statusFile, "aldo-uscito");
@@ -316,8 +312,8 @@ public partial class MembersProbe : Node
             var state = ReadState(_options.Require("state-file"));
             var mine = main.Campaign?.Characters.FirstOrDefault();
             Check(main.JoinCreation is null && Play?.Play is not null && mine is not null && mine.Name == name && state is not null
-                  && mine.Level == state.Level && mine.Experience == state.Experience && Stacks(mine).SequenceEqual(state.Inventory),
-                $"rientrando ritrova il suo personaggio senza crearlo: {mine?.Name}, livello {mine?.Level}, esperienza {mine?.Experience}, {mine?.Inventory.Count} pile (uscito con livello {state?.Level}, esperienza {state?.Experience}, {state?.Inventory.Length} pile)");
+                  && PointsOf(mine) == state.Points && Stacks(mine).SequenceEqual(state.Inventory),
+                $"rientrando ritrova il suo personaggio senza crearlo: {mine?.Name}, {(mine is null ? 0 : PointsOf(mine))} punti, {mine?.Inventory.Count} pile (uscito con {state?.Points} punti, {state?.Inventory.Length} pile)");
             var here = Play!.Player.GlobalPosition;
             await Delay(0.5);
             var after = Play!.Player.GlobalPosition;
@@ -518,7 +514,7 @@ public partial class MembersProbe : Node
 
         await WaitUntil(() => Play?.Play is not null, 30);
         var mine = main.Campaign?.Characters.FirstOrDefault();
-        Check(Play?.Play is not null && main.JoinCreation is null && mine is not null && mine.Name == name && mine.Level == 1 && mine.MemberId == main.Session.MemberId,
+        Check(Play?.Play is not null && main.JoinCreation is null && mine is not null && mine.Name == name && (mine.Classes ?? []).Count == 0 && mine.MemberId == main.Session.MemberId,
             $"«Crea»: l'ospite ha creato il personaggio {mine?.Name} ({mine?.CharacterClass}) e lo si gioca");
         Check(freeWhileCreating && pointer.Captured, $"il puntatore è libero creando il personaggio ({freeWhileCreating}) e poi lo prende il gioco ({pointer.Captured})");
         Check(Play!.Player.GlobalPosition.DistanceTo(PointOf(_main!.Places.BaseCamp)) < PositionTolerance,
@@ -528,7 +524,7 @@ public partial class MembersProbe : Node
 
     private async Task PlayAndLeave(Main main)
     {
-        // Si muove, prende dall'ospite l'esperienza di un nemico ucciso lì vicino, riempie l'inventario: ogni cambio va all'ospite.
+        // Si muove, prende dall'ospite i punti della sua classe, riempie l'inventario: ogni cambio va all'ospite.
         var play = Play!;
         play.GetNode<ThirdPersonCamera>("ThirdPersonCamera").SetLook(LeaverLook, -0.2f);
         Input.ActionPress(MoveRight);
@@ -536,8 +532,9 @@ public partial class MembersProbe : Node
         Input.ActionRelease(MoveRight);
         await Delay(0.5);
         Check(!play.SimulateKillNearby(), "sul client il comando di prova «nemico ucciso» non fa niente");
-        var risen = await WaitUntil(() => main.Simulation!.State.Progression.ProgressOf(play.Play!.CharacterId).Level >= 2, 20);
-        Check(risen, "il livello sale quando lo dice l'ospite");
+        var characterClass = play.Play!.Carried!.CharacterClass.Id;
+        var risen = await WaitUntil(() => main.Simulation!.State.Progression.ProgressOf(play.Play!.CharacterId).Book.Of(characterClass).Points >= GivenPoints, 20);
+        Check(risen, "i punti della classe arrivano quando lo dice l'ospite");
 
         var content = main.Simulation!.Content;
         var carried = play.Play!.Carried!;
@@ -550,8 +547,8 @@ public partial class MembersProbe : Node
         carried.Inventory.Set(0, null);
         var mine = carried.WriteTo(main.Campaign!.Characters[0]);
         var position = play.Player.GlobalPosition;
-        WriteAtomically(_options.Require("state-file"), JsonSerializer.Serialize(new LeftState(mine.Level, mine.Experience, [.. Stacks(mine)], position.X, position.Y, position.Z)));
-        Log($"esce con livello {mine.Level}, esperienza {mine.Experience}, {mine.Inventory.Count} pile, in ({position.X:0.00}, {position.Y:0.00}, {position.Z:0.00})");
+        WriteAtomically(_options.Require("state-file"), JsonSerializer.Serialize(new LeftState(PointsOf(mine), [.. Stacks(mine)], position.X, position.Y, position.Z)));
+        Log($"esce con {PointsOf(mine)} punti, {mine.Inventory.Count} pile, in ({position.X:0.00}, {position.Y:0.00}, {position.Z:0.00})");
 
         // Esce dal menu in partita, che non ha fermato niente.
         main.OpenGameMenu();
@@ -673,7 +670,13 @@ public partial class MembersProbe : Node
 
     // ---------------------------------------------------------------- comuni
 
-    private sealed record LeftState(int Level, int Experience, string[] Inventory, float X, float Y, float Z);
+    private sealed record LeftState(int Points, string[] Inventory, float X, float Y, float Z);
+
+    /// <summary>I punti che l'ospite dà ad Aldo (SNZ-348: la crescita è solo a punti di classe).</summary>
+    private const int GivenPoints = 2;
+
+    /// <summary>I punti non spesi della classe del personaggio salvato.</summary>
+    private static int PointsOf(CampaignCharacter character) => ClassBooks.Of(character.Classes).Of(character.CharacterClass).Points;
 
     private static Vector3 PointOf(LeftState state) => new(state.X, state.Y, state.Z);
 
@@ -695,7 +698,7 @@ public partial class MembersProbe : Node
 
     private static string Describe(Campaign? campaign) => campaign is null
         ? "partita non letta"
-        : string.Join(", ", campaign.Characters.Select(character => $"{character.Name} ({character.CharacterClass}, livello {character.Level}, membro {character.MemberId:D})"));
+        : string.Join(", ", campaign.Characters.Select(character => $"{character.Name} ({character.CharacterClass}, membro {character.MemberId:D})"));
 
     /// <summary>La partita salvata dell'ospite, col suo personaggio (il membro di questo PC).</summary>
     private static void CreateCampaign()

@@ -29,8 +29,8 @@ namespace Sanzen.World;
 /// personaggio di questo PC (<see cref="Bind"/>), dice a Sanzen.Core dove si trova a ogni passo di fisica
 /// e mostra l'avviso «Livello N» (T-014). Solo qui, e solo in una build di debug (l'editor) o col
 /// parametro <see cref="DebugCommandsArgument"/> dopo <c>--</c>, il tasto F9 è un comando di prova:
-/// simula un nemico ucciso sul punto del personaggio, con l'esperienza di base di <c>parametri.json</c>,
-/// e salva la partita. Nessuna regola: l'esperienza la distribuisce Sanzen.Core.
+/// simula un nemico ucciso sul punto del personaggio, e salva la partita. Nessuna regola: l'uccisione la conta Sanzen.Core (la run,
+/// SNZ-347; esperienza non ce n'è più, SNZ-348).
 /// <para>
 /// T-018: col personaggio arriva il suo combattente di Sanzen.Core (classe, livello ed equipaggiamento come
 /// fonti delle statistiche, <see cref="PlayerCombatants"/>), che attacca e beve le pozioni
@@ -436,8 +436,8 @@ public partial class TestPlay : Node3D
     }
 
     /// <summary>
-    /// Il comando di prova: un nemico ucciso sul punto del personaggio, con l'esperienza di base
-    /// (<c>progression.experiencePerKill</c>), poi il salvataggio. Vero se la partita si è salvata.
+    /// Il comando di prova: un nemico ucciso sul punto del personaggio (conta nella run, SNZ-347; non dà esperienza, SNZ-348), poi il
+    /// salvataggio. Vero se la partita si è salvata.
     /// </summary>
     public bool SimulateKillNearby()
     {
@@ -448,22 +448,17 @@ public partial class TestPlay : Node3D
         }
 
         ReportPlace();
-        var parameters = play.Simulation.Content.Parameters;
         _lastKillSave = null;
-        play.Simulation.Events.Publish(new EnemyKilled(_places?.NameAt(Player.GlobalPosition) ?? play.LocationId, ToCore(Player.GlobalPosition), parameters.Progression.ExperiencePerKill));
+        play.Simulation.Events.Publish(new EnemyKilled(_places?.NameAt(Player.GlobalPosition) ?? play.LocationId, ToCore(Player.GlobalPosition)));
 
-        var progress = play.Simulation.State.Progression.ProgressOf(play.CharacterId);
-        var bonus = Progression.Bonus(progress.Level, parameters.Progression);
         var saved = _lastKillSave ?? play.Save();
-        GD.Print(string.Create(CultureInfo.InvariantCulture,
-            $"[Sanzen] comando di prova: nemico ucciso; livello {progress.Level}, esperienza {progress.Experience}, vita massima {Progression.MaxHealth(progress.Level, parameters.Player, parameters.Progression)}, danno +{bonus.Damage}; {(saved.IsSuccess ? "partita salvata" : $"partita NON salvata ({saved.Errors[0]})")}"));
+        GD.Print($"[Sanzen] comando di prova: nemico ucciso; {(saved.IsSuccess ? "partita salvata" : $"partita NON salvata ({saved.Errors[0]})")}");
         return saved.IsSuccess;
     }
 
     /// <summary>
-    /// Un nemico ucciso (dal combattimento o dal comando di prova): l'esperienza l'ha già data Sanzen.Core, che
-    /// riceve l'evento prima di questa scena; qui la partita si salva subito, così l'esperienza non resta solo
-    /// in memoria.
+    /// Un nemico ucciso (dal combattimento o dal comando di prova): Sanzen.Core l'ha già contato nella run, perché riceve l'evento prima di
+    /// questa scena; qui la partita si salva subito, così il conto non resta solo in memoria.
     /// </summary>
     private void OnEnemyKilled(EnemyKilled kill)
     {
@@ -491,7 +486,7 @@ public partial class TestPlay : Node3D
         var content = play.Simulation.Content;
         _itemRules = new ItemRules(content.Items, content.Parameters.Inventory, Guid.NewGuid);
         var progress = play.Simulation.State.Progression.ProgressOf(play.CharacterId);
-        var combatant = PlayerCombatants.Create(play.CharacterId, carried.CharacterClass, progress.Level, _itemRules.BonusOf(carried.Equipment), content.Parameters, progress.Book, ClassOf(content));
+        var combatant = PlayerCombatants.Create(play.CharacterId, carried.CharacterClass, _itemRules.BonusOf(carried.Equipment), content.Parameters, progress.Book, ClassOf(content));
         combatant.Protect(play.ProtectionSeconds);
         play.Simulation.State.Combat.Add(combatant);
         Player.GetNode<Hurtbox>("Hurtbox").Combatant = combatant;
@@ -678,7 +673,7 @@ public partial class TestPlay : Node3D
             Player.Animator.ShowHealth(health, most);
             // SNZ-345: anche i potenziamenti sbloccati nell'albero della classe con cui gioca.
             var progress = play.Simulation.State.Progression.ProgressOf(play.CharacterId);
-            PlayerCombatants.Refresh(combatant, progress.Level, _itemRules.BonusOf(carried.Equipment), play.Simulation.Content.Parameters.Progression, carried.CharacterClass, progress.Book, ClassOf(play.Simulation.Content));
+            PlayerCombatants.Refresh(combatant, _itemRules.BonusOf(carried.Equipment), carried.CharacterClass, progress.Book, ClassOf(play.Simulation.Content));
         }
     }
 

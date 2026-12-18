@@ -31,7 +31,7 @@ public sealed class ClassAbilityTests
         Assert.False(_player.Abilities.IsSlotted(Strike));
         Assert.Contains(Burst, _player.Abilities.Abilities);
         Assert.Null(_simulation.Abilities.WhyNot(_player, Brace));
-        Assert.Empty(PlayerCombatants.Create(Id(3), Plain, 1, EquipmentBonus.None, Content.Parameters).Abilities.Slotted);
+        Assert.Empty(PlayerCombatants.Create(Id(3), Plain, EquipmentBonus.None, Content.Parameters).Abilities.Slotted);
     }
 
     [Fact]

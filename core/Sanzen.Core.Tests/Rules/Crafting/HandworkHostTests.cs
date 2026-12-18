@@ -210,7 +210,7 @@ public class HandworkHostTests
         Assert.Equal((crafter, 20), (made.CrafterId, made.Experience));
 
         var progression = new CharacterProgression();
-        progression.Track(crafter, new CharacterProgress(1, 0, 5));
+        progression.Track(crafter, new CharacterProgress(5));
         progression.OnItemCrafted(made, Content.Parameters.Crafting);
         Assert.Equal(25, progression.ProgressOf(crafter).JobExperience);
     }

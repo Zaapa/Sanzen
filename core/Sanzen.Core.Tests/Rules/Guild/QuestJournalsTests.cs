@@ -306,7 +306,7 @@ public class QuestJournalsTests
         simulation.State.Progression.Track(Aiko, CharacterProgress.Start);
         simulation.State.Progression.MoveTo(Aiko, new CharacterPlace("primo_dungeon/piano_4", Vector3.Zero));
 
-        simulation.Events.Publish(new EnemyKilled("primo_dungeon/piano_4", Vector3.Zero, 10) { Species = new SpeciesId("pit_grub"), Stage = new StageId("base") });
+        simulation.Events.Publish(new EnemyKilled("primo_dungeon/piano_4", Vector3.Zero) { Species = new SpeciesId("pit_grub"), Stage = new StageId("base") });
         simulation.Deeds.Descend("primo_dungeon/piano_4", "primo_dungeon/piano_5");
 
         Assert.Equal(1, Count(simulation.State.Quests, Aiko, PitGrubs));

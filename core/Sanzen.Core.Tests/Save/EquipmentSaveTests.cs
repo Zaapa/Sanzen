@@ -50,7 +50,7 @@ public sealed class EquipmentSaveTests
 
         Assert.True(read.IsSuccess, string.Join("; ", read.Errors));
         var character = Assert.Single(read.Value.Characters);
-        Assert.Equal((CampaignEquipment.Empty, 3, 260), (character.Equipment, character.Level, character.Experience));
+        Assert.Equal(CampaignEquipment.Empty, character.Equipment);
         Assert.Equal(2, character.Inventory.Count);
     }
 
