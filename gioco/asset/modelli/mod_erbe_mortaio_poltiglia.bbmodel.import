@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bvacrpm45vgk4"
+path="res://.godot/imported/mod_erbe_mortaio_poltiglia.bbmodel-c37a92d6374af37aada0bd300e16f178.scn"
+
+[deps]
+
+source_file="res://asset/modelli/mod_erbe_mortaio_poltiglia.bbmodel"
+dest_files=["res://.godot/imported/mod_erbe_mortaio_poltiglia.bbmodel-c37a92d6374af37aada0bd300e16f178.scn"]
+
+[params]
+

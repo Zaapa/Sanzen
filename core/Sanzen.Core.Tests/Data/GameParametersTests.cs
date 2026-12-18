@@ -396,7 +396,7 @@ public class GameParametersTests
         Assert.Equal([0, 50, 75, 92], crafting.GradeMinScores);
         Assert.Equal([new SmeltSavingParameters(75, 0.15), new SmeltSavingParameters(95, 0.30)], crafting.SmeltSavings);
         var handwork = crafting.Handwork;
-        Assert.Equal((1.0, 2.0, 60), (handwork.StepSeconds, handwork.ResultSeconds, handwork.GoodScore));
+        Assert.Equal((1.0, 1.5, 2.0, 60), (handwork.StepSeconds, handwork.NoticeSeconds, handwork.ResultSeconds, handwork.GoodScore));
         Assert.Equal((8.0, 0.12, 0.18, 0.40, 0.7, 1), (handwork.Smelt.BellowsSeconds, handwork.Smelt.HeatPerPress, handwork.Smelt.HeatLossPerSecond, handwork.Smelt.PourPerSecond, handwork.Smelt.BandShare, handwork.Smelt.Weight));
         Assert.Equal([0.55, 0.75], handwork.Smelt.Band);
         Assert.Equal([0.85, 1.0], handwork.Smelt.PourGood);
@@ -404,6 +404,81 @@ public class GameParametersTests
         Assert.Equal(new HandworkHammerParameters(1.0, 0.5, 0.08, 0.18, 2), handwork.Hammer);
         Assert.Equal((4.0, 0.4, 0.5, 1.5, 0.7, 1), (handwork.Quench.CoolSeconds, handwork.Quench.PerfectSeconds, handwork.Quench.GoodSeconds, handwork.Quench.HoldSeconds, handwork.Quench.TimingShare, handwork.Quench.Weight));
         Assert.Equal(new HandworkSequenceParameters(1.0, 0.3, 0.5, 1), handwork.Sequence);
+    }
+
+    // SNZ-281: i numeri dell'alchimista (MINIGIOCO_ALCHIMISTA §6.3) e quelli dei gradi delle pozioni (§5.1).
+    [Fact]
+    public void Load_RealRepositoryCrafting_HasTheAlchemistNumbersOfTheDesign()
+    {
+        var result = ContentLoader.Load(new DirectoryContentSource(RepositoryPaths.GameData));
+
+        Assert.True(result.IsSuccess, string.Join("\n", result.Errors));
+        var crafting = result.Value.Parameters.Crafting;
+        Assert.Equal([new SmeltSavingParameters(75, 0.15), new SmeltSavingParameters(95, 0.30)], crafting.GrindSavings);
+        Assert.Equal([0.0, 0.0, 0.5, 1.0], crafting.ExtraBottleChance);
+        var handwork = crafting.Handwork;
+        Assert.Equal(new HandworkGrindParameters(0.8, 0.08, 0.18, 1.0, 3, 1), handwork.Grind);
+        var brew = handwork.Brew;
+        Assert.Equal((14.0, 0.10, 0.12, 0.5, 2), (brew.StageSeconds, brew.HeatPerPress, brew.HeatLossPerSecond, brew.HeatShare, brew.Weight));
+        Assert.Equal([0.30, 0.50], brew.Bands.Low);
+        Assert.Equal([0.50, 0.70], brew.Bands.Medium);
+        Assert.Equal([0.70, 0.90], brew.Bands.High);
+        Assert.Equal([0.8, 1.4], brew.StirTurnsPerSecond);
+        Assert.Equal(3, brew.Colors.Count);
+        var distill = handwork.Distill;
+        Assert.Equal([2.0, 4.0], distill.HeadSeconds);
+        Assert.Equal((5.0, 0.4, 1.0, 3.0, 0.40, 0.35, 1), (distill.HeartSeconds, distill.CutPerfect, distill.CutGood, distill.CutTimeout, distill.FillPerSecond, distill.CutShare, distill.Weight));
+        Assert.Equal([0.85, 1.0], distill.FillGood);
+        Assert.Equal([0.92, 1.0], distill.FillPerfect);
+        var grades = result.Value.Parameters.Inventory.Grades;
+        Assert.Equal([1.0, 1.2, 1.4, 1.6], grades.PotionPower);
+        Assert.Equal([1.0, 1.25, 1.5, 2.0], grades.PotionDuration);
+    }
+
+    [Theory]
+    [InlineData("\"extraBottleChance\": [0.0, 0.0, 0.5, 1.0]", "\"extraBottleChance\": [0.0, 0.5, 1.0]", "crafting.extraBottleChance")]
+    [InlineData("\"extraBottleChance\": [0.0, 0.0, 0.5, 1.0]", "\"extraBottleChance\": [0.0, 0.0, 0.5, 1.5]", "crafting.extraBottleChance[3]")]
+    [InlineData("\"extraBottleChance\": [0.0, 0.0, 0.5, 1.0]", "\"extraBottleChance\": [0.0, 0.6, 0.5, 1.0]", "crafting.extraBottleChance[2]")]
+    [InlineData("{\"minScore\": 95, \"share\": 0.30}", "{\"minScore\": 95, \"share\": 0.40}", "crafting.grindSavings[1].share")]
+    [InlineData("{\"minScore\": 75, \"share\": 0.15}", "{\"minScore\": 0, \"share\": 0.15}", "crafting.grindSavings[0].minScore")]
+    [InlineData("\"good\": 0.18, \"pourSeconds\"", "\"good\": 0.5, \"pourSeconds\"", "crafting.handwork.grind.good")]
+    [InlineData("\"pourSeconds\": 1.0", "\"pourSeconds\": 0", "crafting.handwork.grind.pourSeconds")]
+    [InlineData("\"stages\": 3", "\"stages\": 0", "crafting.handwork.grind.stages")]
+    [InlineData("\"medium\": [0.50, 0.70]", "\"medium\": [0.70, 0.50]", "crafting.handwork.brew.bands.medium")]
+    [InlineData("\"high\": [0.70, 0.90]", "\"high\": [0.70, 1.10]", "crafting.handwork.brew.bands.high")]
+    [InlineData("\"stirTurnsPerSecond\": [0.8, 1.4]", "\"stirTurnsPerSecond\": [0, 1.4]", "crafting.handwork.brew.stirTurnsPerSecond")]
+    [InlineData("\"heatShare\": 0.5", "\"heatShare\": 1.5", "crafting.handwork.brew.heatShare")]
+    [InlineData("\"stageSeconds\": 14.0", "\"stageSeconds\": -1", "crafting.handwork.brew.stageSeconds")]
+    [InlineData("\"headSeconds\": [2.0, 4.0]", "\"headSeconds\": [4.0, 2.0]", "crafting.handwork.distill.headSeconds")]
+    [InlineData("\"cutGood\": 1.0", "\"cutGood\": 0.3", "crafting.handwork.distill.cutGood")]
+    [InlineData("\"cutTimeout\": 3.0", "\"cutTimeout\": 1.0", "crafting.handwork.distill.cutTimeout")]
+    [InlineData("\"heartSeconds\": 5.0", "\"heartSeconds\": 0.5", "crafting.handwork.distill.heartSeconds")]
+    [InlineData("\"fillPerfect\": [0.92, 1.0]", "\"fillPerfect\": [0.80, 1.0]", "crafting.handwork.distill.fillPerfect")]
+    [InlineData("\"cutShare\": 0.35", "\"cutShare\": 0.6", "crafting.handwork.distill.cutShare")]
+    [InlineData("\"potionPower\": [1.0, 1.2, 1.4, 1.6]", "\"potionPower\": [0.9, 1.2, 1.4, 1.6]", "inventory.grades.potionPower[0]")]
+    [InlineData("\"potionDuration\": [1.0, 1.25, 1.5, 2.0]", "\"potionDuration\": [1.0, 1.25, 1.5]", "inventory.grades.potionDuration")]
+    [InlineData("\"potionDuration\": [1.0, 1.25, 1.5, 2.0]", "\"potionDuration\": [1.0, 1.5, 1.25, 2.0]", "inventory.grades.potionDuration[2]")]
+    public void Load_AlchemistNumbersNotValid_AreOutOfRangeNamingTheirPath(string valid, string wrong, string field)
+    {
+        var text = TestParameters.Valid.Replace(valid, wrong, StringComparison.Ordinal);
+        Assert.NotEqual(TestParameters.Valid, text);
+
+        var error = Assert.Single(LoadErrors(text));
+
+        Assert.Equal((Parameters, field, ContentErrorCodes.OutOfRange), (error.File, error.Field, error.Code));
+    }
+
+    [Theory]
+    [InlineData("\"colors\": [\"#5a8a3a\", \"#a0702e\", \"#c8402e\"]", "\"colors\": [\"#5a8a3a\", \"#a0702e\"]")]
+    [InlineData("\"colors\": [\"#5a8a3a\", \"#a0702e\", \"#c8402e\"]", "\"colors\": [\"#5a8a3a\", \"#a0702e\", \"rosso\"]")]
+    public void Load_BrewColorsNotThreeColors_AreInvalid(string valid, string wrong)
+    {
+        var text = TestParameters.Valid.Replace(valid, wrong, StringComparison.Ordinal);
+        Assert.NotEqual(TestParameters.Valid, text);
+
+        var error = Assert.Single(LoadErrors(text));
+
+        Assert.Equal((Parameters, "crafting.handwork.brew.colors", ContentErrorCodes.InvalidValue), (error.File, error.Field, error.Code));
     }
 
     [Theory]
@@ -417,14 +492,15 @@ public class GameParametersTests
     [InlineData("{ \"minScore\": 75, \"share\": 0.15 }", "{ \"minScore\": 0, \"share\": 0.15 }", "crafting.smeltSavings[0].minScore")]
     [InlineData("\"goodScore\": 60", "\"goodScore\": 100", "crafting.handwork.goodScore")]
     [InlineData("\"stepSeconds\": 1.0", "\"stepSeconds\": 0", "crafting.handwork.stepSeconds")]
+    [InlineData("\"noticeSeconds\": 1.5", "\"noticeSeconds\": 0", "crafting.handwork.noticeSeconds")]
     [InlineData("\"band\": [0.55, 0.8]", "\"band\": [0.8, 0.55]", "crafting.handwork.smelt.band")]
     [InlineData("\"band\": [0.55, 0.8]", "\"band\": [0.55, 1.2]", "crafting.handwork.smelt.band")]
     [InlineData("\"heatPerPress\": 0.12", "\"heatPerPress\": 0", "crafting.handwork.smelt.heatPerPress")]
     [InlineData("\"pourPerfect\": [0.92, 1.0]", "\"pourPerfect\": [0.80, 1.0]", "crafting.handwork.smelt.pourPerfect")]
     [InlineData("\"pourGood\": [0.85, 1.0]", "\"pourGood\": [0.85]", "crafting.handwork.smelt.pourGood")]
     [InlineData("\"bandShare\": 0.7", "\"bandShare\": 1.5", "crafting.handwork.smelt.bandShare")]
-    [InlineData("\"weight\": 2", "\"weight\": 0", "crafting.handwork.hammer.weight")]
-    [InlineData("\"good\": 0.18", "\"good\": 0.05", "crafting.handwork.hammer.good")]
+    [InlineData("\"good\": 0.18, \"weight\": 2", "\"good\": 0.18, \"weight\": 0", "crafting.handwork.hammer.weight")]
+    [InlineData("\"good\": 0.18, \"weight\": 2", "\"good\": 0.05, \"weight\": 2", "crafting.handwork.hammer.good")]
     [InlineData("\"strawSeconds\": 2.5", "\"strawSeconds\": 4.0", "crafting.handwork.quench.strawSeconds")]
     [InlineData("\"timingShare\": 0.7", "\"timingShare\": -0.1", "crafting.handwork.quench.timingShare")]
     [InlineData("\"perfectShare\": 0.5", "\"perfectShare\": 1.0", "crafting.handwork.sequence.perfectShare")]
@@ -645,6 +721,41 @@ public class GameParametersTests
         var error = Assert.Single(LoadErrors(text));
 
         Assert.Equal((Parameters, field, code), (error.File, error.Field, error.Code));
+    }
+
+    // SNZ-340 (ARCHITETTURA §12.4, M-4): i tetti degli aggiornamenti.
+    [Fact]
+    public void Load_ReadsTheUpdateLimits()
+    {
+        var updates = LoadParameters(TestParameters.Valid).Updates;
+
+        Assert.Equal(new UpdateParameters(524_288, 100, 1_000_000, 3_000_000_000, 3), updates);
+    }
+
+    [Fact]
+    public void Load_RealRepositoryUpdateLimits_AreThoseOfArchitecture124()
+    {
+        var result = ContentLoader.Load(new DirectoryContentSource(RepositoryPaths.GameData));
+
+        Assert.True(result.IsSuccess, string.Join("\n", result.Errors));
+        Assert.Equal(new UpdateParameters(1_048_576, 4096, 1_073_741_824, 2_147_483_648, 2), result.Value.Parameters.Updates);
+    }
+
+    [Theory]
+    [InlineData("\"maxManifestBytes\": 524288", "\"maxManifestBytes\": 0", "aggiornamenti.maxManifestBytes")]
+    [InlineData("\"maxFiles\": 100", "\"maxFiles\": -1", "aggiornamenti.maxFiles")]
+    [InlineData("\"maxFileBytes\": 1000000", "\"maxFileBytes\": 0", "aggiornamenti.maxFileBytes")]
+    [InlineData("\"maxFileBytes\": 1000000", "\"maxFileBytes\": 3000000001", "aggiornamenti.maxFileBytes")]
+    [InlineData("\"maxTotalBytes\": 3000000000", "\"maxTotalBytes\": 0", "aggiornamenti.maxTotalBytes")]
+    [InlineData("\"freeSpaceFactor\": 3", "\"freeSpaceFactor\": 0", "aggiornamenti.freeSpaceFactor")]
+    public void Load_UpdateLimitNotValid_IsAnErrorNamingItsPath(string valid, string wrong, string field)
+    {
+        var text = TestParameters.Valid.Replace(valid, wrong, StringComparison.Ordinal);
+        Assert.NotEqual(TestParameters.Valid, text);
+
+        var error = Assert.Single(LoadErrors(text));
+
+        Assert.Equal((Parameters, field, ContentErrorCodes.OutOfRange), (error.File, error.Field, error.Code));
     }
 
     // SNZ-92: la portata in più della mischia per chi non è l'ospite, provvisoria a mezzo metro.

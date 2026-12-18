@@ -61,9 +61,14 @@ public static class NetProtocol
     /// <see cref="HandworkAbort"/>, 35, <see cref="HandworkAnswer"/>, 36, <see cref="HandworkBusy"/>, 37, e le RPC dei gesti che vedono gli
     /// altri, due numeri: il gesto e il suo esito), 41;
     /// quella degli stati sul combattente (SNZ-298: <see cref="StatusUpdate"/>, 38, e la RPC che lo porta, e il colpo della bruciatura in
-    /// <see cref="HealthUpdate.Burn"/>), 42.
+    /// <see cref="HealthUpdate.Burn"/>), 42;
+    /// quella dell'albero della classe (SNZ-345: <see cref="ClassNodeRequest"/>, 39, <see cref="ClassNodeAnswer"/>, 40, e le RPC che li portano,
+    /// e le classi in <see cref="NetCharacter.Classes"/> e <see cref="ProgressUpdate.Classes"/>), 43;
+    /// quella del lavoro a mano dell'alchimista (SNZ-283: la mescolata del calderone in <see cref="NetHandworkPhase.StirSeconds"/>, le boccette
+    /// in più in <see cref="HandworkAnswer.ExtraProducts"/>, i gesti del mortaio e dell'alambicco e le RPC degli stadi del calderone col loro
+    /// colore), 44.
     /// </summary>
-    public const int Version = 42;
+    public const int Version = 44;
 
     /// <summary>La porta UDP di default su cui l'ospite ascolta e che apre sul router.</summary>
     public const int DefaultPort = 27450;

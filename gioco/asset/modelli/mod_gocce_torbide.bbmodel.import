@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://btea5nqvanu7o"
+path="res://.godot/imported/mod_gocce_torbide.bbmodel-4edf21d2a61993da205febaca241ce35.scn"
+
+[deps]
+
+source_file="res://asset/modelli/mod_gocce_torbide.bbmodel"
+dest_files=["res://.godot/imported/mod_gocce_torbide.bbmodel-4edf21d2a61993da205febaca241ce35.scn"]
+
+[params]
+

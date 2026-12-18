@@ -1,10 +1,16 @@
 {
   "entries": [
     { "id": "warrior", "visual": "warrior", "showsWeapon": true, "tags": ["melee"], "basicAttack": "basic_strike", "abilities": ["whirlwind", "guardian_leap"],
+      "tree": [
+        { "id": "tough_skin", "cost": 1, "effect": { "type": "modifier", "stat": "max_health", "kind": "add", "value": 10 } },
+        { "id": "leap_drill", "cost": 2, "requires": ["tough_skin"], "effect": { "type": "ability", "ability": "guardian_leap" } } ],
       "stamina": { "max": 100, "perSecond": 20 },
       "guard": { "arcDegrees": 120, "reduction": 0.7, "staminaPerBlock": 25, "paceShare": 0.5,
         "parrySeconds": 0.25, "parryRearmSeconds": 0.5, "raiseSeconds": 0.15, "staggerSeconds": 1.2, "riposteSeconds": 1.5, "riposteScale": 1.5 } },
     { "id": "archer", "visual": "archer", "showsWeapon": false, "tags": ["ranged"], "basicAttack": "arrow_shot", "abilities": ["fire_arrow", "frost_arrow"],
+      "tree": [
+        { "id": "steady_aim", "cost": 1, "effect": { "type": "modifier", "stat": "damage", "kind": "add", "value": 1 } },
+        { "id": "frost_drill", "cost": 2, "requires": ["steady_aim"], "effect": { "type": "ability", "ability": "frost_arrow" } } ],
       "stamina": { "max": 100, "perSecond": 20 } }
   ]
 }

@@ -209,10 +209,18 @@ public partial class LevelPlace : Node3D
         }
     }
 
+    /// <summary>Il gruppo dei nodi delle luci delle copie col gruppo <paramref name="group"/> (<c>gruppo &lt;nome&gt;</c> nel <c>.livello</c>, SNZ-40).</summary>
+    public static StringName LightGroup(string group) => "luci_" + group;
+
     private void AddLightOf(PlacedPiece placed, MeshInstance3D? flame)
     {
         var (own, spec) = (placed.Piece.Light!, placed.Light!.Value);
         OmniLight3D light = own.Flickers ? new FlickeringLight { LightEnergy = spec.Energy, Steady = spec.Energy, Flame = flame } : new OmniLight3D { LightEnergy = spec.Energy };
+        if (placed.Group is { } group)
+        {
+            light.AddToGroup(LightGroup(group)); // le luci che un sistema cerca per gruppo: quelle che il Buio del boss spegne (SNZ-40)
+        }
+
         if (own.Daylight)
         {
             _openings.Add((light, spec.Energy));

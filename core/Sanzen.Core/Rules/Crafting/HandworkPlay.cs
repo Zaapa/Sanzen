@@ -11,7 +11,8 @@ namespace Sanzen.Core.Rules.Crafting;
 /// (<see cref="Report"/>) è ciò che si manda a chi decide, che ne rifà i punteggi e controlla che la fase sia durata almeno il suo minimo
 /// (<see cref="HandworkRules.LeastSeconds"/>): qui un gesto non si giudica mai prima della sua finestra, quindi chi gioca davvero ci sta.
 /// <para>Una fase comincia quando lo dice chi mostra il lavoro (<see cref="Begin"/>: la camera è arrivata alla postazione, chi decide ha
-/// risposto), e dopo <see cref="HandworkPlayState.Over"/> si passa alla prossima con <see cref="Next"/>. I gesti che vedono gli altri si
+/// risposto) con l'avviso di che cosa viene (<see cref="HandworkMoment.Notice"/>, SNZ-338: per <c>noticeSeconds</c> i comandi non contano,
+/// e così anche fra il mantice e la colata), e dopo <see cref="HandworkPlayState.Over"/> si passa alla prossima con <see cref="Next"/>. I gesti che vedono gli altri si
 /// prendono in ordine con <see cref="TryTakeGesture"/>. Niente allocazioni a ogni passo: solo all'inizio e alla fine di una fase.</para>
 /// </summary>
 public sealed class HandworkPlay
@@ -37,6 +38,7 @@ public sealed class HandworkPlay
     private double _held;
     private double _seconds;
     private int _goodHits;
+    private HandworkMoment _coming;
 
     /// <summary>Il lavoro a mano della ricetta <paramref name="recipe"/>, che deve avere il suo <c>handwork</c>, coi segni del seme <paramref name="seed"/>.</summary>
     public HandworkPlay(HandworkRules rules, RecipeDef recipe, long seed)
@@ -65,6 +67,14 @@ public sealed class HandworkPlay
 
     /// <summary>Il momento della fase in corso; <see cref="HandworkMoment.None"/> se non si gioca.</summary>
     public HandworkMoment Moment { get; private set; }
+
+    /// <summary>
+    /// Il momento che viene (SNZ-338): durante l'avviso, quello dopo; con la fase pronta e non ancora cominciata, il primo della fase;
+    /// altrimenti <see cref="HandworkMoment.None"/>.
+    /// </summary>
+    public HandworkMoment Coming => Moment == HandworkMoment.Notice ? _coming
+        : State == HandworkPlayState.Ready && Phase is { } phase ? FirstMoment(phase)
+        : HandworkMoment.None;
 
     /// <summary>Da quanti secondi dura il momento.</summary>
     public double MomentSeconds => _seconds;
@@ -122,7 +132,7 @@ public sealed class HandworkPlay
     /// <summary>La posa del momento, o quella con cui comincia la fase in corso.</summary>
     public HandworkPose Pose => Phase switch
     {
-        SmeltPhaseDef => Moment == HandworkMoment.Pour || State == HandworkPlayState.Over ? HandworkPose.Pour : HandworkPose.Bellows,
+        SmeltPhaseDef => Moment == HandworkMoment.Pour || Coming == HandworkMoment.Pour || State == HandworkPlayState.Over ? HandworkPose.Pour : HandworkPose.Bellows,
         HammerPhaseDef => HandworkPose.Hammer,
         QuenchPhaseDef => HandworkPose.Quench,
         SequencePhaseDef { Tool: SequenceTool.Rivets } => HandworkPose.Rivet,
@@ -165,23 +175,27 @@ public sealed class HandworkPlay
         {
             case SmeltPhaseDef:
                 _bellows = _rules.NewBellows();
-                Moment = HandworkMoment.Bellows;
-                break;
-            case HammerPhaseDef:
-                Moment = HandworkMoment.Ring;
                 break;
             case QuenchPhaseDef:
                 (CooledSeconds, IsDipped) = (0, false);
-                Moment = HandworkMoment.Cool;
                 break;
             case SequencePhaseDef sequence:
                 _signs = HandworkRules.SignsOf(sequence, _seed);
-                Moment = HandworkMoment.Prompt;
                 break;
-            default:
-                throw new InvalidOperationException($"Una fase che non si gioca: {phase.TypeName}.");
         }
+
+        (Moment, _coming) = (HandworkMoment.Notice, FirstMoment(phase));
     }
+
+    // Il primo momento di una fase, dopo l'avviso.
+    private static HandworkMoment FirstMoment(HandworkPhaseDef phase) => phase switch
+    {
+        SmeltPhaseDef => HandworkMoment.Bellows,
+        HammerPhaseDef => HandworkMoment.Ring,
+        QuenchPhaseDef => HandworkMoment.Cool,
+        SequencePhaseDef => HandworkMoment.Prompt,
+        _ => throw new InvalidOperationException($"Una fase che non si gioca: {phase.TypeName}."),
+    };
 
     /// <summary>Passano <paramref name="seconds"/> secondi: i momenti finiscono quando è il loro tempo, anche più d'uno in un passo.</summary>
     public void Advance(double seconds)
@@ -302,6 +316,7 @@ public sealed class HandworkPlay
         HandworkMoment.Cool => StepCool(seconds),
         HandworkMoment.Steam => StepSteam(seconds),
         HandworkMoment.Prompt => StepTimed(seconds, _numbers.Sequence.PromptSeconds),
+        HandworkMoment.Notice => StepNotice(seconds),
         _ => 0,
     };
 
@@ -312,7 +327,21 @@ public sealed class HandworkPlay
         bellows.Advance(used);
         if (bellows.IsOver)
         {
-            (Moment, _seconds, _held, _isHolding) = (HandworkMoment.Pour, 0, 0, false);
+            (Moment, _coming, _seconds, _held, _isHolding) = (HandworkMoment.Notice, HandworkMoment.Pour, 0, 0, false);
+        }
+
+        return seconds - used;
+    }
+
+    // L'avviso: i comandi non contano (Press, Release e PressSign non hanno un caso per lui), poi il momento che viene, da zero.
+    private double StepNotice(double seconds)
+    {
+        var notice = _numbers.NoticeSeconds;
+        var used = Math.Max(0, Math.Min(seconds, notice - _seconds));
+        _seconds += used;
+        if (_seconds + Tolerance >= notice)
+        {
+            (Moment, _coming, _seconds, _held, _isHolding) = (_coming, HandworkMoment.None, 0, 0, false);
         }
 
         return seconds - used;

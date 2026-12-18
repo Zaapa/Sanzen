@@ -29,6 +29,9 @@ public sealed class ItemRules(Registry<ItemId, ItemDef> items, InventoryParamete
     private readonly InventoryParameters _parameters = parameters;
     private readonly Func<Guid> _newInstanceId = newInstanceId;
 
+    /// <summary>Quanto dà il grado di un oggetto (SNZ-272; le pozioni, SNZ-282).</summary>
+    public ItemGradeParameters Grades => _parameters.Grades;
+
     /// <summary>Quanti oggetti <paramref name="itemId"/> stanno in un posto: il <c>maxStack</c> dell'oggetto.</summary>
     public int MaxStackOf(ItemId itemId) => _items.Get(itemId).MaxStack;
 

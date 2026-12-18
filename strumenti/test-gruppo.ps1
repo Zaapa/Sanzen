@@ -3,7 +3,10 @@
 # (res://test/rete/group_probe.tscn, che usa la scena principale e il menu veri, coi comandi di prova), ognuna con la sua
 # cartella dei salvataggi:
 #   ospite     apre la partita dal campo base vero, preme F7 e poi F6
-#   primo      entra e crea il personaggio, prende minerale e spada; arriva nel campo e il minerale va nella grande cassa (SNZ-254),
+#   versione   una copia della versione 0.0.1 (SNZ-342), prima degli altri: resta nel menu con "Versione diversa" e la versione
+#              dell'ospite
+#   primo      entra e crea il personaggio, prende minerale e spada; chiede all'ospite lo sblocco di nodi dell'albero della sua classe,
+#              prima senza punti e poi coi punti che l'ospite gli da' (SNZ-345); arriva nel campo e il minerale va nella grande cassa (SNZ-254),
 #              preme F7 (l'avviso), cammina, corre e salta; nel dungeon passa la porta
 #   secondo    entra a partita iniziata e arriva nel campo; nel dungeon passa la porta, poi esce
 #   secondo-2  la stessa cartella di secondo: rientra e arriva nel dungeon, dove sta il gruppo
@@ -11,7 +14,7 @@
 # Esce con 0 se ogni processo chiude con 0, senza righe d'errore del motore.
 #
 # Parametri:
-#   -Porta        porta UDP dell'ospite (default 58300; mai la 27450 del gioco). I client usano come porta locale Porta+1 ... Porta+3.
+#   -Porta        porta UDP dell'ospite (default 58300; mai la 27450 del gioco). I client usano come porta locale Porta+1 ... Porta+4.
 #   -Cartella     dove vanno salvataggi e passi (default build/prove-gruppo; si svuota a ogni corsa).
 #   -TimeoutSec   tetto di tempo della prova (default 240); allo scadere chiude i processi per PID.
 #   -SenzaImport  salta compilazione e importazione (se appena fatte).
@@ -25,7 +28,7 @@ param(
 . "$PSScriptRoot/comune.ps1"
 Initialize-Ambiente
 
-if ($Porta -le 27450 -and $Porta + 3 -ge 27450) { throw 'La prova non usa la porta del gioco (27450): scegli un''altra -Porta.' }
+if ($Porta -le 27450 -and $Porta + 4 -ge 27450) { throw 'La prova non usa la porta del gioco (27450): scegli un''altra -Porta.' }
 if ($Porta -lt 1024 -or $Porta -gt 65530) { throw "Porta fuori intervallo: $Porta" }
 if ($Cartella -eq '') { $Cartella = Join-Path $script:Build 'prove-gruppo' }
 $Cartella = [System.IO.Path]::GetFullPath($Cartella)
@@ -55,11 +58,15 @@ function Wait-Passo([string]$Passo, [object[]]$Avviati, [datetime]$Limite) {
 }
 
 $processi = @()
+$finiti = @()
 $limite = (Get-Date).AddSeconds($TimeoutSec + 15)
 $codice = 0
 try {
     $processi += Start-Copia 'ospite' 'ospite' @()
     Wait-Passo 'aperta' $processi $limite
+    # versione esce da sola dopo il rifiuto: sta fuori da $processi, che Wait-Passo vuole vivi.
+    $finiti += Start-Copia 'versione' 'versione' @("--local-port=$($Porta + 4)", '--game-version=0.0.1')
+    if (-not $finiti[0].Processo.WaitForExit(90000)) { throw 'versione non e'' uscita entro 90 s.' }
     $processi += Start-Copia 'primo' 'primo' @("--local-port=$($Porta + 1)")
     Wait-Passo 'secondo-vieni' $processi $limite
     $secondo = Start-Copia 'secondo' 'secondo' @("--local-port=$($Porta + 2)")
@@ -77,9 +84,10 @@ catch {
 }
 finally {
     # Chi non ha finito si chiude per PID, col suo albero: solo i processi avviati qui.
-    Stop-ProcessiProva $processi
+    Stop-ProcessiProva ($finiti + $processi)
 }
 
+$processi = $finiti + $processi
 foreach ($voce in $processi) {
     $voce.Processo.WaitForExit()
     $uscita = $voce.Processo.ExitCode
@@ -89,7 +97,7 @@ foreach ($voce in $processi) {
     Write-Host "$($voce.Nome): codice $uscita, $($errori.Count) righe d'errore del motore"
     if ($uscita -ne 0 -or $errori.Count -gt 0) { $codice = 1 }
 }
-if ($processi.Count -lt 4) { $codice = 1 }
+if ($processi.Count -lt 5) { $codice = 1 }
 
 Write-Host "test-gruppo: codice $codice"
 exit $codice

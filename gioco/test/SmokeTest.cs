@@ -34,6 +34,20 @@ public partial class SmokeTest : Node
             return;
         }
 
+        // SNZ-338: con --solo=<nome> (strumenti/test-game -Solo) solo la prova di quel nome, per riprovarla senza aspettare le altre.
+        if (OS.GetCmdlineUserArgs().FirstOrDefault(arg => arg.StartsWith(SoloArgument, StringComparison.Ordinal)) is { } solo)
+        {
+            var only = await Solo(solo[SoloArgument.Length..], scene);
+            foreach (var failure in only)
+            {
+                GD.PrintErr($"[test-game] FALLITO: {failure}");
+            }
+
+            GD.Print(only.Count == 0 ? $"[test-game] RIUSCITO: {solo}" : $"[test-game] {only.Count} controlli falliti");
+            GameExit.Quit(GetTree(), only.Count == 0 ? 0 : 1);
+            return;
+        }
+
         var failures = new List<string>();
         failures.AddRange(await MainSceneLoads(scene, mainScenePath));
         failures.AddRange(await BrokenDataStopsTheGame(scene));
@@ -126,6 +140,16 @@ public partial class SmokeTest : Node
             : $"[test-game] {failures.Count} controlli falliti");
         GameExit.Quit(GetTree(), failures.Count == 0 ? 0 : 1);
     }
+
+    private const string SoloArgument = "--solo=";
+
+    // Le prove che si lanciano da sole, per nome.
+    private async Task<List<string>> Solo(string name, PackedScene scene) => name switch
+    {
+        "lavoro-a-mano" => await HandworkCheck.Run(this, scene),
+        "inventario" => await InventoryScreenCheck.Run(this, scene),
+        _ => [$"--solo: nessuna prova si chiama «{name}» (ci sono: lavoro-a-mano, inventario)"],
+    };
 
     /// <summary>
     /// Le scene che il gioco riapre (SNZ-92) non sono mai abbandonate al GC: ricaricarne una abbandonata fra la raccolta e

@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://c3m05gyny3xj8"
+path="res://.godot/imported/mod_liquido_calderone.bbmodel-3d4bd472839f01b8a8999bc74421e27c.scn"
+
+[deps]
+
+source_file="res://asset/modelli/mod_liquido_calderone.bbmodel"
+dest_files=["res://.godot/imported/mod_liquido_calderone.bbmodel-3d4bd472839f01b8a8999bc74421e27c.scn"]
+
+[params]
+

@@ -6,6 +6,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Godot;
 using Sanzen.Boot;
+using Sanzen.Core.Common;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Events;
 using Sanzen.Core.Net.Protocol;
@@ -33,7 +34,8 @@ namespace Sanzen.Tests.Net;
 /// </list>
 /// Dalla modalità server (SNZ-292) ci sono altri due modi (<c>--mode</c>): <c>rifiutato</c>, un giocatore nuovo che trova le iscrizioni
 /// chiuse e resta nel menu con «Questa partita non accoglie nuovi giocatori»; <c>resta</c>, un membro che entra e resta finché il
-/// server si ferma, e torna al menu con «Il server si è fermato».
+/// server si ferma, e torna al menu con «Il server si è fermato»; dalla SNZ-342 <c>versione</c>, una copia di un'altra versione del gioco
+/// (<c>--game-version</c>) che resta nel menu con «Versione diversa» e la versione del server.
 /// I due client si aspettano coi file dei passi nella cartella comune (<c>--steps-dir</c>). Tutto sul loopback.
 /// </summary>
 public partial class ServerProbe : Node
@@ -96,6 +98,9 @@ public partial class ServerProbe : Node
                     break;
                 case "resta":
                     await StayUntilStopped();
+                    break;
+                case "versione":
+                    await OtherVersion();
                     break;
                 default:
                     await Run();
@@ -204,6 +209,26 @@ public partial class ServerProbe : Node
         var answered = await WaitUntil(() => _main.JoinCreation is not null || Play?.Play is not null || (_main.Session.State == SessionState.Idle && menu.JoinScreen.Status.Text.Contains(expected, StringComparison.Ordinal)), StepTimeoutSec);
         Check(answered && expected != ClosedToNewKey && _main.JoinCreation is null && Play is null && _main.Session.State == SessionState.Idle,
             $"con le iscrizioni chiuse un giocatore nuovo non entra e legge «{menu.JoinScreen.Status.Text}»");
+    }
+
+    // SNZ-342 (§12.2): una copia di un'altra versione del gioco resta nel menu con «Versione diversa» e la versione del server, che
+    // arriva nel rifiuto (serverGameVersion); la sua, cambiata solo nell'identità della sessione, la dice il parametro.
+    private async Task OtherVersion()
+    {
+        var session = _main.Session;
+        var own = _options.Require("game-version");
+        session.Identity = session.Identity! with { GameVersion = own };
+        var code = File.ReadAllText(_options.Require("invite-file")).Trim();
+        var menu = _main.Menu!;
+        menu.JoinButton.EmitSignal(BaseButton.SignalName.Pressed);
+        menu.JoinScreen.Address.Text = code;
+        menu.JoinScreen.JoinButton.EmitSignal(BaseButton.SignalName.Pressed);
+        var answered = await WaitUntil(() => _main.JoinCreation is not null || Play is not null || (session.State == SessionState.Idle && menu.JoinScreen.Status.Text.Length > 0
+            && !menu.JoinScreen.Status.Text.Contains("…", StringComparison.Ordinal)), StepTimeoutSec);
+        var text = menu.JoinScreen.Status.Text;
+        Check(answered && _main.JoinCreation is null && Play is null && session.State == SessionState.Idle && text.Contains("Versione diversa", StringComparison.Ordinal)
+              && text.Contains(GameVersion.Current, StringComparison.Ordinal) && text.Contains(own, StringComparison.Ordinal),
+            $"con la versione {own} non entra e legge «{text}», con la versione del server {GameVersion.Current}");
     }
 
     // SNZ-292: un membro entra, resta, e quando il server si ferma torna al menu con «Il server si è fermato».

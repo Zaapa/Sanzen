@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bvcqlmfy3js7y"
+path="res://.godot/imported/mod_erbe_mortaio_polvere.bbmodel-acac0ab7d47bcc55dbb5605f97b31d72.scn"
+
+[deps]
+
+source_file="res://asset/modelli/mod_erbe_mortaio_polvere.bbmodel"
+dest_files=["res://.godot/imported/mod_erbe_mortaio_polvere.bbmodel-acac0ab7d47bcc55dbb5605f97b31d72.scn"]
+
+[params]
+

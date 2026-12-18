@@ -101,6 +101,7 @@ public static class InventoryScreenCheck
         failures.AddRange(await InventoryGridCheck.Run(host, screen, carried, content, armor));
         failures.AddRange(await InventoryCommandsCheck.Run(host, screen, carried, screen.Exchange!, armor));
         failures.AddRange(await ItemGradeCheck.Run(host, screen, carried, content, weapon, play.PlayerCombat.Combatant!.Stats));
+        failures.AddRange(await PotionGradeCheck.Run(host, screen, carried, content, play.PlayerCombat));
 
         await Send(host, KeyPress(Godot.Key.Escape, physical: false));
         if (screen.Visible)

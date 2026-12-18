@@ -31,7 +31,7 @@ internal static class InventoryTestContent
     public static readonly ItemId Boots = new("test_boots");
     public static readonly ItemId Shield = new("test_shield");
 
-    public static InventoryParameters Parameters { get; } = new(Width: 4, Height: 1, GiveDistance: 2.5, PickUpDistance: 1.5, Grades: new([0, 1, 2, 4], [0, 1, 2, 3]));
+    public static InventoryParameters Parameters { get; } = new(Width: 4, Height: 1, GiveDistance: 2.5, PickUpDistance: 1.5, Grades: new([0, 1, 2, 4], [0, 1, 2, 3], [1.0, 1.2, 1.4, 1.6], [1.0, 1.25, 1.5, 2.0]));
 
     /// <summary>Le celle della griglia delle regole.</summary>
     public static int Slots => Parameters.Width * Parameters.Height;

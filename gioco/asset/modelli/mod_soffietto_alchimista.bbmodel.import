@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://7n5xnfdrjr3q"
+path="res://.godot/imported/mod_soffietto_alchimista.bbmodel-32156d704e749d423210ca6b9424c884.scn"
+
+[deps]
+
+source_file="res://asset/modelli/mod_soffietto_alchimista.bbmodel"
+dest_files=["res://.godot/imported/mod_soffietto_alchimista.bbmodel-32156d704e749d423210ca6b9424c884.scn"]
+
+[params]
+

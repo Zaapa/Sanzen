@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using Sanzen.Boot;
 using Sanzen.Core.Common;
@@ -76,6 +77,18 @@ public partial class EnemyPack : Node
     /// <summary>Un nemico comincia a preparare un attacco, su ogni PC: chi compone la scena accende l'avviso a chi può prenderlo.</summary>
     public Action<Enemy>? AttackBegun { get; set; }
 
+    /// <summary>
+    /// I punti con nome del luogo aperto (SNZ-40, <see cref="Core.Levels.BossPoints"/>), nel mondo: i punti <c>rinforzo</c> della sala del boss. Li dà
+    /// chi apre il luogo, su ogni PC.
+    /// </summary>
+    public IReadOnlyList<(string Name, Vector3 At)> Points { get; set; } = [];
+
+    /// <summary>Su ogni PC: un boss è caduto (SNZ-40). Chi apre il luogo ci apre l'uscita.</summary>
+    public Action<Enemy>? BossFell { get; set; }
+
+    /// <summary>Su ogni PC: un boss comincia lo scontro, alla sua prima mossa (SNZ-40). Chi apre il luogo ci sbarra l'ingresso della sala.</summary>
+    public Action<Enemy>? BossEngaged { get; set; }
+
     /// <summary>A che velocità cammina un giocatore (<c>player.moveSpeed</c>): oltre, corre.</summary>
     public double WalkSpeed { get; set; }
 
@@ -150,7 +163,8 @@ public partial class EnemyPack : Node
         var born = 0;
         foreach (var species in _simulation.Content.Species.All)
         {
-            foreach (var stage in species.Stages)
+            // Il boss no (SNZ-40): ha la sua sala, e il comando «boss» della console porta da lui.
+            foreach (var stage in species.Stages.Where(stage => stage.Boss is null))
             {
                 var at = from + (ahead * distance) + (side * (spacing * (born - 1)));
                 if (Spawn(Enemy.DetailOf(species.Id, stage.Id, Guid.NewGuid()), at, yaw) is { } enemy)
