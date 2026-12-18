@@ -14,8 +14,8 @@ namespace Sanzen.UI;
 /// I dettagli di un oggetto nella schermata dell'inventario (T-016): nome, descrizione e valori, presi dalla
 /// definizione di <c>oggetti.json</c> e dai testi <c>item.&lt;id&gt;.name</c> e <c>item.&lt;id&gt;.desc</c>.
 /// I valori sono il tipo e, se ci sono, il danno (di un'arma), la difesa (la riduzione del danno subito, di
-/// un'armatura) e la cura (di una pozione). Il nome dice il grado della pila, e danno e difesa ne contano il bonus (SNZ-272), coi numeri
-/// di <c>inventory.grades</c>. Nessuna regola: mostra la definizione che riceve.
+/// un'armatura), la cura e gli effetti a tempo (di una pozione). Il nome dice il grado della pila, danno e difesa ne contano il bonus (SNZ-272),
+/// cura ed effetti la forza e la durata (SNZ-282), coi numeri di <c>inventory.grades</c>. Nessuna regola: mostra la definizione che riceve.
 /// </summary>
 public partial class ItemDetails : VBoxContainer
 {
@@ -86,10 +86,13 @@ public partial class ItemDetails : VBoxContainer
             values.Add(Fill("inventory.value.defense", ("value", Number(reduction))));
         }
 
-        if (item.Heal > 0)
+        var heal = _grades?.PotionHeal(item.Heal, _grade) ?? item.Heal;
+        if (heal > 0)
         {
-            values.Add(Fill("inventory.value.heal", ("value", Number(item.Heal))));
+            values.Add(Fill("inventory.value.heal", ("value", Number(heal))));
         }
+
+        values.AddRange(ItemText.Effects(item, _grade, _grades));
 
         ValuesLabel.Text = string.Join("\n", values);
     }
