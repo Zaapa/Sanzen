@@ -49,3 +49,47 @@ Ogni corsa ha `APPDATA` dentro il worktree (`build/prove-appdata-editor`). Per l
 - Una card per il Developer Godot, su WedgeCheck e i muretti nel mezzo della cella (vedi sopra).
 - Domanda: se si vuole la città ancora più alta, bisogna alzare il limite di 32 strati del formato `.livello` (`LevelReader.MaxLayers`). È una card di codice.
 - Non sono del mio ruolo, li riporto: la bacheca degli incarichi nella gilda, la schermata dell'albero delle abilità e la configurazione della classe alla gilda.
+
+## Quinta tornata: le correzioni di windows-citta-4 e la gilda (windows-citta-5)
+Unito: feat/snz-368 (8792bbda) senza conflitti; feat/snz-369 (5211e551) con due conflitti:
+- `prova/genera_babilonia.py`: ho tenuto il giro delle toppe di SNZ-376/382 (HEAD) e, dopo, la toppa `fogli` di SNZ-369;
+- `gioco/asset/modelli/amb_babilonia.png`: l'ho rigenerato col generatore unito. Sono cambiati solo l'atlante (256 × 256) e le UV di `amb_bab_bacheca.bbmodel`; gli altri modelli escono uguali.
+
+Le correzioni, coi numeri della persona:
+1. **La scala della gilda.** Il primo gradino delle scale dal mercato alle piazze dei lati stava su un pilastro a sé, fuori dal mercato. Sopra un pieno alto che non è terrapieno di una scala, il gioco mette una guardia (`LevelGuards`), e la guardia chiudeva l'attacco della scala. Ora le due scale partono dentro il mercato. Ho tolto anche il giardino e le rastrelliere che chiudevano la via dalla cima della scala alla porta. Nuove prove di percorso in WedgeCheck (`vie di citta`): dal mercato alle porte di gilda, biblioteca, taverna e alchimista, oltre al molo.
+2. **Gli NPC di spalle al bancone: non si risolve nei livelli.** La figura del mercante (`MerchantInteraction.Create`) nasce senza rotazione, con la faccia verso −Z del mondo (verso nord), qualunque sia il giro della bottega. Nelle botteghe girate di 180° (fabbro, bottega, erborista) dà le spalle al banco. Serve una card per il Developer Godot: la figura prenda il giro dell'edificio, o un giro dal marcatore `mercante`. La segretaria invece è un pezzo con giro (sotto), e guarda la porta.
+3. e 4. **Le entrate verso il ruscello.** La taverna ha giro 270, con l'entrata a est, in z 54-58; l'alchimista ha giro 90, con l'entrata a ovest, in z 54-57. Sono una davanti all'altra.
+5. **Il ponte in linea con le entrate.** Il ponte della piazza della taverna sta in z 54-57, fra le due entrate.
+6. **Città più stretta.** Le piazze sono meno profonde: il mercato finisce a z 90 invece di 100, la gilda e la biblioteca a 86-89 invece di 96-99, e gilda e biblioteca sono scavate più dentro il monte. La larghezza resta quella degli edifici: gilda 14 m, mercato con due botteghe da 14 m e il ruscello, biblioteca 14 m. Stringerla ancora vuol dire cambiare gli edifici: è una domanda per la persona.
+7. **Niente mosaici blu a terra** (`MOSAICI = []`). Restano sulle facciate e sui fregi.
+8. **Le tende dei mercatini.** Sono `bab_tenda_righe` e `bab_tenda`, poggiate sul lastricato alla quota della piazza. Se il lato davanti non ha i piedi, è il modello: va al voxel artist, con i nomi `amb_bab_tenda_righe` e `amb_bab_tenda`.
+9. **Il verde nel fabbro.** Il verde che ricade dal fronte di una piazza non si mette più dove sotto c'è un edificio. I giardini sui tetti non hanno più il verde che ricade.
+10. **La sorgente** (`cascata_stretta`, ancora segnaposto) è girata di 180°, verso la città.
+11. **Il pilastro davanti alla prima cascata.** Era roccia alzata a sponda attorno all'altare, nella colonna del ruscello. Ora la sponda salta il ruscello.
+12. **Ponti larghi**: `bab_ponte_largo` (4 m) al posto di `bab_ponte`.
+13. **Il fiume vicino.** Il fiume è a z 110 invece di 132: la valle è più corta di 22 m e il livello è 96 × 128. **L'uscita verso il campo base l'ho lasciata**, accorciata con la valle (`uscita ovest 0 1 104`): toglierla rompe il collegamento dei luoghi (`PlaceMapTests`, l'arrivo dal campo base) e le prove della città. Per toglierla serve una card di codice e la decisione della persona.
+
+**La gilda.**
+- La bacheca: i due `bab_bacheca` col modello nuovo e il marcatore `bacheca` di SNZ-368. In windows-citta-4 mancava perché quella build non aveva SNZ-368 e SNZ-369.
+- La segretaria: il pezzo nuovo `bab_segretaria` in `gioco/dati/pezzi.json`, con `visual` `guild_secretary` (la scena ha `idle` in autoplay) e una scatola di 0,6 × 1,7 m. Sta in (14,5, 0, 2,7), 0,8 m dietro l'asse del bancone di mezzo, giro 180, rivolta verso la porta. E la apre il marcatore `bancone 15 1 4 guild_clerk`, che c'era già.
+
+Altre prove C# toccate in questa tornata (numeri e percorsi):
+- `TownCheck`: l'orologio in z 80-84, l'arrivo 79 1 107, la galleria in z 104-105.6;
+- `PlaceUseTests`: l'orologio in z 80-84;
+- `FirstPersonCheck`, `TrainingDummyCheck`: le nuove posizioni;
+- `WedgeCheck`: i cinque percorsi; i ponti larghi (corsia nel mezzo, a 1,5 m); per il salto del muretto, il punto d'arrivo a 1,7 m dal suo asse, cioè 1,2 m oltre il bordo della cella. Con 1,2 m dall'asse la prova li scartava tutti: 0 prove.
+
+| Prova (windows-citta-5) | Esito |
+|---|---|
+| Livelli (`dotnet test --filter Levels`) | 436/436 verdi |
+| test-carico, città | 521 chiamate di disegno (prima 610) |
+| test-game -Solo bacheca | RIUSCITO |
+| test-citta | vedi il rapporto |
+| test-incastri, città | vie: ponti 8/8, muretti 12/12, molo, gilda, biblioteca, taverna, alchimista tutti senza fermi; spigoli e giri: vedi il rapporto |
+
+**Da collaudare con windows-citta-5:**
+1. Dal mercato sali alla gilda: la scala parte dal mercato, e su per la piazza arrivi alla porta.
+2. Nella gilda: guarda la bacheca e premi E, poi la segretaria dietro il bancone e premi E per parlarle. Guarda che abbia la faccia e respiri.
+3. Taverna e alchimista: le entrate si guardano attraverso il ruscello, col ponte largo in mezzo.
+4. Guarda che a terra non ci siano più mosaici blu, che nel fabbro non scenda il verde dal soffitto, che la sorgente guardi la città e che davanti alla prima cascata non ci sia il pilastro.
+5. Il fiume e il molo, più vicini alla città.

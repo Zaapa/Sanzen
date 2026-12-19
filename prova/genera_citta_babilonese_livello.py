@@ -209,6 +209,20 @@ def roccia():
                                   * (1 - 0.55 * min(lato, 11) / 11)))
             for s in range(0, alto + 1):
                 pieno.add((x, s, z))
+    # Negli speroni niente buche larghe una cella fra due balze più alte: ci si resta incastrati. La buca sale alla più bassa delle due.
+    for _ in range(3):
+        cime = {}
+        for (x, s, z) in pieno:
+            cime[(x, z)] = max(cime.get((x, z), -1), s)
+        for x in range(LARGO):
+            for z in range(1, FIUME[0]):
+                h = cime.get((x, z), -1)
+                for (ax, az), (bx, bz) in (((x - 1, z), (x + 1, z)), ((x, z - 1), (x, z + 1))):
+                    fondo = min(cime.get((ax, az), -1), cime.get((bx, bz), -1))
+                    if fondo > h and not dentro_qualcosa(x, z):
+                        for s in range(max(h, 0), fondo + 1):
+                            pieno.add((x, s, z))
+                        h = cime[(x, z)] = fondo
     for _, rett, q, fino, _ in PIAZZE:
         for r in rett:
             for x in range(r[0], r[2] + 1):
@@ -236,6 +250,12 @@ def roccia():
             for s in range(base + 1, base + 6):
                 pieno.discard((x, s, z))
     return pieno
+
+
+def dentro_qualcosa(x, z):
+    """Le colonne che le buche degli speroni non riempiono: le piazze, le scale, la galleria, il ruscello, il contrafforte."""
+    return any(dentro(x, z, r) for p in PIAZZE for r in p[1]) or (x, z) in SU_SCALA or (x, z) in galleria() \
+        or x in RUSCELLO or any(dentro(x, z, (a, b, c, d)) for a, b, c, d, _ in ZIGZAG)
 
 
 def galleria():
@@ -568,7 +588,7 @@ def strutture(c):
     r.append('// L\'altare in fondo alla grotta: il portale del dungeon contro la roccia, i bracieri grandi, le colonne, le steli,')
     r.append('// i cristalli, l\'altare coi cuscini e i candelabri.')
     r.append('portale 60 27 28.7 180')
-    for x, z in ((60, 31), (60, 41)):
+    for x, z in ((57.5, 40.5), (62.5, 40.5)):
         r.append(f'bab_braciere_grande {x:g} 27 {z:g} 0')
     for x in (41.5, 63.5):
         for z in (30.5, 34.5, 38.5):

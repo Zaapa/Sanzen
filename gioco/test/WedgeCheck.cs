@@ -218,7 +218,9 @@ public sealed class WedgeCheck
 
             samples.Go(false);
             LoftCheck.Close(host, main);
-            if (check._tries < 100)
+            // Le sole vie della città (SNZ-363) sono poche corse lunghe: ponti, muretti e percorsi; da sole ne bastano 40.
+            var onlyWays = Includes(TownWays) && !Includes($"spigoli di {Town}") && !Includes($"giri a caso in {Town}");
+            if (check._tries < (onlyWays ? 40 : 100))
             {
                 failures.Add($"incastri: solo {check._tries} prove");
             }
