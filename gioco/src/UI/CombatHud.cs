@@ -16,7 +16,7 @@ namespace Sanzen.UI;
 /// questo PC in una barra sottile, coi numeri «x/y» a destra sulla stessa riga, senza scritta, e sotto la stamina per chi ce l'ha (SNZ-246), spenta mentre è finita; nell'angolo in basso a destra
 /// il rombo delle quattro scorciatoie (<see cref="QuickBarKeeper"/>: su, destra, giù, sinistra), ognuna con l'icona del suo oggetto,
 /// quante se ne hanno e il tasto. Un posto che adesso non si può usare è spento. Le misure stanno nel tema (<c>HudBars</c>,
-/// <c>QuickRombo</c>). Subito sopra la vita, in una riga allineata a sinistra con lei (SNZ-379), le due abilità della classe; sotto la vita gli stati di chi gioca (SNZ-302, <c>CombatHud.Abilities.cs</c>).
+/// <c>QuickRombo</c>). Fuori dal dungeon (in città, negli edifici, al campo base) il rombo e le abilità non ci sono (SNZ-384, <see cref="PlayerCombat.HasClassKit"/>). Subito sopra la vita, in una riga allineata a sinistra con lei (SNZ-379), le due abilità della classe; sotto la vita gli stati di chi gioca (SNZ-302, <c>CombatHud.Abilities.cs</c>).
 /// Solo presentazione: vita, resistenza, scorciatoie, abilità e stati le dice Sanzen.Core.
 /// </summary>
 public partial class CombatHud : CanvasLayer
@@ -154,11 +154,12 @@ public partial class CombatHud : CanvasLayer
     // Il rombo: un posto si riscrive solo se il suo oggetto, il suo numero o il poterlo usare sono cambiati.
     private void RefreshQuick()
     {
+        // Fuori dal dungeon il rombo non c'è (SNZ-384): la classe vale dal piano 1 in poi.
         var rombo = Rombo;
-        var covered = RomboCovered?.Invoke() ?? false;
-        if (rombo.Visible == covered)
+        var shown = !(RomboCovered?.Invoke() ?? false) && (_player?.HasClassKit ?? true);
+        if (rombo.Visible != shown)
         {
-            rombo.Visible = !covered;
+            rombo.Visible = shown;
         }
 
         if (_player?.Quick is not { } quick)

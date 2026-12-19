@@ -7,6 +7,7 @@ using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Data.Parameters;
 using Sanzen.Core.Events;
+using Sanzen.Core.Levels;
 using Sanzen.Core.Rules.Characters;
 using Sanzen.Core.Rules.Combat;
 using Sanzen.Core.Rules.Inventory;
@@ -123,8 +124,17 @@ public partial class PlayerCombat : Node
     /// <summary>Il rombo delle scorciatoie del personaggio (SNZ-220); <c>null</c> finché non entra in partita.</summary>
     public QuickBarKeeper? Quick { get; private set; }
 
-    /// <summary>Se adesso si può usare il posto <paramref name="slot"/> del rombo: come <see cref="CanDrinkPotion"/>, per il suo oggetto.</summary>
-    public bool CanUseQuick(QuickSlot slot) => !UiHasFocus && !InventoryHeld && Combatant is not null && Quick is not null && Quick.CanUse(slot, Combatant);
+    /// <summary>
+    /// Se il personaggio ha in mano le abilità della classe e i posti rapidi delle pozioni (SNZ-384, <see cref="PlaceUse.UsesClassKit"/>): fuori dal dungeon
+    /// no, e i loro tasti non fanno niente. Lo dice <see cref="ClassKitHere"/>; senza, sì.
+    /// </summary>
+    public bool HasClassKit => ClassKitHere?.Invoke() ?? true;
+
+    /// <summary>Se dove sta adesso il personaggio la classe vale (SNZ-384): lo mette chi apre la scena, dal tipo del luogo.</summary>
+    public Func<bool>? ClassKitHere { get; set; }
+
+    /// <summary>Se adesso si può usare il posto <paramref name="slot"/> del rombo: come <see cref="CanDrinkPotion"/>, per il suo oggetto, e solo nel dungeon (SNZ-384).</summary>
+    public bool CanUseQuick(QuickSlot slot) => HasClassKit && !UiHasFocus && !InventoryHeld && Combatant is not null && Quick is not null && Quick.CanUse(slot, Combatant);
 
     /// <summary>
     /// Da ora il nodo fa combattere <paramref name="combatant"/>, della classe <paramref name="characterClass"/>, col rombo
@@ -363,7 +373,7 @@ public partial class PlayerCombat : Node
             PressAttack();
             GetViewport().SetInputAsHandled();
         }
-        else if (QuickSlotOf(@event) is { } quick)
+        else if (QuickSlotOf(@event) is { } quick && HasClassKit)
         {
             UseQuick(quick);
             GetViewport().SetInputAsHandled();
@@ -444,12 +454,12 @@ public partial class PlayerCombat : Node
 
     /// <summary>
     /// L'abilità del posto <paramref name="slot"/> della classe verso la mira, chiesta a chi decide (SNZ-297); <c>null</c> se il posto è vuoto o adesso
-    /// non si può: da KO, da morti, col gioco fermo, con una schermata aperta o con la mappa in mano, scattando. Partita, ferma l'attacco tenuto; non
+    /// non si può: fuori dal dungeon (SNZ-384), da KO, da morti, col gioco fermo, con una schermata aperta o con la mappa in mano, scattando. Partita, ferma l'attacco tenuto; non
     /// partita per la stamina, lo dice <see cref="AbilityRefused"/>.
     /// </summary>
     public Result<AbilityUse>? UseAbility(int slot)
     {
-        if (Combatant?.Abilities.InSlot(slot) is not { } ability || IsHelpless || UiHasFocus || GetTree().Paused
+        if (Combatant?.Abilities.InSlot(slot) is not { } ability || !HasClassKit || IsHelpless || UiHasFocus || GetTree().Paused
             || GetParent<PlayerController>().FaceAim() is not { } aim)
         {
             return null;
@@ -617,9 +627,9 @@ public partial class PlayerCombat : Node
     /// <summary>Beve la prima pozione dell'inventario; senza pozioni non succede niente.</summary>
     public Result<ItemId>? DrinkPotion() => Combatant is null || InventoryHeld || NextPotion is not { } potion ? null : _authority?.Drink(Combatant, potion);
 
-    /// <summary>Usa il posto <paramref name="slot"/> del rombo (SNZ-220): beve il suo oggetto; un posto vuoto non fa niente.</summary>
+    /// <summary>Usa il posto <paramref name="slot"/> del rombo (SNZ-220): beve il suo oggetto; un posto vuoto, o fuori dal dungeon (SNZ-384), non fa niente.</summary>
     public Result<ItemId>? UseQuick(QuickSlot slot) =>
-        Combatant is null || InventoryHeld || Quick?.ItemAt(slot) is not { } item ? null : _authority?.Drink(Combatant, item);
+        Combatant is null || !HasClassKit || InventoryHeld || Quick?.ItemAt(slot) is not { } item ? null : _authority?.Drink(Combatant, item);
 
     // Il posto del rombo di un'azione premuta, o null.
     private static QuickSlot? QuickSlotOf(InputEvent @event)

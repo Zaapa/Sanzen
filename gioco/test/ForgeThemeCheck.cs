@@ -89,6 +89,7 @@ public static partial class ForgeThemeCheck
             failures.AddRange(await ToastsScreen(host, shots));
             failures.AddRange(await Screens(host, mainScene, shots));
             failures.AddRange(await AbilityHudCheck.Run(host, mainScene, (root, name, output) => shots.Take(root, name, output: output)));
+            failures.AddRange(await ClassKitHudCheck.Run(host, mainScene));
         }
         finally
         {
@@ -379,6 +380,9 @@ public static partial class ForgeThemeCheck
         ];
         // SNZ-217: due cose a portata, la prima scelta col suo tasto.
         invite.ShowSample([TextTemplateFill("interaction.talk", "name", "Brunilde"), TextTemplateFill("interaction.pick_up", "name", "Pozione")], 0);
+        // SNZ-384: la partita è fuori dal dungeon, dove l'HUD non ha le abilità né il rombo; le catture dell'HUD lo mostrano com'è nel dungeon.
+        var kitHere = play.PlayerCombat.ClassKitHere;
+        play.PlayerCombat.ClassKitHere = () => true;
         await Frames(host, 2);
         failures.AddRange(await Look(host, shots, main, main, "hud", "l'HUD"));
         crosshair.Visible = shown;
@@ -409,6 +413,8 @@ public static partial class ForgeThemeCheck
 
             fighter.Health.Show(full);
         }
+
+        play.PlayerCombat.ClassKitHere = kitHere;
 
         // SNZ-216: la schermata della fucina, coi riquadri delle ricette, il deposito e lo zaino.
         if (main.Crafting is not { } crafting)
