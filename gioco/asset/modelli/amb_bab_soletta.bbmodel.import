@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://b5ca2pmh3gh5x"
+path="res://.godot/imported/amb_bab_soletta.bbmodel-53e16b9cf98eaddd5eebc7d349aa6f4d.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bab_soletta.bbmodel"
+dest_files=["res://.godot/imported/amb_bab_soletta.bbmodel-53e16b9cf98eaddd5eebc7d349aa6f4d.scn"]
+
+[params]
+

@@ -45,7 +45,7 @@ public class PlaceMapTests
     [InlineData("campo_base", 37f, 0f, 54f, true)]
     [InlineData("campo_base", 77f, 0f, 54f, false)]
     [InlineData("campo_base", 37f, -5f, 54f, false)]
-    [InlineData("citta", 77f, 0f, 10f, false)]
+    [InlineData("citta", 97f, 0f, 10f, false)]
     [InlineData("campo_campione", 10f, 0f, 10f, false)]
     [InlineData("luogo_tolto", 10f, 0f, 10f, false)]
     public void OnlyAPointInsideAPlaceThatIsThere_IsGood(string place, float x, float y, float z, bool good) =>
@@ -60,10 +60,11 @@ public class PlaceMapTests
         Assert.Equal("campo_base", ExitOf("citta").To);
     }
 
+    // La città babilonese (SNZ-363) si lascia dalla galleria nel fianco ovest: chi arriva guarda a est, dentro la città.
     [Theory]
-    [InlineData("campo_base")]
-    [InlineData("citta")]
-    public void WhoArrives_StandsOnFreeGround_OutOfReachOfTheWayBack_LookingIn(string place)
+    [InlineData("campo_base", 0f)]
+    [InlineData("citta", -MathF.PI / 2f)]
+    public void WhoArrives_StandsOnFreeGround_OutOfReachOfTheWayBack_LookingIn(string place, float yaw)
     {
         var exit = ExitOf(place);
         var at = exit.Arrival;
@@ -72,7 +73,7 @@ public class PlaceMapTests
         Assert.True(Vector3.Distance(at, exit.Middle) > Reach);
         Assert.Contains(plan.Boxes, box => (box.Walk || box.Camera) && Covers(box, at, 0f) && MathF.Abs(box.Y1 - at.Y) < 0.01f);
         Assert.DoesNotContain(plan.Boxes, box => (box.Walk || box.Camera) && Covers(box, at, 1f) && box.Y1 > at.Y + 0.01f && box.Y0 < at.Y + 2f);
-        Assert.Equal(0f, exit.ArrivalYaw);
+        Assert.Equal(yaw, exit.ArrivalYaw, 4);
     }
 
     [Fact]

@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://dwj4kxh2j7oui"
+path="res://.godot/imported/amb_lingotto_ferro.bbmodel-49a2aec18959eb24fd977900afa74458.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_lingotto_ferro.bbmodel"
+dest_files=["res://.godot/imported/amb_lingotto_ferro.bbmodel-49a2aec18959eb24fd977900afa74458.scn"]
+
+[params]
+

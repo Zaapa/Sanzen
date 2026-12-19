@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://b3srjjdt3c84k"
+path="res://.godot/imported/amb_mozzicone.bbmodel-238947c73dd1c267342a6ad000e62c36.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_mozzicone.bbmodel"
+dest_files=["res://.godot/imported/amb_mozzicone.bbmodel-238947c73dd1c267342a6ad000e62c36.scn"]
+
+[params]
+

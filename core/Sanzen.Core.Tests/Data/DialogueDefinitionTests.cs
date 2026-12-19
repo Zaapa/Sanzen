@@ -22,7 +22,7 @@ public class DialogueDefinitionTests
         var content = result.Value;
         Assert.Equal(
             content.Merchants.All.Select(merchant => merchant.Id.Value),
-            content.Dialogues.All.Select(dialogue => dialogue.Id.Value));
+            content.Dialogues.All.Where(dialogue => !dialogue.AtMarker).Select(dialogue => dialogue.Id.Value));
 
         // Il negozio si apre da un dialogo vero, e almeno una scelta dipende dall'ora e una dal job.
         var choices = content.Dialogues.All.SelectMany(dialogue => dialogue.Nodes).SelectMany(node => node.Choices).ToList();

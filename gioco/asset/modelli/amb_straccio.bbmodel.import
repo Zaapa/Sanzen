@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bl7guhe70ff0g"
+path="res://.godot/imported/amb_straccio.bbmodel-97b43f02117ce79bc6d93ad9b3d169da.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_straccio.bbmodel"
+dest_files=["res://.godot/imported/amb_straccio.bbmodel-97b43f02117ce79bc6d93ad9b3d169da.scn"]
+
+[params]
+

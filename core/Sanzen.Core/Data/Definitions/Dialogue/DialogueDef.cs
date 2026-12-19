@@ -18,13 +18,23 @@ namespace Sanzen.Core.Data.Definitions.Dialogue;
 public sealed record DialogueDef(DialogueId Id, IReadOnlyList<DialogueOpeningDef> Openings, IReadOnlyList<DialogueNodeDef> Nodes)
     : IContentDef<DialogueId>
 {
+    /// <summary>
+    /// SNZ-368: il dialogo si apre da un marcatore del luogo (il bancone della gilda), non da un mercante: l'ID non sta in <c>mercanti.json</c>.
+    /// Il nome di chi parla resta <c>merchant.&lt;id&gt;.name</c>.
+    /// </summary>
+    public bool AtMarker { get; init; }
+
     /// <summary>Il nodo <paramref name="id"/>, o <c>null</c>.</summary>
     public DialogueNodeDef? NodeOf(string id) => Nodes.FirstOrDefault(node => string.Equals(node.Id, id, StringComparison.Ordinal));
 
     public void Validate(ValidationScope scope)
     {
         ArgumentNullException.ThrowIfNull(scope);
-        scope.RequireReference(new MerchantId(Id.Value), "id");
+        if (!AtMarker)
+        {
+            scope.RequireReference(new MerchantId(Id.Value), "id");
+        }
+
         ValidateOpenings(scope);
         ValidateNodes(scope);
         ValidateReach(scope);
@@ -63,6 +73,11 @@ public sealed record DialogueDef(DialogueId Id, IReadOnlyList<DialogueOpeningDef
             var node = Nodes[index];
             var field = $"nodes[{index}]";
             RequireId(scope, node.Id, $"{field}.id", Nodes.Take(index).Select(earlier => earlier.Id));
+            if (node.TurnInNext is { } thanks)
+            {
+                RequireNode(scope, thanks, $"{field}.turnInNext");
+            }
+
             if (!node.Choices.Any(choice => choice.Conditions.Count == 0))
             {
                 scope.Report($"{field}.choices", ContentErrorCodes.InvalidValue, "almeno una scelta senza condizioni");
@@ -96,7 +111,7 @@ public sealed record DialogueDef(DialogueId Id, IReadOnlyList<DialogueOpeningDef
         {
             if (NodeOf(id) is { } node && reached.Add(id))
             {
-                foreach (var next in node.Choices.Select(choice => choice.Next).OfType<string>())
+                foreach (var next in node.Choices.Select(choice => choice.Next).Append(node.TurnInNext).OfType<string>())
                 {
                     waiting.Enqueue(next);
                 }

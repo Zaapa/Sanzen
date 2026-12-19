@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://drpt5yqwbk2gq"
+path="res://.godot/imported/amb_bab_facciata_portale.bbmodel-68db4d667c5938f97ef3757a51559c05.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bab_facciata_portale.bbmodel"
+dest_files=["res://.godot/imported/amb_bab_facciata_portale.bbmodel-68db4d667c5938f97ef3757a51559c05.scn"]
+
+[params]
+

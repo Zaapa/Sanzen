@@ -35,21 +35,18 @@ public static class PlayerCombatants
             Stamina = stamina,
             Guard = characterClass.Guard is { } guard && stamina is not null ? new ShieldGuard(guard, stamina) : null,
         };
-        foreach (var ability in characterClass.Abilities)
-        {
-            combatant.Abilities.Slot(ability);
-        }
-
-        Refresh(combatant, level, equipment, parameters.Progression, characterClass, classes, classOf);
+        Refresh(combatant, level, equipment, parameters.Progression, characterClass, classes, classOf, parameters.Combat.AbilitySlots);
         combatant.Health.Restore(combatant.Health.Max);
         return combatant;
     }
 
     /// <summary>
     /// Il livello, l'equipaggiamento e i potenziamenti sbloccati nell'albero di <paramref name="runClass"/> (SNZ-345: solo di quella classe;
-    /// senza classe o senza libro, nessuno) nelle fonti del personaggio. Si chiama a ogni passo: se sono quelli di prima non fa niente.
+    /// senza classe o senza libro, nessuno) nelle fonti del personaggio. Con <paramref name="abilitySlots"/> (<c>combat.abilitySlots</c>), anche i
+    /// posti delle abilità come li dice la configurazione di <paramref name="runClass"/> (SNZ-351, <see cref="ClassLoadouts"/>): un cambio fatto
+    /// alla gilda vale dal passo dopo. Si chiama a ogni passo: se sono quelli di prima non fa niente.
     /// </summary>
-    public static void Refresh(Combatant combatant, int level, EquipmentBonus equipment, ProgressionParameters progression, ClassDef? runClass = null, ClassBook? classes = null, Func<ClassId, ClassDef?>? classOf = null)
+    public static void Refresh(Combatant combatant, int level, EquipmentBonus equipment, ProgressionParameters progression, ClassDef? runClass = null, ClassBook? classes = null, Func<ClassId, ClassDef?>? classOf = null, int? abilitySlots = null)
     {
         ArgumentNullException.ThrowIfNull(combatant);
         var bonus = Progression.Bonus(level, progression);
@@ -59,6 +56,11 @@ public static class PlayerCombatants
         combatant.Stats.KeepSource(ModifierSources.Equipment,
             (StatId.Damage, ModifierKind.Add, equipment.Damage),
             (StatId.DamageReduction, ModifierKind.Add, equipment.DamageReduction));
+        if (runClass is not null && abilitySlots is { } count)
+        {
+            Arrange(combatant.Abilities, classes ?? ClassBook.Empty, runClass, count);
+        }
+
         var tree = default(ClassTreeBonus);
         if (runClass is not null && classes is not null)
         {
@@ -72,5 +74,27 @@ public static class PlayerCombatants
             (StatId.Damage, ModifierKind.Multiply, tree.DamageMultiply),
             (StatId.DamageReduction, ModifierKind.Add, tree.DamageReductionAdd),
             (StatId.DamageReduction, ModifierKind.Multiply, tree.DamageReductionMultiply));
+    }
+
+    // SNZ-351: i posti come li dice la configurazione della classe, toccati solo dove cambiano. Oltre i posti dei dati, vuoti. Non alloca niente.
+    private static void Arrange(AbilitySlots slots, ClassBook book, ClassDef runClass, int slotCount)
+    {
+        for (var slot = 0; slot < Math.Max(slotCount, ClassDef.AbilitySlotCount); slot++)
+        {
+            var wanted = slot < slotCount ? ClassLoadouts.InSlot(book, runClass, slot) : null;
+            if (slots.InSlot(slot) == wanted)
+            {
+                continue;
+            }
+
+            if (wanted is { } ability)
+            {
+                slots.SlotAt(slot, ability);
+            }
+            else
+            {
+                slots.ClearSlot(slot);
+            }
+        }
     }
 }

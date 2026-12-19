@@ -49,6 +49,32 @@ public class PlaceUseTests
     [InlineData(LevelMarkerKind.Start)]
     public void InTown_TheOtherMarkersStay(LevelMarkerKind marker) => Assert.True(PlaceUse.Offers(LevelKind.Town, marker));
 
+    // SNZ-351 (ND-09, D-98): l'albero della classe si apre alla gilda, col suo marcatore; nelle stanze del dungeon il marcatore non offre niente.
+    [Theory]
+    [InlineData(LevelKind.EntranceRoom)]
+    [InlineData(LevelKind.Room)]
+    [InlineData(LevelKind.BossRoom)]
+    public void InTheDungeon_TheClassTreeMarker_OffersNothing(LevelKind room) => Assert.False(PlaceUse.Offers(room, LevelMarkerKind.ClassTree));
+
+    [Theory]
+    [InlineData(LevelKind.Town)]
+    [InlineData(LevelKind.Building)]
+    [InlineData(LevelKind.BaseCamp)]
+    public void OutsideTheDungeon_TheClassTreeMarker_IsOffered(LevelKind place) => Assert.True(PlaceUse.Offers(place, LevelMarkerKind.ClassTree));
+
+    [Fact]
+    public void TheClassTreeMarker_IsReadFromItsLine()
+    {
+        var errors = new List<Sanzen.Core.Data.Validation.ContentError>();
+        var room = LevelSample.Room.ReplaceLineEndings("\n").Replace("marcatori\n", "marcatori\nalbero_classe 2 1 3\n");
+
+        var level = LevelReader.Read("prova/sala.livello", room, errors);
+
+        Assert.Empty(errors);
+        var marker = Assert.Single(level!.Markers, marker => marker.Kind == LevelMarkerKind.ClassTree);
+        Assert.Equal((2, 1, 3), (marker.X, marker.Layer, marker.Z));
+    }
+
     [Fact]
     public void ABreakablePiece_BreaksOnlyOutsideTheTown()
     {
@@ -62,7 +88,10 @@ public class PlaceUseTests
         Assert.False(PlaceUse.Breaks(LevelKind.Trial, wall));
     }
 
-    // La città vera (SNZ-30): il portale verso la regione, in fondo alla strada, e lo spazio libero per l'orologio (SNZ-135).
+    // La città vera (SNZ-30; babilonese da SNZ-363): il portale del dungeon sull'altare, e lo spazio libero per l'orologio (SNZ-135), sul mercato (x 34-38, z 80-84).
+    // La piazza del mercato, dove sta l'orologio: la città è sospesa 16 m sopra la valle (SNZ-363).
+    private const float Market = 16f;
+
     [Fact]
     public void TheRealTown_HasThePortal_AndLeavesTheClockSpaceFree()
     {
@@ -71,11 +100,11 @@ public class PlaceUseTests
         var portal = Assert.Single(town.Markers, marker => marker.Kind == LevelMarkerKind.Portal);
         Assert.Contains(town.Pieces, placed => placed.Piece.Id.Value == "portale" && MathF.Abs(placed.X - portal.X) <= 2f && placed.Z < portal.Z);
         Assert.True(PlaceUse.Offers(town.Level.Kind, LevelMarkerKind.Portal));
-        Assert.DoesNotContain(town.Boxes, box => (box.Walk || box.Camera) && box.X1 > 33f && box.X0 < 37f && box.Z1 > 21f && box.Z0 < 25f && box.Y1 > 0f);
-        Assert.DoesNotContain(town.Pieces, placed => placed.Piece.BlocksWalk && placed.X > 33f && placed.X < 37f && placed.Z > 21f && placed.Z < 25f);
+        Assert.DoesNotContain(town.Boxes, box => (box.Walk || box.Camera) && box.X1 > 34f && box.X0 < 38f && box.Z1 > 80f && box.Z0 < 84f && box.Y1 > Market + 0.05f);
+        Assert.DoesNotContain(town.Pieces, placed => placed.Piece.BlocksWalk && placed.Y >= Market - 0.05f && placed.X > 34f && placed.X < 38f && placed.Z > 80f && placed.Z < 84f);
     }
 
-    // La città vera: la bottega del fabbro ci porta i suoi barili e il suo baule. Restano e fermano, ma non si rompono né si aprono.
+    // La città vera: i barili del mercato e il baule del deposito della gilda (SNZ-363). Restano e fermano, ma non si rompono né si aprono.
     [Fact]
     public void TheRealTown_KeepsTheSmithsBarrelsAndChest_ButNothingBreaksOrOpens()
     {

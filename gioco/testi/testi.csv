@@ -680,6 +680,8 @@ controls.action.quick_left,Scorciatoia a sinistra (rombo),Left quick slot (diamo
 controls.action.draw_weapon,Estrai e riponi l'arma,Draw and sheathe the weapon
 controls.action.ability_1,Abilità 1 (al controller: LB tenuto + X),Ability 1 (on the controller: hold LB + X)
 controls.action.ability_2,Abilità 2 (al controller: LB tenuto + Y),Ability 2 (on the controller: hold LB + Y)
+controls.action.ability_3,Abilità 3 (al controller: LB tenuto + A),Ability 3 (on the controller: hold LB + A)
+controls.action.ability_4,Abilità 4 (al controller: LB tenuto + B),Ability 4 (on the controller: hold LB + B)
 hud.health,{current}/{max},{current}/{max}
 hud.companion_away,{name} · {distance} m,{name} · {distance} m
 hud.knockout.time,KO · ancora {seconds} s,Knocked out · {seconds} s left
@@ -794,6 +796,30 @@ quest.bounty_goblin_deep.name,Taglia della settimana: le sentinelle del Re,Bount
 quest.bounty_goblin_deep.desc,"Negli ultimi piani i goblin fanno la guardia alla sala del Re dei Lumi: abbattine dieci laggiù, dall'ottavo piano in giù.","On the last floors the goblins stand guard over the hall of the King of Lights: bring down ten of them there, from the eighth floor down."
 quest.contract_depth_10.name,Contratto della settimana: l'ultimo piano,Contract of the week: the last floor
 quest.contract_depth_10.desc,"La gilda vuole sapere chi è in grado di arrivare fino in fondo: raggiungi il decimo piano, dove il Re dei Lumi aspetta.","The guild wants to know who can make it all the way down: reach the tenth floor, where the King of Lights waits."
+quest.board.title,Bacheca degli incarichi,Job board
+quest.board.active,Presi {count}/{most},Taken {count}/{most}
+quest.board.empty,La bacheca è vuota,The board is empty
+quest.board.take,Prendi,Take
+quest.board.taken_already,Presa,Taken
+quest.board.taken,Presa: la trovi nel diario,Taken: it is in your journal
+quest.desk.paid,Premio ritirato: {coins} monete,Reward collected: {coins} coins
+quest.desk.turn_in_line,Ho finito: {name},I am done: {name}
+quest.reward,Premio,Reward
+quest.reward.class_points,+{points} punti di classe,+{points} class points
+quest.goal.hunt,{species}: {count}/{goal},{species}: {count}/{goal}
+quest.goal.hunt_floors,"{species}: {count}/{goal}, piani {from}-{to}","{species}: {count}/{goal}, floors {from}-{to}"
+quest.goal.deliver,{item}: {count}/{goal},{item}: {count}/{goal}
+quest.goal.reach_floor,Raggiungi il piano {floor},Reach floor {floor}
+quest.goal.defeat_boss,Sconfiggi {species},Defeat {species}
+quest.close,Chiudi,Close
+quest.diary.line,{name} {count}/{goal},{name} {count}/{goal}
+quest.diary.ready,{name} {count}/{goal} · alla gilda,{name} {count}/{goal} · to the guild
+quest.diary.ready_notice,Incarico pronto: torna alla gilda,Job ready: go back to the guild
+quest.back,Indietro,Back
+quest.hint.open,Apri,Open
+quest.stamp.taken,PRESO,TAKEN
+quest.stamp.ready,PRONTO,READY
+quest.stamp.done,FATTO,DONE
 interaction.talk,Parla con {name},Talk to {name}
 interaction.gather,Raccogli {name},Gather {name}
 interaction.work,Lavora: {name},Work: {name}
@@ -818,6 +844,7 @@ dungeon.run.class_points,{class}: +{points} punti,{class}: +{points} points
 interaction.descend,Scendi al piano {floor},Go down to floor {floor}
 interaction.boss_exit,Torna in città,Return to the city
 interaction.enter_dungeon,Entra nel dungeon,Enter the dungeon
+interaction.quest_board,Leggi la bacheca,Read the board
 controls.action.interact,Interagisci (parla),Interact (talk)
 controls.action.interact_previous,Scelta prima nell'elenco degli inviti,Previous choice in the interaction list
 controls.action.interact_next,Scelta dopo nell'elenco degli inviti,Next choice in the interaction list
@@ -837,6 +864,7 @@ debug.console.about.go,"porta nel luogo, nella stanza o nell'edificio; in gruppo
 debug.console.about.floor,"porta all'ingresso del piano del dungeon; in gruppo porta tutti","takes you to the entrance of the dungeon floor; in a group it takes everyone"
 debug.console.about.boss,"porta nella sala del boss dell'ultimo piano, davanti a lui; in gruppo porta tutti","takes you into the boss room of the last floor, in front of him; in a group it takes everyone"
 debug.console.about.enemy,fa nascere nemici della specie davanti a te,spawns enemies of the species in front of you
+debug.console.about.boss_move,"da adesso il boss più vicino fa solo la mossa col suo numero (da 1), quando attacca; senza boss, il prossimo che nasce","from now on the nearest boss makes only the move with its number (from 1), when he attacks; without a boss, the next one spawned"
 debug.console.about.give,"mette oggetti nel tuo inventario, del grado che dici (common, good, fine, masterwork; se non lo dici, common)","puts items in your inventory, of the grade you say (common, good, fine, masterwork; common if you do not say)"
 debug.console.about.clock,porta l'ora del giorno,sets the time of day
 debug.console.about.day,porta il giorno della partita,sets the day of the game
@@ -848,6 +876,7 @@ debug.console.about.turn_in,consegna una quest al bancone e ritira il premio; de
 debug.console.arg.place,luogo,place
 debug.console.arg.floor,piano,floor
 debug.console.arg.species,specie,species
+debug.console.arg.move,mossa,move
 debug.console.arg.item,oggetto,item
 debug.console.arg.count,quanti,how many
 debug.console.arg.grade,grado,grade
@@ -858,6 +887,7 @@ debug.console.done.go,Si va in {place},Going to {place}
 debug.console.done.floor,Si va al piano {floor},Going to floor {floor}
 debug.console.done.boss,Si va dal boss del piano {floor},Going to the boss of floor {floor}
 debug.console.done.enemy,Nemici: {count} × {species},Enemies: {count} × {species}
+debug.console.done.boss_move,Il boss fa solo: {move},The boss makes only: {move}
 debug.console.done.give,Nell'inventario: {count} × {item},In the inventory: {count} × {item}
 debug.console.done.clock,Ora: {time},Time: {time}
 debug.console.done.day,Giorno: {day},Day: {day}
@@ -917,6 +947,108 @@ dialogue.herbalist.night,"La bottega è chiusa, torna col sole. Di notte le erbe
 dialogue.herbalist.night.bye,Buonanotte.,Good night.
 dialogue.shop_placeholder,Negozio non ancora aperto ({name}),Shop not open yet ({name})
 dialogue.hint,"Scegli con le frecce o la croce e premi Invio o A, o fai clic · Esc o B: chiudi","Choose with the arrows or the D-pad and press Enter or A, or click · Esc or B: close"
+merchant.guild_clerk.name,la segretaria,the clerk
+dialogue.guild_clerk.ready,"Bentornato. Hai portato a termine qualcosa per la gilda?","Welcome back. Have you finished something for the guild?"
+dialogue.guild_clerk.ready.bye,Non ancora.,Not yet.
+dialogue.guild_clerk.greeting,"Per ora non hai niente da consegnare. Gli incarichi sono sulla bacheca, alle mie spalle.","You have nothing to hand in for now. The jobs are on the board, behind me."
+dialogue.guild_clerk.greeting.bye,Grazie.,Thanks.
+dialogue.guild_clerk.thanks,"Ottimo lavoro: la gilda ringrazia. Ecco il tuo premio.","Fine work: the guild thanks you. Here is your reward."
+dialogue.guild_clerk.thanks.more,Ho dell'altro.,I have something else.
+dialogue.guild_clerk.thanks.bye,Arrivederci.,Goodbye.
 error.dialogue_none,Non ha niente da dire.,They have nothing to say.
 error.dialogue_unknown_node,Il dialogo si è perso.,The conversation got lost.
 error.dialogue_choice_unavailable,Adesso non si può dire.,That can't be said right now.
+item.rusty_nail.name,Chiodo arrugginito,Rusty nail
+item.rusty_nail.desc,Un chiodo storto e rosso di ruggine.,"A bent nail, red with rust."
+item.bone_fragment.name,Frammento d'osso,Bone fragment
+item.bone_fragment.desc,Un pezzetto d'osso rosicchiato.,A gnawed little piece of bone.
+item.cracked_bottle.name,Bottiglia incrinata,Cracked bottle
+item.cracked_bottle.desc,Vetro verdastro con una crepa: non tiene più niente.,Greenish glass with a crack: it holds nothing now.
+item.frayed_rope.name,Corda sfilacciata,Frayed rope
+item.frayed_rope.desc,Un tratto di corda che si sfila a guardarla.,A length of rope that comes apart when you look at it.
+item.moldy_bread.name,Pane ammuffito,Moldy bread
+item.moldy_bread.desc,Duro come un sasso e verde di muffa.,Hard as a stone and green with mold.
+item.chipped_pottery.name,Coccio dipinto,Painted shard
+item.chipped_pottery.desc,Un pezzo di vaso con un disegno quasi sparito.,A piece of pot with a drawing almost gone.
+item.tattered_cloth.name,Straccio,Tattered cloth
+item.tattered_cloth.desc,Stoffa bucata che non copre più nessuno.,Holed cloth that covers no one anymore.
+item.dull_button.name,Bottone opaco,Dull button
+item.dull_button.desc,Un bottone di metallo senza più lucentezza.,A metal button that has lost its shine.
+item.rat_tail.name,Coda di ratto,Rat tail
+item.rat_tail.desc,Meglio non chiedersi perché qualcuno la compri.,Better not ask why anyone buys it.
+item.stub_candle.name,Moccolo di candela,Candle stub
+item.stub_candle.desc,Un mozzicone di cera annerito dal fumo.,A stub of wax blackened by smoke.
+item.leather_roll.name,Rotolo di cuoio,Roll of leather
+item.leather_roll.desc,"Cuoio grezzo, buono per chi lavora le cinghie.","Raw leather, good for whoever makes straps."
+item.wax_seal.name,Sigillo di cera,Wax seal
+item.wax_seal.desc,Un sigillo con uno stemma che nessuno riconosce più.,A seal with a crest nobody recognizes anymore.
+item.lantern_oil.name,Olio da lanterna,Lantern oil
+item.lantern_oil.desc,Una fiala di olio chiaro: brucia a lungo.,A vial of clear oil: it burns for a long time.
+item.silk_spool.name,Rocchetto di seta,Silk spool
+item.silk_spool.desc,"Filo fine e resistente, raro da queste parti.","Fine, strong thread, rare around here."
+item.iron_ingot.name,Lingotto di ferro,Iron ingot
+item.iron_ingot.desc,Ferro già fuso e battuto: il fabbro lo paga bene.,Iron already smelted and beaten: the smith pays well.
+item.bronze_figurine.name,Statuina di bronzo,Bronze figurine
+item.bronze_figurine.desc,"Un piccolo guerriero di bronzo, con un braccio storto.","A small bronze warrior, with one arm bent."
+item.spice_pouch.name,Sacchetto di spezie,Spice pouch
+item.spice_pouch.desc,"Profuma ancora, nonostante il buio.","It still smells sweet, despite the dark."
+item.old_map.name,Mappa sbiadita,Faded map
+item.old_map.desc,Una mappa di posti che forse non esistono più.,A map of places that may no longer exist.
+item.silver_spoon.name,Cucchiaio d'argento,Silver spoon
+item.silver_spoon.desc,"Argento vero, con le iniziali di qualcuno.","Real silver, with someone's initials."
+item.crystal_shard.name,Scheggia di cristallo,Crystal shard
+item.crystal_shard.desc,Una scheggia che cattura la luce e la tiene un po'.,A shard that catches the light and keeps it a while.
+item.silver_ring.name,Anello d'argento,Silver ring
+item.silver_ring.desc,"Un anello sottile, d'argento lucido.",A thin ring of polished silver.
+item.amber_pendant.name,Ciondolo d'ambra,Amber pendant
+item.amber_pendant.desc,Un'ambra con dentro un insetto di un'altra età.,Amber with an insect from another age inside.
+item.jade_idol.name,Idolo di giada,Jade idol
+item.jade_idol.desc,"Un idolo verde, freddo e pesante.","A green idol, cold and heavy."
+item.golden_goblet.name,Calice dorato,Golden goblet
+item.golden_goblet.desc,Un calice d'oro con l'orlo ammaccato.,A golden goblet with a dented rim.
+item.sapphire.name,Zaffiro,Sapphire
+item.sapphire.desc,"Una pietra blu intenso, tagliata a regola.","A deep blue stone, well cut."
+item.ruby.name,Rubino,Ruby
+item.ruby.desc,Una pietra rossa che sembra accesa dall'interno.,A red stone that seems lit from within.
+item.gold_bar.name,Barra d'oro,Gold bar
+item.gold_bar.desc,Una barretta d'oro col marchio di una zecca antica.,A small gold bar stamped by an ancient mint.
+item.ancient_crown.name,Corona antica,Ancient crown
+item.ancient_crown.desc,Una corona di re dimenticati: vale più di tutto il resto.,A crown of forgotten kings: worth more than all the rest.
+item.iron_dagger.name,Pugnale di ferro,Iron dagger
+item.iron_dagger.desc,Corto e veloce da estrarre; per chi combatte da vicino.,Short and quick to draw; for those who fight up close.
+item.wooden_club.name,Clava di legno,Wooden club
+item.wooden_club.desc,Un tronco squadrato con un'impugnatura: rozza ma colpisce.,"A squared log with a grip: crude, but it hits."
+item.padded_cap.name,Berretto imbottito,Padded cap
+item.padded_cap.desc,Stoffa e crine: attutisce appena i colpi; lo indossa chiunque.,Cloth and horsehair: it barely softens blows; anyone can wear it.
+item.cloth_gloves.name,Guanti di stoffa,Cloth gloves
+item.cloth_gloves.desc,Guanti spessi e rattoppati; li indossa chiunque.,"Thick, patched gloves; anyone can wear them."
+item.wooden_buckler.name,Brocchiero di legno,Wooden buckler
+item.wooden_buckler.desc,Un piccolo scudo di assi inchiodate.,A small shield of nailed planks.
+item.bone_charm.name,Talismano d'osso,Bone charm
+item.bone_charm.desc,"Un dente forato su uno spago: porta fortuna, dicono.","A pierced tooth on a string: lucky, they say."
+class_tree.title,Albero della classe,Class tree
+class_tree.points,Punti non spesi: {points},Unspent points: {points}
+class_tree.parent,Eredita i potenziamenti di: {class},Inherits the upgrades of: {class}
+class_tree.cost,Costo: {points} punti,Cost: {points} points
+class_tree.tile_cost,{points} punti,{points} points
+class_tree.requires,Richiede: {nodes},Requires: {nodes}
+class_tree.requires_none,Nessun requisito,No requirements
+class_tree.unlock,Sblocca ({points} punti),Unlock ({points} points)
+class_tree.unlocked,{node}: sbloccato,{node}: unlocked
+class_tree.state.unlocked,Sbloccato,Unlocked
+class_tree.state.available,Disponibile,Available
+class_tree.state.locked,Bloccato,Locked
+class_tree.close,Chiudi,Close
+class_tree.empty,Questa classe non ha ancora un albero,This class has no tree yet
+class_tree.hint,"Scegli un nodo e conferma con «Sblocca»; LB/RB cambiano classe","Pick a node and confirm with «Unlock»; LB/RB switch class"
+interaction.class_tree,Albero della classe,Class tree
+debug.console.about.class_tree,apre l'albero della classe (fuori dal dungeon),opens the class tree (outside the dungeon)
+debug.console.done.class_tree,Albero della classe aperto,Class tree opened
+debug.console.class_tree.dungeon,Nel dungeon l'albero della classe non si apre,The class tree does not open in the dungeon
+class_loadout.title,Posti della run,Run slots
+class_loadout.hint,"Scegli un posto, poi un'abilità","Pick a slot, then an ability"
+class_loadout.clear,Svuota,Clear
+class_loadout.empty,vuoto,empty
+error.class_loadout_unknown_slot,Questo posto non c'è,This slot does not exist
+error.class_loadout_not_unlocked,Abilità non ancora sbloccata,Ability not unlocked yet
+error.class_loadout_not_in_network,In gruppo i posti li sceglie per ora solo chi ospita,In a group only the host can choose slots for now

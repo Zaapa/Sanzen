@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bn2h7kuidpwck"
+path="res://.godot/imported/amb_brocchiero_legno.bbmodel-cd27ad6dbde10b79e256630df1405b2e.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_brocchiero_legno.bbmodel"
+dest_files=["res://.godot/imported/amb_brocchiero_legno.bbmodel-cd27ad6dbde10b79e256630df1405b2e.scn"]
+
+[params]
+

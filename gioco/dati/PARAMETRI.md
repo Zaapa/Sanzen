@@ -40,6 +40,7 @@ percorso (`sezione.campo`).
 | `combat.strikeTurnArcDegrees` | Quanto è largo il «davanti», attorno allo sguardo, in cui si cerca il nemico verso cui voltarsi | gradi | in (0, 360] | 140.0 | SNZ-356 |
 | `combat.strikeTurnDegreesPerSecond` | A che velocità il corpo si volta verso il nemico: in fretta ma senza scatti | gradi al secondo | > 0 | 720.0 | SNZ-356 |
 | `combat.strikeTurnHoldSeconds` | Per quanto, dopo il colpo, il corpo resta voltato verso il nemico prima di tornare a guardare dove guarda la camera; più del ritmo dei colpi tenuti, così tenendo premuto resta verso il nemico | secondi | in [0, 2] | 0.7 | SNZ-356 |
+| `combat.abilitySlots` | Quanti posti delle abilità ha la run: la configurazione della classe alla gilda ci mette le abilità sbloccate. Nei dati finché la persona non conferma la proposta E1 di SNZ-381 | posti | in [1, 4], i comandi R F T G (LB+X Y A B) | 4 | SNZ-351 |
 | `progression.shareRadius` | Distanza entro la quale un personaggio, nello stesso luogo, riceve l'esperienza di un nemico ucciso | metri | numero > 0 | 15.0 | T-014 (esperienza e livello) |
 | `progression.experiencePerKill` | Esperienza di base di un nemico ucciso: oggi vale per ogni nemico (vedi sotto) | punti esperienza | intero > 0 | 25 | T-014 |
 | `progression.levelThresholds` | Esperienza **totale** per raggiungere il livello 2, 3, 4…; il livello massimo è il numero delle soglie più 1 | punti esperienza | almeno una; interi > 0, ognuno maggiore del precedente | 100, 250, 450, 700, 1000, 1350, 1750, 2200, 2700 (livello massimo 10) | T-014 |

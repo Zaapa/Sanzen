@@ -41,8 +41,8 @@ public sealed class TrainingDummyCheck
         Delete(campaigns);
         var main = mainScene.Instantiate<Main>();
         main.DebugCommandsOverride = false;
-        main.LevelSource = [.. LevelFiles.ReadAll().Select(file => file.File == "citta/citta.livello"
-            ? (file.File, file.Text.Replace("\ncopie\n", "\ncopie\nmanichino_allenamento 30 0 32.5 0\nmanichino_allenamento 34 0 32.5 90\n", StringComparison.Ordinal)) : file)];
+        // La città babilonese (SNZ-363) ha già i suoi tre manichini, nel dojo della gilda: nessuna riga in più.
+        main.LevelSource = [.. LevelFiles.ReadAll()];
         host.AddChild(main);
         var check = new TrainingDummyCheck(host, main);
         try
@@ -97,14 +97,14 @@ public sealed class TrainingDummyCheck
         Expect(saved.Characters.Count == 1 && saved.Characters[0].Experience == progress.Experience, "colpirlo cambia la partita salvata");
         await ItStopsWhoWalks();
 
-        // In città due, messi con due righe; e tornando al campo c'è ancora.
-        await GoTo("citta", new Vector3(32f, 0f, 35f));
+        // In città i tre del dojo della gilda (SNZ-363), sulla piazza della gilda a +15; e tornando al campo c'è ancora.
+        await GoTo("citta", new Vector3(18.5f, 20f, 64.5f));
         var there = Level.GetChildren().OfType<TrainingDummy>().ToList();
-        Expect(there.Count == 2 && there.All(other => other.Combatant is not null) && Fighters.All.Where(fighter => !IsGathering(fighter)).Select(fighter => fighter.Id).Distinct().Count() == 4, $"con due righe nella città ce ne sono {there.Count}");
-        if (there.Count == 2)
+        Expect(there.Count == 3 && there.All(other => other.Combatant is not null) && Fighters.All.Where(fighter => !IsGathering(fighter)).Select(fighter => fighter.Id).Distinct().Count() == 5, $"nel dojo della città ce ne sono {there.Count}");
+        if (there.Count == 3)
         {
             await Strike(there[1], Vector3.Back);
-            Expect(there[1].Hits == 1 && there[0].Hits == 0, $"in città, colpito il secondo, reagiscono {there[0].Hits} e {there[1].Hits}");
+            Expect(there[1].Hits == 1 && there[0].Hits == 0 && there[2].Hits == 0, $"in città, colpito il secondo, reagiscono {there[0].Hits}, {there[1].Hits} e {there[2].Hits}");
         }
 
         var before = dummy.Hits;

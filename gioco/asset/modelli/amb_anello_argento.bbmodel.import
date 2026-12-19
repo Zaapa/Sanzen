@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://cied2hkews882"
+path="res://.godot/imported/amb_anello_argento.bbmodel-7d793df41a9b2af3b96589916eb3b35c.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_anello_argento.bbmodel"
+dest_files=["res://.godot/imported/amb_anello_argento.bbmodel-7d793df41a9b2af3b96589916eb3b35c.scn"]
+
+[params]
+

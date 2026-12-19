@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bulahgn46kvhq"
+path="res://.godot/imported/amb_bab_soletta_bordo.bbmodel-4b4b4d93d816daad93c2754d6a25e94f.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bab_soletta_bordo.bbmodel"
+dest_files=["res://.godot/imported/amb_bab_soletta_bordo.bbmodel-4b4b4d93d816daad93c2754d6a25e94f.scn"]
+
+[params]
+

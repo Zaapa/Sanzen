@@ -100,6 +100,23 @@ public sealed class CharacterProgression
         return unlocked;
     }
 
+    /// <summary>
+    /// Il personaggio presente <paramref name="characterId"/> mette <paramref name="ability"/> (o niente) nel posto <paramref name="slot"/> della
+    /// configurazione di <paramref name="characterClass"/> (SNZ-351, <see cref="ClassLoadouts.Assign"/>): se passa, il suo
+    /// <see cref="CharacterProgress.Classes"/> è il libro nuovo; se no, niente cambia e torna il no. Lo chiama solo chi decide.
+    /// </summary>
+    public Result<ClassBook> AssignSlot(Guid characterId, ClassDef characterClass, int slot, AbilityId? ability, int slotCount)
+    {
+        var before = ProgressOf(characterId);
+        var assigned = ClassLoadouts.Assign(before.Book, characterClass, slot, ability, slotCount);
+        if (assigned.IsSuccess)
+        {
+            _progress[characterId] = before with { Classes = assigned.Value };
+        }
+
+        return assigned;
+    }
+
     /// <summary>Il personaggio presente <paramref name="characterId"/> ha <paramref name="points"/> punti in più di <paramref name="characterClass"/> (SNZ-345), e di nessun'altra.</summary>
     public void AddClassPoints(Guid characterId, ClassId characterClass, int points)
     {

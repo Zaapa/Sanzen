@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://84fppkak16pn"
+path="res://.godot/imported/amb_bab_cresta_a.bbmodel-13fbc4d2c6dbf834c493b447d7865e7d.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bab_cresta_a.bbmodel"
+dest_files=["res://.godot/imported/amb_bab_cresta_a.bbmodel-13fbc4d2c6dbf834c493b447d7865e7d.scn"]
+
+[params]
+

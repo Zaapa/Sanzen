@@ -43,6 +43,9 @@ public sealed class MatchQuests(MatchSync match, Simulation simulation, Func<Gui
     // Su chi decide: l'ultimo diario mandato a ogni personaggio, per mandare solo i cambi.
     private readonly Dictionary<Guid, QuestJournal> _told = [];
 
+    /// <summary>Il livello di difficoltà del dungeon con cui il bancone paga adesso (SNZ-368: la bacheca mostra lo stesso premio).</summary>
+    public int Difficulty => FirstDifficulty;
+
     /// <summary>Il diario del personaggio di questo PC come l'ha detto chi decide; <c>null</c> finché non lo dice.</summary>
     public QuestJournalUpdate? Journal { get; private set; }
 

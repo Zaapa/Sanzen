@@ -198,6 +198,21 @@ public sealed class UiPicture
             case StatusPainter painter:
                 PaintStatuses(painter, rect.Position, tint);
                 break;
+            case IPaintedShapes painted:
+                PaintShapes(painted, rect.Position, tint);
+                break;
+        }
+    }
+
+    // SNZ-368: i fogli, i sigilli, le icone e i timbri della bacheca, poligoni convessi: un ventaglio di triangoli dal primo punto.
+    private void PaintShapes(IPaintedShapes painted, Vector2 origin, Color tint)
+    {
+        foreach (var shape in painted.Shapes())
+        {
+            for (var i = 1; i + 1 < shape.Points.Length; i++)
+            {
+                FillTriangle(origin + shape.Points[0], origin + shape.Points[i], origin + shape.Points[i + 1], shape.Color * tint);
+            }
         }
     }
 
