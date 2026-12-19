@@ -39,7 +39,7 @@ public partial class CombatProbe
         listener.Tactics = null;
         var entity = Match.Entities.First(pair => pair.Value == listener).Key;
         await Delay(1);
-        Check(listener.Memory.Mode == AiMode.Idle && listener.Awareness == Awareness.None, $"calmo, il nemico che sente non ha l'icona ({listener.Memory.Mode}, {listener.Awareness})");
+        Check(listener.Memory.Mode == AiMode.Idle && listener.Awareness == Awareness.None, $"calmo, il nemico che sente non ha l'icona ({listener.Memory.Mode}, {listener.Awareness}; lui in {listener.GlobalPosition}, giocatori {string.Join(" ", Fighters.All.Select(each => each.Position))})");
         Step("a-nato", entity.ToString(CultureInfo.InvariantCulture));
         await WaitStep("a-calmo");
 

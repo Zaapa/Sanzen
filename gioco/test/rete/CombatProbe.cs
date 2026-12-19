@@ -55,7 +55,9 @@ public partial class CombatProbe : Node
     private const double BlowSeconds = (NetTiming.MaxBlowDelayMsec / 1000.0) + 0.1;
 
     // Quando Aldo scatta, in millisecondi da quando vede arrivare il colpo, e se lo schiva.
-    private static readonly (int Offset, bool IsDodged)[] DashOffsets = [(-70, true), (-260, false), (-80, true), (70, false)];
+    // Lo scatto schiva se arriva all'ospite fino a dashDodgeSeconds (150 ms) prima che il colpo si decida. Ogni ritardo della macchina carica sposta lo
+    // scatto verso il colpo, mai prima: i due scatti che schivano stanno a 100 ms, verso il lato dove lo scatto arriva presto (SNZ-402).
+    private static readonly (int Offset, bool IsDodged)[] DashOffsets = [(-100, true), (-260, false), (-100, true), (70, false)];
 
     private const int EdgeStrikes = 10;
     private const int EdgeStrikeFrames = 41;
@@ -386,8 +388,13 @@ public partial class CombatProbe : Node
         Step("bruna-ferita");
         await WaitUntil(() => session.JoinedPlayers.Count == 1, StepTimeoutSec);
         await Delay(0.3);
-        Check(Potions(Load(campaignId), Bruna) == 1 && bruna.Health.Current == bruna.Health.Max,
-            $"Bruna cade con la risposta in viaggio: su disco pozioni {Potions(Load(campaignId), Bruna)}, vita {bruna.Health.Current}/{bruna.Health.Max}");
+        // La cura arriva in qualche secondo (SNZ-383) e chi esce lascia il combattimento: quanto ne è arrivata dipende da quando l'ospite si accorge
+        // dell'uscita (SNZ-402). Si guarda la cura in arrivo, non il tempo: passato il tempo della cura la vita è piena, e la pozione è solo quella.
+        var pending = bruna.Mending.Pending;
+        var timing = _main.Simulation.Content.Parameters.Combat;
+        bruna.Mending.Tick(timing.DrinkSeconds + timing.PotionHealSeconds + 1, bruna);
+        Check(Potions(Load(campaignId), Bruna) == 1 && bruna.Health.Current == bruna.Health.Max && !bruna.Mending.IsMending,
+            $"Bruna cade con la risposta in viaggio: su disco pozioni {Potions(Load(campaignId), Bruna)}, vita {bruna.Health.Current}/{bruna.Health.Max} (in arrivo {pending})");
 
         // 9. Rientra in un dungeon (D-42): protetta per qualche secondo, poi no. Intanto Aldo è morto.
         await WaitStep("aldo-menu");
@@ -617,8 +624,9 @@ public partial class CombatProbe : Node
     // Quanto prima di vedere il colpo Aldo alza lo scudo (SNZ-193). Sull'ospite lo scudo conta da quando lo stato arriva, ma la pedina lo mostra
     // alzato solo InterpolationDelayMsec dopo, e il gesto della parata lo fa se è già alzata quando il colpo si decide: serve almeno una cosa come
     // InterpolationDelayMsec più un margine (con 120 ms il margine era di una ventina, e a macchina carica il gesto mancava ogni tanto), e meno
-    // della parata perfetta (250 ms) meno un margine.
-    private const int RaiseBeforeSeenMsec = 170;
+    // della parata perfetta (250 ms) meno un margine. Con 170 ms il gesto mancava ancora ogni tanto (SNZ-402: la pedina alzata solo qualche
+    // millisecondo dopo la decisione, a macchina carica): 190 ms lascia circa 60 ms dalla parte del gesto e dalla parte della parata perfetta.
+    private const int RaiseBeforeSeenMsec = 190;
 
     private async Task ShieldUnderTheBlows()
     {
@@ -1127,6 +1135,7 @@ public partial class CombatProbe : Node
         await WaitUntil(() => Match.Present.Count == 3 && Lies(Aldo), 5);
         Check(Lies(Aldo) && Face(Aldo).Motion!.Eyes == FaceMotion.ClosedEyes && !Lies(HostName), "chi entra dopo vede a terra chi è già morto, e gli altri in piedi");
         await Delay(0.2);
+        await WaitUntil(() => heights.Count > 5, 5); // i fotogrammi in 0,2 s dipendono dal carico della macchina (SNZ-402): si aspetta di averne abbastanza
         Check(heights.Count > 5 && heights.Max() < 0.5f, $"e non lo vede cadere: la testa, in {heights.Count} fotogrammi, è al più a {heights.DefaultIfEmpty().Max():0.00} m");
         Step("bruna-2-protetta");
         await CheckLives("vite-4", "bruna-2-vite-4");
