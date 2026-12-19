@@ -333,6 +333,22 @@ def scritta():
     return t
 
 
+def fogli():
+    """I fogli della bacheca (SNZ-369, seconda revisione): la persona voleva le righe più sottili. Un texel è già il minimo (1 texel
+    per unità), quindi le righe sono una ogni tre texel invece che ogni due, con più carta chiara in mezzo, e d'inchiostro più chiaro;
+    storte (a metà scendono o salgono di un texel) e di lunghezze diverse, come scritte a mano."""
+    c = T['bab carta']
+    t = Toppa(16, 16, c[2])
+    r = random.Random(7369)
+    for y in range(1, 15, 3):
+        x, fine = r.randint(1, 3), r.randint(8, 14)
+        piega = r.randint(x + 3, fine - 2)
+        salto = r.choice((-1, 1))
+        t.rett(x, y, piega - x, 1, T['bab noce'][3])
+        t.rett(piega, min(15, max(0, y + salto)), fine - piega, 1, T['bab noce'][3])
+    return t
+
+
 def corda():
     """La corda ritorta: righe oblique chiare e scure."""
     c = T['bab corda']
@@ -712,6 +728,8 @@ class Atlante(PezzoConca):
                 raise ValueError('le toppe nuove non stanno in 256 texel')
             w = larga
             tutte.update(nuove)
+        # La scrittura sottile della bacheca (SNZ-369) viene dopo tutte, nel primo posto libero: le altre toppe non si spostano.
+        self.toppa('fogli', fogli())
         self.toppa('acqua', acqua(), self.immagine(ACQUA, 64, 64))
         toni = T['fiamma']
         t = Toppa(16, 16, toni[1])
@@ -1544,18 +1562,33 @@ def pergamene():
 
 
 def bacheca():
-    """La bacheca della gilda, appesa al muro (+Z) fra 0,8 e 2,4 m, due celle verso +X: le assi, la testata di mattonelle
-    con le rosette, i fogli degli incarichi fermati da chiodi d'oro. Solo aspetto."""
+    """La bacheca della gilda, appesa al muro (+Z), due celle verso +X, fra 0,7 e 2,75 m (SNZ-369): le assi di noce scure nel
+    telaio, la testata di mattonelle con le rosette e il medaglione d'oro, la tettoia blu col filo d'oro. Otto fogli chiari e
+    grandi (fino a 0,5 × 0,6 m), fermati da chiodi d'oro, che sul legno scuro si leggono da lontano; due coi sigilli rossi delle
+    taglie, due col nastro blu. Solo aspetto."""
     m = Pezzo('amb_bab_bacheca')
-    m.sc('tavola', -7, 14, 7, 30, 22, 1, 'assi')
-    m.sc('testata', -8, 36, 6, 32, 3, 2, {'lati': ('fascia', 0, 6), 'up': 'oro', 'down': 'blu'})
-    m.sc('telaio_sotto', -8, 13, 6, 32, 1, 2, 'assi')
+    m.sc('tavola', -7, 12, 7, 30, 22, 1, 'assi')
+    m.sc('mensola', -8, 11, 4, 32, 1, 4, {'lati': 'noce', 'up': 'assi', 'down': 'noce'})
     for lato, x in (('ovest', -8), ('est', 23)):
-        m.sc(f'telaio_{lato}', x, 14, 6, 1, 22, 2, 'noce')
-    for i, (x, y, w, h, gradi) in enumerate(((-5, 26, 6, 8, -4), (3, 28, 5, 6, 3), (10, 25, 7, 9, -2), (18, 27, 4, 6, 5),
-                                             (-4, 16, 5, 7, 2), (4, 17, 7, 7, -3), (13, 15, 6, 8, 4))):
-        m.sc(f'foglio_{i + 1}', x, y, 6, w, h, 1, {'lati': 'pagine', 'north': 'scritta'}, (0, 0, gradi), [x + w / 2, y + h, 6.5])
-        m.sc(f'chiodo_{i + 1}', x + w / 2 - 0.5, y + h - 1.5, 5.5, 1, 1, 1, 'oro', (0, 0, gradi), [x + w / 2, y + h, 6.5])
+        m.sc(f'telaio_{lato}', x, 12, 6, 1, 22, 2, 'noce')
+    m.sc('testata', -9, 34, 5, 34, 8, 3, {'lati': ('fascia', 0, 4), 'up': 'oro', 'down': 'blu'})
+    for lato, x in (('ovest', -10), ('est', 25)):
+        m.sc(f'beccatello_{lato}', x, 36, 3, 1, 6, 5, 'noce')
+    m.sc('tettoia', -10, 42, 2, 36, 1, 6, 'blu')
+    m.sc('filo_tettoia', -10, 41, 2, 36, 1, 1, 'oro')
+    # Il medaglione della gilda, a rombo sulla testata.
+    m.sc('medaglione', 5.5, 35.5, 4, 5, 5, 1, 'oro', (0, 0, 45), [8, 38, 4.5])
+    m.sc('medaglione_cuore', 6.5, 36.5, 3.5, 3, 3, 1, 'blu', (0, 0, 45), [8, 38, 4])
+    fogli = ((-6, 24, 7, 9, -3, 'nastro'), (2, 25, 6, 8, 4, ''), (9, 23, 8, 10, -2, 'sigillo'), (18, 25, 4, 8, 5, ''),
+             (-5, 14, 6, 8, 3, 'sigillo'), (2.5, 13, 8, 9, -2, ''), (12, 14, 5, 7, 4, 'nastro'), (18.5, 13, 4, 9, -4, ''))
+    for i, (x, y, w, h, gradi, segno) in enumerate(fogli):
+        perno, giro = [x + w / 2, y + h, 6.5], (0, 0, gradi)
+        m.sc(f'foglio_{i + 1}', x, y, 6, w, h, 1, {'lati': 'pagine', 'north': 'fogli'}, giro, perno)
+        m.sc(f'chiodo_{i + 1}', x + w / 2 - 0.5, y + h - 1.5, 5.5, 1, 1, 1, 'oro', giro, perno)
+        if segno == 'sigillo':
+            m.sc(f'sigillo_{i + 1}', x + w / 2 - 1, y + 1, 5.5, 2, 2, 1, 'stoffa', giro, perno)
+        elif segno == 'nastro':
+            m.sc(f'nastro_{i + 1}', x, y + h - 3, 5.5, w, 1, 1, 'stoffa_blu', giro, perno)
     m.pulisci(fondo=0)
     return m
 

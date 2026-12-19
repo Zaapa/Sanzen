@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://owaeu1nsbymy"
+path="res://.godot/imported/mod_faccia_segretaria.bbmodel-a4fcfae68ad8ef5a9748420ea8f2a854.scn"
+
+[deps]
+
+source_file="res://asset/modelli/mod_faccia_segretaria.bbmodel"
+dest_files=["res://.godot/imported/mod_faccia_segretaria.bbmodel-a4fcfae68ad8ef5a9748420ea8f2a854.scn"]
+
+[params]
+
