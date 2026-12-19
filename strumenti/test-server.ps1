@@ -38,7 +38,9 @@
 #                pieno fa nascere piu' nemici con la vita di 2 giocatori, e il server scrive che i giocatori collegati sono 2.
 #   -Solo passaggi  solo i passaggi del dungeon chiesti da un client (SNZ-400): relay e server come sopra; aldo va al piano 1 con la
 #                console, prova la discesa da lontano (il server non la usa), esce dall'ingresso all'altare della citta', entra dal portale
-#                nel piano 1, cammina fino alla discesa e scende al piano 2; bruna arriva ogni volta col gruppo. Poi Ctrl+Break al server.
+#                nel piano 1, cammina fino alla discesa e scende al piano 2; bruna arriva ogni volta col gruppo. Poi (SNZ-405) bruna non va
+#                piu' dove il server la porta: aldo torna al piano 1 con la console, e l'uscita il server prima la scarta e, passato il tetto
+#                relay.gatherSeconds, la usa lo stesso. Poi Ctrl+Break al server.
 # Log: build/log/test-server-*.log; misure in <Cartella>/misure.txt.
 param(
     [int] $PortaBase = 54300,
@@ -487,6 +489,11 @@ if ($Solo -ne '') {
         $portali = @(Select-String -LiteralPath (Join-Path $script:Log $server.Log) -SimpleMatch 'usa il passaggio Portal').Count
         $scartato = [bool](Select-String -LiteralPath (Join-Path $script:Log $server.Log) -Pattern 'il passaggio Portal chiesto dal peer \d+ non si usa' -Quiet)
         $script:controlli += [pscustomobject]@{ Ok = $portali -eq 1 -and $scartato; Testo = "due richieste di fila al portale: usato $portali volte (1 attesa), la seconda scartata: $scartato" }
+        # SNZ-405: bruna non arriva piu' al suo posto, e l'uscita chiesta subito dopo la console il server la scarta; passato il tetto
+        # (relay.gatherSeconds) la usa lo stesso. L'uscita in tutto due volte: all'inizio e dopo il tetto.
+        $uscite = @(Select-String -LiteralPath (Join-Path $script:Log $server.Log) -SimpleMatch 'usa il passaggio Exit').Count
+        $attesa = [bool](Select-String -LiteralPath (Join-Path $script:Log $server.Log) -Pattern 'il passaggio Exit chiesto dal peer \d+ non si usa: un altro passaggio' -Quiet)
+        $script:controlli += [pscustomobject]@{ Ok = $uscite -eq 2 -and $attesa; Testo = "con un portato che non arriva, l'uscita prima scartata ($attesa) e poi usata: $uscite volte (2 attese)" }
     }
     $tutti = @(Get-ErroriGodot $server.Log)
     $errori = @($tutti | Where-Object { $_ -notmatch 'Unable to send packet on channel' })

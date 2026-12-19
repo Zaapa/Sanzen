@@ -740,7 +740,7 @@ internal static class ParametersReader
         }
     }
 
-    /// <summary>R-3: l'indirizzo vuoto o un IPv4 (non 0.0.0.0), le porte da 1 a 65535 e diverse, i tempi maggiori di 0.</summary>
+    /// <summary>R-3: l'indirizzo vuoto o un IPv4 (non 0.0.0.0), le porte da 1 a 65535 e diverse, i tempi maggiori di 0 (anche il tetto del gruppo, SNZ-405).</summary>
     private static void CheckRelay(RelayParameters relay, Action<string, string, string> report)
     {
         string Field(string name) => Path(nameof(GameParameters.Relay), name);
@@ -771,6 +771,7 @@ internal static class ParametersReader
         RequirePositive(relay.DirectAttemptSeconds, Field(nameof(RelayParameters.DirectAttemptSeconds)), report);
         RequirePositive(relay.OpenTimeoutSeconds, Field(nameof(RelayParameters.OpenTimeoutSeconds)), report);
         RequirePositive(relay.PollSeconds, Field(nameof(RelayParameters.PollSeconds)), report);
+        RequirePositive(relay.GatherSeconds, Field(nameof(RelayParameters.GatherSeconds)), report);
     }
 
     /// <summary>SNZ-147: tempi e distanza maggiori di 0, il battito più lungo non prima del più corto, almeno due bocche diverse per parlare.</summary>

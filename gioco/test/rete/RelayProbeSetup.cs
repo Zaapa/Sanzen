@@ -47,14 +47,18 @@ public static class RelayProbeSetup
         session.JoinAddresses = () => lan;
     }
 
-    /// <summary>I parametri del relay della prova, con la porta di controllo data (anche una dove nessuno ascolta).</summary>
+    /// <summary>
+    /// I parametri del relay della prova, con la porta di controllo data (anche una dove nessuno ascolta); il tetto dell'attesa del gruppo
+    /// (SNZ-405) da <c>--gather-seconds</c>, se no 10 s, come il segnaposto di <c>relay.gatherSeconds</c>.
+    /// </summary>
     public static RelayParameters Parameters(ProbeOptions options, int controlPort) => new(
         options.Require("relay-address"),
         options.RequireInt("relay-client-port"),
         controlPort,
         2.0,
         5.0,
-        double.Parse(options.Get("relay-poll", "1"), CultureInfo.InvariantCulture));
+        double.Parse(options.Get("relay-poll", "1"), CultureInfo.InvariantCulture),
+        double.Parse(options.Get("gather-seconds", "10"), CultureInfo.InvariantCulture));
 
     /// <summary>Le porte di legame del relay (<c>--relay-link-ports=prima-ultima</c>): un peer dell'ospite su una di queste è entrato via relay.</summary>
     public static bool IsLinkPort(ProbeOptions options, int port)

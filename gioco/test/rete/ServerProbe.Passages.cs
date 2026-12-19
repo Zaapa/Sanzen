@@ -16,7 +16,8 @@ namespace Sanzen.Tests.Net;
 /// SNZ-400, il modo <c>passaggi</c> (<c>strumenti/test-server -Solo passaggi</c>): sul server dedicato, che non ha un personaggio, i passaggi del
 /// dungeon li usa un client, chiedendoli al server. <c>aldo</c> va al piano 1 con la console (la città è lontana dal campo base), prova la discesa da
 /// lontano (il server non la usa), poi esce dall'ingresso all'altare della città, entra dal portale nel piano 1, cammina fino alla discesa e scende al
-/// piano 2. <c>bruna</c> non fa niente: il server la porta ogni volta col gruppo.
+/// piano 2. <c>bruna</c> non fa niente: il server la porta ogni volta col gruppo. Poi (SNZ-405) bruna non va più dove il server la porta, e il
+/// server, che prima scarta l'uscita chiesta da aldo, la usa lo stesso passato il tetto <c>relay.gatherSeconds</c> (<see cref="PastTheCap"/>).
 /// </summary>
 public partial class ServerProbe
 {
@@ -55,7 +56,11 @@ public partial class ServerProbe
             await Follows("aldo-altare", () => Play.Places?.Current?.Name == city && trial.Shown is null, $"all'altare di {city}");
             await Follows("aldo-piano-1", () => trial.Level?.Plan.Level.Name == one, $"nel piano {one}, dal portale");
             await Follows("aldo-piano-2", () => trial.Level?.Plan.Level.Name == two, $"nel piano {two}, dalla discesa");
+
+            // SNZ-405: da qui bruna non va più dove l'ospite porta il gruppo, e non glielo dice mai, come un client il cui Follow fallisce.
+            Match.GatherHandler = (place, _) => Log($"l'ospite porta il gruppo in {place}, e bruna non ci va");
             Step($"{_role}-fatto-passaggi");
+            await WaitStep("aldo-fatto-tetto");
             return;
         }
 
@@ -134,6 +139,37 @@ public partial class ServerProbe
         Step("aldo-piano-2");
         await WaitStep("bruna-fatto-passaggi");
         await Delay(0.5);
+        await PastTheCap(trial, one, city);
+        Step("aldo-fatto-tetto");
+    }
+
+    // SNZ-405: bruna non arriva più al suo posto. La console porta tutti al piano 1; l'uscita accanto all'ingresso, chiesta subito, il server la scarta
+    // (il gruppo non è arrivato), ma passato il tetto di relay.gatherSeconds la usa lo stesso: un portato che non arriva non chiude i passaggi.
+    private async Task PastTheCap(LevelTrial trial, string one, string city)
+    {
+        var asked = await Command("piano 1");
+        var onOne = await WaitUntil(() => OnFloor(trial, one), PassageWaitSec);
+        Check(asked is { Done: true } && onOne, $"con bruna che non arriva, la console porta al piano {one}: in {trial.Level?.Plan.Level.Name}");
+        var exit = SpotOf(trial, LevelMarkerKind.Start);
+        if (!onOne || exit is null)
+        {
+            Check(exit is not null, $"nel piano {one} c'è l'uscita dell'ingresso");
+            return;
+        }
+
+        var began = Time.GetTicksMsec();
+        exit.Use();
+        await Delay(2);
+        Check(trial.Level?.Plan.Level.Name == one && Play!.Places?.Current?.Name != city, "subito dopo, il server non usa l'uscita: il gruppo non è ancora arrivato");
+        var left = false;
+        while (!left && (Time.GetTicksMsec() - began) / 1000.0 < PassageWaitSec)
+        {
+            exit.Use();
+            left = await WaitUntil(() => Play!.Places?.Current?.Name == city, 2);
+        }
+
+        var seconds = (Time.GetTicksMsec() - began) / 1000.0;
+        Check(left, string.Create(CultureInfo.InvariantCulture, $"bruna non è mai arrivata, e dopo {seconds:0.0} s il server usa lo stesso l'uscita: in {Play!.Places?.Current?.Name}"));
     }
 
     // bruna: quando aldo ha usato un passaggio, il server ha portato anche lei, accanto a lui.

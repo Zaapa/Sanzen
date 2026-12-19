@@ -45,7 +45,7 @@ public static class RelayCheck
         return failures;
     }
 
-    private static RelayParameters Relay(int relayPort, double openTimeout) => new("127.0.0.1", relayPort, relayPort, 2.0, openTimeout, 0.2);
+    private static RelayParameters Relay(int relayPort, double openTimeout) => new("127.0.0.1", relayPort, relayPort, 2.0, openTimeout, 0.2, 10.0);
 
     private static RelayTransport NewTransport() => new(new EnetUpnpTransport(() => new FakePortOpener(false, string.Empty)));
 

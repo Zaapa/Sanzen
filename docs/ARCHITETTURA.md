@@ -1022,8 +1022,10 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
   nello spazio, `InteractionChoice.IsInReach`) di un passaggio di quel tipo, dall'ultima posizione buona: i portali delle città costruite
   (`GamePlaces.PortalCenters`), le discese e le uscite del piano aperto; poi lo usa come se l'avesse usato il suo personaggio. Finché il luogo
   dopo non è aperto e tutti i portati non sono arrivati al loro posto (`MatchSync.IsGathering`), un'altra richiesta si scarta; una scartata lascia una riga nel registro dell'ospite (`[luogo] il passaggio … non si usa: …`) e al
-  client nessuna risposta. Così si entra nel dungeon anche sul server dedicato, dove l'ospite non ha un personaggio. La prova è
-  `test-server -Solo passaggi`, anche con due richieste di fila al portale.
+  client nessuna risposta. L'attesa dei portati ha un tetto, `relay.gatherSeconds` (SNZ-405): passato quello, un portato che non ha detto di
+  essere arrivato non chiude più i passaggi agli altri, e se arriva tardi l'ospite lo accetta lo stesso al suo posto. Così si entra nel dungeon
+  anche sul server dedicato, dove l'ospite non ha un personaggio. La prova è `test-server -Solo passaggi`, anche con due richieste di fila al
+  portale e con un client che non arriva mai.
 
   **Costruire sui lotti** (SNZ-26, `protocolVersion` 27). Su un lotto libero del campo base E apre `UI/BuildScreen` (`Main.Building`,
   `scenes/ui/build_screen.tscn`, dall'invito «Lotto libero: costruisci» di `PlotInteraction`, che segue sul lotto il punto più vicino al
