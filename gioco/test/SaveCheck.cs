@@ -53,6 +53,7 @@ public static class SaveCheck
             ["classi.json"] = """{ "entries": [ { "id": "warrior" } ] }""",
             ["job.json"] = """{ "entries": [ { "id": "blacksmith" } ] }""",
             ["strutture.json"] = """{ "entries": [] }""",
+            ["dialoghi.json"] = """{ "entries": [] }""", // i dialoghi del gioco nominano job che qui non ci sono (SNZ-368)
         })).Value;
         var now = DateTimeOffset.Now;
         var created = new CampaignStore(storage, content).Create(Guid.NewGuid(), "Prova T-008", "test", now);

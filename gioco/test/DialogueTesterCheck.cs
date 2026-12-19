@@ -24,7 +24,9 @@ namespace Sanzen.Tests;
 public static class DialogueTesterCheck
 {
     private const string CampaignName = "Prova SNZ-308 tester";
+    private const string Town = "citta";
     private const string Smith = "blacksmith";
+    // Quanto lontano dal mercante, verso sud, sta chi ci parla: nella città babilonese (SNZ-363) le botteghe guardano a sud.
     private const float BeforeTheCounter = 2.7f;
     private const float Still = 0.05f;
 
@@ -34,14 +36,22 @@ public static class DialogueTesterCheck
         var probe = await Start(host, mainScene);
         var content = probe.Simulation!.Content;
         var memberId = probe.Session.MemberId;
+        // Si comincia davanti al portale dell'altare: nella città alta (SNZ-363) il punto di prima, a terra a quota 0, non ha più pavimento,
+        // e un punto senza pavimento riporta al campo base (SNZ-114).
+        var altar = probe.Levels is { } levels ? new PlaceMap(levels.All, "test_play").AltarOf(Town) : null;
         Stop(host, probe);
+        if (altar is not { At: var start })
+        {
+            failures.Add("dialoghi (tester): la città non ha il portale dell'altare da cui cominciare");
+            return Told(failures);
+        }
 
         var store = new CampaignStore(SaveLocation.OpenStorage(), content);
         var campaignId = Guid.NewGuid();
         var campaign = CharacterCreation.Add(
             store.Create(campaignId, CampaignName, "test", DateTimeOffset.Now).Value,
             content,
-            new NewCharacter(Guid.NewGuid(), new CampaignMember(memberId, "Prova"), "Prova", new RaceId("human"), new ClassId("warrior"), new JobId("blacksmith"), new CharacterLocation("citta", 30f, 0f, 32.5f))).Value;
+            new NewCharacter(Guid.NewGuid(), new CampaignMember(memberId, "Prova"), "Prova", new RaceId("human"), new ClassId("warrior"), new JobId("blacksmith"), new CharacterLocation(Town, start.X, start.Y, start.Z))).Value;
         store.Save(campaign, DateTimeOffset.Now);
 
         var main = await Start(host, mainScene);
@@ -51,7 +61,7 @@ public static class DialogueTesterCheck
         try
         {
             if (main.Dialogue is not { } screen || main.World.GetChild(0) is not TestPlay play || play.Places is not { Invite: { } invite } places
-                || places.Current?.Name != "citta")
+                || places.Current?.Name != Town)
             {
                 failures.Add("dialoghi (tester): con «Continua» in città mancano la finestra, i luoghi o l'invito");
                 return Told(failures);
@@ -260,7 +270,7 @@ public static class DialogueTesterCheck
 
         private async Task StandAtTheSmith()
         {
-            play.Player.PutBack(smith.GlobalPosition + new Vector3(0f, 0f, -BeforeTheCounter));
+            play.Player.PutBack(smith.GlobalPosition + new Vector3(0f, 0f, BeforeTheCounter));
             await Physics(host, 5);
             await Frames(host, 1);
             invite.Refresh();
