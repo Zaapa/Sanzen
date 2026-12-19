@@ -91,7 +91,7 @@ public static class CityPiecesCheck
         text.AppendLine("sanzen-livello 1");
         text.AppendLine("// Scritto in memoria da gioco/test/CityPiecesCheck.cs (SNZ-157): i pezzi della città grande, in fila.");
         text.AppendLine($"nome {Trial}");
-        text.AppendLine("tipo regione");
+        text.AppendLine("tipo prova");
         text.AppendLine("ambiente aperto autunno");
         text.AppendLine("seme 157");
         text.AppendLine($"dimensioni {width} {layers} {depth}");

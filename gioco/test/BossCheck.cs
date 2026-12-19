@@ -485,10 +485,14 @@ public static class BossCheck
         await Frames(host, 2);
         var held = carried.Inventory.Slots.Where(pile => pile is not null).Sum(pile => pile!.Quantity);
         exit.Use();
+        // ND-01: dall'uscita si torna nella città vera, davanti al portale del suo altare.
         var city = trial.Floors!.Biome!.ExitTo!;
-        var there = await Until(host, () => trial.Level?.Plan.Level.Name == city && trial.Arrival is { } at && play.Player.GlobalPosition.DistanceTo(at) < 3f, 600);
+        var places = play.Places!;
+        var altar = places.Map.AltarOf(city)!.Value;
+        var front = places.Map.PointOf(altar.Place, altar.At);
+        var there = await Until(host, () => places.Current?.Name == city && trial.Shown is null && play.Player.GlobalPosition.DistanceTo(new Vector3(front.X, front.Y, front.Z)) < 3f, 600);
         var still = carried.Inventory.Slots.Where(pile => pile is not null).Sum(pile => pile!.Quantity);
-        expect(there && still == held && held > 0, $"dall'uscita si arriva in {city} ({trial.Level?.Plan.Level.Name}) con ciò che si ha addosso ({held} -> {still})");
+        expect(there && still == held && held > 0, $"dall'uscita si arriva in {city} davanti al portale ({front}): in {places.Current?.Name} a {play.Player.GlobalPosition}, con ciò che si ha addosso ({held} -> {still})");
     }
 
     // Il boss torna al suo posto, guarda verso chi gioca, che sta a metres da lui; il caso è roll. Poi aspetta che cominci la mossa.

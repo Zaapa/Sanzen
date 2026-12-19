@@ -93,6 +93,22 @@ public class PlaceMapTests
         Assert.False(Map.IsTravel(gate with { X = 0f }, to, Reach));
     }
 
+    // ND-01: dal dungeon si torna davanti al portale dell'altare, il marcatore «portale» della città, coi piedi sul pavimento.
+    [Fact]
+    public void TheWayBackFromTheDungeon_IsInFrontOfTheTownPortal_OnTheFloor()
+    {
+        var plan = Library.PlanOf("citta");
+        var portal = Assert.Single(plan.Markers, marker => marker.Kind == LevelMarkerKind.Portal);
+
+        var altar = Map.AltarOf("citta");
+
+        Assert.Equal(("citta", new Vector3(portal.X + 0.5f, portal.Layer - 1f, portal.Z + 0.5f)), altar);
+        Assert.True(LevelFloors.HasUnder(plan, altar!.Value.At));
+        Assert.True(Map.Contains("citta", altar.Value.At));
+        Assert.Null(Map.AltarOf("campo_base"));
+        Assert.Null(Map.AltarOf("luogo_tolto"));
+    }
+
     [Theory]
     [InlineData(18f, 38f, 18)]
     [InlineData(29f, 38f, 18)]

@@ -2,7 +2,7 @@ sanzen-livello 1
 // Il cunicolo di SNZ-249: dalla porta a sud, la stanza sud, poi un cunicolo lungo (cunicolo_dritto e cunicolo_curva, alti 1,625 m: in piedi non si passa,
 // accovacciati sì) che sbocca nella stanza nord, dove sta il bottino. Il controllo dei luoghi deve camminarci accovacciato. Si apre con --luogo=cunicolo_campione.
 nome cunicolo_campione
-tipo regione
+tipo prova
 ambiente chiuso cripta
 seme 249
 dimensioni 18 6 24

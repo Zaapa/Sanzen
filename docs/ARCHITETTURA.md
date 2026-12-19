@@ -2083,7 +2083,7 @@ degli errori dei dati, una riga per errore: `prova/campo.livello:31 · strato 2 
 ```text
 sanzen-livello 1
 nome dungeon_campione               // come il file; i nomi sono unici in tutte le cartelle
-tipo stanza prova                   // campo_base | citta | regione | stanza_ingresso | stanza | stanza_boss | edificio; poi, per le stanze, la tipologia
+tipo stanza prova                   // campo_base | citta | prova | stanza_ingresso | stanza | stanza_boss | edificio; poi, per le stanze, la tipologia
 ambiente chiuso cripta              // aperto | chiuso, e la scena gioco/scenes/world/ambienti/<nome>.tscn
 seme 7
 dimensioni 12 6 19                  // x, strati, z, in celle di 1 m

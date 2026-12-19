@@ -57,9 +57,9 @@ public class PlaceUseTests
         Assert.True(barrel.Breakable);
 
         Assert.False(PlaceUse.Breaks(LevelKind.Town, barrel));
-        Assert.True(PlaceUse.Breaks(LevelKind.Region, barrel));
+        Assert.True(PlaceUse.Breaks(LevelKind.Trial, barrel));
         Assert.True(PlaceUse.Breaks(LevelKind.Building, barrel));
-        Assert.False(PlaceUse.Breaks(LevelKind.Region, wall));
+        Assert.False(PlaceUse.Breaks(LevelKind.Trial, wall));
     }
 
     // La città vera (SNZ-30): il portale verso la regione, in fondo alla strada, e lo spazio libero per l'orologio (SNZ-135).

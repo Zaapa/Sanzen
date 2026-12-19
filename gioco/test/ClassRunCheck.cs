@@ -97,8 +97,23 @@ public static class ClassRunCheck
         await Frames(host, 2);
         Expect(runs.Of(character.CharacterId) is null, $"fuori dal dungeon non c'è una run ({runs.Of(character.CharacterId)})");
 
+        // ND-01: si entra nel dungeon dal portale dell'altare della città, che invita «Entra nel dungeon» e porta al piano 1.
         var first = floors.PlaceOf(1);
-        Expect(trial.Go(first) is null, $"il piano {first} si apre");
+        var town = trial.Floors!.Biome!.ExitTo!;
+        var map = play.Places!.Map;
+        var altarAt = map.AltarOf(town)!.Value;
+        var altarPoint = map.PointOf(altarAt.Place, altarAt.At);
+        play.Player.PutBack(new Vector3(altarPoint.X, altarPoint.Y, altarPoint.Z));
+        var inTown = await Until(host, () => play.Places.Current?.Name == town && play.Places.Level is { Visible: true }, 900);
+        var portal = play.Places.Invite?.Spots.FirstOrDefault(spot => spot.Marker?.Kind == LevelMarkerKind.Portal);
+        Expect(inTown && portal is not null && portal.Offered?.Invoke() != false && portal.Invitation() == TranslationServer.Translate(LevelTrial.EnterDungeonKey).ToString(),
+            $"davanti al portale di {town} c'è l'invito «{TranslationServer.Translate(LevelTrial.EnterDungeonKey)}»: in {play.Places.Current?.Name}, invito «{portal?.Invitation()}»");
+        if (portal is null)
+        {
+            return;
+        }
+
+        portal.Use();
         var arrived = await Until(host, () => trial.Level?.Plan.Level.Name == first && trial.Arrival is { } at && play.Player.GlobalPosition.DistanceTo(at) < 3f, 900);
         await Frames(host, 5);
         var place = simulation.State.Progression.PlaceOf(character.CharacterId);
@@ -122,13 +137,18 @@ public static class ClassRunCheck
         }
 
         exit.Use();
+        // ND-01: dall'ingresso del piano 1 si torna nella città vera, davanti al portale del suo altare.
         var city = trial.Floors!.Biome!.ExitTo!;
-        var outside = await Until(host, () => trial.Level?.Plan.Level.Name == city && runs.Of(character.CharacterId) is null, 900);
+        var places = play.Places!;
+        var altar = places.Map.AltarOf(city)!.Value;
+        var front = places.Map.PointOf(altar.Place, altar.At);
+        var outside = await Until(host, () => places.Current?.Name == city && trial.Shown is null && play.Player.GlobalPosition.DistanceTo(new Vector3(front.X, front.Y, front.Z)) < 3f
+            && runs.Of(character.CharacterId) is null, 900);
         await Frames(host, 2);
         var parameters = simulation.Content.Parameters.ClassPoints;
         var expected = 1 + parameters.ExitBonus;
         var book = simulation.State.Progression.ProgressOf(character.CharacterId).Book;
-        Expect(outside, $"dall'ingresso si esce in {city} e la run finisce: in {trial.Level?.Plan.Level.Name}, run {runs.Of(character.CharacterId)}");
+        Expect(outside, $"dall'ingresso si esce in {city}, davanti al portale ({front}), e la run finisce: in {places.Current?.Name} a {play.Player.GlobalPosition}, run {runs.Of(character.CharacterId)}");
         Expect(book.Of(runClass).Points == expected && book.Of(other).Points == 0,
             $"la run dà {expected} punti a {runClass.Value} e niente a {other.Value}: {book.Of(runClass).Points} e {book.Of(other).Points}");
 

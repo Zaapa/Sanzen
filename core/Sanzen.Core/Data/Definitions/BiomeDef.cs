@@ -8,7 +8,7 @@ namespace Sanzen.Core.Data.Definitions;
 /// <summary>
 /// Definizione di un bioma, da <c>gioco/dati/biomi.json</c> (ARCHITETTURA §8.1). Dal SNZ-39 porta il suo dungeon: chi lo compone,
 /// quanti piani e quali specie in quali piani; dal SNZ-186 i suoi temi, ognuno coi suoi piani, il suo gruppo di stanze, i pezzi e
-/// l'ambiente. I campi della regione li aggiunge T-033.
+/// l'ambiente. È la definizione del dungeon: dal portale della città si entra nel piano 1, e dal dungeon si torna lì (ND-01, D-86).
 /// </summary>
 /// <param name="Id">L'ID del bioma.</param>
 /// <param name="Composer">Il compositore dei piani, una strategia registrata in <c>SimulationBuilder</c> (§11.3): <c>room_graph</c>.</param>
