@@ -1,6 +1,7 @@
 using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Data.Loading;
+using Sanzen.Core.Data.Parameters;
 using Sanzen.Core.Data.Registries;
 using Sanzen.Core.Rules.Dungeon;
 using Sanzen.Core.Sim;
@@ -198,6 +199,28 @@ public class RoomGraphComposerTests
 
         Assert.NotEmpty(FloorRules.Check(skipped, [group], SampleRooms.Parameters, SampleRooms.Biome));
         Assert.Contains(FloorRules.Check(enemyAtTheEntrance, [group], SampleRooms.Parameters, SampleRooms.Biome), problem => problem.Contains("punti", StringComparison.Ordinal) || problem.Contains("nemici", StringComparison.Ordinal));
+    }
+
+    // SNZ-22: nella fascia di piani di difficolta_giocatori.json la probabilità dei punti nemico è quella della fascia; fuori, quella del parametro.
+    [Fact]
+    public void TheEnemyChance_OfAFloorBand_ReplacesTheParameter()
+    {
+        var group = SampleRooms.Group;
+        var difficulty = PlayerDifficulty.Neutral with { Density = [new DensityBand([1, 2], [2, 3], 1)] };
+        var composer = new RoomGraphComposer(SampleRooms.Parameters with { EnemyChance = 0 }, difficulty);
+        for (var week = 1L; week <= 30; week++)
+        {
+            foreach (var room in composer.Compose(new FloorSeed(week, 2), SampleRooms.Biome, [group]).Value.Rooms)
+            {
+                var piece = group.Get(room.Piece);
+                Assert.Equal(piece.Fight ? piece.Shape.EnemyPoints : 0, room.Enemies.Count(species => species is not null));
+            }
+
+            foreach (var room in composer.Compose(new FloorSeed(week, 3), SampleRooms.Biome, [group]).Value.Rooms)
+            {
+                Assert.Equal(group.Get(room.Piece).Fight ? 1 : 0, room.Enemies.Count(species => species is not null));
+            }
+        }
     }
 
     [Fact]

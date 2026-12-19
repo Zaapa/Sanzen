@@ -18,9 +18,11 @@ public sealed class ContentDb
     private readonly Dictionary<Type, IRegistry> _byId;
     private readonly GameParameters? _parameters;
 
-    internal ContentDb(IEnumerable<IRegistry> registries, GameParameters? parameters, string contentHash, IReadOnlyList<VisualReference> visualReferences)
+    internal ContentDb(IEnumerable<IRegistry> registries, GameParameters? parameters, string contentHash, IReadOnlyList<VisualReference> visualReferences,
+        PlayerDifficulty? difficulty = null)
     {
         _parameters = parameters;
+        Difficulty = difficulty ?? PlayerDifficulty.Neutral;
         var list = registries.ToList();
         _byDefinition = list.ToDictionary(registry => registry.DefinitionType);
         _byId = list.ToDictionary(registry => registry.IdType);
@@ -36,6 +38,9 @@ public sealed class ContentDb
 
     /// <summary>Ogni <c>visual</c> e <c>vfx</c> citato nelle definizioni: lo controlla un test col motore.</summary>
     public IReadOnlyList<VisualReference> VisualReferences { get; }
+
+    /// <summary>La difficoltà secondo il numero di giocatori (SNZ-22, <c>difficolta_giocatori.json</c>); senza il file, nessun adattamento.</summary>
+    public PlayerDifficulty Difficulty { get; }
 
     /// <summary>Se ha i numeri globali: <see cref="Empty"/> no.</summary>
     public bool HasParameters => _parameters is not null;

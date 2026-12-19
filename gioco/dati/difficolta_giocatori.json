@@ -1,5 +1,4 @@
 {
-  "note": "SNZ-22, playtest 20/12: dati proposti dal game designer; non li legge ancora nessun codice (campo nuovo = card del Developer). Moltiplicatori sui valori di base di specie.json e sulla densita' di parametri.json.",
   "perPlayers": [
     { "players": 1, "healthMultiplier": 1.0, "enemyCountMultiplier": 1.0 },
     { "players": 2, "healthMultiplier": 1.6, "enemyCountMultiplier": 1.5 },
@@ -12,10 +11,5 @@
     { "floors": [6, 8], "enemiesPerPoint": [3, 5], "enemyChance": 0.85 },
     { "floors": [9, 10], "enemiesPerPoint": [3, 6], "enemyChance": 0.9 }
   ],
-  "rules": [
-    "enemiesPerPoint e' [min, max] di nemici per punto nemico a 1 giocatore; il numero finale = tirato nell'intervallo x enemyCountMultiplier, arrotondato al piu' vicino, almeno 1.",
-    "enemyChance sostituisce parametri.json dungeon.floor.enemyChance (0.6 di oggi) per i piani della fascia.",
-    "healthMultiplier moltiplica maxHealth della specie alla nascita; il danno dei nemici non cambia.",
-    "Conta i giocatori collegati al momento della nascita del nemico; chi e' gia' nato non cambia."
-  ]
+  "spreadMeters": 1.2
 }

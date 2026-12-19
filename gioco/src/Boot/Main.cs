@@ -272,6 +272,7 @@ public partial class Main : Node3D
         EntityKinds.RegisterStill(GatheringMark.EntityKind, detail => GatheringMark.Create(detail, Gathering, simulation));
         GD.Print($"[Sanzen] dati di gioco caricati (contentHash {Levels.ContentHash})");
         GD.Print($"[Sanzen] parametri: player.maxHealth = {Simulation.Content.Parameters.Player.MaxHealth}");
+        GD.Print($"[Sanzen] difficoltà per giocatori: {Simulation.Content.Difficulty.PerPlayers.Count} righe, {Simulation.Content.Difficulty.Density.Count} fasce di piani");
         PrepareSession(Levels.ContentHash, graphics.Value);
         var began = Time.GetTicksMsec();
         Wardrobe = new Wardrobe(simulation.Content);
