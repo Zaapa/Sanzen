@@ -116,8 +116,8 @@ public partial class CombatHud
             }
         }
 
-        // Con la colonna delle barre (nascosta in fucina e in laboratorio) si nasconde anche la riga.
-        var visible = any && Bars.Visible;
+        // Con la colonna delle barre (nascosta in fucina e in laboratorio) si nasconde anche la riga; e fuori dal dungeon non c'è (SNZ-384).
+        var visible = any && Bars.Visible && (_player?.HasClassKit ?? true);
         if (Abilities.Visible != visible)
         {
             Abilities.Visible = visible;

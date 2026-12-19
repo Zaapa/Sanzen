@@ -500,8 +500,28 @@ public partial class TestPlay : Node3D
         PlayerCombat.DrinkPace = (float)content.Parameters.Combat.DrinkPace;
         Toasts.Parameters ??= content.Parameters.Toasts;
         PlayerCombat.AbilityRefused = ShowAbilityRefusal;
+        PlayerCombat.ClassKitHere = ClassKitHere;
         Hud.Bind(combatant, PlayerCombat);
     }
+
+    /// <summary>
+    /// Il tipo del luogo in cui sta il personaggio di questo PC: un luogo della mappa o il luogo che <see cref="LevelTrial"/> ha aperto lì (un piano del
+    /// dungeon); <c>null</c> nella scena di prova, che non è un luogo del gioco. Come lo legge la camera (<see cref="GamePlaces.Follow"/>).
+    /// </summary>
+    public LevelKind? PlaceKindHere()
+    {
+        if (_places?.Current is { } place)
+        {
+            return place.Level.Kind;
+        }
+
+        return LevelTrial.Covers(Player.GlobalPosition.X) ? GetNodeOrNull<LevelTrial>(TrialPath)?.Level?.Plan.Level.Kind : null;
+    }
+
+    // SNZ-384: le abilità e i posti rapidi delle pozioni solo dove la classe vale (Sanzen.Core, PlaceUse.UsesClassKit).
+    private bool ClassKitHere() => PlaceUse.UsesClassKit(PlaceKindHere());
+
+    private static readonly NodePath TrialPath = "LevelTrial";
 
     /// <summary>Quanti segni di un'abilità rifiutata per la stamina sono comparsi (SNZ-297): per le prove.</summary>
     public int StaminaRefusals { get; private set; }

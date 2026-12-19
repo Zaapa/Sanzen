@@ -62,6 +62,23 @@ public class PlaceUseTests
     [InlineData(LevelKind.BaseCamp)]
     public void OutsideTheDungeon_TheClassTreeMarker_IsOffered(LevelKind place) => Assert.True(PlaceUse.Offers(place, LevelMarkerKind.ClassTree));
 
+    // SNZ-384: fuori dal dungeon non si ha una classe in mano, quindi niente abilità né posti rapidi delle pozioni; dal piano 1 in poi sì.
+    [Theory]
+    [InlineData(LevelKind.Town)]
+    [InlineData(LevelKind.Building)]
+    [InlineData(LevelKind.BaseCamp)]
+    public void OutsideTheDungeon_TheClassKitIsPutAway(LevelKind place) => Assert.False(PlaceUse.UsesClassKit(place));
+
+    [Theory]
+    [InlineData(LevelKind.EntranceRoom)]
+    [InlineData(LevelKind.Room)]
+    [InlineData(LevelKind.BossRoom)]
+    [InlineData(LevelKind.Trial)]
+    public void InTheDungeonAndInATrial_TheClassKitIsAtHand(LevelKind place) => Assert.True(PlaceUse.UsesClassKit(place));
+
+    [Fact]
+    public void InTheTestScene_TheClassKitIsAtHand() => Assert.True(PlaceUse.UsesClassKit(null));
+
     [Fact]
     public void TheClassTreeMarker_IsReadFromItsLine()
     {
