@@ -680,6 +680,8 @@ controls.action.quick_left,Scorciatoia a sinistra (rombo),Left quick slot (diamo
 controls.action.draw_weapon,Estrai e riponi l'arma,Draw and sheathe the weapon
 controls.action.ability_1,Abilità 1 (al controller: LB tenuto + X),Ability 1 (on the controller: hold LB + X)
 controls.action.ability_2,Abilità 2 (al controller: LB tenuto + Y),Ability 2 (on the controller: hold LB + Y)
+controls.action.ability_3,Abilità 3 (al controller: LB tenuto + A),Ability 3 (on the controller: hold LB + A)
+controls.action.ability_4,Abilità 4 (al controller: LB tenuto + B),Ability 4 (on the controller: hold LB + B)
 hud.health,{current}/{max},{current}/{max}
 hud.companion_away,{name} · {distance} m,{name} · {distance} m
 hud.knockout.time,KO · ancora {seconds} s,Knocked out · {seconds} s left
@@ -922,3 +924,97 @@ dialogue.hint,"Scegli con le frecce o la croce e premi Invio o A, o fai clic · 
 error.dialogue_none,Non ha niente da dire.,They have nothing to say.
 error.dialogue_unknown_node,Il dialogo si è perso.,The conversation got lost.
 error.dialogue_choice_unavailable,Adesso non si può dire.,That can't be said right now.
+item.rusty_nail.name,Chiodo arrugginito,Rusty nail
+item.rusty_nail.desc,Un chiodo storto e rosso di ruggine.,"A bent nail, red with rust."
+item.bone_fragment.name,Frammento d'osso,Bone fragment
+item.bone_fragment.desc,Un pezzetto d'osso rosicchiato.,A gnawed little piece of bone.
+item.cracked_bottle.name,Bottiglia incrinata,Cracked bottle
+item.cracked_bottle.desc,Vetro verdastro con una crepa: non tiene più niente.,Greenish glass with a crack: it holds nothing now.
+item.frayed_rope.name,Corda sfilacciata,Frayed rope
+item.frayed_rope.desc,Un tratto di corda che si sfila a guardarla.,A length of rope that comes apart when you look at it.
+item.moldy_bread.name,Pane ammuffito,Moldy bread
+item.moldy_bread.desc,Duro come un sasso e verde di muffa.,Hard as a stone and green with mold.
+item.chipped_pottery.name,Coccio dipinto,Painted shard
+item.chipped_pottery.desc,Un pezzo di vaso con un disegno quasi sparito.,A piece of pot with a drawing almost gone.
+item.tattered_cloth.name,Straccio,Tattered cloth
+item.tattered_cloth.desc,Stoffa bucata che non copre più nessuno.,Holed cloth that covers no one anymore.
+item.dull_button.name,Bottone opaco,Dull button
+item.dull_button.desc,Un bottone di metallo senza più lucentezza.,A metal button that has lost its shine.
+item.rat_tail.name,Coda di ratto,Rat tail
+item.rat_tail.desc,Meglio non chiedersi perché qualcuno la compri.,Better not ask why anyone buys it.
+item.stub_candle.name,Moccolo di candela,Candle stub
+item.stub_candle.desc,Un mozzicone di cera annerito dal fumo.,A stub of wax blackened by smoke.
+item.leather_roll.name,Rotolo di cuoio,Roll of leather
+item.leather_roll.desc,"Cuoio grezzo, buono per chi lavora le cinghie.","Raw leather, good for whoever makes straps."
+item.wax_seal.name,Sigillo di cera,Wax seal
+item.wax_seal.desc,Un sigillo con uno stemma che nessuno riconosce più.,A seal with a crest nobody recognizes anymore.
+item.lantern_oil.name,Olio da lanterna,Lantern oil
+item.lantern_oil.desc,Una fiala di olio chiaro: brucia a lungo.,A vial of clear oil: it burns for a long time.
+item.silk_spool.name,Rocchetto di seta,Silk spool
+item.silk_spool.desc,"Filo fine e resistente, raro da queste parti.","Fine, strong thread, rare around here."
+item.iron_ingot.name,Lingotto di ferro,Iron ingot
+item.iron_ingot.desc,Ferro già fuso e battuto: il fabbro lo paga bene.,Iron already smelted and beaten: the smith pays well.
+item.bronze_figurine.name,Statuina di bronzo,Bronze figurine
+item.bronze_figurine.desc,"Un piccolo guerriero di bronzo, con un braccio storto.","A small bronze warrior, with one arm bent."
+item.spice_pouch.name,Sacchetto di spezie,Spice pouch
+item.spice_pouch.desc,"Profuma ancora, nonostante il buio.","It still smells sweet, despite the dark."
+item.old_map.name,Mappa sbiadita,Faded map
+item.old_map.desc,Una mappa di posti che forse non esistono più.,A map of places that may no longer exist.
+item.silver_spoon.name,Cucchiaio d'argento,Silver spoon
+item.silver_spoon.desc,"Argento vero, con le iniziali di qualcuno.","Real silver, with someone's initials."
+item.crystal_shard.name,Scheggia di cristallo,Crystal shard
+item.crystal_shard.desc,Una scheggia che cattura la luce e la tiene un po'.,A shard that catches the light and keeps it a while.
+item.silver_ring.name,Anello d'argento,Silver ring
+item.silver_ring.desc,"Un anello sottile, d'argento lucido.",A thin ring of polished silver.
+item.amber_pendant.name,Ciondolo d'ambra,Amber pendant
+item.amber_pendant.desc,Un'ambra con dentro un insetto di un'altra età.,Amber with an insect from another age inside.
+item.jade_idol.name,Idolo di giada,Jade idol
+item.jade_idol.desc,"Un idolo verde, freddo e pesante.","A green idol, cold and heavy."
+item.golden_goblet.name,Calice dorato,Golden goblet
+item.golden_goblet.desc,Un calice d'oro con l'orlo ammaccato.,A golden goblet with a dented rim.
+item.sapphire.name,Zaffiro,Sapphire
+item.sapphire.desc,"Una pietra blu intenso, tagliata a regola.","A deep blue stone, well cut."
+item.ruby.name,Rubino,Ruby
+item.ruby.desc,Una pietra rossa che sembra accesa dall'interno.,A red stone that seems lit from within.
+item.gold_bar.name,Barra d'oro,Gold bar
+item.gold_bar.desc,Una barretta d'oro col marchio di una zecca antica.,A small gold bar stamped by an ancient mint.
+item.ancient_crown.name,Corona antica,Ancient crown
+item.ancient_crown.desc,Una corona di re dimenticati: vale più di tutto il resto.,A crown of forgotten kings: worth more than all the rest.
+item.iron_dagger.name,Pugnale di ferro,Iron dagger
+item.iron_dagger.desc,Corto e veloce da estrarre; per chi combatte da vicino.,Short and quick to draw; for those who fight up close.
+item.wooden_club.name,Clava di legno,Wooden club
+item.wooden_club.desc,Un tronco squadrato con un'impugnatura: rozza ma colpisce.,"A squared log with a grip: crude, but it hits."
+item.padded_cap.name,Berretto imbottito,Padded cap
+item.padded_cap.desc,Stoffa e crine: attutisce appena i colpi; lo indossa chiunque.,Cloth and horsehair: it barely softens blows; anyone can wear it.
+item.cloth_gloves.name,Guanti di stoffa,Cloth gloves
+item.cloth_gloves.desc,Guanti spessi e rattoppati; li indossa chiunque.,"Thick, patched gloves; anyone can wear them."
+item.wooden_buckler.name,Brocchiero di legno,Wooden buckler
+item.wooden_buckler.desc,Un piccolo scudo di assi inchiodate.,A small shield of nailed planks.
+item.bone_charm.name,Talismano d'osso,Bone charm
+item.bone_charm.desc,"Un dente forato su uno spago: porta fortuna, dicono.","A pierced tooth on a string: lucky, they say."
+class_tree.title,Albero della classe,Class tree
+class_tree.points,Punti non spesi: {points},Unspent points: {points}
+class_tree.parent,Eredita i potenziamenti di: {class},Inherits the upgrades of: {class}
+class_tree.cost,Costo: {points} punti,Cost: {points} points
+class_tree.tile_cost,{points} punti,{points} points
+class_tree.requires,Richiede: {nodes},Requires: {nodes}
+class_tree.requires_none,Nessun requisito,No requirements
+class_tree.unlock,Sblocca ({points} punti),Unlock ({points} points)
+class_tree.unlocked,{node}: sbloccato,{node}: unlocked
+class_tree.state.unlocked,Sbloccato,Unlocked
+class_tree.state.available,Disponibile,Available
+class_tree.state.locked,Bloccato,Locked
+class_tree.close,Chiudi,Close
+class_tree.empty,Questa classe non ha ancora un albero,This class has no tree yet
+class_tree.hint,"Scegli un nodo e conferma con «Sblocca»; LB/RB cambiano classe","Pick a node and confirm with «Unlock»; LB/RB switch class"
+interaction.class_tree,Albero della classe,Class tree
+debug.console.about.class_tree,apre l'albero della classe (fuori dal dungeon),opens the class tree (outside the dungeon)
+debug.console.done.class_tree,Albero della classe aperto,Class tree opened
+debug.console.class_tree.dungeon,Nel dungeon l'albero della classe non si apre,The class tree does not open in the dungeon
+class_loadout.title,Posti della run,Run slots
+class_loadout.hint,"Scegli un posto, poi un'abilità","Pick a slot, then an ability"
+class_loadout.clear,Svuota,Clear
+class_loadout.empty,vuoto,empty
+error.class_loadout_unknown_slot,Questo posto non c'è,This slot does not exist
+error.class_loadout_not_unlocked,Abilità non ancora sbloccata,Ability not unlocked yet
+error.class_loadout_not_in_network,In gruppo i posti li sceglie per ora solo chi ospita,In a group only the host can choose slots for now

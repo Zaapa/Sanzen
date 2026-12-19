@@ -24,9 +24,10 @@ public sealed record ClassDef(ClassId Id) : IContentDef<ClassId>
     public AbilityId? BasicAttack { get; init; }
 
     /// <summary>
-    /// I posti abilità di una classe (SNZ-297, docs/ABILITA_CLASSE.md §1): quanti comandi delle abilità ci sono, <c>ability_1</c> e <c>ability_2</c>.
+    /// I posti abilità di una classe (SNZ-297, docs/ABILITA_CLASSE.md §1): quanti comandi delle abilità ci sono, da <c>ability_1</c> a <c>ability_4</c>
+    /// (SNZ-351: R, F, T, G; LB+X, Y, A, B). Quanti ne usa la run lo dicono i dati, <c>combat.abilitySlots</c>.
     /// </summary>
-    public const int AbilitySlotCount = 2;
+    public const int AbilitySlotCount = 4;
 
     /// <summary>
     /// Le abilità della classe, in ordine di posto (SNZ-297): la prima va col comando <c>ability_1</c>, la seconda con <c>ability_2</c>; al più
