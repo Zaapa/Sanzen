@@ -680,6 +680,8 @@ controls.action.quick_left,Scorciatoia a sinistra (rombo),Left quick slot (diamo
 controls.action.draw_weapon,Estrai e riponi l'arma,Draw and sheathe the weapon
 controls.action.ability_1,Abilità 1 (al controller: LB tenuto + X),Ability 1 (on the controller: hold LB + X)
 controls.action.ability_2,Abilità 2 (al controller: LB tenuto + Y),Ability 2 (on the controller: hold LB + Y)
+controls.action.ability_3,Abilità 3 (al controller: LB tenuto + A),Ability 3 (on the controller: hold LB + A)
+controls.action.ability_4,Abilità 4 (al controller: LB tenuto + B),Ability 4 (on the controller: hold LB + B)
 hud.health,{current}/{max},{current}/{max}
 hud.companion_away,{name} · {distance} m,{name} · {distance} m
 hud.knockout.time,KO · ancora {seconds} s,Knocked out · {seconds} s left
@@ -987,3 +989,29 @@ item.wooden_buckler.name,Brocchiero di legno,Wooden buckler
 item.wooden_buckler.desc,Un piccolo scudo di assi inchiodate.,A small shield of nailed planks.
 item.bone_charm.name,Talismano d'osso,Bone charm
 item.bone_charm.desc,"Un dente forato su uno spago: porta fortuna, dicono.","A pierced tooth on a string: lucky, they say."
+class_tree.title,Albero della classe,Class tree
+class_tree.points,Punti non spesi: {points},Unspent points: {points}
+class_tree.parent,Eredita i potenziamenti di: {class},Inherits the upgrades of: {class}
+class_tree.cost,Costo: {points} punti,Cost: {points} points
+class_tree.tile_cost,{points} punti,{points} points
+class_tree.requires,Richiede: {nodes},Requires: {nodes}
+class_tree.requires_none,Nessun requisito,No requirements
+class_tree.unlock,Sblocca ({points} punti),Unlock ({points} points)
+class_tree.unlocked,{node}: sbloccato,{node}: unlocked
+class_tree.state.unlocked,Sbloccato,Unlocked
+class_tree.state.available,Disponibile,Available
+class_tree.state.locked,Bloccato,Locked
+class_tree.close,Chiudi,Close
+class_tree.empty,Questa classe non ha ancora un albero,This class has no tree yet
+class_tree.hint,"Scegli un nodo e conferma con «Sblocca»; LB/RB cambiano classe","Pick a node and confirm with «Unlock»; LB/RB switch class"
+interaction.class_tree,Albero della classe,Class tree
+debug.console.about.class_tree,apre l'albero della classe (fuori dal dungeon),opens the class tree (outside the dungeon)
+debug.console.done.class_tree,Albero della classe aperto,Class tree opened
+debug.console.class_tree.dungeon,Nel dungeon l'albero della classe non si apre,The class tree does not open in the dungeon
+class_loadout.title,Posti della run,Run slots
+class_loadout.hint,"Scegli un posto, poi un'abilità","Pick a slot, then an ability"
+class_loadout.clear,Svuota,Clear
+class_loadout.empty,vuoto,empty
+error.class_loadout_unknown_slot,Questo posto non c'è,This slot does not exist
+error.class_loadout_not_unlocked,Abilità non ancora sbloccata,Ability not unlocked yet
+error.class_loadout_not_in_network,In gruppo i posti li sceglie per ora solo chi ospita,In a group only the host can choose slots for now

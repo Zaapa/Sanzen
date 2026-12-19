@@ -42,7 +42,8 @@
     "strikeTurnRange": 3.0,
     "strikeTurnArcDegrees": 140.0,
     "strikeTurnDegreesPerSecond": 720.0,
-    "strikeTurnHoldSeconds": 0.7
+    "strikeTurnHoldSeconds": 0.7,
+    "abilitySlots": 4
   },
   "progression": {
     "shareRadius": 15.0,

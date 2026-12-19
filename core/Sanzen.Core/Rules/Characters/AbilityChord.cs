@@ -2,8 +2,8 @@ namespace Sanzen.Core.Rules.Characters;
 
 /// <summary>
 /// I comandi delle abilità sul controller (SNZ-297, docs/ABILITA_CLASSE.md §1.1, la persona il 18/12, D1): tenendo il dorsale sinistro, X usa
-/// l'abilità del posto 0 e Y quella del posto 1; toccato da solo, il dorsale cambia spalla al rilascio. Col dorsale tenuto X e Y non sono i loro
-/// comandi di sempre (interagire, le armi), e un pulsante premuto così resta dell'abilità finché non si rilascia, anche se il dorsale si rilascia
+/// l'abilità del posto 0 e Y quella del posto 1, e dalla SNZ-351 A e B quelle dei posti 2 e 3; toccato da solo, il dorsale cambia spalla al
+/// rilascio. Col dorsale tenuto quei pulsanti non sono i loro comandi di sempre (interagire, le armi, saltare, scattare), e un pulsante premuto così resta dell'abilità finché non si rilascia, anche se il dorsale si rilascia
 /// prima. Qui solo lo stato dei pulsanti: le abilità le decide <see cref="Combat.AbilityService"/>.
 /// </summary>
 public sealed class AbilityChord
