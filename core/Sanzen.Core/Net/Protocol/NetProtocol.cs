@@ -72,9 +72,10 @@ public static class NetProtocol
     /// 44, e le RPC che li portano), 46;
     /// quella del bere una pozione (SNZ-383: i secondi del bere in <see cref="StatusUpdate.Drinking"/>), 47;
     /// quella senza livello né esperienza del personaggio (SNZ-348: <see cref="NetCharacter"/> e <see cref="ProgressUpdate"/> non li hanno più), 48;
-    /// quella dei passaggi del dungeon chiesti da un client (SNZ-400: la RPC <c>AskPassage</c>, col numero di <see cref="Passage"/>), 49.
+    /// quella dei passaggi del dungeon chiesti da un client (SNZ-400: la RPC <c>AskPassage</c>, col numero di <see cref="Passage"/>), 49;
+    /// quella dell'estrazione chiesta da un client (SNZ-404: la RPC <c>AskExtraction</c>, col nome del piano, <see cref="ExtractionAsk"/>), 50.
     /// </summary>
-    public const int Version = 49;
+    public const int Version = 50;
 
     /// <summary>La porta UDP di default su cui l'ospite ascolta e che apre sul router.</summary>
     public const int DefaultPort = 27450;

@@ -44,6 +44,8 @@ namespace Sanzen.Tests.Net;
 /// vedono così. Poi <c>aldo</c> va al piano 1: con due giocatori ogni punto nemico pieno fa nascere più nemici, con la vita di 2 giocatori.
 /// Dalla SNZ-400 il modo <c>passaggi</c> (<c>strumenti/test-server -Solo passaggi</c>): un client usa uscita, portale e discesa del dungeon, chiedendoli
 /// al server, che porta tutti (<see cref="Passages"/>).
+/// Dalla SNZ-404 il modo <c>estrazione</c> (<c>strumenti/test-server -Solo estrazione</c>): un client si estrae dalla stanza di riposo chiedendolo al
+/// server, che porta solo lui in città; l'altro resta nel piano (<see cref="Extraction"/>).
 /// I due client si aspettano coi file dei passi nella cartella comune (<c>--steps-dir</c>). Tutto sul loopback.
 /// </summary>
 public partial class ServerProbe : Node
@@ -118,6 +120,9 @@ public partial class ServerProbe : Node
                     break;
                 case "passaggi":
                     await Passages();
+                    break;
+                case "estrazione":
+                    await Extraction();
                     break;
                 default:
                     await Run();

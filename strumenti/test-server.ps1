@@ -41,6 +41,10 @@
 #                nel piano 1, cammina fino alla discesa e scende al piano 2; bruna arriva ogni volta col gruppo. Poi (SNZ-405) bruna non va
 #                piu' dove il server la porta: aldo torna al piano 1 con la console, e l'uscita il server prima la scarta e, passato il tetto
 #                relay.gatherSeconds, la usa lo stesso. Poi Ctrl+Break al server.
+#   -Solo estrazione  l'estrazione chiesta da un client (SNZ-404): relay e server come sopra; aldo va al piano 1 con la console e bruna
+#                arriva col gruppo; da lontano il server non estrae aldo, poi aldo cammina fino al punto d'estrazione della stanza di
+#                riposo, lo usa e conferma, e il server porta solo lui all'altare della citta'; bruna resta nel piano 1, poi va al
+#                piano 2 con la console e aldo resta in citta'. Poi Ctrl+Break al server.
 # Log: build/log/test-server-*.log; misure in <Cartella>/misure.txt.
 param(
     [int] $PortaBase = 54300,
@@ -48,7 +52,7 @@ param(
     [string] $Cartella = '',
     [int] $TimeoutSec = 900,
     [switch] $SenzaImport,
-    [ValidateSet('', 'boss', 'difficolta', 'passaggi')] [string] $Solo = ''
+    [ValidateSet('', 'boss', 'difficolta', 'passaggi', 'estrazione')] [string] $Solo = ''
 )
 . "$PSScriptRoot/comune.ps1"
 Initialize-Ambiente
@@ -494,6 +498,13 @@ if ($Solo -ne '') {
         $uscite = @(Select-String -LiteralPath (Join-Path $script:Log $server.Log) -SimpleMatch 'usa il passaggio Exit').Count
         $attesa = [bool](Select-String -LiteralPath (Join-Path $script:Log $server.Log) -Pattern 'il passaggio Exit chiesto dal peer \d+ non si usa: un altro passaggio' -Quiet)
         $script:controlli += [pscustomobject]@{ Ok = $uscite -eq 2 -and $attesa; Testo = "con un portato che non arriva, l'uscita prima scartata ($attesa) e poi usata: $uscite volte (2 attese)" }
+    }
+    if ($Solo -eq 'estrazione') {
+        # SNZ-404: il server ha estratto aldo una volta sola, dopo aver scartato la richiesta da lontano.
+        $estratti = @(Select-String -LiteralPath (Join-Path $script:Log $server.Log) -Pattern "\[riposo\] il peer \d+ \([0-9a-f-]+\) si estrae da").Count
+        $script:controlli += [pscustomobject]@{ Ok = $estratti -eq 1; Testo = "il server estrae il client che lo chiede: $estratti volte (1 attesa)" }
+        $lontano = [bool](Select-String -LiteralPath (Join-Path $script:Log $server.Log) -Pattern "l'estrazione chiesta dal peer \d+ da .* non si fa: lontano" -Quiet)
+        $script:controlli += [pscustomobject]@{ Ok = $lontano; Testo = "il server scarta l'estrazione chiesta da lontano: $lontano" }
     }
     $tutti = @(Get-ErroriGodot $server.Log)
     $errori = @($tutti | Where-Object { $_ -notmatch 'Unable to send packet on channel' })

@@ -443,14 +443,19 @@ public partial class MatchSync : Node
     /// <paramref name="place"/>, e ci porta tutti quelli che sono in partita, ognuno al suo posto libero (<see cref="GroupSeats"/>). Il client
     /// costruisce il luogo, ci mette il suo personaggio e lo dice con la sua posizione, che l'ospite accetta perché è il posto che gli ha dato.
     /// Chi entra dopo, o rientra, arriva lì. Da soli e su un client non fa niente.
+    /// <para>Con <paramref name="fromTrialPlaces"/> (SNZ-404: dal dungeon) porta solo chi sta in un luogo di prova (<see cref="GatherArea"/>), o ci
+    /// sta arrivando: chi si è estratto ed è in città (<see cref="SendAlone"/>) resta dov'è.</para>
     /// </summary>
-    public void Gather(string place, Vector3 start)
+    public void Gather(string place, Vector3 start, bool fromTrialPlaces = false)
     {
         if (!IsHost)
         {
             return;
         }
 
+        var stay = fromTrialPlaces && GatherArea is { } area
+            ? Session!.PeersInWorld.Where(peer => peer != HostPeer && WhereIs(peer) is { } at && !area(at)).ToHashSet()
+            : [];
         (_gathering, _gatherStart) = (place, start);
         _summons.Clear();
         // Senza i parametri del relay (Session.Relay li ha sempre, da parametri.json) l'attesa resta senza tetto, come prima della SNZ-405.
@@ -458,7 +463,7 @@ public partial class MatchSync : Node
         var taken = new List<Vector3> { start };
         foreach (var peer in Session!.PeersInWorld)
         {
-            if (peer != HostPeer && _moves.TryGetValue(peer, out var authority))
+            if (peer != HostPeer && !stay.Contains(peer) && _moves.TryGetValue(peer, out var authority))
             {
                 var seat = SeatAmong(taken);
                 taken.Add(seat);
@@ -467,12 +472,42 @@ public partial class MatchSync : Node
             }
         }
 
-        GD.Print($"{Tag} l'ospite porta il gruppo in {place}: {_summons.Count} collegati");
+        GD.Print($"{Tag} l'ospite porta il gruppo in {place}: {_summons.Count} collegati{(stay.Count > 0 ? $", {stay.Count} restano dove sono" : string.Empty)}");
     }
 
+    /// <summary>
+    /// Sull'ospite (SNZ-404): porta solo il client <paramref name="peer"/> nel luogo <paramref name="place"/>, al primo posto libero accanto a
+    /// <paramref name="start"/> (<see cref="GroupSeats"/>), con la stessa RPC del gruppo (<see cref="GatherAt"/>); gli altri restano dove sono, e chi
+    /// entra dopo arriva ancora dove sta il gruppo. Finché non dice di essere arrivato, al più per <c>relay.gatherSeconds</c>, i passaggi aspettano
+    /// (<see cref="IsGathering"/>). Falso se non è un client in partita.
+    /// </summary>
+    public bool SendAlone(int peer, string place, Vector3 start)
+    {
+        if (!IsHost || peer == HostPeer || !_moves.TryGetValue(peer, out var authority))
+        {
+            return false;
+        }
+
+        // Il luogo d'arrivo c'è sull'ospite, che ne guarda lo spazio e poi i passi.
+        Places?.Prepare(start);
+        var seat = SeatNear(start, OthersThan(peer));
+        _summons[peer] = seat;
+        var until = Session!.Relay is { } relay ? ReplicatedBody.Now + (long)(relay.GatherSeconds * 1000) : long.MaxValue;
+        _gatherUntil = Math.Max(_gatherUntil, until);
+        RpcId(peer, MethodName.GatherAt, place, authority.Epoch, seat.X, seat.Y, seat.Z);
+        GD.Print($"{Tag} l'ospite porta solo il peer {peer} in {place}");
+        return true;
+    }
+
+    // Dove sta, o sta arrivando, il client: il posto dato dall'ospite finché non ci è arrivato, se no l'ultima posizione buona.
+    private Vector3? WhereIs(int peer) =>
+        _summons.TryGetValue(peer, out var seat) ? seat : _lastPositions.TryGetValue(peer, out var at) ? at : null;
+
     // Il primo posto libero all'inizio del luogo di prova del gruppo, lontano da quelli presi: lo spazio lo guarda l'ospite, che ha il luogo.
-    private Vector3 SeatAmong(List<Vector3> taken) =>
-        ToGodot(GroupSeats.Pick(ToCore(_gatherStart), [.. taken.Select(ToCore)], seat => _ground?.HasRoom(ToGodot(seat)) ?? true));
+    private Vector3 SeatAmong(List<Vector3> taken) => SeatNear(_gatherStart, taken);
+
+    private Vector3 SeatNear(Vector3 start, List<Vector3> taken) =>
+        ToGodot(GroupSeats.Pick(ToCore(start), [.. taken.Select(ToCore)], seat => _ground?.HasRoom(ToGodot(seat)) ?? true));
 
     // Dove stanno, o stanno arrivando, tutti gli altri presenti.
     private List<Vector3> OthersThan(int peer)
@@ -1155,6 +1190,28 @@ public partial class MatchSync : Node
         return true;
     }
 
+    /// <summary>
+    /// Sull'ospite (SNZ-404): un client chiede di estrarsi dalla stanza di riposo del piano col nome dato. Lo mette chi tiene la stanza di riposo,
+    /// che guarda se il personaggio di chi chiede può e poi porta in città solo lui; senza, nessuna richiesta passa.
+    /// </summary>
+    public Action<int, string>? ExtractionAsked { get; set; }
+
+    /// <summary>
+    /// Sul client (SNZ-404): il personaggio si estrae dal piano <paramref name="place"/>, e decide l'ospite. Prima parte la posizione di adesso: l'ospite
+    /// guarda la portata e la stanza di riposo da lì. Falso se non c'è a chi chiederlo o il nome non viaggia (<see cref="ExtractionAsk"/>).
+    /// </summary>
+    public bool RequestExtraction(string place)
+    {
+        if (!IsClient || !_hostInWorld || ExtractionAsk.Read(place) is null)
+        {
+            return false;
+        }
+
+        SendOwnState();
+        RpcId(HostPeer, MethodName.AskExtraction, place);
+        return true;
+    }
+
     /// <summary>Sull'ospite: l'esito di un comando della console di prova, al client <paramref name="peer"/> che l'ha chiesto (SNZ-213).</summary>
     public void SendDebugOutcome(int peer, DebugCommandOutcome outcome)
     {
@@ -1358,7 +1415,7 @@ public partial class MatchSync : Node
             _summons.Remove(peer);
             authority.Arrive(reported, ReplicatedBody.Now);
             Put(peer, avatar, authority.LastGood);
-            GD.Print($"{Tag} il peer {peer} è arrivato col gruppo in {_gathering}");
+            GD.Print($"{Tag} il peer {peer} è arrivato dove l'ospite l'ha portato");
             return;
         }
 
@@ -1941,6 +1998,16 @@ public partial class MatchSync : Node
         if (IsHost && Session!.IsInWorld(peer) && Passages.Read(passage) is { } asked)
         {
             PassageAsked?.Invoke(peer, asked);
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void AskExtraction(string place)
+    {
+        var peer = Multiplayer.GetRemoteSenderId();
+        if (IsHost && Session!.IsInWorld(peer) && ExtractionAsk.Read(place) is { } floor)
+        {
+            ExtractionAsked?.Invoke(peer, floor);
         }
     }
 
