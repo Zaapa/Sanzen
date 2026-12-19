@@ -11,23 +11,25 @@ using Sanzen.World;
 
 namespace Sanzen.Tests;
 
-// SNZ-368: la schermata della bacheca (con due annunci presi), il bancone con una quest pronta e il diario piccolo dell'HUD.
+// SNZ-368: la bacheca coi fogli appesi (due presi), un foglio libero in primo piano, un foglio preso in primo piano, il diario piccolo dell'HUD e
+// il dialogo della segretaria con un incarico pronto da consegnare.
 public static partial class ForgeThemeCheck
 {
     private static async Task<List<string>> QuestBoard(Node host, Shots shots, Main main, TestPlay play)
     {
         var failures = new List<string>();
         if (main.QuestBoard is not { } screen || play.GetNodeOrNull<MatchSync>("Match")?.Quests is not { } quests || play.Play is not { } local
-            || main.Simulation is not { } simulation)
+            || main.Simulation is not { } simulation || main.Dialogue is not { } talk)
         {
-            failures.Add("forgia: la scena non ha la schermata della bacheca");
+            failures.Add("forgia: la scena non ha la schermata della bacheca o la finestra dei dialoghi");
             return failures;
         }
 
-        screen.Open(QuestScreenMode.Board);
+        screen.Open();
         await Frames(host, 2);
-        // Una caccia e una raccolta prese, così la bacheca mostra un annuncio libero, uno preso e il diario due righe.
-        foreach (var notice in new[] { screen.Shown.FirstOrDefault(each => each.Quest.Kind == QuestKind.Hunt), screen.Shown.FirstOrDefault(each => each.Quest.Kind == QuestKind.Deliver) })
+        // Una caccia e una raccolta prese, così la bacheca mostra fogli liberi e presi e il diario due righe.
+        var hunt = screen.Shown.FirstOrDefault(each => each.Quest.Kind == QuestKind.Hunt);
+        foreach (var notice in new[] { hunt, screen.Shown.FirstOrDefault(each => each.Quest.Kind == QuestKind.Deliver) })
         {
             if (notice is not null)
             {
@@ -36,29 +38,53 @@ public static partial class ForgeThemeCheck
         }
 
         await Frames(host, 2);
+        screen.Notes.FirstOrDefault()?.GrabFocus();
+        await Frames(host, 1);
         failures.AddRange(await Look(host, shots, main, screen, "bacheca", "la bacheca"));
         failures.AddRange(await ControllerFocusIsEmber(host, null, screen, "la bacheca"));
+
+        if (screen.Shown.FirstOrDefault(each => each.Standing == QuestStanding.Free) is { } free)
+        {
+            screen.OpenNote(free.Quest.Id);
+            await Frames(host, 2);
+            failures.AddRange(await Look(host, shots, main, screen, "foglio", "il foglio in primo piano"));
+            screen.Back();
+        }
+
+        if (hunt is not null)
+        {
+            screen.OpenNote(hunt.Quest.Id);
+            await Frames(host, 2);
+            failures.AddRange(await Look(host, shots, main, screen, "foglio-preso", "il foglio preso"));
+            screen.Back();
+        }
+
         screen.Close();
 
-        // La caccia col conto quasi pieno, e poi pronta: il diario la dice pronta, il bancone accende «Consegna».
+        // La caccia col conto quasi pieno, e poi pronta: il diario la dice pronta, e la segretaria ha la riga per consegnarla.
         var journals = simulation.State.Quests;
         if (journals.JournalOf(local.CharacterId) is { Active.Count: > 0 } journal)
         {
-            var hunt = journal.Active[0];
-            var goal = QuestJournals.GoalOf(simulation.Content.Quests.Get(hunt.Quest));
-            journals.Load(local.CharacterId, journal with { Active = [hunt with { Count = goal - 1 }, .. journal.Active.Skip(1)] });
+            var first = journal.Active[0];
+            var goal = QuestJournals.GoalOf(simulation.Content.Quests.Get(first.Quest));
+            journals.Load(local.CharacterId, journal with { Active = [first with { Count = goal - 1 }, .. journal.Active.Skip(1)] });
             quests.OnCounted([local.CharacterId]);
             await Frames(host, 2);
             failures.AddRange(await Look(host, shots, main, main, "hud-diario", "il diario dell'HUD"));
-            journals.Load(local.CharacterId, journal with { Active = [hunt with { Count = goal }, .. journal.Active.Skip(1)] });
+            journals.Load(local.CharacterId, journal with { Active = [first with { Count = goal }, .. journal.Active.Skip(1)] });
             quests.OnCounted([local.CharacterId]);
+            await Frames(host, 2);
         }
 
-        screen.Open(QuestScreenMode.Desk);
+        if (!talk.Open("guild_clerk"))
+        {
+            failures.Add("forgia: il dialogo della segretaria non si apre");
+            return failures;
+        }
+
         await Frames(host, 2);
-        failures.AddRange(await Look(host, shots, main, screen, "bancone", "il bancone della gilda"));
-        failures.AddRange(await ControllerFocusIsEmber(host, null, screen, "il bancone della gilda"));
-        screen.Close();
+        failures.AddRange(await Look(host, shots, main, talk, "dialogo-segretaria", "il dialogo della segretaria"));
+        talk.Close();
         await Frames(host, 2);
         return failures;
     }

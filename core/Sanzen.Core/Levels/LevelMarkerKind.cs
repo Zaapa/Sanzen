@@ -31,7 +31,8 @@ public enum LevelMarkerKind
     QuestBoard,
 
     /// <summary>
-    /// Il bancone delle segretarie della gilda (SNZ-368): <c>bancone &lt;x&gt; &lt;strato&gt; &lt;z&gt;</c>; con E si consegnano le quest e si ritira il premio.
+    /// Il bancone delle segretarie della gilda (SNZ-368): <c>bancone &lt;x&gt; &lt;strato&gt; &lt;z&gt; &lt;dialogo&gt;</c>, col dialogo di
+    /// <c>dialoghi.json</c> che E apre: si parla con la segretaria, si consegnano gli incarichi e si ritira il premio.
     /// </summary>
     QuestDesk,
 }

@@ -18,12 +18,14 @@ using Sanzen.World;
 namespace Sanzen.Tests;
 
 /// <summary>
-/// Livello 2 di SNZ-368 (docs/BACHECA_QUEST.md §7 Q-5), dalla scena principale coi dati veri e la cartella di prova, da soli (decide questo PC): E
-/// sul marcatore <c>bacheca</c> apre la schermata della bacheca, chiusa prima, coi 6 annunci del personaggio e il focus sul primo; con la tastiera
-/// (freccia giù) il focus scende, con Invio si va al tasto «Prendi», col controller (A) si prende: l'annuncio è preso. Esc chiude, e il diario
-/// piccolo dell'HUD, nascosto a bacheca aperta, lo mostra col conto a zero. Al marcatore <c>bancone</c> la stessa schermata è il bancone della segretaria, con le quest
-/// prese: col conto non pieno «Consegna» è spento; col conto pieno il diario dice che è pronta e il clic su «Consegna» porta le monete del
-/// premio nello zaino. In inglese i testi sono inglesi, mai chiavi.
+/// Livello 2 di SNZ-368 (docs/BACHECA_QUEST.md §7 Q-5), dalla scena principale coi dati veri e la cartella di prova, da soli (decide questo PC). E
+/// sul marcatore <c>bacheca</c> apre la bacheca, chiusa prima: i 6 fogli del personaggio appesi, il focus sul primo, i tasti disegnati in basso.
+/// Il puntatore su un foglio lo alza; la croce e le frecce vanno da un foglio all'altro come sono appesi; Invio stacca il foglio e lo porta in
+/// primo piano con «Prendi», A lo prende: il foglio ha il timbro «Preso» e il conto dice 1. Esc lo rimette sulla bacheca, Esc di nuovo chiude, e
+/// il diario piccolo dell'HUD, nascosto a bacheca aperta, lo mostra col conto a zero. Al marcatore <c>bancone</c> l'invito è «Parla con la
+/// segretaria» ed E apre il suo dialogo (SNZ-308): senza incarichi pronti dice che la bacheca è alle sue spalle, senza righe da consegnare; col
+/// conto pieno il diario dice che è pronta e la segretaria ha la riga «Ho finito: …», che porta le monete del premio nello zaino e il suo grazie.
+/// In inglese i testi sono inglesi, mai chiavi.
 /// </summary>
 public static class QuestBoardCheck
 {
@@ -53,7 +55,7 @@ public static class QuestBoardCheck
         marcatori
         uscita sud 2 1 5
         bacheca 1 1 0
-        bancone 4 1 0
+        bancone 4 1 0 guild_clerk
         """;
 
     public static async Task<List<string>> Run(Node host, PackedScene mainScene)
@@ -107,7 +109,7 @@ public static class QuestBoardCheck
                 return Told(failures);
             }
 
-            if (!board.Invitation().Contains("bacheca", StringComparison.OrdinalIgnoreCase) || desk.Invitation().Contains('.', StringComparison.Ordinal))
+            if (!board.Invitation().Contains("bacheca", StringComparison.OrdinalIgnoreCase) || !desk.Invitation().Contains("segretaria", StringComparison.OrdinalIgnoreCase))
             {
                 failures.Add($"bacheca: gli inviti sono «{board.Invitation()}» e «{desk.Invitation()}»");
             }
@@ -118,7 +120,7 @@ public static class QuestBoardCheck
             }
 
             failures.AddRange(await TakeAtTheBoard(host, screen, board, diary, content));
-            failures.AddRange(await TurnInAtTheDesk(host, main, screen, desk, diary, quests, carried, characterId, content));
+            failures.AddRange(await TurnInAtTheDesk(host, main, desk, diary, quests, carried, characterId, content));
             failures.AddRange(await InEnglish(host, screen, board));
         }
         finally
@@ -144,51 +146,93 @@ public static class QuestBoardCheck
         board.Use();
         await Frames(host, 2);
         var wanted = content.Parameters.Guild.BoardNotices + content.Parameters.Guild.BoardBounties + content.Parameters.Guild.BoardContracts;
-        if (!screen.Visible || screen.Mode != QuestScreenMode.Board || screen.NoticeButtons.Count != wanted)
+        if (!screen.Visible || screen.Notes.Count != wanted || screen.Detail.Visible)
         {
-            failures.Add($"bacheca: E sulla bacheca apre {(screen.Visible ? screen.Mode.ToString() : "niente")} con {screen.NoticeButtons.Count} annunci, attesi {wanted}");
+            failures.Add($"bacheca: E sulla bacheca apre {(screen.Visible ? "la bacheca" : "niente")} con {screen.Notes.Count} fogli, attesi {wanted}, e il foglio grande {(screen.Detail.Visible ? "aperto" : "chiuso")}");
             return failures;
         }
 
-        if (screen.TitleLabel.Text is "" or "quest.board.title" || screen.NoticeButtons.Any(button => button.Text.StartsWith("quest.", StringComparison.Ordinal)))
+        if (screen.TitleLabel.Text is "" or "quest.board.title" || screen.Notes.Any(note => note.Title.Text is "" || note.Title.Text.StartsWith("quest.", StringComparison.Ordinal)))
         {
-            failures.Add($"bacheca: il titolo o un annuncio non è tradotto («{screen.TitleLabel.Text}»)");
+            failures.Add($"bacheca: il titolo o un foglio non è tradotto («{screen.TitleLabel.Text}»)");
         }
 
-        if (screen.GetViewport().GuiGetFocusOwner() != screen.NoticeButtons[0])
+        if (screen.Notes.Any(note => note.Seals.Count < 1 || note.Stamp.Visible) || screen.Notes.Select(note => note.Tilt).Distinct().Count() < 2)
         {
-            failures.Add("bacheca: aperta, il focus non è sul primo annuncio");
+            failures.Add("bacheca: i fogli liberi non hanno i sigilli, hanno un timbro o sono tutti dritti uguali");
         }
 
-        // La prima che non è una raccolta: il suo conto pieno lo dice il diario, non lo zaino.
+        // I tasti disegnati come nel resto del gioco: il simbolo del tasto in un riquadro, e una parola; nessuna chiave.
+        var keys = screen.KeyHints.GetChildren().OfType<Label>().ToList();
+        if (keys.Count(label => label.ThemeTypeVariation == "InviteKey" && label.Text.Length > 0) != 2 || keys.Any(label => label.Text.StartsWith("quest.", StringComparison.Ordinal)))
+        {
+            failures.Add($"bacheca: in basso i tasti sono «{string.Join(" ", keys.Select(label => label.Text))}», attesi due tasti disegnati con la loro parola");
+        }
+
+        if (screen.GetViewport().GuiGetFocusOwner() != screen.Notes[0] || !screen.Notes[0].Lifted)
+        {
+            failures.Add("bacheca: aperta, il focus non è sul primo foglio, alzato");
+        }
+
+        // Il puntatore su un foglio lo alza; uscito, torna giù.
+        var hovered = screen.Notes[1];
+        var home = hovered.Position;
+        hovered.EmitSignal(Control.SignalName.MouseEntered);
+        var lifted = hovered.Lifted && hovered.Position.Y < home.Y;
+        hovered.EmitSignal(Control.SignalName.MouseExited);
+        screen.Notes[0].GrabFocus();
+        await Frames(host, 1);
+        if (!lifted || hovered.Lifted)
+        {
+            failures.Add("bacheca: il puntatore su un foglio non lo alza, o uscito non lo rimette giù");
+        }
+
+        // La prima che non è una raccolta: il suo conto pieno lo dice il diario, non lo zaino. La croce va come i fogli sono appesi, tre per riga.
         var index = screen.Shown.ToList().FindIndex(notice => notice.Quest.Kind != QuestKind.Deliver);
-        for (var step = 0; step < index; step++)
+        for (var step = 0; step < index / 3; step++)
         {
             await Send(host, new InputEventKey { Keycode = Key.Down, Pressed = true });
         }
 
-        if (screen.GetViewport().GuiGetFocusOwner() != screen.NoticeButtons[index] || screen.Selected?.Quest.Id != screen.Shown[index].Quest.Id)
+        for (var step = 0; step < index % 3; step++)
         {
-            failures.Add($"bacheca: con la freccia giù il focus non arriva all'annuncio {index + 1}, o il dettaglio non lo segue");
+            await Send(host, new InputEventJoypadButton { Device = 0, ButtonIndex = JoyButton.DpadRight, Pressed = true });
+        }
+
+        if (screen.GetViewport().GuiGetFocusOwner() != screen.Notes[index] || !screen.Notes[index].Lifted)
+        {
+            failures.Add($"bacheca: con la freccia e la croce il focus non arriva al foglio {index + 1} ({screen.GetViewport().GuiGetFocusOwner()?.Name})");
         }
 
         await Send(host, new InputEventKey { Keycode = Key.Enter, Pressed = true });
-        if (screen.GetViewport().GuiGetFocusOwner() != screen.ActionButton || screen.ActionButton.Disabled)
+        if (screen.Opened?.Quest.Id != screen.Shown[index].Quest.Id || !screen.Detail.Visible || screen.GetViewport().GuiGetFocusOwner() != screen.ActionButton || screen.ActionButton.Disabled)
         {
-            failures.Add("bacheca: Invio su un annuncio libero non porta al tasto «Prendi», acceso");
+            failures.Add("bacheca: Invio su un foglio libero non lo porta in primo piano col tasto «Prendi» acceso");
+        }
+
+        if (screen.NameLabel.Text.StartsWith("quest.", StringComparison.Ordinal) || screen.GoalLabel.Text.Length == 0 || screen.RewardRow.GetChildCount() == 0)
+        {
+            failures.Add("bacheca: il foglio in primo piano non dice il nome, l'obiettivo o il premio");
         }
 
         await Send(host, new InputEventJoypadButton { Device = 0, ButtonIndex = JoyButton.A, Pressed = true });
         await Frames(host, 2);
         var taken = screen.Shown[index];
-        if (taken.Standing != QuestStanding.Taken)
+        if (taken.Standing != QuestStanding.Taken || !screen.SheetStamp.Visible || !screen.Notes[index].Stamp.Visible || screen.Notes[index].Stamp.Standing != QuestStanding.Taken
+            || !screen.TakenLabel.Text.Contains("1/", StringComparison.Ordinal))
         {
-            failures.Add($"bacheca: A su «Prendi» lascia l'annuncio {taken.Quest.Id.Value} {taken.Standing}");
+            failures.Add($"bacheca: A su «Prendi» lascia il foglio {taken.Quest.Id.Value} {taken.Standing}, senza il timbro «Preso» o col conto «{screen.TakenLabel.Text}»");
         }
 
         if (diary.Visible)
         {
             failures.Add("bacheca: con la bacheca aperta si vede anche il diario dell'HUD, che la copre");
+        }
+
+        await Send(host, new InputEventKey { Keycode = Key.Escape, Pressed = true });
+        if (!screen.Visible || screen.Detail.Visible || screen.GetViewport().GuiGetFocusOwner() != screen.Notes[index])
+        {
+            failures.Add("bacheca: Esc sul foglio in primo piano non lo rimette sulla bacheca col focus su di lui");
         }
 
         await Send(host, new InputEventKey { Keycode = Key.Escape, Pressed = true });
@@ -205,22 +249,26 @@ public static class QuestBoardCheck
         return failures;
     }
 
-    private static async Task<List<string>> TurnInAtTheDesk(Node host, Main main, QuestBoardScreen screen, InteractionSpot desk, QuestDiary diary, MatchQuests quests, Sanzen.Gameplay.CarriedItems carried,
+    private static async Task<List<string>> TurnInAtTheDesk(Node host, Main main, InteractionSpot desk, QuestDiary diary, MatchQuests quests, Sanzen.Gameplay.CarriedItems carried,
         Guid characterId, Sanzen.Core.Data.Registries.ContentDb content)
     {
         var failures = new List<string>();
-        desk.Use();
-        await Frames(host, 2);
-        if (!screen.Visible || screen.Mode != QuestScreenMode.Desk || screen.NoticeButtons.Count != 1)
+        if (main.Dialogue is not { } talk)
         {
-            failures.Add($"bacheca: E sul bancone apre {(screen.Visible ? screen.Mode.ToString() : "niente")} con {screen.NoticeButtons.Count} quest, attesa 1");
+            failures.Add("bacheca: la scena non ha la finestra dei dialoghi");
             return failures;
         }
 
-        if (!screen.ActionButton.Disabled)
+        // Senza incarichi pronti la segretaria dice che la bacheca è alle sue spalle, e non c'è niente da consegnare.
+        desk.Use();
+        await Frames(host, 2);
+        if (!talk.Visible || talk.View?.TurnInNext is not null || talk.ChoiceButtons.Any(button => button.Name.ToString().StartsWith(DialogueScreen.TurnInPrefix, StringComparison.Ordinal))
+            || talk.LineLabel.Text.StartsWith("dialogue.", StringComparison.Ordinal) || talk.SpeakerLabel.Text.StartsWith("merchant.", StringComparison.Ordinal))
         {
-            failures.Add("bacheca: al bancone «Consegna» è acceso col conto non pieno");
+            failures.Add($"bacheca: E sul bancone senza incarichi pronti apre {(talk.Visible ? talk.View?.Node : "niente")}, con «{talk.SpeakerLabel.Text}: {talk.LineLabel.Text}»");
         }
+
+        talk.Close();
 
         // Il conto pieno, come dopo le uccisioni: le regole lo segnano sul diario e chi decide lo dice.
         var journals = main.Simulation!.State.Quests;
@@ -235,28 +283,34 @@ public static class QuestBoardCheck
             failures.Add($"bacheca: col conto pieno il diario dice «{string.Join(" | ", diary.Lines.Select(line => line.Text))}», non che è pronta");
         }
 
-        if (screen.ActionButton.Disabled)
+        desk.Use();
+        await Frames(host, 2);
+        var row = talk.ChoiceButtons.FirstOrDefault(button => button.Name == DialogueScreen.TurnInPrefix + active.Quest.Value);
+        var name = TranslationServer.Translate($"quest.{active.Quest.Value}.name").ToString();
+        if (!talk.Visible || row is null || !row.Text.Contains(name, StringComparison.Ordinal) || row.Disabled || talk.GetViewport().GuiGetFocusOwner() != row)
         {
-            failures.Add("bacheca: al bancone «Consegna» resta spento col conto pieno");
+            failures.Add($"bacheca: col conto pieno la segretaria non ha la riga «Ho finito: {name}», accesa e col focus ({string.Join(" | ", talk.ChoiceButtons.Select(button => button.Text))})");
+            talk.Close();
             return failures;
         }
 
         var coin = new ItemId(content.Parameters.Guild.CoinItem);
         var before = Coins(carried, coin);
-        screen.ActionButton.EmitSignal(BaseButton.SignalName.Pressed);
+        await Send(host, new InputEventJoypadButton { Device = 0, ButtonIndex = JoyButton.A, Pressed = true });
         await Frames(host, 3);
         var reward = QuestJournals.CoinsOf(content.Quests.Get(active.Quest).Reward, content.Parameters.Guild, 1);
         if (Coins(carried, coin) - before != reward)
         {
-            failures.Add($"bacheca: consegnata la quest lo zaino ha {Coins(carried, coin) - before} monete in più, attese {reward}");
+            failures.Add($"bacheca: consegnato l'incarico dal dialogo lo zaino ha {Coins(carried, coin) - before} monete in più, attese {reward}");
         }
 
-        if (screen.NoticeButtons.Count != 0 || diary.Visible || string.IsNullOrEmpty(screen.MessageLabel.Text))
+        if (talk.View?.Node != "thanks" || string.IsNullOrEmpty(talk.MessageLabel.Text) || diary.Visible
+            || talk.ChoiceButtons.Any(button => button.Name.ToString().StartsWith(DialogueScreen.TurnInPrefix, StringComparison.Ordinal)))
         {
-            failures.Add("bacheca: dopo la consegna il bancone ha ancora la quest, il diario si vede o il premio non è detto");
+            failures.Add($"bacheca: dopo la consegna la segretaria è al nodo {talk.View?.Node}, il premio {(string.IsNullOrEmpty(talk.MessageLabel.Text) ? "non è detto" : "è detto")}, o l'incarico resta");
         }
 
-        screen.Close();
+        talk.Close();
         return failures;
     }
 
@@ -268,9 +322,11 @@ public static class QuestBoardCheck
         var italian = screen.TitleLabel.Text;
         Localization.SetLanguage("en", persist: false);
         await Frames(host, 2);
-        if (screen.TitleLabel.Text == italian || screen.TitleLabel.Text.StartsWith("quest.", StringComparison.Ordinal) || screen.ActionButton.Text.StartsWith("quest.", StringComparison.Ordinal))
+        var keys = string.Join(" ", screen.KeyHints.GetChildren().OfType<Label>().Select(label => label.Text));
+        if (screen.TitleLabel.Text == italian || screen.TitleLabel.Text.StartsWith("quest.", StringComparison.Ordinal) || keys.Contains("quest.", StringComparison.Ordinal)
+            || screen.Notes.Any(note => note.Title.Text.StartsWith("quest.", StringComparison.Ordinal)))
         {
-            failures.Add($"bacheca: in inglese il titolo è «{screen.TitleLabel.Text}» e il tasto «{screen.ActionButton.Text}»");
+            failures.Add($"bacheca: in inglese il titolo è «{screen.TitleLabel.Text}» e i tasti «{keys}»");
         }
 
         Localization.SetLanguage("it", persist: false);

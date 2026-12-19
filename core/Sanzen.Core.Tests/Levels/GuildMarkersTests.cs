@@ -24,7 +24,7 @@ public class GuildMarkersTests
         var markers = Guild().Markers;
 
         Assert.Single(markers, marker => marker.Kind == LevelMarkerKind.QuestBoard);
-        Assert.Single(markers, marker => marker.Kind == LevelMarkerKind.QuestDesk);
+        Assert.NotNull(Assert.Single(markers, marker => marker.Kind == LevelMarkerKind.QuestDesk).Id);
     }
 
     [Fact]

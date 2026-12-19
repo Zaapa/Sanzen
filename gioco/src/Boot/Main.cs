@@ -276,7 +276,7 @@ public partial class Main : Node3D
             plot => Building?.Open(plot),
             Gathering,
             talk: npc => Dialogue?.Open(npc) == true,
-            openQuests: mode => QuestBoard?.Open(mode));
+            openQuests: () => QuestBoard?.Open());
         GD.Print($"[vestiti] {Wardrobe.Tints.Count} materiali tinti pronti in {Time.GetTicksMsec() - began} ms");
         Session.Relay = Simulation.Content.Parameters.Relay;
         if (ServerOptions.IsRequested(OS.GetCmdlineUserArgs()))

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using Godot;
 using Sanzen.Boot;
@@ -8,100 +9,116 @@ using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Data.Localization;
 using Sanzen.Core.Data.Registries;
 using Sanzen.Core.Net.Protocol;
+using Sanzen.Core.Rules.Characters;
 using Sanzen.Core.Rules.Guild;
 using Sanzen.Gameplay;
 using Sanzen.Net;
 
 namespace Sanzen.UI;
 
-/// <summary>Che cosa si fa nella schermata della bacheca (SNZ-368).</summary>
-public enum QuestScreenMode
-{
-    /// <summary>Alla bacheca: si leggono gli annunci e si prendono.</summary>
-    Board,
-
-    /// <summary>Al bancone della segretaria: si consegnano le quest prese e si ritira il premio.</summary>
-    Desk,
-}
-
 /// <summary>
-/// La schermata della bacheca degli incarichi e del bancone della gilda (SNZ-368, docs/BACHECA_QUEST.md §1 e §7 Q-5), una sola, nel tema «Forgia».
-/// Si apre con E sulla bacheca (<see cref="QuestScreenMode.Board"/>: gli annunci della settimana del personaggio) o sul bancone
-/// (<see cref="QuestScreenMode.Desk"/>: le quest prese). A sinistra l'elenco, a destra l'annuncio scelto: le stelle, il nome, la descrizione, che
-/// cosa chiede col conto, il premio e un tasto, «Prendi» o «Consegna», acceso solo quando si può (<see cref="QuestSheet"/>). Mouse, tastiera
-/// (frecce, Invio, Esc) e controller (croce, A, B). Prendere e consegnare li chiede a chi decide (<see cref="MatchQuests"/>): fino alla risposta
-/// il tasto è spento, e il no arriva col suo motivo. Aperta tiene il focus, quindi il personaggio sta fermo. Nessuna regola qui.
+/// La bacheca degli incarichi della gilda (SNZ-368, docs/BACHECA_QUEST.md §5): la bacheca stessa, una tavola di sughero in una cornice di legno,
+/// coi fogli di pergamena appesi con la puntina, un po' storti e di misure diverse (<see cref="QuestNote"/>): l'icona del tipo, il titolo breve,
+/// i sigilli di ceralacca della difficoltà e il timbro «Preso» o «Pronto». Sotto il puntatore o col focus un foglio si alza; un clic, Invio o A
+/// lo staccano e lo portano davanti, grande, con la descrizione, l'obiettivo, il premio e «Prendi»; «Indietro» (o Esc, B) lo rimette sulla
+/// bacheca. In alto, piccolo, «Presi 2/3». Sotto, i tasti disegnati come nel resto del gioco. La consegna non è qui: si parla con la segretaria
+/// al bancone (il dialogo, <see cref="DialogueScreen.TurnIns"/>). Mostra il diario che dice chi decide (<see cref="MatchQuests"/>); prendere lo
+/// chiede a lui. Nessuna regola qui: i fogli sono di <see cref="QuestSheet"/>.
 /// </summary>
-public partial class QuestBoardScreen : PanelContainer
+public partial class QuestBoardScreen : Control
 {
     /// <summary>La scena della schermata.</summary>
     public const string Scene = "res://scenes/ui/quest_board_screen.tscn";
 
     private const string ErrorKeyPrefix = "error.";
+    private const int Columns = 3;
     private static readonly StringName CancelAction = "ui_cancel";
+    private static readonly StringName AcceptAction = "ui_accept";
 
-    private readonly List<Button> _buttons = [];
+    // Il sughero, la cornice di legno e il velo sotto il foglio in primo piano.
+    private static readonly Color Cork = Color.FromHtml("#9a6c3f");
+    private static readonly Color Wood = Color.FromHtml("#4e3220");
+    private static readonly Color Veil = new(0.04f, 0.03f, 0.02f, 0.62f);
+
+    // Di quanti gradi è storto un foglio e di quanto cambia la sua misura, uno dopo l'altro: la bacheca sembra appesa a mano.
+    private static readonly float[] Tilts = [-2.5f, 1.8f, -1.2f, 2.6f, -2.0f, 1.1f, 2.2f, -1.6f, 0.8f];
+    private static readonly Vector2[] Sizes = [new(420, 300), new(400, 320), new(440, 290), new(410, 310), new(430, 300), new(400, 290), new(420, 320), new(440, 300), new(410, 290)];
+
+    private readonly List<QuestNote> _notes = [];
     private ContentDb? _content;
     private MatchQuests? _quests;
     private Func<ItemId, int>? _held;
+    private Func<ControlDevice>? _device;
+    private ControlDevice? _glyphDevice;
     private IReadOnlyList<QuestNotice> _shown = [];
-    private QuestId? _selected;
+    private QuestId? _opened;
+    private QuestId? _lastOpened;
     private string? _message;
     private bool _waiting;
 
-    /// <summary>Alla bacheca o al bancone.</summary>
-    public QuestScreenMode Mode { get; private set; }
-
-    /// <summary>Gli annunci (o le quest prese, al bancone) mostrati, nell'ordine a schermo.</summary>
+    /// <summary>I fogli mostrati, nell'ordine dei fogli.</summary>
     public IReadOnlyList<QuestNotice> Shown => _shown;
 
-    /// <summary>L'annuncio scelto, di cui si vede il dettaglio; <c>null</c> se non ce n'è.</summary>
-    public QuestNotice? Selected => _shown.FirstOrDefault(notice => notice.Quest.Id == _selected);
+    /// <summary>I fogli sulla bacheca, nell'ordine di <see cref="Shown"/>.</summary>
+    public IReadOnlyList<QuestNote> Notes => _notes;
 
-    /// <summary>I tasti dell'elenco, uno per annuncio, nell'ordine a schermo.</summary>
-    public IReadOnlyList<Button> NoticeButtons => _buttons;
+    /// <summary>Il foglio staccato e in primo piano, o <c>null</c>.</summary>
+    public QuestNotice? Opened => _opened is { } id ? _shown.FirstOrDefault(notice => notice.Quest.Id == id) : null;
 
-    public Label TitleLabel => GetNode<Label>("Box/Header/Title");
+    public Panel Board => GetNode<Panel>("Board");
 
-    public Label TakenLabel => GetNode<Label>("Box/Header/Taken");
+    public Label TitleLabel => GetNode<Label>("Board/Title");
 
-    public VBoxContainer NoticeList => GetNode<VBoxContainer>("Box/Body/Notices");
+    public Label TakenLabel => GetNode<Label>("Board/Taken");
 
-    public Label EmptyLabel => GetNode<Label>("Box/Body/Notices/Empty");
+    public Control NoteArea => GetNode<Control>("Board/Notes");
 
-    public VBoxContainer Detail => GetNode<VBoxContainer>("Box/Body/Detail");
+    public Label EmptyLabel => GetNode<Label>("Board/Empty");
 
-    public QuestStars Stars => GetNode<QuestStars>("Box/Body/Detail/Stars");
+    /// <summary>I tasti disegnati in basso, coi loro testi brevi.</summary>
+    public HBoxContainer KeyHints => GetNode<HBoxContainer>("Footer/Keys");
 
-    public Label NameLabel => GetNode<Label>("Box/Body/Detail/Name");
+    /// <summary>Il foglio in primo piano, col velo sotto.</summary>
+    public Control Detail => GetNode<Control>("Detail");
 
-    public Label DescriptionLabel => GetNode<Label>("Box/Body/Detail/Description");
+    public QuestPaper Sheet => GetNode<QuestPaper>("Detail/Sheet");
 
-    public Label GoalLabel => GetNode<Label>("Box/Body/Detail/Goal");
+    public QuestKindIcon SheetIcon => GetNode<QuestKindIcon>("Detail/Sheet/Margin/Box/Head/Icon");
 
-    public HBoxContainer RewardRow => GetNode<HBoxContainer>("Box/Body/Detail/Reward");
+    public QuestSeals SheetSeals => GetNode<QuestSeals>("Detail/Sheet/Margin/Box/Head/Seals");
 
-    public Button ActionButton => GetNode<Button>("Box/Body/Detail/Action");
+    public Label NameLabel => GetNode<Label>("Detail/Sheet/Margin/Box/Name");
 
-    public Label MessageLabel => GetNode<Label>("Box/Body/Detail/Message");
+    public Label DescriptionLabel => GetNode<Label>("Detail/Sheet/Margin/Box/Description");
 
-    public Button CloseButton => GetNode<Button>("Box/Footer/Close");
+    public Label GoalLabel => GetNode<Label>("Detail/Sheet/Margin/Box/Goal");
 
-    /// <summary>I dati, la bacheca in partita e quanti oggetti di un tipo ha lo zaino di chi gioca (per le raccolte).</summary>
-    public void Setup(ContentDb content, MatchQuests quests, Func<ItemId, int> held)
+    public HBoxContainer RewardRow => GetNode<HBoxContainer>("Detail/Sheet/Margin/Box/Reward");
+
+    public Button ActionButton => GetNode<Button>("Detail/Sheet/Margin/Box/Foot/Action");
+
+    public Button BackButton => GetNode<Button>("Detail/Sheet/Margin/Box/Foot/Back");
+
+    public QuestStamp SheetStamp => GetNode<QuestStamp>("Detail/Sheet/Margin/Box/Foot/Stamp");
+
+    public Label MessageLabel => GetNode<Label>("Detail/Sheet/Margin/Box/Message");
+
+    /// <summary>Collega la schermata alla bacheca della partita, allo zaino e al dispositivo usato per ultimo (per i tasti disegnati).</summary>
+    public void Setup(ContentDb content, MatchQuests quests, Func<ItemId, int> held, Func<ControlDevice> device)
     {
         _content = content ?? throw new ArgumentNullException(nameof(content));
         _quests = quests ?? throw new ArgumentNullException(nameof(quests));
         _held = held ?? throw new ArgumentNullException(nameof(held));
+        _device = device ?? throw new ArgumentNullException(nameof(device));
         quests.JournalChanged += OnJournal;
         quests.Answered += OnAnswered;
     }
 
-    public override void _EnterTree() => Localization.LanguageChanged += Refresh;
+    public override void _EnterTree() => Localization.LanguageChanged += OnLanguageChanged;
 
     public override void _ExitTree()
     {
-        Localization.LanguageChanged -= Refresh;
+        Localization.LanguageChanged -= OnLanguageChanged;
         if (_quests is { } quests)
         {
             quests.JournalChanged -= OnJournal;
@@ -112,10 +129,44 @@ public partial class QuestBoardScreen : PanelContainer
     public override void _Ready()
     {
         Visible = false;
-        ActionButton.Pressed += Act;
-        CloseButton.Pressed += Close;
+        Board.AddThemeStyleboxOverride("panel", new StyleBoxFlat
+        {
+            BgColor = Cork,
+            BorderColor = Wood,
+            BorderWidthLeft = 22,
+            BorderWidthRight = 22,
+            BorderWidthTop = 22,
+            BorderWidthBottom = 22,
+            CornerRadiusTopLeft = 6,
+            CornerRadiusTopRight = 6,
+            CornerRadiusBottomLeft = 6,
+            CornerRadiusBottomRight = 6,
+            ShadowColor = new Color(0f, 0f, 0f, 0.45f),
+            ShadowSize = 18,
+        });
+        GetNode<ColorRect>("Detail/Dim").Color = Veil;
+        foreach (var label in new[] { NameLabel, DescriptionLabel, GoalLabel, GetNode<Label>("Detail/Sheet/Margin/Box/RewardTitle"), MessageLabel })
+        {
+            label.AddThemeColorOverride("font_color", QuestPaper.InkColor);
+            label.AddThemeColorOverride("font_shadow_color", Colors.Transparent);
+            label.AddThemeColorOverride("font_outline_color", Colors.Transparent);
+        }
+
+        Sheet.Pinned = false;
+        Sheet.Tilt = -0.8f;
+        ActionButton.Pressed += Take;
+        BackButton.Pressed += Back;
         ActionButton.MouseEntered += ActionButton.GrabFocus;
-        CloseButton.MouseEntered += CloseButton.GrabFocus;
+        BackButton.MouseEntered += BackButton.GrabFocus;
+    }
+
+    public override void _Process(double delta)
+    {
+        if (Visible && _device?.Invoke() is { } device && device != _glyphDevice)
+        {
+            _glyphDevice = device;
+            ShowKeys();
+        }
     }
 
     public override void _UnhandledInput(InputEvent @event)
@@ -126,24 +177,31 @@ public partial class QuestBoardScreen : PanelContainer
         }
 
         GetViewport().SetInputAsHandled();
-        Close();
+        if (_opened is not null)
+        {
+            Back();
+        }
+        else
+        {
+            Close();
+        }
     }
 
-    /// <summary>Apre la schermata nel modo <paramref name="mode"/>, col focus sul primo annuncio, e chiede a chi decide il diario di adesso.</summary>
-    public void Open(QuestScreenMode mode)
+    /// <summary>Apre la bacheca, col focus sul primo foglio, e chiede a chi decide il diario di adesso.</summary>
+    public void Open()
     {
-        Mode = mode;
         _message = null;
         _waiting = false;
-        _selected = null;
+        _opened = null;
+        _lastOpened = null;
         Visible = true;
-        // Da soli il diario arriva subito, dentro la richiesta; da client arriva dopo, e l'elenco che nasce prende il focus da sé.
+        // Da soli il diario arriva subito, dentro la richiesta; da client arriva dopo, e i fogli che nascono prendono il focus da sé.
         _quests?.RequestLook();
         Refresh();
-        FocusSelected();
+        FocusBoard();
     }
 
-    /// <summary>Chiude la schermata e lascia il focus.</summary>
+    /// <summary>Chiude la bacheca e lascia il focus.</summary>
     public void Close()
     {
         if (GetViewport()?.GuiGetFocusOwner() is { } owner && IsAncestorOf(owner))
@@ -154,6 +212,38 @@ public partial class QuestBoardScreen : PanelContainer
         Visible = false;
         _waiting = false;
         _message = null;
+        _opened = null;
+    }
+
+    /// <summary>Stacca il foglio di <paramref name="quest"/> e lo porta in primo piano.</summary>
+    public void OpenNote(QuestId quest)
+    {
+        if (!_shown.Any(notice => notice.Quest.Id == quest))
+        {
+            return;
+        }
+
+        _opened = quest;
+        _lastOpened = quest;
+        _message = null;
+        Refresh();
+        if (ActionButton.Disabled)
+        {
+            BackButton.GrabFocus();
+        }
+        else
+        {
+            ActionButton.GrabFocus();
+        }
+    }
+
+    /// <summary>Rimette il foglio in primo piano sulla bacheca, col focus su di lui.</summary>
+    public void Back()
+    {
+        _opened = null;
+        _message = null;
+        Refresh();
+        FocusBoard();
     }
 
     /// <summary>Lo zaino è cambiato: il conto delle raccolte si rilegge.</summary>
@@ -163,6 +253,12 @@ public partial class QuestBoardScreen : PanelContainer
         {
             Refresh();
         }
+    }
+
+    private void OnLanguageChanged()
+    {
+        _glyphDevice = null;
+        Refresh();
     }
 
     private void OnJournal(QuestJournalUpdate update)
@@ -175,55 +271,37 @@ public partial class QuestBoardScreen : PanelContainer
 
     private void OnAnswered(QuestAnswer answer)
     {
-        if (!Visible)
+        if (!Visible || answer.Act != QuestActs.Take)
         {
             return;
         }
 
         _waiting = false;
-        _message = answer.Code is { } code ? Tr(ErrorKeyPrefix + code)
-            : answer.Act == QuestActs.TurnIn ? TextTemplate.Fill(Tr("quest.desk.paid"), new Dictionary<string, string> { ["coins"] = answer.Coins.ToString(System.Globalization.CultureInfo.InvariantCulture) })
-            : Tr("quest.board.taken");
+        _message = answer.Code is { } code ? Tr(ErrorKeyPrefix + code) : Tr("quest.board.taken");
         Refresh();
-        FocusSelected();
+        if (_opened is not null)
+        {
+            BackButton.GrabFocus();
+        }
     }
 
-    // Il tasto del dettaglio: prende alla bacheca, consegna al bancone. Decide chi decide.
-    private void Act()
+    // «Prendi» sul foglio in primo piano: decide chi decide.
+    private void Take()
     {
-        if (_quests is null || _waiting || Selected is not { } notice || !CanAct(notice))
+        if (_quests is null || _waiting || Opened is not { CanTake: true } notice)
         {
             return;
         }
 
         _waiting = true;
         _message = null;
-        if (Mode == QuestScreenMode.Board)
-        {
-            _quests.RequestTake(notice.Quest.Id);
-        }
-        else
-        {
-            _quests.RequestTurnIn(notice.Quest.Id);
-        }
-
+        _quests.RequestTake(notice.Quest.Id);
         Refresh();
     }
 
-    private bool CanAct(QuestNotice notice) => Mode == QuestScreenMode.Board ? notice.CanTake : notice.Standing == QuestStanding.Ready;
-
-    private IReadOnlyList<QuestNotice> Notices()
-    {
-        if (_content is null || _quests?.Journal is not { } update || _held is null)
-        {
-            return [];
-        }
-
-        var journal = QuestDiaries.FromNet(update);
-        return Mode == QuestScreenMode.Board
-            ? QuestSheet.Board(journal, _content, _quests.Difficulty, _held)
-            : QuestSheet.Active(journal, _content, _quests.Difficulty, _held);
-    }
+    private IReadOnlyList<QuestNotice> Notices() => _content is null || _quests?.Journal is not { } update || _held is null
+        ? []
+        : QuestSheet.Board(QuestDiaries.FromNet(update), _content, _quests.Difficulty, _held);
 
     private void Refresh()
     {
@@ -232,131 +310,150 @@ public partial class QuestBoardScreen : PanelContainer
             return;
         }
 
-        // Il focus è della schermata (o di nessuno): se l'elenco rinasce, torna sull'annuncio scelto.
-        var hadFocus = Visible && (GetViewport().GuiGetFocusOwner() is not { } owner || IsAncestorOf(owner));
+        // Il focus è della bacheca (o di nessuno): se i fogli rinascono, torna sul foglio di prima.
+        var hadFocus = Visible && _opened is null && (GetViewport().GuiGetFocusOwner() is not { } owner || IsAncestorOf(owner));
         _shown = Notices();
-        if (_selected is null || !_shown.Any(notice => notice.Quest.Id == _selected))
+        if (_opened is { } opened && !_shown.Any(notice => notice.Quest.Id == opened))
         {
-            _selected = _shown.FirstOrDefault()?.Quest.Id;
+            _opened = null;
         }
 
-        TitleLabel.Text = Tr(Mode == QuestScreenMode.Board ? "quest.board.title" : "quest.desk.title");
+        TitleLabel.Text = Tr("quest.board.title");
         var active = _quests?.Journal?.Active.Count ?? 0;
         TakenLabel.Text = _content is null ? string.Empty : TextTemplate.Fill(Tr("quest.board.active"), new Dictionary<string, string>
         {
-            ["count"] = active.ToString(System.Globalization.CultureInfo.InvariantCulture),
-            ["most"] = _content.Parameters.Guild.ActivePerPlayer.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            ["count"] = active.ToString(CultureInfo.InvariantCulture),
+            ["most"] = _content.Parameters.Guild.ActivePerPlayer.ToString(CultureInfo.InvariantCulture),
         });
-        RebuildButtons(hadFocus);
-        EmptyLabel.Text = Tr(Mode == QuestScreenMode.Board ? "quest.board.empty" : "quest.desk.empty");
         EmptyLabel.Visible = _shown.Count == 0;
-        ShowDetail(Selected);
-        CloseButton.Text = Tr("quest.close");
+        PinNotes(hadFocus);
+        ShowDetail(Opened);
+        ShowKeys();
     }
 
-    private void RebuildButtons(bool hadFocus)
+    // I fogli sulla bacheca, tre per riga, ognuno un po' storto e di misura sua; rifatti solo se cambiano gli incarichi.
+    private void PinNotes(bool hadFocus)
     {
-        var same = _buttons.Count == _shown.Count && _buttons.Select(button => button.Name.ToString()).SequenceEqual(_shown.Select(notice => notice.Quest.Id.Value));
+        var same = _notes.Count == _shown.Count && _notes.Select(note => note.Quest).SequenceEqual(_shown.Select(notice => notice.Quest.Id));
         if (!same)
         {
-            foreach (var old in _buttons)
+            foreach (var old in _notes)
             {
-                NoticeList.RemoveChild(old);
+                NoteArea.RemoveChild(old);
                 old.QueueFree();
             }
 
-            _buttons.Clear();
-            foreach (var notice in _shown)
+            _notes.Clear();
+            var area = NoteArea.Size == Vector2.Zero ? new Vector2(1472, 748) : NoteArea.Size;
+            var rows = Math.Max(1, (_shown.Count + Columns - 1) / Columns);
+            var cell = new Vector2(area.X / Columns, area.Y / Math.Max(2, rows));
+            for (var index = 0; index < _shown.Count; index++)
             {
-                _buttons.Add(NewButton(notice.Quest.Id));
+                var size = Sizes[index % Sizes.Length];
+                var scale = Math.Min(1f, Math.Min((cell.X - 24f) / size.X, (cell.Y - 24f) / size.Y));
+                var note = new QuestNote(_shown[index].Quest.Id)
+                {
+                    Size = size * scale,
+                    Tilt = Tilts[index % Tilts.Length],
+                };
+                var column = index % Columns;
+                var row = index / Columns;
+                // Il foglio sta al centro della sua cella, spostato appena: non sono in fila col righello.
+                var jitter = new Vector2(((index * 37) % 29) - 14, ((index * 23) % 19) - 9);
+                note.Home = new Vector2((column * cell.X) + ((cell.X - note.Size.X) / 2f), (row * cell.Y) + ((cell.Y - note.Size.Y) / 2f)) + jitter;
+                // Il bordo del focus è quello dei tasti del tema, color brace.
+                note.AddThemeStyleboxOverride("focus", ActionButton.GetThemeStylebox("focus"));
+                note.Opened += picked => OpenNote(picked.Quest);
+                note.MouseEntered += note.GrabFocus;
+                NoteArea.AddChild(note);
+                _notes.Add(note);
+            }
+
+            // La croce e le frecce vanno da un foglio all'altro come sono appesi: tre per riga.
+            for (var index = 0; index < _notes.Count; index++)
+            {
+                var note = _notes[index];
+                NodePath Path(int other) => other >= 0 && other < _notes.Count ? note.GetPathTo(_notes[other]) : note.GetPathTo(note);
+                note.FocusNeighborLeft = Path(index % Columns == 0 ? index : index - 1);
+                note.FocusNeighborRight = Path(index % Columns == Columns - 1 || index + 1 >= _notes.Count ? index : index + 1);
+                note.FocusNeighborTop = Path(index - Columns);
+                note.FocusNeighborBottom = Path(index + Columns < _notes.Count ? index + Columns : index);
+                note.FocusPrevious = Path(index - 1 < 0 ? index : index - 1);
+                note.FocusNext = Path(index + 1 >= _notes.Count ? index : index + 1);
             }
         }
 
-        for (var index = 0; index < _buttons.Count; index++)
+        var waiting = _opened is not null;
+        for (var index = 0; index < _notes.Count; index++)
         {
             var notice = _shown[index];
-            var button = _buttons[index];
-            button.Text = Tr(ContentTextKeys.NameKey(ContentTextKeys.QuestType, notice.Quest.Id.Value));
-            var state = button.GetNode<Label>("Tags/State");
-            state.Text = StateText(notice);
-            button.GetNode<QuestStars>("Tags/Stars").Count = notice.Quest.Stars;
+            _notes[index].Fill(notice, Tr(ContentTextKeys.NameKey(ContentTextKeys.QuestType, notice.Quest.Id.Value)));
+            _notes[index].FocusMode = waiting ? FocusModeEnum.None : FocusModeEnum.All;
         }
 
         if (!same && hadFocus)
         {
-            FocusSelected();
+            FocusBoard();
         }
     }
 
-    private Button NewButton(QuestId id)
+    // Il focus sul foglio visto per ultimo, o sul primo.
+    private void FocusBoard()
     {
-        var button = new Button
-        {
-            Name = id.Value,
-            AutoTranslateMode = AutoTranslateModeEnum.Disabled,
-            Alignment = HorizontalAlignment.Left,
-            FocusMode = FocusModeEnum.All,
-            ClipText = true,
-            CustomMinimumSize = new Vector2(0, 64),
-        };
-        var tags = new HBoxContainer { Name = "Tags", MouseFilter = MouseFilterEnum.Ignore, Alignment = BoxContainer.AlignmentMode.End };
-        tags.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        tags.OffsetRight = -20;
-        tags.AddThemeConstantOverride("separation", 14);
-        var state = new Label { Name = "State", AutoTranslateMode = AutoTranslateModeEnum.Disabled, ThemeTypeVariation = "SmallLabel", VerticalAlignment = VerticalAlignment.Center, MouseFilter = MouseFilterEnum.Ignore };
-        state.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-        var stars = new QuestStars { Name = "Stars", MouseFilter = MouseFilterEnum.Ignore, SizeFlagsVertical = SizeFlags.ShrinkCenter };
-        tags.AddChild(state);
-        tags.AddChild(stars);
-        button.AddChild(tags);
-        button.FocusEntered += () => Select(id);
-        button.MouseEntered += button.GrabFocus;
-        button.Pressed += () =>
-        {
-            Select(id);
-            if (!ActionButton.Disabled)
-            {
-                ActionButton.GrabFocus();
-            }
-        };
-        NoticeList.AddChild(button);
-        return button;
-    }
-
-    private void Select(QuestId id)
-    {
-        if (_selected == id)
+        if (_opened is not null || _notes.Count == 0)
         {
             return;
         }
 
-        _selected = id;
-        _message = null;
-        ShowDetail(Selected);
+        (_notes.FirstOrDefault(note => note.Quest == _lastOpened) ?? _notes[0]).GrabFocus();
     }
 
-    private void FocusSelected()
+    // I tasti disegnati, come il resto del gioco: il simbolo del tasto per il dispositivo usato per ultimo e una parola.
+    private void ShowKeys()
     {
-        var index = _shown.ToList().FindIndex(notice => notice.Quest.Id == _selected);
-        if (index >= 0 && index < _buttons.Count)
+        var device = _device?.Invoke() ?? ControlDevice.KeyboardMouse;
+        var keys = KeyHints;
+        foreach (var old in keys.GetChildren())
         {
-            _buttons[index].GrabFocus();
+            keys.RemoveChild(old);
+            old.QueueFree();
         }
-        else
+
+        var accept = _opened is null ? "quest.hint.open" : Opened is { CanTake: true } ? "quest.board.take" : null;
+        if (accept is not null)
         {
-            CloseButton.GrabFocus();
+            AddKey(keys, AcceptAction, accept, device);
         }
+
+        AddKey(keys, CancelAction, _opened is null ? "quest.close" : "quest.back", device);
     }
 
-    private string StateText(QuestNotice notice) => notice.Standing switch
+    private void AddKey(HBoxContainer keys, StringName action, string textKey, ControlDevice device)
     {
-        QuestStanding.Taken => Count(notice),
-        QuestStanding.Ready => Tr("quest.state.ready"),
-        QuestStanding.Done => Tr("quest.state.done"),
-        _ => string.Empty,
-    };
-
-    private static string Count(QuestNotice notice) => $"{notice.Count}/{notice.Goal}";
+        var glyph = ControlScheme.Glyph(InputMapBindings.Of(action), device) switch
+        {
+            { IsTextKey: true } key => Tr(key.Value),
+            { } literal => literal.Value,
+            null => string.Empty,
+        };
+        keys.AddChild(new Label
+        {
+            Name = action + "Key",
+            AutoTranslateMode = AutoTranslateModeEnum.Disabled,
+            ThemeTypeVariation = "InviteKey",
+            Text = glyph,
+            SizeFlagsVertical = SizeFlags.ShrinkCenter,
+            MouseFilter = MouseFilterEnum.Ignore,
+        });
+        keys.AddChild(new Label
+        {
+            Name = action + "Text",
+            AutoTranslateMode = AutoTranslateModeEnum.Disabled,
+            Text = Tr(textKey),
+            SizeFlagsVertical = SizeFlags.ShrinkCenter,
+            MouseFilter = MouseFilterEnum.Ignore,
+        });
+    }
 
     private void ShowDetail(QuestNotice? notice)
     {
@@ -365,24 +462,26 @@ public partial class QuestBoardScreen : PanelContainer
         MessageLabel.Visible = _message is not null;
         if (notice is null)
         {
-            // Al bancone vuoto resta il messaggio del premio appena ritirato, sotto l'elenco.
-            EmptyLabel.Text = _message is null ? EmptyLabel.Text : $"{EmptyLabel.Text}\n{_message}";
             return;
         }
 
         var id = notice.Quest.Id.Value;
-        Stars.Count = notice.Quest.Stars;
+        SheetIcon.Kind = notice.Quest.Kind;
+        SheetSeals.Count = notice.Quest.Stars;
+        SheetStamp.Standing = notice.Standing;
         NameLabel.Text = Tr(ContentTextKeys.NameKey(ContentTextKeys.QuestType, id));
         DescriptionLabel.Text = Tr(ContentTextKeys.DescriptionKey(ContentTextKeys.QuestType, id));
         GoalLabel.Text = GoalText(notice);
         ShowReward(notice);
-        ActionButton.Text = Tr(Mode == QuestScreenMode.Desk ? "quest.desk.turn_in" : notice.Standing switch
+        foreach (var label in RewardRow.GetChildren().OfType<Label>())
         {
-            QuestStanding.Free => "quest.board.take",
-            QuestStanding.Done => "quest.state.done",
-            _ => "quest.board.taken_already",
-        });
-        ActionButton.Disabled = _waiting || !CanAct(notice);
+            label.AddThemeColorOverride("font_color", QuestPaper.InkColor);
+            label.AddThemeColorOverride("font_shadow_color", Colors.Transparent);
+        }
+
+        ActionButton.Text = Tr(notice.Standing == QuestStanding.Free ? "quest.board.take" : "quest.board.taken_already");
+        ActionButton.Disabled = _waiting || !notice.CanTake;
+        ActionButton.Visible = notice.Standing == QuestStanding.Free;
     }
 
     private string GoalText(QuestNotice notice)

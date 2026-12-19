@@ -198,28 +198,20 @@ public sealed class UiPicture
             case StatusPainter painter:
                 PaintStatuses(painter, rect.Position, tint);
                 break;
-            case QuestStars stars:
-                PaintStars(stars, rect.Position, tint);
+            case IPaintedShapes painted:
+                PaintShapes(painted, rect.Position, tint);
                 break;
         }
     }
 
-    // SNZ-368: le stelle della bacheca, un ventaglio di triangoli dal centro di ognuna.
-    private void PaintStars(QuestStars stars, Vector2 origin, Color tint)
+    // SNZ-368: i fogli, i sigilli, le icone e i timbri della bacheca, poligoni convessi: un ventaglio di triangoli dal primo punto.
+    private void PaintShapes(IPaintedShapes painted, Vector2 origin, Color tint)
     {
-        for (var index = 0; index < stars.Count; index++)
+        foreach (var shape in painted.Shapes())
         {
-            var points = stars.Points(index);
-            var center = Vector2.Zero;
-            foreach (var point in points)
+            for (var i = 1; i + 1 < shape.Points.Length; i++)
             {
-                center += point;
-            }
-
-            center = origin + (center / points.Length);
-            for (var i = 0; i < points.Length; i++)
-            {
-                FillTriangle(center, origin + points[i], origin + points[(i + 1) % points.Length], QuestStars.Tint * tint);
+                FillTriangle(origin + shape.Points[0], origin + shape.Points[i], origin + shape.Points[i + 1], shape.Color * tint);
             }
         }
     }

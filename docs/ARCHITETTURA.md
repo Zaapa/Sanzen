@@ -2156,8 +2156,11 @@ Le regole della sintassi:
 - **`marcatori`**: `uscita nord|sud|est|ovest <x> <strato> <z> [larga <celle>]` (2 celle se non è scritto, dalla prima verso
   est o verso sud), `luce <x> <strato> <z> <forza> <portata> [ombra]` (una luce senza pezzo), e col solo posto `inizio`,
   `portale`, `ingresso_dungeon`, `nemico`, `bottino`, `distruttibile`, `nodo_minerale`, `nodo_erba`, `lotto`, `letto`, `baule`,
-  `grande_cassa` (SNZ-254, qui sotto), `bacheca` e `bancone` (SNZ-368: la bacheca degli incarichi della gilda e il bancone delle
-  segretarie; con E aprono la schermata della bacheca, `UI/QuestBoardScreen`, per prendere o per consegnare: BACHECA_QUEST.md §1);
+  `grande_cassa` (SNZ-254, qui sotto), `bacheca` (SNZ-368: la bacheca degli incarichi della gilda; con E apre la bacheca coi fogli
+  appesi, `UI/QuestBoardScreen`, per prendere: BACHECA_QUEST.md §1); `bancone <x> <strato> <z> <dialogo>` (SNZ-368: il bancone delle
+  segretarie, col dialogo di `dialoghi.json` che E apre, «Parla con la segretaria»; un dialogo detto da un marcatore ha `"atMarker": true`
+  e non è di un mercante; un nodo con `"turnInNext"` elenca gli incarichi pronti, «Ho finito: …», e la consegna va a quel nodo; la
+  condizione `quest_ready` vale con un incarico pronto);
   `punto <x> <strato> <z> <nome>` è un punto con un nome (SNZ-40), che un sistema cerca per nome; quelli della sala del boss hanno la
   loro parola (`BossPoints`, qui sotto): `boss <x> <strato> <z> [0|90|180|270]`, `rinforzo <x> <strato> <z>`,
   `chiusura <x> <strato> <z> [larga <celle>]` (sul bordo della stanza, col lato del bordo; 2 celle se non è scritto) e

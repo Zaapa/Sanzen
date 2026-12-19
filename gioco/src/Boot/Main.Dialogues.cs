@@ -42,7 +42,8 @@ public partial class Main
             }
         });
         var screen = GameScenes.Instantiate<DialogueScreen>(DialogueScene);
-        screen.Setup(rules, () => new DialogueFacts(calendar.MinuteOfDay / GameCalendar.MinutesPerHour, local.Job, local.CharacterClass, local.Race), effects);
+        screen.Setup(rules, () => new DialogueFacts(calendar.MinuteOfDay / GameCalendar.MinutesPerHour, local.Job, local.CharacterClass, local.Race,
+            _questTurnIns?.Ready().Count ?? 0), effects);
         testPlay.AddChild(screen);
     }
 }
