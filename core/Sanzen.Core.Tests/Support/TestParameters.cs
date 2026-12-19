@@ -24,7 +24,7 @@ public static class TestParameters
           {{progression}},
           "inventory": { "width": 4, "height": 3, "giveDistance": 2.5, "pickUpDistance": 1.5, "grades": { "weaponDamage": [0, 1, 2, 4], "armorDamageReduction": [0, 1, 2, 3], "potionPower": [1.0, 1.2, 1.4, 1.6], "potionDuration": [1.0, 1.25, 1.5, 2.0] } },
           "interaction": { "reach": 2.0, "workReach": 4.0 },
-          "relay": { "address": "203.0.113.9", "clientPort": 37450, "controlPort": 37451, "directAttemptSeconds": 2.0, "openTimeoutSeconds": 5.0, "pollSeconds": 1.0 },
+          "relay": { "address": "203.0.113.9", "clientPort": 37450, "controlPort": 37451, "directAttemptSeconds": 2.0, "openTimeoutSeconds": 5.0, "pollSeconds": 1.0, "gatherSeconds": 10.0 },
           "face": { "blinkMinSeconds": 2.0, "blinkMaxSeconds": 4.0, "blinkSeconds": 0.2, "browSeconds": 0.1, "talkMouthSeconds": 0.1, "talkMouths": ["neutral", "ajar", "open"], "hurtSeconds": 0.5, "visibleDistance": 20.0, "maxSeconds": 30.0, "requestSeconds": 0.2, "actionLeastSeconds": 0.3, "highFallMeters": 2.0, "lowHealthShare": 0.25 },
           "enemies": { "walkShare": 0.5, "arriveDistance": 0.5, "alertSeconds": 1.0, "searchSeconds": 4.0, "windupSeconds": 0.5, "corpseSeconds": 2.0, "lootSpread": 1.0, "attackReach": 0.9, "corpseDays": 3, "fadeSeconds": 0.6, "awareness": { "alertFill": 0.5, "investigateFill": 0.9, "showDistance": 20.0 } },
           "noise": { "step": 4.0, "run": 10.0, "dash": 9.0, "landing": 8.0, "blow": 14.0, "impact": 9.0, "crouchShare": 0.25, "wallShare": 0.5 },

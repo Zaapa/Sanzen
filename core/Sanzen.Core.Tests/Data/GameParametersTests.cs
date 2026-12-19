@@ -662,7 +662,7 @@ public class GameParametersTests
     {
         var relay = LoadParameters(TestParameters.Valid).Relay;
 
-        Assert.Equal(new RelayParameters("203.0.113.9", 37450, 37451, 2.0, 5.0, 1.0), relay);
+        Assert.Equal(new RelayParameters("203.0.113.9", 37450, 37451, 2.0, 5.0, 1.0, 10.0), relay);
     }
 
     [Fact]
@@ -695,6 +695,7 @@ public class GameParametersTests
     [InlineData("\"directAttemptSeconds\": 2.0", "\"directAttemptSeconds\": 0", "relay.directAttemptSeconds", ContentErrorCodes.OutOfRange)]
     [InlineData("\"openTimeoutSeconds\": 5.0", "\"openTimeoutSeconds\": -1", "relay.openTimeoutSeconds", ContentErrorCodes.OutOfRange)]
     [InlineData("\"pollSeconds\": 1.0", "\"pollSeconds\": 0", "relay.pollSeconds", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"gatherSeconds\": 10.0", "\"gatherSeconds\": 0", "relay.gatherSeconds", ContentErrorCodes.OutOfRange)]
     public void Load_RelayParameterNotValid_IsAnErrorNamingItsPath(string valid, string wrong, string field, string code)
     {
         var text = TestParameters.Valid.Replace(valid, wrong, StringComparison.Ordinal);

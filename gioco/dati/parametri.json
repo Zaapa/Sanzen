@@ -74,7 +74,8 @@
     "controlPort": 27451,
     "directAttemptSeconds": 2.0,
     "openTimeoutSeconds": 5.0,
-    "pollSeconds": 1.0
+    "pollSeconds": 1.0,
+    "gatherSeconds": 10.0
   },
   "face": {
     "blinkMinSeconds": 3.0,

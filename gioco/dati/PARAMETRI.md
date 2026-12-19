@@ -119,6 +119,7 @@ percorso (`sezione.campo`).
 | `relay.directAttemptSeconds` | Tentativo diretto in rete locale prima del relay, con un codice di formato 2 | secondi | numero > 0 | 2.0 | R-3 (Unisciti) |
 | `relay.openTimeoutSeconds` | Entro quanto il relay apre la partita, se no «Ospita» mostra il codice di formato 1 | secondi | numero > 0 | 5.0 | R-3 (Ospita) |
 | `relay.pollSeconds` | Ogni quanto chi ospita chiede al relay i client in arrivo | secondi | numero > 0 | 1.0 | R-3 (Ospita) |
+| `relay.gatherSeconds` | Per quanto, dopo aver portato il gruppo in un luogo (portale, discesa, uscita, console), chi ospita scarta le richieste di un altro passaggio finché qualcuno dei portati non è arrivato al suo posto; passato il tetto le accetta lo stesso, così un client che non arriva non chiude i passaggi a tutti. Vale in ogni partita in gruppo, anche senza relay | secondi | numero > 0 | 10.0 | SNZ-405 (passaggi chiesti da un client, SNZ-400) |
 | `aggiornamenti.maxManifestBytes` | I byte al più di `aggiornamento.json`: oltre, il manifesto si rifiuta prima di controllarne la firma (`docs/ARCHITETTURA.md` §12.4, M-1) | byte | intero > 0 | 1048576 | SNZ-340 (manifesto e firma); il client in AG-4 |
 | `aggiornamenti.maxFiles` | Il numero al più dei file di una versione (M-4) | file | intero > 0 | 4096 | SNZ-340 |
 | `aggiornamenti.maxFileBytes` | I byte al più di un file della versione (M-4) | byte | intero > 0, al più `maxTotalBytes` | 1073741824 | SNZ-340 |

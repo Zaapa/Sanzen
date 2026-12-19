@@ -106,7 +106,7 @@ public sealed record ServerOptions(string Folder, string ConfigFile)
             return parameters;
         }
 
-        var basis = parameters ?? new RelayParameters(string.Empty, 0, 0, 2.0, 5.0, 1.0);
+        var basis = parameters ?? new RelayParameters(string.Empty, 0, 0, 2.0, 5.0, 1.0, 10.0);
         return basis with
         {
             Address = config.RelayAddress ?? basis.Address,
