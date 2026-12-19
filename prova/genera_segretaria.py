@@ -1,10 +1,10 @@
 """Disegna la segretaria della gilda (SNZ-369, docs/BACHECA_QUEST.md §7 Q-6) in gioco/asset/modelli: modello, texture e animazione.
 
-Sta dietro il bancone di pietra (`amb_bab_bancone`, il piano a 0,875 m) e ci lavora: tiene la tavoletta d'argilla nella sinistra e
-ci incide col calamo della destra; ogni tanto alza la testa verso chi arriva. È fatta come i mercanti (prova/genera_mercanti.py): le
+Sta dietro il bancone di pietra (`amb_bab_bancone`, il piano a 0,875 m) e ci lavora: tiene il registro nella sinistra e ci scrive
+con la penna della destra; ogni tanto alza la testa verso chi arriva. È fatta come i mercanti (prova/genera_mercanti.py): le
 15 ossa di base.bbmodel coi pivot suoi, i vestiti nel modello, occhi, bocca e sopracciglia nel modulo della faccia
-(`mod_faccia_segretaria`, lo scrive prova/genera_facce.py) sul socket_bocca. I colori sono quelli della città babilonese
-(SNZ-357): la veste di smalto blu orlata d'oro, la fascia rossa, i capelli neri col diadema; la pelle è quella del fabbro.
+(`mod_faccia_segretaria`, lo scrive prova/genera_facce.py) sul socket_bocca. Lo stile è il fantasy degli altri personaggi, non il
+babilonese delle strutture (la persona, SNZ-369); la pelle è quella del fabbro, uniforme.
 Guarda −Z, la sinistra è −X. Dopo: strumenti/verifica_modelli --correggi.
 
     python prova/genera_segretaria.py            scrive il .bbmodel e il PNG
@@ -17,31 +17,29 @@ import math
 import sys
 
 import creature
-from creature import Creatura, gira, meno, misure, pelle, piu, pista
+from creature import Creatura, gira, meno, misure, piu, pista
 from genera_ambienti import T, Toppa
-from genera_babilonia import COLORI
-from genera_goblin import rgb, scossa, segno
-from genera_mercanti import COTTA, OCCHI, PUPILLA, braccia, buio_dentro, con_mano, frange, gambe, occhi
+from genera_goblin import scossa, segno, toni
+from genera_mercanti import COTTA, OCCHI, PUPILLA, braccia, con_mano, gambe
 from genera_vestiti import ciocche, cuoio, insieme, orlo, stoffa
 
 creature.SUOLA = -6.0, 2.0     # i sandali, come gli stivali dei mercanti
 
 
-def scala(nome, *quali):
-    """Dal più chiaro al più scuro, dai colori della città babilonese (che vanno dallo scuro al chiaro)."""
-    toni = rgb(*COLORI['città babilonese, ' + nome])
-    return [toni[i] for i in quali]
-
-
-VESTE = scala('smalto blu', 3, 2, 1, 0)
-ORO = scala('oro', 3, 2, 1, 0)
-FASCIA = scala('tenda', 3, 2, 1, 0)
-CAPELLI = [T['ardesia'][1], T['soffitto'][3], T['soffitto'][1], T['soffitto'][0]]     # neri, col riflesso blu
-ARGILLA = scala('pietra', 4, 3, 2, 0)     # l'argilla cruda, chiara: si stacca dalle mani
-CALAMO = scala('paglia', 2, 1, 0, 0)
-SANDALI = scala('bronzo', 3, 2, 1, 0)
-LABBRA = rgb(COLORI['città babilonese, tenda'][2])[0]     # le labbra della faccia (genera_facce.py)
+VESTE = toni('ardesia', 4, 3, 2, 1)     # la veste lunga, grigio ardesia: sobria
+LINO = [T['lino'][2], T['lino'][1], T['lino'][0], T['corteccia'][3]]     # la camicia
+GILET = toni('cuoio', 2, 1, 1, 0)
+FASCIA = toni('tenda rossa', 2, 1, 1, 0)     # la fascia della gilda
+ORO = toni('oro', 2, 1, 0, 0)
+CAPELLI = toni('legno scuro', 2, 1, 0, 0)     # castano scuro
+PAGINE = [T['lino'][2], T['lino'][1], T['lino'][0], T['legno scuro'][0]]     # il registro: le pagine, e l'inchiostro
+COPERTA = toni('cuoio', 2, 1, 0, 0)
+PENNA = [T['lino'][2], T['lino'][2], T['lino'][1], T['lino'][0]]
+SCARPE = toni('cuoio', 1, 1, 0, 0)
+LABBRA = T['tenda rossa'][2]     # le labbra della faccia (genera_facce.py)
 p = COTTA
+PELLE = [p[1], p[1], p[1], p[1]]     # uniforme: niente macchie sul viso
+ROSSORE = p[0]
 # Dove si monta la faccia che si muove (prova/genera_facce.py), sulla testa.
 FACCIA = (0, 26, -4)
 
@@ -57,91 +55,73 @@ def liscio(w, h, r, c):
     return t
 
 
-def balza(lato, t, c):
-    """L'orlo della veste: la fascia d'oro due righe sopra il fondo e le frange scure sotto."""
-    if lato in ('north', 'south', 'east', 'west'):
-        t.rett(0, t.h - 3, t.w, 1, ORO[1])
-        t.rett(0, t.h - 2, t.w, 1, ORO[2])
-        for x in range(0, t.w, 2):
-            t.punto(x, t.h - 1, c[3])
+def rossore(lato, t, c):
+    """Un leggero rossore, un texel chiaro per guancia sotto gli occhi."""
+    if lato == 'north':
+        t.punto(1, 4, ROSSORE)
+        t.punto(5, 4, ROSSORE)
 
 
-def filo_oro(lato, t, c):
-    """Il bordo d'oro in fondo alla manica."""
-    if lato in ('north', 'south', 'east', 'west'):
-        t.rett(0, t.h - 1, t.w, 1, ORO[1])
-
-
-def cunei(lato, t, c):
-    """La tavoletta incisa: righe di segni a cuneo, scuri, sulla faccia di sopra."""
-    if lato == 'up':
-        for y in range(1, t.h - 1, 2):
-            for x in range(1, t.w - 1, 2):
-                if (x + y) % 3:
-                    t.punto(x, y, c[3])
-
-
-def rombi(lato, t, c):
-    """La fascia della vita: rombi d'oro ogni quattro texel."""
-    if lato in ('north', 'south', 'east', 'west'):
-        for x in range(1, t.w, 4):
-            t.punto(x, 0, ORO[1])
-            t.punto(x, 1, ORO[0])
+def pagina(lato, t, c):
+    """Il registro aperto: la pagina chiara con le righe sottili sulla faccia scritta, la coperta di cuoio attorno."""
+    if lato == 'north':
+        t.rett(1, 1, t.w - 2, t.h - 2, PAGINE[0])
+        for y in range(2, t.h - 1, 2):
+            t.rett(1, y, t.w - 3 - y % 3, 1, PAGINE[2])
 
 
 # ---- il modello -------------------------------------------------------------------------------------------------------
 
 def segretaria():
-    """Trent'anni, dritta e composta: la veste lunga di smalto blu con l'orlo d'oro, la fascia rossa in vita col pendente a frange, i
-    capelli neri raccolti nella crocchia col diadema d'oro, gli orecchini, i bracciali; la tavoletta d'argilla e il calamo."""
+    """La funzionaria della gilda, trent'anni, dritta e composta, nello stile dei personaggi del gioco (la persona, SNZ-369: «lo stile
+    fantasy, non necessariamente babilonese»): la veste lunga grigio ardesia, la camicia chiara, il gilet di cuoio con lo stemma
+    d'oro della gilda sul petto, la fascia rossa in vita; i capelli castani raccolti nella crocchia; il registro e la penna. La pelle
+    è uniforme: occhi, bocca e sopracciglia sono della faccia (mod_faccia_segretaria)."""
     m = Creatura('guild_secretary', {
         'pelvis': (0, 14, 0), 'torso': (0, 16, 0), 'head': (0, 26, -0.5), 'upper_arm': (-6, 24, 0), 'forearm': (-6, 20, 0), 'hand': (-6, 15, 0),
         'thigh': (-2.5, 14, 0), 'shin': (-2.5, 8, 0), 'foot': (-2.5, 2, 0), 'weapon': (6, 12, 0)}, {'weapon': 'hand_r'})
 
-    # La veste: la gonna sul bacino, la parte lunga sulle cosce fino alle caviglie, il pendente a frange davanti.
+    # La veste: la gonna sul bacino e la parte lunga sulle cosce, fino alle caviglie.
     m.cubo('pelvis', 'gonna', (-4.5, 8.5, -3.5), (4.5, 15.5, 3.5), stoffa, VESTE)
-    m.due('thigh', 'veste', (-6, 1.5, -4.5), (0, 9.5, 4.5), stoffa, VESTE, decora=balza)
-    m.cubo('pelvis', 'pendente', (-1.5, 6, -5), (1.5, 15, -4), stoffa, FASCIA, decora=insieme(frange, rombi))
+    m.due('thigh', 'veste', (-6, 1.5, -4.5), (0, 9.5, 4.5), stoffa, VESTE, decora=orlo)
 
     m.cubo('torso', 'vita', (-3.5, 14.5, -2.5), (3.5, 18.5, 2.5), stoffa, VESTE, senza=('down',))
-    m.cubo('torso', 'petto', (-4.5, 18.5, -3), (4.5, 24.5, 3), stoffa, VESTE)
-    m.cubo('torso', 'collo', (-1.5, 24, -1.5), (1.5, 26, 1.5), pelle, p, senza=('down',))
-    m.cubo('torso', 'scollo', (-2.5, 23, -3.5), (2.5, 24, -2.5), pelle, p)
-    m.cubo('torso', 'collana', (-3, 22.5, -4), (3, 23.5, -3), liscio, ORO, decora=segno((1, 0), (3, 0), (5, 0), colore=VESTE[1]))
-    m.cubo('torso', 'fascia', (-4, 16, -3), (4, 18, 3), stoffa, FASCIA, decora=rombi)
-    m.cubo('torso', 'fibbia', (-1, 15.5, -3.5), (1, 18.5, -2.5), liscio, ORO)
+    m.cubo('torso', 'petto', (-4.5, 18.5, -2.5), (4.5, 24.5, 2.5), stoffa, LINO)
+    m.cubo('torso', 'collo', (-1.5, 24, -1.5), (1.5, 26, 1.5), liscio, PELLE, senza=('down',))
+    # Il gilet: due quarti, aperti davanti sulla camicia.
+    m.due('torso', 'gilet', (-5, 17, -3), (-1, 24, 3), cuoio, GILET, decora=orlo)
+    m.cubo('torso', 'fascia', (-5.5, 15, -4), (5.5, 17, 4), stoffa, FASCIA)
+    m.cubo('torso', 'nodo', (2, 12.5, -4.5), (4, 16.5, -3.5), stoffa, FASCIA, decora=orlo)
+    # Lo stemma della gilda sul petto: lo scudetto d'oro col punto rosso.
+    m.cubo('torso', 'stemma', (-4, 20.5, -4), (-2, 22.5, -3), liscio, ORO, decora=segno((0, 1), (1, 1), colore=FASCIA[1]))
 
-    # La testa: il viso sotto la frangia, i capelli neri raccolti, il diadema col castone blu.
-    m.cubo('head', 'cranio', (-3.5, 26, -4), (3.5, 33, 3), pelle, p, decora=occhi(3, ((1, 2), (5, 4)), aperti=False))
-    m.cubo('head', 'naso', (-0.5, 28, -5), (0.5, 30, -4), pelle, [p[0], p[0], p[1], p[2]])
-    m.due('head', 'gota', (-3, 27.5, -4.5), (-2, 28.5, -3.5), pelle, [p[1], p[1], p[1], p[2]])
+    # La testa: il viso sotto la frangia, i capelli raccolti nella crocchia.
+    m.cubo('head', 'cranio', (-3.5, 26, -4), (3.5, 33, 3), liscio, PELLE, decora=rossore)
+    m.cubo('head', 'naso', (-0.5, 28, -5), (0.5, 30, -4), liscio, PELLE)
     m.due('head', 'sopracciglio', (-3, 30, -5), (-1, 31, -4), ciocche, CAPELLI, gira=(0, 0, 6))
     m.togli('sopracciglio_l', 'sopracciglio_r')
     m.socket('socket_bocca', 'head', FACCIA)
     m.cubo('head', 'calotta', (-4, 30, -3.5), (4, 34, 3.5), ciocche, CAPELLI)
     m.cubo('head', 'frangia', (-4, 32, -4.5), (4, 34, -3.5), ciocche, CAPELLI)
     m.due('head', 'ciocca', (-4.5, 25, -4), (-3.5, 33, 0), ciocche, CAPELLI, decora=orlo)
-    m.cubo('head', 'chioma', (-4, 22, 1), (4, 30, 4), ciocche, CAPELLI, decora=orlo)
+    m.cubo('head', 'chioma', (-4, 24, 1), (4, 30, 4), ciocche, CAPELLI, decora=orlo)
     m.cubo('head', 'crocchia', (-2.5, 30.5, 3.5), (2.5, 34.5, 6.5), ciocche, CAPELLI)
-    m.cubo('head', 'spillone', (-4, 32, 4.5), (4, 33, 5.5), liscio, ORO)
-    m.cubo('head', 'diadema', (-5, 31.5, -5.5), (5, 32.5, 4.5), liscio, ORO, senza=('down',))
-    m.cubo('head', 'castone', (-1, 31, -6), (1, 33, -5), liscio, VESTE)
-    m.due('head', 'orecchino', (-5, 23.5, -2), (-4, 25.5, -1), liscio, ORO)
+    m.cubo('head', 'nastro', (-3, 31, 3), (3, 32, 7), stoffa, FASCIA)
 
-    # Le braccia: la manica corta orlata d'oro, i bracciali, le mani.
-    braccia(m, 1.5, (stoffa, VESTE), (pelle, p), (pelle, p))
-    m.due('upper_arm', 'manica', (-8.5, 21, -2.5), (-3.5, 25, 2.5), stoffa, VESTE, decora=insieme(filo_oro, buio_dentro))
-    m.due('forearm', 'bracciale', (-8, 16.5, -2), (-4, 17.5, 2), liscio, ORO)
-    m.due('hand', 'mano', (-7.5, 11, -1.5), (-4.5, 14, 1.5), pelle, p)
-    m.due('hand', 'pollice', (-5.5, 12, -2.5), (-4.5, 14, -1.5), pelle, p)
-    gambe(m, 1.5, VESTE, SANDALI)
-    m.due('foot', 'punta', (-4.5, 0, -6), (-0.5, 2, -4), cuoio, SANDALI)
+    # Le braccia: la camicia fino ai polsi, coi polsini; le mani.
+    braccia(m, 1.5, (stoffa, LINO), (stoffa, LINO), (stoffa, LINO))
+    m.due('upper_arm', 'manica', (-8.5, 21, -2), (-3.5, 25, 2), stoffa, LINO)
+    m.due('forearm', 'polsino', (-8, 16.5, -2), (-4, 17.5, 2), cuoio, GILET)
+    m.due('hand', 'mano', (-7.5, 11, -1.5), (-4.5, 14, 1.5), liscio, PELLE)
+    m.due('hand', 'pollice', (-5.5, 12, -2.5), (-4.5, 14, -1.5), liscio, PELLE)
+    gambe(m, 1.5, VESTE, SCARPE)
+    m.due('foot', 'punta', (-4.5, 0, -6), (-0.5, 2, -4), cuoio, SCARPE)
 
-    # La tavoletta d'argilla tenuta per il bordo nella sinistra: a riposo pende in piedi, col braccio in avanti sta di piatto e la faccia
-    # incisa (−Z a riposo) guarda in su. Il calamo nella destra è l'osso `weapon`, come il martello del fabbro: a riposo punta indietro.
-    m.cubo('hand_l', 'tavoletta', TAVOLETTA[0], TAVOLETTA[1], pelle, ARGILLA, decora=cunei)
-    m.cubo('weapon', 'calamo', (5.5, 9, -0.5), (6.5, 14, 0.5), liscio, CALAMO, gira=(-GIRO_CALAMO, 0, 0), perno=(6, 12, 0))
-    m.cubo('weapon', 'calamo_punta', (5.5, 8, -0.5), (6.5, 9, 0.5), liscio, CAPELLI, gira=(-GIRO_CALAMO, 0, 0), perno=(6, 12, 0))
+    # Il registro tenuto per il bordo nella sinistra: a riposo pende in piedi, col braccio in avanti sta di piatto e la pagina scritta
+    # (−Z a riposo) guarda in su. La penna nella destra è l'osso `weapon`, come il martello del fabbro.
+    m.cubo('hand_l', 'tavoletta', TAVOLETTA[0], TAVOLETTA[1], liscio, COPERTA, decora=pagina)
+    m.cubo('weapon', 'calamo', (5.5, 9, -0.5), (6.5, 14, 0.5), liscio, PENNA, gira=(-GIRO_CALAMO, 0, 0), perno=(6, 12, 0))
+    m.cubo('weapon', 'calamo_punta', (5.5, 8, -0.5), (6.5, 9, 0.5), liscio, toni('legno scuro', 0, 0, 0, 0), gira=(-GIRO_CALAMO, 0, 0), perno=(6, 12, 0))
     m.animazioni = animazioni(m)
     return m
 
