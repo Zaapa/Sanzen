@@ -84,8 +84,8 @@ Altre prove C# toccate in questa tornata (numeri e percorsi):
 | Livelli (`dotnet test --filter Levels`) | 436/436 verdi |
 | test-carico, città | 521 chiamate di disegno (prima 610) |
 | test-game -Solo bacheca | RIUSCITO |
-| test-citta | vedi il rapporto |
-| test-incastri, città | vie: ponti 8/8, muretti 12/12, molo, gilda, biblioteca, taverna, alchimista tutti senza fermi; spigoli e giri: vedi il rapporto |
+| test-citta | RIUSCITO |
+| test-incastri, città | RIUSCITO: vie (ponti 8, muretti 12, percorsi al molo, alla gilda, alla biblioteca, alla taverna, all'alchimista) senza fermi; spigoli e giri dei semi 1-3 senza incastri né respinte |
 
 **Da collaudare con windows-citta-5:**
 1. Dal mercato sali alla gilda: la scala parte dal mercato, e su per la piazza arrivi alla porta.
@@ -93,3 +93,5 @@ Altre prove C# toccate in questa tornata (numeri e percorsi):
 3. Taverna e alchimista: le entrate si guardano attraverso il ruscello, col ponte largo in mezzo.
 4. Guarda che a terra non ci siano più mosaici blu, che nel fabbro non scenda il verde dal soffitto, che la sorgente guardi la città e che davanti alla prima cascata non ci sia il pilastro.
 5. Il fiume e il molo, più vicini alla città.
+
+In questa tornata ho anche riempito le buche larghe una cella negli speroni, dove la prova degli spigoli restava incastrata, e ho spostato i bracieri grandi dell'altare fuori dalla corsa verso il portale. Build: `build/windows-citta-5/Sanzen.exe` (33e0a61c).
