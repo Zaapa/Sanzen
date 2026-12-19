@@ -114,6 +114,7 @@ public static class ClassRunCheck
         }
 
         portal.Use();
+        await RunClassCheck.EnterWithTheProposedClass(host, main); // SNZ-350: la scelta della classe della run, con quella proposta
         var arrived = await Until(host, () => trial.Level?.Plan.Level.Name == first && trial.Arrival is { } at && play.Player.GlobalPosition.DistanceTo(at) < 3f, 900);
         await Frames(host, 5);
         var place = simulation.State.Progression.PlaceOf(character.CharacterId);

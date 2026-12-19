@@ -24,6 +24,11 @@ namespace Sanzen.Net;
 /// <para>La configurazione della classe (SNZ-351): i posti delle abilità li cambia chi decide per il personaggio di questo PC
 /// (<see cref="RequestSlot"/>, da soli o sull'ospite), e salva; un client per ora no, perché la richiesta all'ospite non c'è ancora (è della
 /// rete): la risposta arriva a <see cref="SlotAnswered"/>.</para>
+/// <para>La classe della run (SNZ-350, ND-08): all'altare chi gioca la sceglie (<see cref="RequestRunClass"/>); decide chi decide
+/// (<see cref="DecideRunClass"/>) con <see cref="RunClassChoice.WhyNot"/> sulle classi sbloccate che il personaggio ha nella simulazione, e solo fuori dal
+/// dungeon (<see cref="InDungeon"/>). Per il personaggio di un client il sì cambia subito la classe nella partita di chi decide
+/// (<see cref="StoreRunClass"/>); la risposta arriva a <see cref="RunClassAnswered"/>, su ogni PC per il suo personaggio, e lì chi gioca prende la classe
+/// e il suo equipaggiamento di base.</para>
 /// Nessuna regola qui e nessun ramo sugli ID di classi o nodi (E-1). Nessuna RPC: le manda <see cref="MatchSync"/>.
 /// </summary>
 /// <param name="match">La partita: chi c'è.</param>
@@ -36,6 +41,7 @@ public sealed class MatchClasses(MatchSync match, GameEvents events, ContentDb c
 {
     private const string Tag = "[Sanzen] albero della classe:";
     private const string RunTag = "[Sanzen] fine della run:";
+    private const string RunClassTag = "[Sanzen] classe della run:";
 
     private bool _isOpen;
 
@@ -50,6 +56,18 @@ public sealed class MatchClasses(MatchSync match, GameEvents events, ContentDb c
 
     /// <summary>La run del personaggio di questo PC è finita: i punti dati alla classe della run (SNZ-347).</summary>
     public event Action<ClassRunNotice>? RunEnded;
+
+    /// <summary>La risposta di chi decide alla classe della run chiesta da questo PC (SNZ-350): col codice <c>null</c> il personaggio la prende.</summary>
+    public event Action<RunClassAnswer>? RunClassAnswered;
+
+    /// <summary>Chi decide: se il personaggio è nel dungeon, o in una run aperta (SNZ-350); lì la classe non cambia. Senza, mai.</summary>
+    public Func<Guid, bool>? InDungeon { get; set; }
+
+    /// <summary>
+    /// Chi decide: mette la classe nel personaggio di un client, nella partita che tiene, e la salva (SNZ-350); <c>null</c> se è fatto, se no il codice
+    /// del no. Il personaggio di questo PC la prende da sé, con la risposta.
+    /// </summary>
+    public Func<Guid, ClassId, string?>? StoreRunClass { get; set; }
 
     /// <summary>La scena è pronta: chi decide segue la fine delle run.</summary>
     public void Open()
@@ -129,6 +147,61 @@ public sealed class MatchClasses(MatchSync match, GameEvents events, ContentDb c
         }
 
         SlotAnswered?.Invoke(null);
+    }
+
+    /// <summary>All'altare il giocatore di questo PC sceglie <paramref name="characterClass"/> per la prossima run (SNZ-350); decide chi decide.</summary>
+    public void RequestRunClass(ClassId characterClass) => match.RequestRunClass(new RunClassRequest(characterClass.Value));
+
+    /// <summary>
+    /// Chi decide: il peer <paramref name="peer"/> sceglie la classe della prossima run per il personaggio che ha nella partita (SNZ-350). Una richiesta
+    /// illeggibile, di chi non ha un personaggio, di una classe che non ha sbloccato o nel dungeon ha il suo no; il sì per un client cambia la classe nella
+    /// partita (<see cref="StoreRunClass"/>). In ogni caso risponde.
+    /// </summary>
+    public void DecideRunClass(int peer, RunClassRequest? request)
+    {
+        if (request is null)
+        {
+            match.LogRefusal(peer, $"{RunClassTag} richiesta illeggibile dal peer {peer}");
+            AnswerRunClass(peer, new RunClassAnswer(string.Empty, RunClassErrorCodes.UnknownClass));
+            return;
+        }
+
+        if (CharacterOf(peer) is not { } id || !progression.Characters.Contains(id))
+        {
+            match.LogRefusal(peer, $"{RunClassTag} il peer {peer} non ha un personaggio in partita");
+            AnswerRunClass(peer, new RunClassAnswer(request.Class, NoCharacterCode));
+            return;
+        }
+
+        var wanted = new ClassId(request.Class);
+        var code = RunClassChoice.WhyNot(progression.ProgressOf(id).Book, content.Classes.All, wanted, InDungeon?.Invoke(id) ?? false);
+        if (code is null && peer != match.OwnPeer)
+        {
+            code = StoreRunClass?.Invoke(id, wanted);
+        }
+
+        if (code is null)
+        {
+            GD.Print($"{RunClassTag} il personaggio {id:D} del peer {peer} sceglie la classe {request.Class}");
+        }
+        else
+        {
+            match.LogRefusal(peer, $"{RunClassTag} il peer {peer} non sceglie la classe {request.Class}: {code}");
+        }
+
+        AnswerRunClass(peer, new RunClassAnswer(request.Class, code));
+    }
+
+    /// <summary>Sul client: la risposta dell'ospite alla classe della run; illeggibile, si scarta.</summary>
+    public void Receive(RunClassAnswer? answer)
+    {
+        if (answer is null)
+        {
+            match.LogRefusal(MatchSync.HostPeer, $"{RunClassTag} risposta illeggibile dall'ospite: scartata");
+            return;
+        }
+
+        RunClassAnswered?.Invoke(answer);
     }
 
     /// <summary>
@@ -241,6 +314,18 @@ public sealed class MatchClasses(MatchSync match, GameEvents events, ContentDb c
         }
 
         return null;
+    }
+
+    private void AnswerRunClass(int peer, RunClassAnswer answer)
+    {
+        if (peer == match.OwnPeer)
+        {
+            RunClassAnswered?.Invoke(answer);
+        }
+        else
+        {
+            match.SendRunClassAnswer(peer, answer);
+        }
     }
 
     // Al client per RPC; a questo PC, se ha chiesto lui, subito.

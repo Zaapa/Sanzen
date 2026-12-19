@@ -306,7 +306,24 @@ public partial class GamePlaces : Node3D, IMatchPlaces
 
     private bool CanEnterDungeon() => Trial?.Floors?.Floors is not null;
 
+    /// <summary>
+    /// Prima di entrare dal portale si sceglie la classe della run (SNZ-350, ND-08): apre la scelta, che, confermata e accettata, chiama l'azione data,
+    /// che entra; vero se la scelta si è aperta. Senza (nessun personaggio su questo PC), si entra subito.
+    /// </summary>
+    public Func<Action, bool>? ChooseRunClass { get; set; }
+
     private void UsePortal()
+    {
+        if (!CanEnterDungeon() || ChooseRunClass?.Invoke(EnterDungeon) == true)
+        {
+            return;
+        }
+
+        EnterDungeon();
+    }
+
+    // Il portale porta tutti nel piano 1: lo usa chi decide, e un client lo chiede all'ospite.
+    private void EnterDungeon()
     {
         if (!CanEnterDungeon())
         {

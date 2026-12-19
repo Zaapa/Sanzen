@@ -50,6 +50,9 @@ public sealed class ValidationScope
     /// <summary>La classe <paramref name="id"/>, se c'è (SNZ-345: per risalire alle classi madri).</summary>
     public ClassDef? ClassOf(ClassId id) => _content.Contains(id) ? _content.Classes.Get(id) : null;
 
+    /// <summary>L'oggetto <paramref name="id"/>, se c'è (SNZ-350: l'equipaggiamento di base di una classe); <c>null</c> se no.</summary>
+    public ItemDef? ItemOf(ItemId id) => _content.Contains(id) ? _content.Items.Get(id) : null;
+
     /// <summary>La tinta citata esiste, ed è di quelle che si danno lì.</summary>
     public void RequireDye(DyeId id, DyeUse use, string field)
     {

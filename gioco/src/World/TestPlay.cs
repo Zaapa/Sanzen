@@ -276,6 +276,7 @@ public partial class TestPlay : Node3D
     {
         Enemies.IsDeciding = !IsClient;
         ReportPlace();
+        FollowDungeonEntry();
         if (Match?.Wardrobe is { } wardrobe)
         {
             // SNZ-352: fuori dal dungeon nessuno ha addosso le armi e i pezzi della classe; chi passa da un luogo all'altro li prende o li lascia.
@@ -492,6 +493,49 @@ public partial class TestPlay : Node3D
         {
             AddChild(SlowFrameLog.Create(directory, Camera));
         }
+    }
+
+    /// <summary>
+    /// Il personaggio di questo PC è appena entrato nel dungeon, da fuori (SNZ-350): chi non ha un'arma adatta riceve quella di base della classe. Non
+    /// vale per chi comincia la partita già dentro.
+    /// </summary>
+    public event Action? DungeonEntered;
+
+    private bool? _inDungeon;
+
+    private void FollowDungeonEntry()
+    {
+        if (Play is not { HasCharacter: true })
+        {
+            return;
+        }
+
+        var inDungeon = PlaceKindHere() is { } kind && kind.IsDungeonRoom();
+        if (_inDungeon == false && inDungeon)
+        {
+            DungeonEntered?.Invoke();
+        }
+
+        _inDungeon = inDungeon;
+    }
+
+    /// <summary>
+    /// La classe del personaggio di questo PC è cambiata (SNZ-350, la classe della run scelta all'altare): attacco base, abilità, stamina e scudo sono
+    /// del combattente, che rinasce con la classe di adesso, a vita piena; ciò che lo mostra si lega di nuovo a lui.
+    /// </summary>
+    public void RebindCombat()
+    {
+        if (Play is not { Carried: { } carried } play)
+        {
+            return;
+        }
+
+        if (PlayerCombat.Combatant is { } before)
+        {
+            play.Simulation.State.Combat.Remove(before.Id);
+        }
+
+        BindCombat(play, carried);
     }
 
     private void BindCombat(LocalPlay play, CarriedItems carried)

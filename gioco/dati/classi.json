@@ -1,6 +1,6 @@
 {
   "entries": [
-    { "id": "warrior", "visual": "warrior", "showsWeapon": true, "tags": ["melee"], "basicAttack": "basic_strike", "abilities": ["whirlwind", "guardian_leap"],
+    { "id": "warrior", "baseWeapon": "iron_sword", "baseArmor": "leather_armor", "visual": "warrior", "showsWeapon": true, "tags": ["melee"], "basicAttack": "basic_strike", "abilities": ["whirlwind", "guardian_leap"],
       "tree": [
         { "id": "warrior_leap", "cost": 3, "effect": { "type": "ability", "ability": "guardian_leap" } },
         { "id": "warrior_tough", "cost": 2, "effect": { "type": "modifier", "stat": "max_health", "kind": "add", "value": 20 } },
@@ -11,7 +11,7 @@
       "stamina": { "max": 100, "perSecond": 20 },
       "guard": { "arcDegrees": 120, "reduction": 0.7, "staminaPerBlock": 25, "paceShare": 0.5,
         "parrySeconds": 0.25, "parryRearmSeconds": 0.5, "raiseSeconds": 0.15, "staggerSeconds": 1.2, "riposteSeconds": 1.5, "riposteScale": 1.5 } },
-    { "id": "archer", "visual": "archer", "showsWeapon": false, "tags": ["ranged"], "basicAttack": "arrow_shot", "abilities": ["fire_arrow", "frost_arrow"],
+    { "id": "archer", "baseWeapon": "short_bow", "baseArmor": "leather_armor", "visual": "archer", "showsWeapon": false, "tags": ["ranged"], "basicAttack": "arrow_shot", "abilities": ["fire_arrow", "frost_arrow"],
       "tree": [
         { "id": "archer_frost", "cost": 3, "effect": { "type": "ability", "ability": "frost_arrow" } },
         { "id": "archer_vigor", "cost": 2, "effect": { "type": "modifier", "stat": "max_health", "kind": "add", "value": 15 } },
@@ -20,13 +20,13 @@
         { "id": "archer_eye2", "cost": 4, "requires": ["archer_eye"], "effect": { "type": "modifier", "stat": "damage", "kind": "multiply", "value": 0.1 } },
         { "id": "archer_hunter", "cost": 12, "requires": ["archer_frost", "archer_eye"], "effect": { "type": "subclass", "class": "hunter" } } ],
       "stamina": { "max": 100, "perSecond": 20 } },
-    { "id": "berserker", "parent": "warrior", "visual": "warrior", "showsWeapon": true, "tags": ["melee"], "basicAttack": "basic_strike", "abilities": ["cleave", "rage"],
+    { "id": "berserker", "baseWeapon": "iron_sword", "baseArmor": "leather_armor", "parent": "warrior", "visual": "warrior", "showsWeapon": true, "tags": ["melee"], "basicAttack": "basic_strike", "abilities": ["cleave", "rage"],
       "tree": [
         { "id": "berserker_rage", "cost": 3, "effect": { "type": "ability", "ability": "rage" } },
         { "id": "berserker_thirst", "cost": 3, "effect": { "type": "modifier", "stat": "damage", "kind": "multiply", "value": 0.1 } },
         { "id": "berserker_scars", "cost": 2, "effect": { "type": "modifier", "stat": "max_health", "kind": "add", "value": 20 } } ],
       "stamina": { "max": 100, "perSecond": 20 } },
-    { "id": "hunter", "parent": "archer", "visual": "archer", "showsWeapon": false, "tags": ["ranged"], "basicAttack": "arrow_shot", "abilities": ["aimed_shot", "hunter_breath"],
+    { "id": "hunter", "baseWeapon": "short_bow", "baseArmor": "leather_armor", "parent": "archer", "visual": "archer", "showsWeapon": false, "tags": ["ranged"], "basicAttack": "arrow_shot", "abilities": ["aimed_shot", "hunter_breath"],
       "tree": [
         { "id": "hunter_breath", "cost": 3, "effect": { "type": "ability", "ability": "hunter_breath" } },
         { "id": "hunter_hand", "cost": 3, "effect": { "type": "modifier", "stat": "damage", "kind": "multiply", "value": 0.1 } },

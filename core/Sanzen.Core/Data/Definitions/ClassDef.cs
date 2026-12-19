@@ -67,6 +67,18 @@ public sealed record ClassDef(ClassId Id) : IContentDef<ClassId>
     /// </summary>
     public ClassId? Parent { get; init; }
 
+    /// <summary>
+    /// L'arma di base della classe (SNZ-350, D-97): chi entra nel dungeon con questa classe senza un'arma adatta la riceve gratis
+    /// (<c>ItemRules.GiveClassKit</c>). Va nel posto dell'arma e la classe la porta; <c>null</c> se la classe non ne ha.
+    /// </summary>
+    public ItemId? BaseWeapon { get; init; }
+
+    /// <summary>
+    /// L'armatura di base della classe (SNZ-350, D-97): arriva con l'arma di base, se il suo posto è vuoto. Un pezzo dell'equipaggiamento che non va
+    /// nel posto dell'arma, e che la classe porta; <c>null</c> se la classe non ne ha.
+    /// </summary>
+    public ItemId? BaseArmor { get; init; }
+
     /// <summary>Quante classi madri si risalgono al più (SNZ-345): la validazione esclude i giri, questo tetto è solo una cintura.</summary>
     public const int MaxLineage = 16;
 
@@ -109,6 +121,7 @@ public sealed record ClassDef(ClassId Id) : IContentDef<ClassId>
         }
 
         ValidateParent(scope);
+        ValidateBaseKit(scope);
         ClassTreeCheck.Validate(scope, Id, Tree);
         Stamina?.Validate(scope, "stamina");
         if (Guard is { } guard)
@@ -118,6 +131,38 @@ public sealed record ClassDef(ClassId Id) : IContentDef<ClassId>
             {
                 scope.Report("stamina", ContentErrorCodes.MissingField, "lo scudo spende la stamina della classe");
             }
+        }
+    }
+
+    // SNZ-350: l'arma di base esiste, va nel posto dell'arma e la classe la porta; l'armatura di base esiste, si indossa altrove e la classe la porta.
+    private void ValidateBaseKit(ValidationScope scope)
+    {
+        if (BaseWeapon is { } weapon)
+        {
+            ValidateBasePiece(scope, weapon, "baseWeapon", slot => slot == EquipmentSlot.Weapon);
+        }
+
+        if (BaseArmor is { } armor)
+        {
+            ValidateBasePiece(scope, armor, "baseArmor", slot => slot != EquipmentSlot.Weapon);
+        }
+    }
+
+    private void ValidateBasePiece(ValidationScope scope, ItemId id, string field, Func<EquipmentSlot, bool> rightSlot)
+    {
+        scope.RequireReference(id, field);
+        if (scope.ItemOf(id) is not { } item)
+        {
+            return;
+        }
+
+        if (!item.IsEquipment || item.Slot is not { } slot || !rightSlot(slot))
+        {
+            scope.Report(field, ContentErrorCodes.InvalidValue, $"'{id.Value}' non si indossa in questo posto");
+        }
+        else if (item.ClassTags.Count > 0 && !item.ClassTags.Any(Tags.Contains))
+        {
+            scope.Report(field, ContentErrorCodes.InvalidValue, $"'{id.Value}' chiede [{string.Join(", ", item.ClassTags)}], la classe ha [{string.Join(", ", Tags)}]");
         }
     }
 

@@ -18,6 +18,9 @@ namespace Sanzen.Tests.Net;
 /// lontano (il server non la usa), poi esce dall'ingresso all'altare della città, entra dal portale nel piano 1, cammina fino alla discesa e scende al
 /// piano 2. <c>bruna</c> non fa niente: il server la porta ogni volta col gruppo. Poi (SNZ-405) bruna non va più dove il server la porta, e il
 /// server, che prima scarta l'uscita chiesta da aldo, la usa lo stesso passato il tetto <c>relay.gatherSeconds</c> (<see cref="PastTheCap"/>).
+/// <para>SNZ-350: tutti e due nascono con la classe di partenza e senza armi; portati al piano 1 dalla console ricevono l'arma di base della classe.
+/// All'altare bruna sceglie di nuovo la sua classe (corpo a corpo) e aldo, col portale, la scelta della classe: un'altra, a distanza, e «Entra». Decide
+/// il server; nel piano 1 ognuno ha la sua classe con l'arma di base adatta, e vede l'altro con la sua.</para>
 /// </summary>
 public partial class ServerProbe
 {
@@ -53,8 +56,12 @@ public partial class ServerProbe
         if (!first)
         {
             await Follows("aldo-piano-1-console", () => trial.Level?.Plan.Level.Name == one, $"nel piano {one}, dalla console");
+            await CheckArmed("portata al piano 1 dalla console");
             await Follows("aldo-altare", () => Play.Places?.Current?.Name == city && trial.Shown is null, $"all'altare di {city}");
+            await ChooseRunClass(Melee());
+            Step("bruna-classe");
             await Follows("aldo-piano-1", () => trial.Level?.Plan.Level.Name == one, $"nel piano {one}, dal portale");
+            await RunClassesInFloor(Melee(), Ranged());
             await Follows("aldo-piano-2", () => trial.Level?.Plan.Level.Name == two, $"nel piano {two}, dalla discesa");
 
             // SNZ-405: da qui bruna non va più dove l'ospite porta il gruppo, e non glielo dice mai, come un client il cui Follow fallisce.
@@ -70,6 +77,7 @@ public partial class ServerProbe
         Check(asked is { Done: true } && onOne, $"la console porta al piano {one}: in {trial.Level?.Plan.Level.Name} a {At(Play.Player.GlobalPosition)}");
         Step("aldo-piano-1-console");
         await WaitStep("bruna-piano-1-console");
+        await CheckArmed("al piano 1 dalla console");
 
         // La discesa si vede anche qui, ma da lontano il server non la usa.
         var descent = SpotOf(trial, LevelMarkerKind.Portal);
@@ -102,6 +110,7 @@ public partial class ServerProbe
         Check(atAltar, $"dall'uscita il server porta all'altare di {city}: in {Play.Places.Current?.Name} a {At(Play.Player.GlobalPosition)}, il portale in {At(portalAt)}");
         Step("aldo-altare");
         await WaitStep("bruna-altare");
+        await WaitStep("bruna-classe");
 
         // Il portale della città: lo usa il client, e il server porta tutti al piano 1.
         await Delay(0.5);
@@ -114,12 +123,28 @@ public partial class ServerProbe
             return;
         }
 
-        // Due richieste di fila, come un doppio E: il server usa il portale una volta sola e scarta l'altra (lo conta test-server nel suo registro).
+        // SNZ-350: il portale apre la scelta della classe; aldo sceglie l'altra classe, a distanza, ed entra. Con la scelta accettata la schermata
+        // chiede il portale; subito dopo un'altra richiesta, come un doppio E: il server usa il portale una volta sola e scarta l'altra (lo conta
+        // test-server nel suo registro).
         portal.Use();
+        var screen = _main.RunClass;
+        var opened = await WaitUntil(() => screen is { Visible: true }, PassageWaitSec);
+        Check(opened && screen!.Proposed == Melee().Id && screen.Classes.Contains(Ranged().Id),
+            $"il portale apre la scelta della classe: {(screen is null ? "nessuna" : string.Join(", ", screen.Classes.Select(each => each.Value)))}, proposta {screen?.Proposed?.Value}");
+        if (!opened || screen!.PickButtonOf(Ranged().Id) is not { } pick)
+        {
+            return;
+        }
+
+        pick.ButtonPressed = true;
+        screen.ConfirmButton.EmitSignal(BaseButton.SignalName.Pressed);
+        var accepted = await WaitUntil(() => !screen.Visible, PassageWaitSec);
         Match.RequestPassage(Passage.Portal);
+        Check(accepted && Play.Play.Carried!.CharacterClass.Id == Ranged().Id, $"il server accetta la classe {Ranged().Id.Value}: la scelta si chiude e aldo gioca da {Play.Play.Carried!.CharacterClass.Id.Value}");
         onOne = await WaitUntil(() => OnFloor(trial, one) && Play.Places.Current is null, PassageWaitSec);
         Check(onOne, $"dal portale il server porta al piano {one}: in {trial.Level?.Plan.Level.Name} a {At(Play.Player.GlobalPosition)}");
         Step("aldo-piano-1");
+        await RunClassesInFloor(Ranged(), Melee());
         await WaitStep("bruna-piano-1");
 
         // Fino alla discesa a piedi, e giù al piano 2.
@@ -170,6 +195,46 @@ public partial class ServerProbe
 
         var seconds = (Time.GetTicksMsec() - began) / 1000.0;
         Check(left, string.Create(CultureInfo.InvariantCulture, $"bruna non è mai arrivata, e dopo {seconds:0.0} s il server usa lo stesso l'uscita: in {Play!.Places?.Current?.Name}"));
+    }
+
+    // SNZ-350: le classi base del gioco, una corpo a corpo e una a distanza, dai dati.
+    private Sanzen.Core.Data.Definitions.ClassDef Melee() =>
+        _main.Simulation!.Content.Classes.All.First(each => each.Parent is null && CombatCheck.IsMelee(_main.Simulation.Content, each));
+
+    private Sanzen.Core.Data.Definitions.ClassDef Ranged() =>
+        _main.Simulation!.Content.Classes.All.First(each => each.Parent is null && !each.Tags.Intersect(Melee().Tags).Any());
+
+    // Il personaggio di questo client ha addosso un'arma adatta alla sua classe: la riceve entrando nel dungeon, al passo dopo l'arrivo.
+    private async Task CheckArmed(string when)
+    {
+        var carried = Play!.Play!.Carried!;
+        bool Fits() => carried.Equipment.Weapon?.ItemId is { } id && _main.Simulation!.Content.Items.Get(id).ClassTags.Intersect(carried.CharacterClass.Tags).Any();
+        var fits = await WaitUntil(Fits, PassageWaitSec);
+        Check(fits, $"{_role} {when} ha un'arma adatta alla sua classe {carried.CharacterClass.Id.Value}: {carried.Equipment.Weapon?.ItemId.Value ?? "nessuna"}");
+    }
+
+    // All'altare questo client sceglie la classe della run, e il server risponde di sì.
+    private async Task ChooseRunClass(Sanzen.Core.Data.Definitions.ClassDef wanted)
+    {
+        RunClassAnswer? answer = null;
+        void OnAnswer(RunClassAnswer received) => answer = received;
+        Match.Classes!.RunClassAnswered += OnAnswer;
+        Match.Classes.RequestRunClass(wanted.Id);
+        var answered = await WaitUntil(() => answer is not null, PassageWaitSec);
+        Match.Classes.RunClassAnswered -= OnAnswer;
+        Check(answered && answer!.Code is null && Play!.Play!.Carried!.CharacterClass.Id == wanted.Id,
+            $"{_role} sceglie la classe {wanted.Id.Value} e il server dice {(answer is null ? "niente" : answer.Code ?? "sì")}");
+    }
+
+    // Nel piano 1: questo client gioca con la sua classe e ha l'arma di base adatta; l'altro, come lo dice il server, con la sua.
+    private async Task RunClassesInFloor(Sanzen.Core.Data.Definitions.ClassDef mine, Sanzen.Core.Data.Definitions.ClassDef theirs)
+    {
+        var carried = Play!.Play!.Carried!;
+        Check(carried.CharacterClass.Id == mine.Id && carried.Equipment.Weapon?.ItemId == mine.BaseWeapon,
+            $"{_role} nel piano 1 gioca da {carried.CharacterClass.Id.Value} con {carried.Equipment.Weapon?.ItemId.Value ?? "nessuna arma"} (attesi {mine.Id.Value} e {mine.BaseWeapon?.Value})");
+        var other = _options.Require("other-character");
+        var seen = await WaitUntil(() => Match.Present.Any(present => present.Name == other && present.CharacterClass == theirs.Id.Value), PassageWaitSec);
+        Check(seen, $"{_role} vede {other} da {Match.Present.FirstOrDefault(present => present.Name == other)?.CharacterClass} (attesa {theirs.Id.Value})");
     }
 
     // bruna: quando aldo ha usato un passaggio, il server ha portato anche lei, accanto a lui.

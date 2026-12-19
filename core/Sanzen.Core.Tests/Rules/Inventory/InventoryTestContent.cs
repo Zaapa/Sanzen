@@ -11,7 +11,7 @@ namespace Sanzen.Core.Tests.Rules.Inventory;
 /// <summary>
 /// Gli oggetti e le classi di prova dell'inventario, letti dal disco come nel gioco: due impilabili da dieci, due
 /// armi per classi diverse, un'armatura per tutti, tutti da una cella; e, per la griglia (SNZ-198), una lancia 1×2, un'ascia 2×1 e una
-/// corazza 2×2; e un pezzo per ognuno degli altri posti dell'equipaggiamento (SNZ-209), da una cella, con lo scudo solo per chi combatte da vicino. Le regole hanno una griglia di quattro celle in una riga; si dà entro 2,5 metri e si raccoglie entro 1,5; i gradi (SNZ-272) danno alle armi
+/// corazza 2×2; e un pezzo per ognuno degli altri posti dell'equipaggiamento (SNZ-209), da una cella, con lo scudo solo per chi combatte da vicino. Le due classi hanno l'arma della loro classe e l'armatura per tutti come equipaggiamento di base (SNZ-350). Le regole hanno una griglia di quattro celle in una riga; si dà entro 2,5 metri e si raccoglie entro 1,5; i gradi (SNZ-272) danno alle armi
 /// +0, +1, +2, +4 di danno e alle armature +0, +1, +2, +3 di riduzione, come in MINIGIOCO_FABBRO §4.1.
 /// </summary>
 internal static class InventoryTestContent
@@ -84,8 +84,8 @@ internal static class InventoryTestContent
                 """)
             .Write("classi.json", """
                 { "entries": [
-                  { "id": "test_warrior", "tags": ["melee"] },
-                  { "id": "test_archer", "tags": ["ranged"] }
+                  { "id": "test_warrior", "tags": ["melee"], "baseWeapon": "test_sword", "baseArmor": "test_armor" },
+                  { "id": "test_archer", "tags": ["ranged"], "baseWeapon": "test_bow", "baseArmor": "test_armor" }
                 ] }
                 """);
         var result = ContentLoader.Load(data.Source);

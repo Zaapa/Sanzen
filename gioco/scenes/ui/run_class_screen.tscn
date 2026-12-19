@@ -1,0 +1,55 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/UI/RunClassScreen.cs" id="1_runclass"]
+
+[node name="RunClassScreen" type="PanelContainer"]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -520.0
+offset_top = -260.0
+offset_right = 520.0
+offset_bottom = 260.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"InventoryPanel"
+script = ExtResource("1_runclass")
+
+[node name="Box" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="Box"]
+layout_mode = 2
+auto_translate_mode = 2
+theme_type_variation = &"SubheaderLabel"
+
+[node name="Choices" type="VBoxContainer" parent="Box"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Message" type="Label" parent="Box"]
+layout_mode = 2
+auto_translate_mode = 2
+theme_type_variation = &"ValueLabel"
+autowrap_mode = 3
+
+[node name="Buttons" type="HBoxContainer" parent="Box"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Confirm" type="Button" parent="Box/Buttons"]
+layout_mode = 2
+auto_translate_mode = 2
+
+[node name="Cancel" type="Button" parent="Box/Buttons"]
+layout_mode = 2
+auto_translate_mode = 2
+
+[node name="Hint" type="Label" parent="Box"]
+layout_mode = 2
+text = "run_class.hint"
+theme_type_variation = &"SmallLabel"
+autowrap_mode = 3

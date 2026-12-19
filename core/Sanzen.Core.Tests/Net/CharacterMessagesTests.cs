@@ -21,15 +21,15 @@ public sealed class CharacterMessagesTests
          new NetWornItem("offhand", new NetItem(Guid.Parse("c3d4e5f6-a7b8-4901-8cde-f01234567890"), "wooden_shield", 1, "common"))]);
 
     [Fact]
-    public void TheProtocolVersion_IsFifty_AndAClientOfFortyNineIsRefused()
+    public void TheProtocolVersion_IsFiftyOne_AndAClientOfFiftyIsRefused()
     {
         // SNZ-292 porta la 40, il lavoro a mano (SNZ-275) la 41, gli stati delle abilità (SNZ-298) la 42, l'albero della classe (SNZ-345) la 43, il lavoro a mano
         // dell'alchimista (SNZ-283) la 44, i punti di classe a fine run (SNZ-347) la 45, la bacheca della gilda (SNZ-367) la 46, il bere una pozione (SNZ-383) la 47,
         // il personaggio senza livello né esperienza (SNZ-348) la 48, i passaggi del dungeon chiesti da un client (SNZ-400) la 49, l'estrazione chiesta da un
-        // client (SNZ-404) la 50.
-        Assert.Equal(50, NetProtocol.Version);
+        // client (SNZ-404) la 50, la classe della run scelta all'altare (SNZ-350) la 51.
+        Assert.Equal(51, NetProtocol.Version);
         var host = new HostIdentity("0.1.0", NetProtocol.Version, "impronta");
-        var before = new JoinRequest("0.1.0", 49, "impronta", Character.MemberId, "Aiko");
+        var before = new JoinRequest("0.1.0", 50, "impronta", Character.MemberId, "Aiko");
 
         Assert.Equal(JoinRejection.VersionMismatch, JoinPolicy.Check(before, host, playersInSession: 1));
         Assert.Null(JoinPolicy.Check(before with { ProtocolVersion = NetProtocol.Version }, host, playersInSession: 1));

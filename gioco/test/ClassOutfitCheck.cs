@@ -234,6 +234,7 @@ public sealed class ClassOutfitCheck
         }
 
         portal.Use();
+        await RunClassCheck.EnterWithTheProposedClass(_host, _main); // SNZ-350: la scelta della classe della run, con quella proposta
         var first = floors.PlaceOf(1);
         var arrived = await Until(() => trial.Level?.Plan.Level.Name == first && trial.Arrival is { } at && Play.Player.GlobalPosition.DistanceTo(at) < 3f, 900);
         await PhysicsFrames(3);

@@ -455,6 +455,14 @@ public sealed class MatchCombat(
 
         foreach (var (peer, character) in _present)
         {
+            if (_members.GetValueOrDefault(peer) is { } before && before.Worn.CharacterClass.Id != character.CharacterClass)
+            {
+                // SNZ-350: la classe della run, scelta all'altare: attacco base, stamina e scudo sono del combattente, che rinasce con la classe nuova.
+                simulation.State.Combat.Remove(before.Combatant.Id);
+                _members.Remove(peer);
+                GD.Print($"{Tag} il personaggio {character.CharacterId:D} del peer {peer} ora gioca da {character.CharacterClass.Value}");
+            }
+
             if ((_members.GetValueOrDefault(peer) ?? Enter(peer, character)) is { } member)
             {
                 Follow(member, character);
