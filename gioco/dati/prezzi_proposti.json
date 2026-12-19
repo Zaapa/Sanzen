@@ -1,5 +1,5 @@
 {
-  "note": "SNZ-390: prezzo di vendita proposto in monete per i 34 oggetti nuovi; ItemDef non ha ancora il campo (card del Developer, vedi ND-13/ND-14): non letto da nessun codice.",
+  "note": "SNZ-390: prezzo di vendita proposto in monete per i 34 oggetti nuovi, e SNZ-392 per i tre pezzi di cera del Re dei Lumi; ItemDef non ha ancora il campo (card del Developer, vedi ND-13/ND-14): non letto da nessun codice.",
   "prices": {
     "rusty_nail": 1,
     "bone_fragment": 1,
@@ -34,6 +34,9 @@
     "padded_cap": 10,
     "cloth_gloves": 8,
     "wooden_buckler": 15,
-    "bone_charm": 9
+    "bone_charm": 9,
+    "wax_sword": 600,
+    "wax_bow": 600,
+    "wax_armor": 650
   }
 }

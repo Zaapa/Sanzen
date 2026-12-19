@@ -39,7 +39,9 @@ public class RecipeDefinitionTests
         // stesso posto (SNZ-209: l'elmo con gli elmi), per la stessa classe, che nessuna ricetta produce.
         var content = RealContent();
         var crafted = content.Recipes.All.Select(recipe => recipe.Product.ItemId).ToHashSet();
-        var bought = content.Items.All.Where(item => item.IsEquipment && !crafted.Contains(item.Id)).ToList();
+        // SNZ-392: il pezzo unico che lascia un boss (lootPick) non si compra, e sta sopra a tutto apposta.
+        var unique = content.Species.All.SelectMany(species => species.Stages).SelectMany(stage => stage.LootPick).Select(pick => pick.ItemId).ToHashSet();
+        var bought = content.Items.All.Where(item => item.IsEquipment && !crafted.Contains(item.Id) && !unique.Contains(item.Id)).ToList();
         foreach (var product in content.Recipes.All.Where(recipe => recipe.StructureId == Forge).Select(recipe => content.Items.Get(recipe.Product.ItemId)))
         {
             foreach (var plain in bought.Where(item => item.Kind == product.Kind && item.Slot == product.Slot && SameWearers(item, product)))

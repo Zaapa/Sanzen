@@ -411,7 +411,7 @@ public partial class EnemyPack : Node
         }
 
         var items = _simulation.Content.Items;
-        var rolled = LootTable.Roll(dead.Stage.Loot, Roll ?? _random.NextDouble);
+        var rolled = LootTable.Roll(dead.Stage, Roll ?? _random.NextDouble); // SNZ-392: anche il pezzo scelto (lootPick)
         var loot = LootTable.Piles(rolled, item => items.TryGet(item, out var known) ? known.MaxStack : 1, Guid.NewGuid);
         Fall?.Invoke(dead, loot);
         GD.Print($"[nemici] {dead.Species.Id}/{dead.Stage.Id} ucciso da {kill.KillerId:D}: {loot.Count} pile di bottino");

@@ -54,8 +54,12 @@ public static class PlayerCombatants
             (StatId.MaxHealth, ModifierKind.Add, bonus.MaxHealth),
             (StatId.Damage, ModifierKind.Add, bonus.Damage));
         combatant.Stats.KeepSource(ModifierSources.Equipment,
-            (StatId.Damage, ModifierKind.Add, equipment.Damage),
-            (StatId.DamageReduction, ModifierKind.Add, equipment.DamageReduction));
+            (StatId.Damage, ModifierKind.Add, equipment.Damage + equipment.Modifiers.DamageAdd),
+            (StatId.DamageReduction, ModifierKind.Add, equipment.DamageReduction + equipment.Modifiers.DamageReductionAdd),
+            (StatId.MaxHealth, ModifierKind.Add, equipment.Modifiers.MaxHealthAdd),
+            (StatId.MaxHealth, ModifierKind.Multiply, equipment.Modifiers.MaxHealthMultiply),
+            (StatId.Damage, ModifierKind.Multiply, equipment.Modifiers.DamageMultiply),
+            (StatId.DamageReduction, ModifierKind.Multiply, equipment.Modifiers.DamageReductionMultiply));
         if (runClass is not null && abilitySlots is { } count)
         {
             Arrange(combatant.Abilities, classes ?? ClassBook.Empty, runClass, count);

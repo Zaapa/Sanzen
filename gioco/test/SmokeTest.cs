@@ -161,7 +161,8 @@ public partial class SmokeTest : Node
         AbilityLooksCheck.SoloName => await AbilityLooksCheck.Run(this, scene),
         "balzo" => await LeapCheck.Run(this, scene),
         ClassTreeScreenCheck.SoloName => await ClassTreeScreenCheck.Run(this, scene),
-        _ => [$"--solo: nessuna prova si chiama «{name}» (ci sono: lavoro-a-mano, laboratorio-a-mano, inventario, tiro, colpo-voltato, punti-di-classe, {AbilityLooksCheck.SoloName}, balzo, {ClassTreeScreenCheck.SoloName})"],
+        ClassOutfitCheck.HeldSoloName => await ClassOutfitCheck.RunHeld(this, scene),
+        _ => [$"--solo: nessuna prova si chiama «{name}» (ci sono: lavoro-a-mano, laboratorio-a-mano, inventario, tiro, colpo-voltato, punti-di-classe, {AbilityLooksCheck.SoloName}, balzo, {ClassTreeScreenCheck.SoloName}, {ClassOutfitCheck.HeldSoloName})"],
     };
 
     /// <summary>

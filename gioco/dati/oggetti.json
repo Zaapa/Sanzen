@@ -56,6 +56,12 @@
     { "id": "cloth_gloves", "kind": "armor", "slot": "hands", "damageReduction": 1 },
     { "id": "wooden_buckler", "kind": "armor", "slot": "offhand", "damageReduction": 1, "classTags": ["melee"] },
     { "id": "bone_charm", "kind": "armor", "slot": "neck", "damageReduction": 1 },
+    { "id": "wax_sword", "kind": "weapon", "slot": "weapon", "width": 1, "height": 2, "damage": 15, "classTags": ["melee"], "model": "mod_spada_cera",
+      "held": "wax_sword", "deposit": false, "modifiers": [ { "stat": "damage_reduction", "kind": "add", "value": 2 } ] },
+    { "id": "wax_bow", "kind": "weapon", "slot": "weapon", "width": 2, "height": 1, "damage": 13, "classTags": ["ranged"], "model": "mod_arco_cera",
+      "held": "wax_bow", "deposit": false, "modifiers": [ { "stat": "damage", "kind": "multiply", "value": 0.15 } ] },
+    { "id": "wax_armor", "kind": "armor", "slot": "chest", "width": 2, "height": 2, "damageReduction": 7, "model": "mod_corazza_cera",
+      "wear": [ { "socket": "socket_busto", "model": "mod_corazza_cera" } ], "deposit": false, "modifiers": [ { "stat": "max_health", "kind": "add", "value": 30 } ] },
     { "id": "coin", "kind": "resource", "maxStack": 999, "model": "amb_moneta", "deposit": false }
   ]
 }

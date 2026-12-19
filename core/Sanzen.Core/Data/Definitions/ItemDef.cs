@@ -71,6 +71,18 @@ public sealed record ItemDef(ItemId Id, ItemKind Kind) : IContentDef<ItemId>
     public IReadOnlyList<WornPieceDef> Wear { get; init; } = [];
 
     /// <summary>
+    /// Di un'arma (SNZ-392): la scena <c>res://scenes/visual/&lt;held&gt;.tscn</c> che, finché la si indossa, prende il posto dell'arma della
+    /// classe, in mano e riposta, con gli stessi nomi dei nodi (un arco ha il suo <c>String</c>). Senza, si vede l'arma della classe.
+    /// </summary>
+    public string? Held { get; init; }
+
+    /// <summary>
+    /// Di un'arma o di un'armatura (SNZ-392): i modificatori che porta finché la si indossa, come quelli di una classe
+    /// (<c>{ "stat", "kind", "value" }</c>), nella fonte dell'equipaggiamento; il tratto di un pezzo unico. Vuoto per gli altri oggetti.
+    /// </summary>
+    public IReadOnlyList<StatModifierDef> Modifiers { get; init; } = [];
+
+    /// <summary>
     /// Se va da solo nella grande cassa del gruppo quando si arriva nel suo luogo (SNZ-254): <c>true</c> sì, <c>false</c> mai (un oggetto
     /// importante); senza, lo dice il suo tipo, coi <c>kinds</c> del <c>deposit</c> della cassa in <c>raccolta.json</c>.
     /// </summary>
@@ -197,6 +209,29 @@ public sealed record ItemDef(ItemId Id, ItemKind Kind) : IContentDef<ItemId>
             else
             {
                 scope.Report(field, ContentErrorCodes.InvalidValue, "null non è un pezzo");
+            }
+        }
+
+        if (Held is not null && (Held.Length == 0 || Kind != ItemKind.Weapon))
+        {
+            scope.Report("held", ContentErrorCodes.InvalidValue, Held.Length == 0 ? "\"\"" : "solo un'arma (kind weapon) si vede in mano");
+        }
+
+        if (Modifiers.Count > 0 && !IsEquipment)
+        {
+            scope.Report("modifiers", ContentErrorCodes.InvalidValue, "solo armi e armature portano dei modificatori");
+        }
+
+        for (var index = 0; index < Modifiers.Count; index++)
+        {
+            var field = $"modifiers[{index.ToString(CultureInfo.InvariantCulture)}]";
+            if (Modifiers[index] is { } modifier)
+            {
+                modifier.Validate(scope, field);
+            }
+            else
+            {
+                scope.Report(field, ContentErrorCodes.InvalidValue, "null non è un modificatore");
             }
         }
 

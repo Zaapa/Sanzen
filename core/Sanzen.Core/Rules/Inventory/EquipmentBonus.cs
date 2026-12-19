@@ -4,9 +4,9 @@ namespace Sanzen.Core.Rules.Inventory;
 /// Ciò che l'equipaggiamento cambia nel combattimento (T-015): l'arma aggiunge il suo danno a quello del
 /// personaggio, l'armatura toglie la sua riduzione da ogni colpo subito, senza scendere sotto zero. I valori
 /// vengono dalle definizioni degli oggetti; nelle statistiche (T-018, E-2) sono i modificatori della fonte
-/// «equipaggiamento».
+/// «equipaggiamento». Dalla SNZ-392 anche i modificatori dei pezzi (<see cref="Modifiers"/>), il tratto di un pezzo unico.
 /// </summary>
-public readonly record struct EquipmentBonus(int Damage, int DamageReduction)
+public readonly record struct EquipmentBonus(int Damage, int DamageReduction, WornModifiers Modifiers = default)
 {
     public static EquipmentBonus None { get; } = new(0, 0);
 
