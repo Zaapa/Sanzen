@@ -1,4 +1,7 @@
+using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Data.Ids;
+using Sanzen.Core.Data.Loading;
+using Sanzen.Core.Data.Validation;
 using Sanzen.Core.Levels;
 using Sanzen.Core.Tests.Support;
 
@@ -21,6 +24,19 @@ public class BossGratesTests
         Assert.False(open.BlocksWalk);
         Assert.True(LevelSample.Content.Pieces.Get(Closed).BlocksWalk);
         Assert.Null(LevelSample.Content.Pieces.Get(Closed).Closed);
+    }
+
+    // Un «closed» che punta a un pezzo che non c'è è un errore del suo campo, con la sua voce.
+    [Fact]
+    public void AClosedPiece_ThatDoesNotExist_IsAnUnknownReference()
+    {
+        using var data = new TestDataDirectory()
+            .Write("pezzi.json", """{ "entries": [ { "id": "grata_aperta", "blocksWalk": false, "blocksCamera": false, "closed": "grata_chiusa" }, { "id": "grata_buona", "blocksWalk": false, "blocksCamera": false, "closed": "grata_aperta" } ] }""");
+
+        var errors = ContentLoader.Load(data.Source, new ContentCatalog([new ContentFile<PieceId, PieceDef>("pezzi.json")])).Errors.OfType<ContentError>().ToList();
+
+        Assert.Contains(errors, error => error.File == "pezzi.json" && error.EntryId == "grata_aperta" && error.Field == "closed" && error.Code == ContentErrorCodes.UnknownReference);
+        Assert.DoesNotContain(errors, error => error.EntryId == "grata_buona");
     }
 
     [Fact]
