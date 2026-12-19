@@ -3081,6 +3081,13 @@ def riga_pezzo(m):
     return '    { ' + ', '.join(campi + [c for c in (RIGHE.get(m.nome, ''),) if c]) + ' }'
 
 
+# Le righe `bab_` di pezzi.json che non vengono da un modello di questo file: si riscrivono uguali (SNZ-397), così una rigenerazione
+# non le toglie. La segretaria della gilda (SNZ-363) è la scena guild_secretary di prova/genera_segretaria.py, posata dietro il bancone.
+PEZZI_FISSI = [
+    '    { "id": "bab_segretaria", "visual": "guild_secretary", "boxes": [[-0.3, 0, -0.3, 0.3, 1.7, 0.3]], "blocksCamera": false }',
+]
+
+
 def scrivi_pezzi(modelli):
     """Le righe stanno dopo `lanterna_strada` (l'ultima della città grande), ognuna con la virgola."""
     percorso = os.path.join(GIOCO, 'dati', 'pezzi.json')
@@ -3088,7 +3095,7 @@ def scrivi_pezzi(modelli):
         righe = f.read().split('\n')
     righe = [r for r in righe if not r.startswith('    { "id": "bab_')]
     dopo = next(i for i, r in enumerate(righe) if r.startswith('    { "id": "lanterna_strada",')) + 1
-    righe[dopo:dopo] = [riga_pezzo(m) + ',' for m in modelli]
+    righe[dopo:dopo] = [riga_pezzo(m) + ',' for m in modelli] + [r + ',' for r in PEZZI_FISSI]
     json.loads('\n'.join(righe))
     with open(percorso, 'w', encoding='utf-8', newline='\n') as f:
         f.write('\n'.join(righe))
