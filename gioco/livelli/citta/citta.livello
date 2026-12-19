@@ -4744,7 +4744,7 @@ bab_braciere 48.5 23 67.5 0
 bab_braciere 46.5 27 42.5 0
 bab_braciere 50.5 27 42.5 0
 // Il mercato: le tende, i barili, le anfore, la fontana grande, le panchine.
-bab_tenda_righe 47.5 16 86.5 0
+bab_tenda_righe 41.5 16 79.6 0
 bab_tenda_righe 62.5 16 88.5 0
 bab_tenda 39.5 16 84.5 0
 barile 42 16 86.3 0

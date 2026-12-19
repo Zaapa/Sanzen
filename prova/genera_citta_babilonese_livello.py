@@ -604,7 +604,7 @@ def strutture(c):
     for x, y, z in ((59.5, 0, 103.5), (44.5, 23, 67.5), (48.5, 23, 67.5), (46.5, 27, 42.5), (50.5, 27, 42.5)):
         r.append(f'bab_braciere {x:g} {y:g} {z:g} 0')
     r.append('// Il mercato: le tende, i barili, le anfore, la fontana grande, le panchine.')
-    for x, z in ((47.5, 86.5), (62.5, 88.5)):
+    for x, z in ((41.5, 79.6), (62.5, 88.5)):     # lontane dai ponti: i pali (SNZ-396) non chiudono la corsia
         r.append(f'bab_tenda_righe {x:g} 16 {z:g} 0')
     r.append('bab_tenda 39.5 16 84.5 0')
     for x, z in ((42, 86.3), (56, 88.3), (38.5, 85.5)):
