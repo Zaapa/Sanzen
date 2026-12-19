@@ -697,6 +697,20 @@ public partial class MatchSync : Node
         }
     }
 
+    /// <summary>All'altare il giocatore di questo PC sceglie la classe della prossima run (SNZ-350); decide l'ospite.</summary>
+    public void RequestRunClass(RunClassRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (_decides)
+        {
+            Classes?.DecideRunClass(HostPeer, request);
+        }
+        else if (IsClient && _hostInWorld)
+        {
+            RpcId(HostPeer, MethodName.AskRunClass, request.ToBytes());
+        }
+    }
+
     /// <summary>Il giocatore di questo PC guarda la bacheca, prende un annuncio o consegna una quest (SNZ-367); decide l'ospite.</summary>
     public void RequestQuest(QuestRequest request)
     {
@@ -1099,6 +1113,13 @@ public partial class MatchSync : Node
     {
         ArgumentNullException.ThrowIfNull(answer);
         Send(peer, MethodName.ShowClassNodeAnswer, answer.ToBytes());
+    }
+
+    /// <summary>Sull'ospite: la risposta alla classe della run scelta all'altare, al client <paramref name="peer"/> (SNZ-350).</summary>
+    public void SendRunClassAnswer(int peer, RunClassAnswer answer)
+    {
+        ArgumentNullException.ThrowIfNull(answer);
+        Send(peer, MethodName.ShowRunClassAnswer, answer.ToBytes());
     }
 
     /// <summary>Sull'ospite: la run del suo personaggio è finita, coi punti della classe, al client <paramref name="peer"/> (SNZ-347).</summary>
@@ -1622,6 +1643,26 @@ public partial class MatchSync : Node
         if (IsClient)
         {
             Classes?.Receive(ClassNodeAnswer.FromBytes(data));
+        }
+    }
+
+    // SNZ-350: la classe della run scelta all'altare da un client, e la risposta dell'ospite.
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void AskRunClass(byte[] data)
+    {
+        var peer = Multiplayer.GetRemoteSenderId();
+        if (IsHost && Session!.IsInWorld(peer))
+        {
+            Classes?.DecideRunClass(peer, RunClassRequest.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ShowRunClassAnswer(byte[] data)
+    {
+        if (IsClient)
+        {
+            Classes?.Receive(RunClassAnswer.FromBytes(data));
         }
     }
 

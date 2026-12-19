@@ -32,8 +32,17 @@ public sealed class CarriedItems
 
     public CharacterEquipment Equipment { get; }
 
-    /// <summary>La classe del personaggio, coi tags che decidono chi indossa un'arma.</summary>
-    public ClassDef CharacterClass { get; }
+    /// <summary>
+    /// La classe del personaggio, coi tags che decidono chi indossa un'arma. Dalla SNZ-350 è la classe della run, scelta all'altare: la cambia
+    /// <see cref="Reclass"/>, e si salva con lui.
+    /// </summary>
+    public ClassDef CharacterClass { get; private set; }
+
+    /// <summary>
+    /// Il personaggio gioca la prossima run con <paramref name="characterClass"/> (SNZ-350), come ha deciso chi decide; l'equipaggiamento resta, e
+    /// quello di base lo dà <see cref="ItemRules.GiveClassKit"/>.
+    /// </summary>
+    public void Reclass(ClassDef characterClass) => CharacterClass = characterClass ?? throw new System.ArgumentNullException(nameof(characterClass));
 
     /// <summary>Il job del personaggio, che dice quali ricette lavora (SNZ-27).</summary>
     public JobId Job { get; }
@@ -50,9 +59,10 @@ public sealed class CarriedItems
     /// <summary>Perché adesso non si tocca, o <c>null</c> se si può.</summary>
     public string? HeldBecause => OwnerIsDead ? InventoryErrorCodes.Dead : Settling ? InventoryErrorCodes.Busy : null;
 
-    /// <summary>Il personaggio salvato con l'inventario e l'equipaggiamento di adesso.</summary>
+    /// <summary>Il personaggio salvato con l'inventario, l'equipaggiamento e la classe (SNZ-350) di adesso.</summary>
     public CampaignCharacter WriteTo(CampaignCharacter character) => character with
     {
+        CharacterClass = CharacterClass.Id,
         Inventory = ToStacks(Inventory),
         Equipment = CampaignEquipment.Of(Equipment.Worn.Select(worn => (worn.Slot, ToStack(worn.Pile)!))),
     };

@@ -80,6 +80,7 @@ public partial class SmokeTest : Node
         failures.AddRange(await InventoryScreenCheck.Run(this, scene));
         failures.AddRange(await CraftingScreenCheck.Run(this, scene));
         failures.AddRange(await ClassTreeScreenCheck.Run(this, scene));
+        failures.AddRange(await RunClassCheck.Run(this, scene));
         failures.AddRange(await DialogueCheck.Run(this, scene));
         failures.AddRange(await DialogueTesterCheck.Run(this, scene));
         failures.AddRange(await QuestBoardCheck.Run(this, scene));
@@ -175,7 +176,8 @@ public partial class SmokeTest : Node
         "campioni" => await StyleSamplesCheck.Run(this, GD.Load<PackedScene>(TestPlayScene)),
         ClassOutfitCheck.SoloName => await ClassOutfitCheck.Run(this, scene), // SNZ-352: le classi addosso, e senza armi fuori dal dungeon
         "colpi" => await StrikeCheck.Run(this, scene), // SNZ-352: la spada dove la classe vale
-        _ => [$"--solo: nessuna prova si chiama «{name}» (ci sono: lavoro-a-mano, laboratorio-a-mano, inventario, tiro, colpo-voltato, punti-di-classe, {AbilityLooksCheck.SoloName}, balzo, {QuestBoardCheck.SoloName}, {ClassTreeScreenCheck.SoloName}, {ClassOutfitCheck.HeldSoloName}, {RestRoomCheck.SoloName}, combattimento, grande-cassa, manichino, creazione, fucina, camera, segni, campioni, {ClassOutfitCheck.SoloName}, colpi)"],
+        RunClassCheck.SoloName => await RunClassCheck.Run(this, scene), // SNZ-350: la classe della run all'altare
+        _ => [$"--solo: nessuna prova si chiama «{name}» (ci sono: lavoro-a-mano, laboratorio-a-mano, inventario, tiro, colpo-voltato, punti-di-classe, {AbilityLooksCheck.SoloName}, balzo, {QuestBoardCheck.SoloName}, {ClassTreeScreenCheck.SoloName}, {ClassOutfitCheck.HeldSoloName}, {RestRoomCheck.SoloName}, combattimento, grande-cassa, manichino, creazione, fucina, camera, segni, campioni, {ClassOutfitCheck.SoloName}, colpi, {RunClassCheck.SoloName})"],
     };
 
     /// <summary>

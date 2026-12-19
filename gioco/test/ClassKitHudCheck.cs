@@ -151,11 +151,14 @@ public static class ClassKitHudCheck
         // Le pozioni di prima, se fuori se ne fosse bevuta qualcuna: il piano 1 prova solo che il posto torna.
         inventory.Set(free, new ItemPile(Guid.NewGuid(), potion.Id, 3));
         portal.Use();
+        await RunClassCheck.EnterWithTheProposedClass(host, main); // SNZ-350: la scelta della classe della run, con quella proposta
         var first = floors.PlaceOf(1);
         var arrived = await Until(host, () => trial.Level?.Plan.Level.Name == first && trial.Arrival is { } at && play.Player.GlobalPosition.DistanceTo(at) < 3f, 900);
         hero.Health.Lose(Math.Max(0, hero.Health.Current - 1));
         await Frames(host, 5);
         Expect(arrived, $"dal portale il personaggio non arriva nel piano {first}");
+        // L'HUD si riscrive nei fotogrammi del disegno, che dopo un piano costruito senza finestra arrivano più radi di quelli della fisica (SNZ-350).
+        await Until(host, () => hud.Abilities.Visible && hud.Rombo.Visible, 120);
         Expect(hud.Abilities.Visible && hud.AbilityIcons[0].Frame.Visible, "nel piano 1 l'HUD non mostra le icone delle abilità");
         Expect(hud.Rombo.Visible && hud.QuickSlots[(int)QuickSlot.Up].Icon is not null, "nel piano 1 l'HUD non mostra il rombo con la pozione");
         Expect(combat.CanUseQuick(QuickSlot.Up), "nel piano 1, ferito, il posto della pozione non si può usare");

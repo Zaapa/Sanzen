@@ -138,7 +138,10 @@ public sealed class Wardrobe
 
     private void WearHere(ModularRig body, string? characterClass)
     {
-        var worn = body.IsInsideTree() && ClassKitAt is { } kitAt && !kitAt(body.GlobalPosition) ? null : characterClass;
+        // Dove sta il personaggio, non il corpo che si vede: in terza persona la camera lo fa seguire un fotogramma dopo, e dopo un
+        // passaggio (il portale, SNZ-350) resterebbe ancora nel luogo di prima (SNZ-350).
+        var at = (body.GetParent() as Node3D ?? body).GlobalPosition;
+        var worn = body.IsInsideTree() && ClassKitAt is { } kitAt && !kitAt(at) ? null : characterClass;
         var before = body.Outfit;
         Outfits.Wear(body, worn);
         if (body.Outfit != before)

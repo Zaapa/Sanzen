@@ -40,7 +40,9 @@
 #                console, prova la discesa da lontano (il server non la usa), esce dall'ingresso all'altare della citta', entra dal portale
 #                nel piano 1, cammina fino alla discesa e scende al piano 2; bruna arriva ogni volta col gruppo. Poi (SNZ-405) bruna non va
 #                piu' dove il server la porta: aldo torna al piano 1 con la console, e l'uscita il server prima la scarta e, passato il tetto
-#                relay.gatherSeconds, la usa lo stesso. Poi Ctrl+Break al server.
+#                relay.gatherSeconds, la usa lo stesso. SNZ-350: portati al piano 1 dalla console ricevono l'arma di base della classe;
+#                all'altare bruna sceglie la classe corpo a corpo, aldo dal portale quella a distanza, e nel piano 1 ognuno ha la sua arma.
+#                Poi Ctrl+Break al server.
 #   -Solo estrazione  l'estrazione chiesta da un client (SNZ-404): relay e server come sopra; aldo va al piano 1 con la console e bruna
 #                arriva col gruppo; da lontano il server non estrae aldo, poi aldo cammina fino al punto d'estrazione della stanza di
 #                riposo, lo usa e conferma, e il server porta solo lui all'altare della citta'; bruna resta nel piano 1, poi va al
@@ -498,6 +500,9 @@ if ($Solo -ne '') {
         $uscite = @(Select-String -LiteralPath (Join-Path $script:Log $server.Log) -SimpleMatch 'usa il passaggio Exit').Count
         $attesa = [bool](Select-String -LiteralPath (Join-Path $script:Log $server.Log) -Pattern 'il passaggio Exit chiesto dal peer \d+ non si usa: un altro passaggio' -Quiet)
         $script:controlli += [pscustomobject]@{ Ok = $uscite -eq 2 -and $attesa; Testo = "con un portato che non arriva, l'uscita prima scartata ($attesa) e poi usata: $uscite volte (2 attese)" }
+        # SNZ-350: all'altare bruna e aldo scelgono la classe della run, e decide il server: due classi diverse.
+        $scelte = @(Select-String -LiteralPath (Join-Path $script:Log $server.Log) -Pattern 'classe della run: il personaggio [0-9a-f-]+ del peer \d+ sceglie la classe (\w+)' | ForEach-Object { $_.Matches[0].Groups[1].Value })
+        $script:controlli += [pscustomobject]@{ Ok = $scelte.Count -eq 2 -and @($scelte | Select-Object -Unique).Count -eq 2; Testo = "il server decide la classe della run di bruna e aldo: $($scelte -join ', ') (2 classi diverse attese)" }
     }
     if ($Solo -eq 'estrazione') {
         # SNZ-404: il server ha estratto aldo una volta sola, dopo aver scartato la richiesta da lontano.

@@ -1055,4 +1055,15 @@ class_loadout.clear,Svuota,Clear
 class_loadout.empty,vuoto,empty
 error.class_loadout_unknown_slot,Questo posto non c'è,This slot does not exist
 error.class_loadout_not_unlocked,Abilità non ancora sbloccata,Ability not unlocked yet
+run_class.title,Con quale classe entri?,Which class do you enter with?
+run_class.last,Ultima run,Last run
+run_class.abilities,Abilità: {abilities},Abilities: {abilities}
+run_class.no_abilities,nessuna ancora,none yet
+run_class.confirm,Entra nel dungeon,Enter the dungeon
+run_class.waiting,Un momento…,One moment…
+run_class.cancel,Annulla,Cancel
+run_class.hint,"Scegli la classe e premi Entra (Invio o A); chi non ha un'arma adatta riceve quella di base · Esc o B: resta","Pick the class and press Enter (Enter or A); without a suitable weapon you get the basic one · Esc or B: stay"
+error.run_class_unknown,Questa classe non c'è,This class does not exist
+error.run_class_locked,Classe non ancora sbloccata,Class not unlocked yet
+error.run_class_in_run,Durante la run la classe non cambia,The class does not change during the run
 error.class_loadout_not_in_network,In gruppo i posti li sceglie per ora solo chi ospita,In a group only the host can choose slots for now

@@ -347,6 +347,84 @@ public sealed class ItemRules(Registry<ItemId, ItemDef> items, InventoryParamete
         return new EquipmentBonus(damage, reduction, modifiers);
     }
 
+    /// <summary>
+    /// L'equipaggiamento di base della classe della run (SNZ-350, D-97, la persona il 18/12/2026: «arma e armatura di base»). Prima ciò che
+    /// <paramref name="characterClass"/> non porta (un pezzo i cui <c>classTags</c> non sono della classe) torna in <paramref name="inventory"/>, con la
+    /// sua identità; poi, se non c'è un'arma, si indossano l'arma di base della classe e, se il suo posto è vuoto, la sua armatura di base, nuove e
+    /// Comuni. Chi ha già un'arma adatta tiene tutto. L'esito dice quanti pezzi si sono dati; se ciò che torna nell'inventario non c'entra
+    /// l'esito è <see cref="InventoryErrorCodes.InventoryFull"/> e niente cambia.
+    /// </summary>
+    public Result<int> GiveClassKit(IItemContainer inventory, CharacterEquipment equipment, ClassDef characterClass)
+    {
+        ArgumentNullException.ThrowIfNull(inventory);
+        ArgumentNullException.ThrowIfNull(equipment);
+        ArgumentNullException.ThrowIfNull(characterClass);
+        var moved = new List<(EquipmentSlot Slot, ItemPile Pile)>();
+        foreach (var slot in Slots)
+        {
+            if (equipment[slot] is not { } worn || Carries(characterClass, _items.Get(worn.ItemId)))
+            {
+                continue;
+            }
+
+            if (!Unequip(equipment, slot, inventory).IsSuccess)
+            {
+                // Non c'entra: si rimette tutto com'era, con le stesse pile negli stessi posti.
+                foreach (var (back, pile) in moved)
+                {
+                    TakeBack(inventory, pile.ItemInstanceId);
+                    equipment.Set(back, pile);
+                }
+
+                return Full<int>(worn.ItemId);
+            }
+
+            moved.Add((slot, worn));
+        }
+
+        if (equipment.Weapon is not null || characterClass.BaseWeapon is not { } weapon)
+        {
+            return Result<int>.Success(0);
+        }
+
+        equipment.Set(EquipmentSlot.Weapon, new ItemPile(_newInstanceId(), weapon, 1));
+        var given = 1;
+        if (characterClass.BaseArmor is { } armor && SlotOf(_items.Get(armor)) is { } armorSlot && equipment[armorSlot] is null)
+        {
+            equipment.Set(armorSlot, new ItemPile(_newInstanceId(), armor, 1));
+            given++;
+        }
+
+        return Result<int>.Success(given);
+    }
+
+    // Se la classe porta il pezzo: senza classTags lo porta ognuno.
+    private static bool Carries(ClassDef characterClass, ItemDef item)
+    {
+        for (var index = 0; index < item.ClassTags.Count; index++)
+        {
+            if (characterClass.Tags.Contains(item.ClassTags[index]))
+            {
+                return true;
+            }
+        }
+
+        return item.ClassTags.Count == 0;
+    }
+
+    // Toglie dal contenitore la pila con quell'identità, dove sta.
+    private static void TakeBack(IItemContainer container, Guid instance)
+    {
+        for (var index = 0; index < container.Slots.Count; index++)
+        {
+            if (container.Slots[index] is { } pile && pile.ItemInstanceId == instance)
+            {
+                container.Set(index, null);
+                return;
+            }
+        }
+    }
+
     /// <summary>Il posto dell'equipaggiamento di un oggetto, dai suoi dati (SNZ-209); <c>null</c> se non si indossa.</summary>
     public static EquipmentSlot? SlotOf(ItemDef item)
     {

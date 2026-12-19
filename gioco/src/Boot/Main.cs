@@ -182,6 +182,9 @@ public partial class Main : Node3D
     /// </summary>
     public ClassTreeScreen? ClassTree => World.GetChildCount() > 0 ? World.GetChild(0).GetNodeOrNull<ClassTreeScreen>("ClassTreeScreen") : null;
 
+    /// <summary>La scelta della classe della run all'altare (SNZ-350), del personaggio di questo PC; <c>null</c> senza personaggio.</summary>
+    public RunClassScreen? RunClass => World.GetChildCount() > 0 ? World.GetChild(0).GetNodeOrNull<RunClassScreen>("RunClassScreen") : null;
+
     /// <summary>Il lavoro a mano (SNZ-276), che «Lavora a mano» della lavorazione comincia; <c>null</c> senza personaggio.</summary>
     public HandworkScreen? Handwork => World.GetChildCount() > 0 ? World.GetChild(0).GetNodeOrNull<HandworkScreen>("HandworkScreen") : null;
 
@@ -491,10 +494,11 @@ public partial class Main : Node3D
         ShowInventory(_carried, local.CharacterId, rig =>
         {
             Wardrobe?.Dress(rig, local.Appearance);
-            Wardrobe?.Outfits.Wear(rig, local.CharacterClass.Value);
+            Wardrobe?.Outfits.Wear(rig, (_carried?.CharacterClass.Id ?? local.CharacterClass).Value); // SNZ-350: la classe della run di adesso
         });
         ShowCrafting(_carried);
         ShowClassTree(local.CharacterId);
+        ShowRunClass(testPlay, local.CharacterId);
         ShowBuilding(_carried);
         ShowDialogue(local);
         ShowQuests();
@@ -966,6 +970,8 @@ public partial class Main : Node3D
                 match.DungeonMap = new MatchDungeonMap(match, () => Campaign, campaign => CommitHosted(campaign, false));
                 // SNZ-345: lo sblocco dei nodi dell'albero della classe lo decide chi decide, sulla crescita della simulazione, e salva.
                 match.Classes = new MatchClasses(match, GameEvents, simulation.Content, simulation.State.Progression, () => _carried?.CharacterId, SaveCampaign);
+                // SNZ-350: la classe della run, scelta all'altare, la decide chi decide.
+                DecideRunClasses(match, match.Classes, simulation);
                 // SNZ-347: a fine run, «‹Classe›: +N punti» nel banner in alto, a chi gioca quel personaggio.
                 match.Classes.RunEnded += notice => ClassRunText.Show(testPlay.LevelNotice, notice);
                 // SNZ-367: la bacheca della gilda la decide chi decide, sui diari della simulazione, e salva; la settimana è quella del dungeon.
