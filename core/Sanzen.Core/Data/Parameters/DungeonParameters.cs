@@ -9,4 +9,8 @@ namespace Sanzen.Core.Data.Parameters;
 /// </param>
 /// <param name="Floor">I numeri della composizione di un piano (SNZ-39).</param>
 /// <param name="Rest">La stanza di riposo di ogni piano (SNZ-171).</param>
-public sealed record DungeonParameters(int ResetGameMinutes, double ReturnProtectionSeconds, DungeonFloorParameters Floor, DungeonRestParameters Rest);
+/// <param name="AltarWaitSeconds">
+/// In gruppo, per quanti secondi dopo il portale si aspetta che ognuno scelga la sua classe della run (SNZ-409); poi chi non ha scelto entra con
+/// quella proposta. Maggiore di 0.
+/// </param>
+public sealed record DungeonParameters(int ResetGameMinutes, double ReturnProtectionSeconds, DungeonFloorParameters Floor, DungeonRestParameters Rest, double AltarWaitSeconds);

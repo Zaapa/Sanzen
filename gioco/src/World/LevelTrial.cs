@@ -709,12 +709,31 @@ public partial class LevelTrial : Node
             return;
         }
 
+        // SNZ-409: in gruppo il portale apre la chiamata all'altare; chi lo chiede di nuovo intanto ha già scelto, o sceglie con la classe.
+        if (passage == Passage.Portal && match.Classes is { IsAltarCallOpen: true })
+        {
+            GD.Print($"[luogo] il passaggio {passage} chiesto dal peer {peer} non si usa: la chiamata all'altare è già aperta");
+            return;
+        }
+
         if (WhyNot(match, peer, passage) is { } why)
         {
             GD.Print($"[luogo] il passaggio {passage} chiesto dal peer {peer} non si usa: {why}");
             return;
         }
 
+        if (passage == Passage.Portal && match.Classes is { } classes)
+        {
+            classes.CallToAltar(peer, () => Use(peer, passage));
+            return;
+        }
+
+        Use(peer, passage);
+    }
+
+    // Sull'ospite: il passaggio chiesto dal peer parte, e porta tutti.
+    private void Use(int peer, Passage passage)
+    {
         _passing = true;
         GD.Print($"[luogo] il peer {peer} usa il passaggio {passage}: l'ospite porta tutti");
         var refused = passage switch

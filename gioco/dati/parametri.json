@@ -23,7 +23,8 @@
       "healthSharePerSecond": 0.05,
       "cooldownRate": 3.0,
       "confirmSeconds": 3.0
-    }
+    },
+    "altarWaitSeconds": 45.0
   },
   "player": {
     "maxHealth": 100,

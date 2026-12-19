@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using Sanzen.Core.Data.Ids;
+using Sanzen.Core.Data.Localization;
 using Sanzen.Core.Net.Protocol;
 using Sanzen.Core.Rules.Dungeon;
 using Sanzen.Core.Rules.Inventory;
@@ -102,6 +104,7 @@ public partial class Main
         classes.RunClassAnswered += answered;
         screen.TreeExiting += () => classes.RunClassAnswered -= answered;
         testPlay.AddChild(screen);
+        FollowAltarCall(testPlay, classes, screen, characterId);
         if (testPlay.Places is { } places)
         {
             places.ChooseRunClass = enter =>
@@ -115,6 +118,65 @@ public partial class Main
                 return true;
             };
         }
+    }
+
+    /// <summary>
+    /// La chiamata all'altare (SNZ-409): in gruppo, quando uno usa il portale, chi decide aspetta la classe di ognuno. Se il personaggio di questo PC è fra
+    /// quelli aspettati la scelta si apre da sé (confermata, la classe basta: entra chi decide, per tutti); mentre la chiamata è aperta, in alto, «in
+    /// attesa di…» coi nomi e i secondi che mancano. Chiusa la chiamata la scritta sparisce, e la scelta aperta da lei si chiude.
+    /// </summary>
+    private void FollowAltarCall(TestPlay testPlay, MatchClasses classes, RunClassScreen screen, Guid characterId)
+    {
+        var label = new Label
+        {
+            Name = AltarWaitName,
+            Visible = false,
+            ThemeTypeVariation = "SubheaderLabel",
+            HorizontalAlignment = HorizontalAlignment.Center,
+            AutoTranslateMode = Node.AutoTranslateModeEnum.Disabled,
+        };
+        label.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.CenterTop);
+        label.GrowHorizontal = Control.GrowDirection.Both;
+        label.OffsetTop = 48;
+        testPlay.AddChild(label);
+        var called = false;
+        Action<AltarCallUpdate> changed = update =>
+        {
+            if (!IsInstanceValid(label))
+            {
+                return;
+            }
+
+            if (!update.IsOpen)
+            {
+                label.Visible = false;
+                if (called && IsInstanceValid(screen) && screen.Visible)
+                {
+                    screen.Close();
+                }
+
+                called = false;
+                return;
+            }
+
+            var others = update.Waiting.Where(id => id != characterId)
+                .Select(id => _match?.Present.FirstOrDefault(present => present.CharacterId == id)?.Name ?? "?").ToList();
+            var seconds = update.SecondsLeft.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            label.Text = others.Count == 0
+                ? TextTemplate.Fill(Tr("run_class.call_you"), new Dictionary<string, string> { ["seconds"] = seconds })
+                : TextTemplate.Fill(Tr("run_class.call_waiting"), new Dictionary<string, string> { ["names"] = string.Join(", ", others), ["seconds"] = seconds });
+            label.Visible = true;
+            if (!called && update.Waiting.Contains(characterId))
+            {
+                called = true;
+                if (IsInstanceValid(screen) && !screen.Visible)
+                {
+                    screen.Open(() => GD.Print($"{RunClassTag} scelta per la chiamata all'altare: entra chi decide, col gruppo"));
+                }
+            }
+        };
+        classes.AltarCallChanged += changed;
+        label.TreeExiting += () => classes.AltarCallChanged -= changed;
     }
 
     /// <summary>

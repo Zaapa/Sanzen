@@ -71,6 +71,7 @@ internal static class ParametersReader
             RequirePositive(parameters.Dungeon.ReturnProtectionSeconds, Path(nameof(GameParameters.Dungeon), nameof(DungeonParameters.ReturnProtectionSeconds)), Report);
             CheckFloor(parameters.Dungeon.Floor, Report);
             CheckRest(parameters.Dungeon.Rest, Report);
+            RequirePositive(parameters.Dungeon.AltarWaitSeconds, Path(nameof(GameParameters.Dungeon), nameof(DungeonParameters.AltarWaitSeconds)), Report);
             RequirePositive(parameters.Player.MaxHealth, Path(nameof(GameParameters.Player), nameof(PlayerParameters.MaxHealth)), Report);
             RequirePositive(parameters.Player.Damage, Path(nameof(GameParameters.Player), nameof(PlayerParameters.Damage)), Report);
             if (!(parameters.Combat.RemoteReachTolerance >= 0 && double.IsFinite(parameters.Combat.RemoteReachTolerance)))

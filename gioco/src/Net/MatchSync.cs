@@ -362,6 +362,7 @@ public partial class MatchSync : Node
         if (_decides)
         {
             Items?.StepArrivals();
+            Classes?.Step();
         }
 
         var refused = _refusals.Due(ReplicatedBody.Now);
@@ -1122,6 +1123,22 @@ public partial class MatchSync : Node
         Send(peer, MethodName.ShowRunClassAnswer, answer.ToBytes());
     }
 
+    /// <summary>Sull'ospite: la chiamata all'altare, a tutti i client (SNZ-409).</summary>
+    public void SendAltarCall(AltarCallUpdate update)
+    {
+        ArgumentNullException.ThrowIfNull(update);
+        if (!IsHost)
+        {
+            return;
+        }
+
+        var message = update.ToBytes();
+        foreach (var peer in Session!.PeersInWorld)
+        {
+            Send(peer, MethodName.ShowAltarCall, message);
+        }
+    }
+
     /// <summary>Sull'ospite: la run del suo personaggio è finita, coi punti della classe, al client <paramref name="peer"/> (SNZ-347).</summary>
     public void SendClassRunNotice(int peer, ClassRunNotice notice)
     {
@@ -1663,6 +1680,16 @@ public partial class MatchSync : Node
         if (IsClient)
         {
             Classes?.Receive(RunClassAnswer.FromBytes(data));
+        }
+    }
+
+    // SNZ-409: la chiamata all'altare, dall'ospite.
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ShowAltarCall(byte[] data)
+    {
+        if (IsClient)
+        {
+            Classes?.Receive(AltarCallUpdate.FromBytes(data));
         }
     }
 

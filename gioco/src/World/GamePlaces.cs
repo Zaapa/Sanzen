@@ -330,11 +330,25 @@ public partial class GamePlaces : Node3D, IMatchPlaces
             return;
         }
 
-        if (Place.GetNodeOrNull<MatchSync>(MatchPath) is { IsClient: true } match)
+        var match = Place.GetNodeOrNull<MatchSync>(MatchPath);
+        if (match is { IsClient: true })
         {
             match.RequestPassage(Passage.Portal);
         }
-        else if (Trial?.EnterDungeon() is { } refused)
+        else if (match?.Classes is { } classes)
+        {
+            // SNZ-409: sull'ospite, in gruppo, si entra quando ognuno ha scelto la sua classe (la chiamata all'altare); da soli subito.
+            classes.CallToAltar(match.OwnPeer, EnterHere);
+        }
+        else
+        {
+            EnterHere();
+        }
+    }
+
+    private void EnterHere()
+    {
+        if (Trial?.EnterDungeon() is { } refused)
         {
             GD.PrintErr(refused);
         }

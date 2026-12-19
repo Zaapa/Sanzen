@@ -164,6 +164,20 @@ public class GameParametersTests
         Assert.Equal((Parameters, "dungeon.returnProtectionSeconds", ContentErrorCodes.OutOfRange), (error.File, error.Field, error.Code));
     }
 
+    // SNZ-409: il tempo massimo della chiamata all'altare.
+    [Theory]
+    [InlineData("0")]
+    [InlineData("-1")]
+    public void Load_AltarWaitNotPositive_IsOutOfRangeNamingItsPath(string value)
+    {
+        Assert.Equal(45, LoadParameters(TestParameters.Valid).Dungeon.AltarWaitSeconds);
+        var text = TestParameters.Valid.Replace("\"altarWaitSeconds\": 45.0", $"\"altarWaitSeconds\": {value}", StringComparison.Ordinal);
+
+        var error = Assert.Single(LoadErrors(text));
+
+        Assert.Equal((Parameters, "dungeon.altarWaitSeconds", ContentErrorCodes.OutOfRange), (error.File, error.Field, error.Code));
+    }
+
     // SNZ-39: i numeri della composizione di un piano, coerenti fra loro.
     [Theory]
     [InlineData("\"mainPathMax\": 6", "\"mainPathMax\": 9", "dungeon.floor.mainPathMax")]
