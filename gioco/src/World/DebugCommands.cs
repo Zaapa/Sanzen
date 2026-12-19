@@ -104,6 +104,9 @@ public partial class DebugCommands : Node
 
     private bool IsClient => Match is { IsClient: true };
 
+    // SNZ-394: «mossa» chiesta senza un boss qui: vale per il primo boss che nasce con «nemico», da subito (0: nessuna).
+    private int _bossMove;
+
     // «bacheca» chiesta: il diario che arriva si scrive nella console.
     private bool _boardAsked;
 
@@ -281,7 +284,16 @@ public partial class DebugCommands : Node
         }
 
         var species = line.Text(0);
+        var before = Place.Enemies.Enemies.ToHashSet();
         var born = Place.Enemies.SpawnSpecies(new SpeciesId(species), line.Number(1, otherwise: 1), where.At, where.Yaw, EnemiesAhead, EnemiesApart);
+        foreach (var enemy in Place.Enemies.Enemies)
+        {
+            if (_bossMove > 0 && !before.Contains(enemy) && enemy.Boss is { } fighter && fighter.Force(_bossMove - 1))
+            {
+                _bossMove = 0; // la mossa chiesta prima: nello stesso passo in cui nasce, prima che scelga da sé
+            }
+        }
+
         return born > 0 ? Done(EnemyKey, ("count", Number(born)), ("species", species)) : Failed(CannotKey, ("value", species));
     }
 
@@ -292,6 +304,12 @@ public partial class DebugCommands : Node
         var boss = Where(peer) is { } where
             ? Place.Enemies.Enemies.Where(enemy => enemy.Boss is not null && !enemy.IsDying).OrderBy(enemy => enemy.GlobalPosition.DistanceSquaredTo(where.At)).FirstOrDefault()
             : null;
+        if (boss is null && number is >= 1 and <= BossDef.MostMoves)
+        {
+            _bossMove = number; // nessun boss qui: vale per il prossimo che nasce
+            return Done(BossMoveKey, ("move", Number(number)));
+        }
+
         if (boss?.Boss is not { } fighter || !fighter.Force(number - 1))
         {
             return Failed(CannotKey, ("value", Number(number)));
