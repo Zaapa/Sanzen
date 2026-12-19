@@ -51,6 +51,7 @@ public static class TownCheck
             failures.AddRange(await TheWestEdge(host, play, trial));
             failures.AddRange(await TheMerchantModels(host, Merchants(trial)));
             failures.AddRange(await TheMerchantsStand(host, play, trial));
+            failures.AddRange(TheShopkeepersFaceTheCounter(trial));
             failures.AddRange(await TheReach(host, play, trial));
             failures.AddRange(await TwoMerchantsInReach(host, play, trial));
             failures.AddRange(await TheKeys(host, play, trial));
@@ -533,6 +534,54 @@ public static class TownCheck
         }
 
         GD.Print($"[test-città] colpi accanto a {barrels.Count} rompibili della città: {copiesAfter} copie restano ({copiesBefore} prima)");
+        return failures;
+    }
+
+    /// <summary>
+    /// SNZ-395: chi sta dietro un bancone lo guarda, e oltre il bancone il cliente, in ogni bottega della città, anche in quelle girate
+    /// (fabbro ed erborista a 180°, la gilda a 90°). Il davanti di una figura è −Z (ARCHITETTURA §7.4, A-28): per un mercante quello del
+    /// suo corpo, <c>Merchant/Body</c>, come lo mostra il gioco; per la segretaria, che è un pezzo, quello della sua copia. Deve puntare ai
+    /// banchi entro 3 m, alla stessa quota, al più a 60° dal loro mezzo.
+    /// </summary>
+    private static List<string> TheShopkeepersFaceTheCounter(LevelTrial trial)
+    {
+        var failures = new List<string>();
+        var corner = trial.Shown!.Position;
+        var counters = trial.Level!.Plan.Pieces
+            .Where(placed => placed.Piece.Id.Value.StartsWith("bab_banco", StringComparison.Ordinal) || placed.Piece.Id.Value.StartsWith("bancone", StringComparison.Ordinal))
+            .Select(placed => corner + new Vector3(placed.X, placed.Y, placed.Z))
+            .ToList();
+        var figures = Merchants(trial)
+            .Select(spot => (Who: $"il mercante {spot.Marker!.Id}", At: spot.GlobalPosition, Basis: spot.GetNode<Node3D>("Merchant/Body").GlobalBasis))
+            .Concat(trial.Level.Plan.Pieces
+                .Where(placed => placed.Piece.Id.Value == "bab_segretaria")
+                .Select(placed => (Who: $"la segretaria in {placed.X} {placed.Y} {placed.Z}", At: corner + new Vector3(placed.X, placed.Y, placed.Z), LevelPlace.TransformOf(placed).Basis)))
+            .ToList();
+        if (figures.Count < 3)
+        {
+            failures.Add($"città: dietro i banconi ci sono {figures.Count} figure, almeno 3 attese (fabbro, erborista, segretaria della gilda)");
+        }
+
+        foreach (var (who, at, basis) in figures)
+        {
+            var near = counters.Where(counter => Math.Abs(counter.Y - at.Y) < 0.5f && new Vector2(counter.X - at.X, counter.Z - at.Z).Length() < 3f).ToList();
+            if (near.Count == 0)
+            {
+                failures.Add($"città: {who} non ha un bancone entro 3 m");
+                continue;
+            }
+
+            var middle = near.Aggregate(Vector3.Zero, (sum, counter) => sum + counter) / near.Count;
+            var toCounter = new Vector2(middle.X - at.X, middle.Z - at.Z).Normalized();
+            var front = new Vector2(-basis.Z.X, -basis.Z.Z).Normalized();
+            var cosine = front.Dot(toCounter);
+            GD.Print($"[test-città] {who}: guarda ({front.X:0.00}, {front.Y:0.00}), il bancone sta verso ({toCounter.X:0.00}, {toCounter.Y:0.00}), coseno {cosine:0.00}");
+            if (cosine < 0.5f)
+            {
+                failures.Add($"città: {who} non guarda il bancone (guarda ({front.X:0.00}, {front.Y:0.00}), il bancone sta verso ({toCounter.X:0.00}, {toCounter.Y:0.00}))");
+            }
+        }
+
         return failures;
     }
 
