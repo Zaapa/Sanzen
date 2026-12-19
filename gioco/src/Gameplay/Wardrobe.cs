@@ -140,8 +140,8 @@ public sealed class Wardrobe
     {
         // Dove sta il personaggio, non il corpo che si vede: in terza persona la camera lo fa seguire un fotogramma dopo, e dopo un
         // passaggio (il portale, SNZ-350) resterebbe ancora nel luogo di prima (SNZ-350).
-        var at = (body.GetParent() as Node3D ?? body).GlobalPosition;
-        var worn = body.IsInsideTree() && ClassKitAt is { } kitAt && !kitAt(at) ? null : characterClass;
+        // Fuori dall'albero (un avatar appena fatto, SpawnAvatar) la posizione non si legge: la classe resta, come prima.
+        var worn = body.IsInsideTree() && ClassKitAt is { } kitAt && !kitAt((body.GetParent() as Node3D ?? body).GlobalPosition) ? null : characterClass;
         var before = body.Outfit;
         Outfits.Wear(body, worn);
         if (body.Outfit != before)
