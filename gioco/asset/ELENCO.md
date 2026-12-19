@@ -215,6 +215,18 @@ scene (`ClassOutfits`).
 Il corpo non ha un socket nella mano: le due scene vi attaccano l'arma con un `BoneAttachment3D`, 2,5 unità sotto il polso, girata di (0, −9,5, 0) gradi la
 spada e di (−28, 20, 60) l'arco. Dove stanno riposte le armi lo calcola `genera_classi.py` (`riponi`), che ne stampa le trasformate per le scene.
 
+### Il bottino di cera del Re dei Lumi (SNZ-393)
+
+La spada, l'arco e la corazza di cera, i pezzi unici del boss (SNZ-392). Li scrive `prova/genera_cera.py`, nelle unità e coi punti d'attacco dei
+pezzi delle classi: dividono `bottino_cera.png` (64 × 64: ambra, cera rossa, colature chiare e stoppino, i colori «cera del re, …» in tavolozza) e
+`bottino_cera_emissivo.png` (16 × 16, le fiammelle, coi colori «dungeon, fiamma»).
+
+| File | Triangoli | Socket | Uso |
+|---|---|---|---|
+| `mod_spada_cera` | 156 | in `hand_r`, come `mod_spada_ferro` | La spada di cera: origine nel pugno, punta verso −Z, lunga quanto la spada di ferro e larga due nella lama, così entra nello stesso fodero. Lama d'ambra con le gocce rosse e le colature chiare sui due fili; la guardia è un candeliere di cera rossa con una candela accesa a ogni capo; impugnatura di stoppino avvolto, pomo a sigillo di ceralacca. Riposta, le due candele della guardia escono ai lati della bocca del fodero. |
+| `mod_arco_cera` | 132 | in `hand_l`, come `mod_arco_corto` | L'arco di cera: gli stessi tratti e le stesse ossa di `mod_arco_corto` (`flesso_alto_1` → `_2`, `flesso_basso_1` → `_2`), d'ambra coi corni di cera rossa e l'impugnatura di stoppino; tre colature sul dorso, girate col loro tratto, e in cima, oltre il corno, una candela con la fiammella. Si piega come l'arco corto e le giunte restano chiuse (lo ricontrolla il generatore). La corda è `mod_corda_arco`, con la trasformazione di `short_bow.tscn`. |
+| `mod_corazza_cera` | 164 | `socket_busto` | La corazza di cera: l'involucro della corazza di cuoio di SNZ-236 (busto, petto, vita, cintura), busto d'ambra con la fiamma rossa e oro sul petto, petto di cera rossa che cola davanti (quattro colature) e dietro (due), cintura di stoppino intrecciato col sigillo di ceralacca per fibbia, e due mozziconi di candela accesi sulle spalle, dietro la nuca. |
+
 ### Le abilità di classe (SNZ-303)
 
 Le scrive `prova/genera_abilita.py`, insieme alle clip (sopra) e agli effetti; `--misure` controlla senza scrivere. Il disegno delle abilità è in

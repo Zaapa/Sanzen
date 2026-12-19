@@ -421,6 +421,20 @@
     { "color": "#c5bba8", "name": "città babilonese, alabastro 2" },
     { "color": "#d8d0c0", "name": "città babilonese, alabastro 3" },
     { "color": "#e8e2d6", "name": "città babilonese, alabastro 4" },
-    { "color": "#f4f0e8", "name": "città babilonese, alabastro 5" }
+    { "color": "#f4f0e8", "name": "città babilonese, alabastro 5" },
+    { "color": "#7a3f12", "name": "cera del re, ambra 1" },
+    { "color": "#a65a1c", "name": "cera del re, ambra 2" },
+    { "color": "#cf7f2c", "name": "cera del re, ambra 3" },
+    { "color": "#eba84a", "name": "cera del re, ambra 4" },
+    { "color": "#f8cf7a", "name": "cera del re, ambra 5" },
+    { "color": "#5e1512", "name": "cera del re, rossa 1" },
+    { "color": "#8a2219", "name": "cera del re, rossa 2" },
+    { "color": "#b53826", "name": "cera del re, rossa 3" },
+    { "color": "#d95a3a", "name": "cera del re, rossa 4" },
+    { "color": "#e8c99a", "name": "cera del re, colatura 1" },
+    { "color": "#f5e2bd", "name": "cera del re, colatura 2" },
+    { "color": "#fff4dc", "name": "cera del re, colatura 3" },
+    { "color": "#33241a", "name": "cera del re, stoppino 1" },
+    { "color": "#4f3a28", "name": "cera del re, stoppino 2" }
   ]
 }
