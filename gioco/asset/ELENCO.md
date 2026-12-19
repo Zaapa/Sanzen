@@ -681,7 +681,7 @@ gallerie restino punti bui: i funghi piccoli fanno luce solo coi cappelli, e un 
 
 ### La sala del trono del Re dei Lumi (SNZ-354)
 
-Li scrive `prova/genera_cera.py` (con gli attrezzi e i colori di `prova/genera_temi_dungeon.py`), poi `strumenti/verifica_modelli --correggi`. Sono i
+Li scrive `prova/genera_trono_cera.py` (con gli attrezzi e i colori di `prova/genera_temi_dungeon.py`), poi `strumenti/verifica_modelli --correggi`. Sono i
 pezzi della sala di SNZ-353 (`cr_trono_dei_lumi`), nei colori «tema cera, …», con le fiamme coi toni «dungeon, fiamma» e la grata coi toni «ferro»:
 nessun colore nuovo. Il trono si posa come la sedia, girato di 180° con la schiena contro la roccia; la grata nello stesso posto e con gli stessi gradi
 di `grotta_arco_arena`; le colate dal soffitto hanno l'origine sul fondo della lastra (nella sala di 10 m si posano a y 10). Luce, ciò che ferma e fin

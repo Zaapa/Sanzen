@@ -16,7 +16,7 @@ colori «tema cera, …», le fiamme nella texture `_emissivo` coi toni «dungeo
 
 Dopo: strumenti/verifica_modelli --correggi.
 
-    python prova/genera_cera.py
+    python prova/genera_trono_cera.py
 """
 import json
 import os
