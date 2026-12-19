@@ -33,7 +33,7 @@ VEDUTE = {
     'citta-dal-fondo': ((48, 1.7, 128), (48, 19, 60), 80),
     'citta-dal-molo': ((83.5, 1.7, 134.5), (52, 18, 88), 78),
     'citta-dall-alto': ((100, 80, 200), (48, 12, 75), 56),
-    'citta-dalla-piazza': ((21, 21.7, 97.5), (64, 6, 110), 78),
+    'citta-dalla-piazza': ((20.5, 23.2, 99.6), (64, 4, 114), 74),
     # Lo schizzo della sagoma sulla montagna (prova/sagoma_citta_montagna.py).
     'sagoma-dal-fondo': ((48, 1.7, 131), (48, 40, 60), 84),
     'sagoma-dal-molo': ((80, 1.7, 136), (44, 34, 70), 84),
