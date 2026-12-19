@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bct5pporx2eix"
+path="res://.godot/imported/amb_bab_cascata.bbmodel-316f410b23ab64332d9c42d58f88a90b.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bab_cascata.bbmodel"
+dest_files=["res://.godot/imported/amb_bab_cascata.bbmodel-316f410b23ab64332d9c42d58f88a90b.scn"]
+
+[params]
+

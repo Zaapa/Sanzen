@@ -127,9 +127,9 @@ public class AbilityDefinitionTests
     [Fact]
     public void Load_MoreAbilitiesThanTheSlots_IsAnError()
     {
-        var abilities = string.Join(", ", new[] { "x_a", "x_b", "x_c" }.Select(id => Strike.Replace("x_strike", id, StringComparison.Ordinal)));
+        var abilities = string.Join(", ", new[] { "x_a", "x_b", "x_c", "x_d", "x_e" }.Select(id => Strike.Replace("x_strike", id, StringComparison.Ordinal)));
 
-        var error = Assert.Single(LoadErrors($$"""{ "entries": [ {{abilities}} ] }""", """{ "entries": [ { "id": "x_class", "abilities": ["x_a", "x_b", "x_c"] } ] }"""));
+        var error = Assert.Single(LoadErrors($$"""{ "entries": [ {{abilities}} ] }""", """{ "entries": [ { "id": "x_class", "abilities": ["x_a", "x_b", "x_c", "x_d", "x_e"] } ] }"""));
 
         Assert.Equal(("classi.json", "abilities", ContentErrorCodes.OutOfRange), (error.File, error.Field, error.Code));
     }

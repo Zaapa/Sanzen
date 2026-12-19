@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://src/Gameplay/HandworkBody.cs" id="1_body"]
 [ext_resource type="PackedScene" path="res://asset/modelli/mod_martello_fabbro.bbmodel" id="2_hammer"]
@@ -14,6 +14,7 @@
 [ext_resource type="PackedScene" path="res://asset/modelli/mod_boccetta_vuota.bbmodel" id="12_empty"]
 [ext_resource type="PackedScene" path="res://asset/modelli/mod_boccetta_mezza.bbmodel" id="13_half"]
 [ext_resource type="PackedScene" path="res://asset/modelli/mod_boccetta_piena.bbmodel" id="14_full"]
+[ext_resource type="PackedScene" path="res://scenes/gameplay/handwork_mould.tscn" id="15_mould"]
 
 [node name="HandworkBody" type="Node3D"]
 script = ExtResource("1_body")
@@ -33,6 +34,11 @@ Stages = PackedStringArray("grezzo", "rovente", "paglia", "temprato")
 SparkSeconds = 0.45
 StringFrom = Vector3(0, 0.0625, 0.03125)
 StringWidth = 0.25
+StreamLanding = Vector3(0, -0.53, 0)
+MouldMark = 0.75
+MouldDepth = 0.06
+MouldFollowSeconds = 0.12
+MouldArrow = Vector3(0.2, 0.03, 1)
 
 [node name="Hammer" parent="." instance=ExtResource("2_hammer")]
 transform = Transform3D(1, 0, 0, 0, 0.0348995, 0.999391, 0, -0.999391, 0.0348995, 0, -0.15625, 0)
@@ -73,3 +79,5 @@ transform = Transform3D(0.986286, 0, -0.165048, 0, 1, 0, 0.165048, 0, 0.986286, 
 
 [node name="BottleFull" parent="." instance=ExtResource("14_full")]
 transform = Transform3D(0.986286, 0, -0.165048, 0, 1, 0, 0.165048, 0, 0.986286, 0, -0.15625, 0)
+
+[node name="Mould" parent="." instance=ExtResource("15_mould")]

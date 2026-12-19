@@ -437,7 +437,7 @@ handwork.phase.brew,Calderone,Cauldron
 handwork.phase.distill,Alambicco,Alembic
 handwork.title,"{phase} · {index} di {count}","{phase} · {index} of {count}"
 handwork.do.bellows,"{key} a ritmo: il termometro nella fascia","{key} in rhythm: keep the gauge in the band"
-handwork.do.pour,"Tieni {key}, lascia alla tacca","Hold {key}, let go at the mark"
+handwork.do.pour,"Tieni {key} sopra lo stampo acceso, lascia alla tacca","Hold {key} over the glowing mould, let go at the mark"
 handwork.do.ring,"{key} quando l'anello tocca il segno","{key} when the ring meets the mark"
 handwork.do.cool,"{key} quando è giallo paglia","{key} when it turns straw yellow"
 handwork.do.steam,"Tieni {key} finché c'è vapore","Hold {key} while it steams"
@@ -446,19 +446,19 @@ handwork.do.wait,Un attimo…,One moment…
 handwork.do.notice,"Aspetta: fra un attimo tocca a te","Wait: your turn in a moment"
 handwork.do.beat,"{key} a ogni battito, quando l'anello tocca il segno","{key} on every beat, when the ring meets the mark"
 handwork.do.tip,Le erbe vanno nel calderone…,The herbs go into the cauldron…
-handwork.do.brew,"{key} a ritmo per il fuoco, {stir} per mescolare: tutti e due nella fascia","{key} in rhythm for the fire, {stir} to stir: keep both in the band"
+handwork.do.brew,"Gira {stir}: piano col fuoco dolce, svelto col forte, nella fascia","Turn {stir}: slow with a gentle fire, fast with a strong one, in the band"
 handwork.do.drip,"{key} quando le gocce diventano limpide","{key} when the drops run clear"
 handwork.do.drip_end,"{key} quando le gocce tornano torbide","{key} when the drops turn cloudy again"
 handwork.do.fill,"Tieni {key}, lascia alla linea della boccetta","Hold {key}, let go at the line on the flask"
 handwork.stir.keyboard,"il mouse in cerchio (o W D S A in giro)","the mouse in circles (or W D S A round)"
 handwork.stir.gamepad,la levetta destra in cerchio,the right stick in circles
 handwork.notice.bellows,"{phase}: fra un attimo {key} a ritmo, per tenere il termometro nella fascia","{phase}: in a moment, {key} in rhythm to keep the gauge in the band"
-handwork.notice.pour,"Il metallo è fuso: ora la colata! Fra un attimo premi di nuovo {key} e tienilo, poi lascia alla tacca","The metal is molten: now the pour! In a moment press {key} again and hold it, then let go at the mark"
+handwork.notice.pour,"Il metallo è fuso: ora la colata nello stampo acceso! Fra un attimo premi di nuovo {key} e tienilo, poi lascia alla tacca","The metal is molten: now pour into the glowing mould! In a moment press {key} again and hold it, then let go at the mark"
 handwork.notice.ring,"{phase}: fra un attimo {key} quando l'anello tocca il segno","{phase}: in a moment, {key} when the ring meets the mark"
 handwork.notice.cool,"{phase}: fra un attimo {key} quando il pezzo è giallo paglia","{phase}: in a moment, {key} when the piece turns straw yellow"
 handwork.notice.prompt,"{phase}: fra un attimo premi il segno che compare, prima che la barra si vuoti","{phase}: in a moment, press the sign shown before the bar runs out"
 handwork.notice.beat,"{phase}: fra un attimo {key} a ogni battito, quando l'anello tocca il segno","{phase}: in a moment, {key} on every beat, when the ring meets the mark"
-handwork.notice.brew,"{phase}: fra un attimo {key} a ritmo per il fuoco e {stir} per mescolare","{phase}: in a moment, {key} in rhythm for the fire and {stir} to stir"
+handwork.notice.brew,"{phase}: fra un attimo {stir} per mescolare: il fuoco va da sé, la mescolata lo segue","{phase}: in a moment, {stir} to stir: the fire keeps itself, the stirring follows it"
 handwork.notice.drip,"{phase}: fra un attimo {key} quando le gocce diventano limpide, e di nuovo quando tornano torbide","{phase}: in a moment, {key} when the drops run clear, and again when they turn cloudy"
 handwork.notice.fill,"Ora la boccetta! Fra un attimo premi di nuovo {key} e tienilo, poi lascia alla linea","Now the flask! In a moment press {key} again and hold it, then let go at the line"
 handwork.hit.perfect,Perfetto!,Perfect!
@@ -491,6 +491,32 @@ handwork.result.close,{key} Chiudi,{key} Close
 handwork.stopped.before,"Hai smesso: i materiali sono ancora tuoi","You stopped: the materials are still yours"
 handwork.stopped.after,"Hai smesso: {item} esce Comune ed è nel deposito","You stopped: {item} comes out Common and is in the store"
 handwork.ended,Il lavoro a mano si è chiuso,The handwork has ended
+handwork.quality,Qualità {value}%,Quality {value}%
+handwork.quality.none,Qualità —,Quality —
+handwork.tutorial.title,Come si lavora: {structure},How it works: {structure}
+handwork.tutorial.start,Comincia,Start
+handwork.tutorial.hide,Non mostrare più,Do not show again
+handwork.tutorial.stir.keyboard,Mouse in cerchio,Mouse in circles
+handwork.tutorial.stir.gamepad,Levetta destra in cerchio,Right stick in circles
+handwork.tutorial.quality,Per la qualità: {text},For quality: {text}
+handwork.tutorial.do.smelt,"A ritmo per tenere il termometro nella fascia; poi tienilo premuto per colare nello stampo acceso, e lascia alla tacca.","In rhythm to keep the gauge in the band; then hold it to pour into the glowing mould, and let go at the mark."
+handwork.tutorial.quality.smelt,"il tempo col termometro nella fascia, e la colata vicino alla tacca.","the time with the gauge in the band, and a pour close to the mark."
+handwork.tutorial.do.hammer,"Quando l'anello si stringe sul segno: un colpo per segno.","When the ring closes on the mark: one blow per mark."
+handwork.tutorial.quality.hammer,"i colpi a tempo: sul segno è perfetto, vicino è buono.","blows on time: on the mark is perfect, close is good."
+handwork.tutorial.do.quench,"Quando il pezzo diventa giallo paglia, poi tienilo premuto finché c'è vapore.","When the piece turns straw yellow, then hold it while it steams."
+handwork.tutorial.quality.quench,"il momento dell'immersione e il tempo tenuto nell'acqua.","when you dip it and how long you hold it in the water."
+handwork.tutorial.do.grindstone,"Premi il segno che compare prima che la barra si vuoti.","Press the sign shown before the bar runs out."
+handwork.tutorial.quality.grindstone,"segni giusti e svelti: uno sbagliato o in ritardo è fuori.","right and quick signs: a wrong or late one is off."
+handwork.tutorial.do.rivets,"Premi il segno che compare prima che la barra si vuoti.","Press the sign shown before the bar runs out."
+handwork.tutorial.quality.rivets,"segni giusti e svelti: uno sbagliato o in ritardo è fuori.","right and quick signs: a wrong or late one is off."
+handwork.tutorial.do.string,"Premi il segno che compare prima che la barra si vuoti.","Press the sign shown before the bar runs out."
+handwork.tutorial.quality.string,"segni giusti e svelti: uno sbagliato o in ritardo è fuori.","right and quick signs: a wrong or late one is off."
+handwork.tutorial.do.grind,"A ogni battito, quando l'anello tocca il segno: un colpo di pestello per pressione.","On every beat, when the ring meets the mark: one stroke of the pestle per press."
+handwork.tutorial.quality.grind,"i battiti a tempo: sul segno è perfetto, vicino è buono.","beats on time: on the mark is perfect, close is good."
+handwork.tutorial.do.brew,"Gira e basta: il fuoco va da sé. Piano col fuoco dolce, svelto col forte: la lancetta nella fascia.","Just turn: the fire keeps itself. Slow with a gentle fire, fast with a strong one: the needle in the band."
+handwork.tutorial.quality.brew,"il tempo con la mescolata nella fascia del fuoco di ogni stadio.","the time stirring in the band of each stage's fire."
+handwork.tutorial.do.distill,"Quando le gocce diventano limpide e di nuovo quando tornano torbide; poi tienilo premuto e lascia alla linea della boccetta.","When the drops run clear and again when they turn cloudy; then hold it and let go at the flask's line."
+handwork.tutorial.quality.distill,"i due tagli a tempo e la boccetta piena fino alla linea.","both cuts on time and the flask filled up to the line."
 building.title,Costruisci sul lotto,Build on the plot
 building.job,Per chi fa il {job},For the {job}
 building.cost_item,{item} {have}/{need},{item} {have}/{need}
@@ -651,6 +677,8 @@ controls.action.quick_left,Scorciatoia a sinistra (rombo),Left quick slot (diamo
 controls.action.draw_weapon,Estrai e riponi l'arma,Draw and sheathe the weapon
 controls.action.ability_1,Abilità 1 (al controller: LB tenuto + X),Ability 1 (on the controller: hold LB + X)
 controls.action.ability_2,Abilità 2 (al controller: LB tenuto + Y),Ability 2 (on the controller: hold LB + Y)
+controls.action.ability_3,Abilità 3 (al controller: LB tenuto + A),Ability 3 (on the controller: hold LB + A)
+controls.action.ability_4,Abilità 4 (al controller: LB tenuto + B),Ability 4 (on the controller: hold LB + B)
 hud.health,{current}/{max},{current}/{max}
 hud.companion_away,{name} · {distance} m,{name} · {distance} m
 hud.knockout.time,KO · ancora {seconds} s,Knocked out · {seconds} s left
@@ -890,3 +918,97 @@ dialogue.hint,"Scegli con le frecce o la croce e premi Invio o A, o fai clic · 
 error.dialogue_none,Non ha niente da dire.,They have nothing to say.
 error.dialogue_unknown_node,Il dialogo si è perso.,The conversation got lost.
 error.dialogue_choice_unavailable,Adesso non si può dire.,That can't be said right now.
+item.rusty_nail.name,Chiodo arrugginito,Rusty nail
+item.rusty_nail.desc,Un chiodo storto e rosso di ruggine.,"A bent nail, red with rust."
+item.bone_fragment.name,Frammento d'osso,Bone fragment
+item.bone_fragment.desc,Un pezzetto d'osso rosicchiato.,A gnawed little piece of bone.
+item.cracked_bottle.name,Bottiglia incrinata,Cracked bottle
+item.cracked_bottle.desc,Vetro verdastro con una crepa: non tiene più niente.,Greenish glass with a crack: it holds nothing now.
+item.frayed_rope.name,Corda sfilacciata,Frayed rope
+item.frayed_rope.desc,Un tratto di corda che si sfila a guardarla.,A length of rope that comes apart when you look at it.
+item.moldy_bread.name,Pane ammuffito,Moldy bread
+item.moldy_bread.desc,Duro come un sasso e verde di muffa.,Hard as a stone and green with mold.
+item.chipped_pottery.name,Coccio dipinto,Painted shard
+item.chipped_pottery.desc,Un pezzo di vaso con un disegno quasi sparito.,A piece of pot with a drawing almost gone.
+item.tattered_cloth.name,Straccio,Tattered cloth
+item.tattered_cloth.desc,Stoffa bucata che non copre più nessuno.,Holed cloth that covers no one anymore.
+item.dull_button.name,Bottone opaco,Dull button
+item.dull_button.desc,Un bottone di metallo senza più lucentezza.,A metal button that has lost its shine.
+item.rat_tail.name,Coda di ratto,Rat tail
+item.rat_tail.desc,Meglio non chiedersi perché qualcuno la compri.,Better not ask why anyone buys it.
+item.stub_candle.name,Moccolo di candela,Candle stub
+item.stub_candle.desc,Un mozzicone di cera annerito dal fumo.,A stub of wax blackened by smoke.
+item.leather_roll.name,Rotolo di cuoio,Roll of leather
+item.leather_roll.desc,"Cuoio grezzo, buono per chi lavora le cinghie.","Raw leather, good for whoever makes straps."
+item.wax_seal.name,Sigillo di cera,Wax seal
+item.wax_seal.desc,Un sigillo con uno stemma che nessuno riconosce più.,A seal with a crest nobody recognizes anymore.
+item.lantern_oil.name,Olio da lanterna,Lantern oil
+item.lantern_oil.desc,Una fiala di olio chiaro: brucia a lungo.,A vial of clear oil: it burns for a long time.
+item.silk_spool.name,Rocchetto di seta,Silk spool
+item.silk_spool.desc,"Filo fine e resistente, raro da queste parti.","Fine, strong thread, rare around here."
+item.iron_ingot.name,Lingotto di ferro,Iron ingot
+item.iron_ingot.desc,Ferro già fuso e battuto: il fabbro lo paga bene.,Iron already smelted and beaten: the smith pays well.
+item.bronze_figurine.name,Statuina di bronzo,Bronze figurine
+item.bronze_figurine.desc,"Un piccolo guerriero di bronzo, con un braccio storto.","A small bronze warrior, with one arm bent."
+item.spice_pouch.name,Sacchetto di spezie,Spice pouch
+item.spice_pouch.desc,"Profuma ancora, nonostante il buio.","It still smells sweet, despite the dark."
+item.old_map.name,Mappa sbiadita,Faded map
+item.old_map.desc,Una mappa di posti che forse non esistono più.,A map of places that may no longer exist.
+item.silver_spoon.name,Cucchiaio d'argento,Silver spoon
+item.silver_spoon.desc,"Argento vero, con le iniziali di qualcuno.","Real silver, with someone's initials."
+item.crystal_shard.name,Scheggia di cristallo,Crystal shard
+item.crystal_shard.desc,Una scheggia che cattura la luce e la tiene un po'.,A shard that catches the light and keeps it a while.
+item.silver_ring.name,Anello d'argento,Silver ring
+item.silver_ring.desc,"Un anello sottile, d'argento lucido.",A thin ring of polished silver.
+item.amber_pendant.name,Ciondolo d'ambra,Amber pendant
+item.amber_pendant.desc,Un'ambra con dentro un insetto di un'altra età.,Amber with an insect from another age inside.
+item.jade_idol.name,Idolo di giada,Jade idol
+item.jade_idol.desc,"Un idolo verde, freddo e pesante.","A green idol, cold and heavy."
+item.golden_goblet.name,Calice dorato,Golden goblet
+item.golden_goblet.desc,Un calice d'oro con l'orlo ammaccato.,A golden goblet with a dented rim.
+item.sapphire.name,Zaffiro,Sapphire
+item.sapphire.desc,"Una pietra blu intenso, tagliata a regola.","A deep blue stone, well cut."
+item.ruby.name,Rubino,Ruby
+item.ruby.desc,Una pietra rossa che sembra accesa dall'interno.,A red stone that seems lit from within.
+item.gold_bar.name,Barra d'oro,Gold bar
+item.gold_bar.desc,Una barretta d'oro col marchio di una zecca antica.,A small gold bar stamped by an ancient mint.
+item.ancient_crown.name,Corona antica,Ancient crown
+item.ancient_crown.desc,Una corona di re dimenticati: vale più di tutto il resto.,A crown of forgotten kings: worth more than all the rest.
+item.iron_dagger.name,Pugnale di ferro,Iron dagger
+item.iron_dagger.desc,Corto e veloce da estrarre; per chi combatte da vicino.,Short and quick to draw; for those who fight up close.
+item.wooden_club.name,Clava di legno,Wooden club
+item.wooden_club.desc,Un tronco squadrato con un'impugnatura: rozza ma colpisce.,"A squared log with a grip: crude, but it hits."
+item.padded_cap.name,Berretto imbottito,Padded cap
+item.padded_cap.desc,Stoffa e crine: attutisce appena i colpi; lo indossa chiunque.,Cloth and horsehair: it barely softens blows; anyone can wear it.
+item.cloth_gloves.name,Guanti di stoffa,Cloth gloves
+item.cloth_gloves.desc,Guanti spessi e rattoppati; li indossa chiunque.,"Thick, patched gloves; anyone can wear them."
+item.wooden_buckler.name,Brocchiero di legno,Wooden buckler
+item.wooden_buckler.desc,Un piccolo scudo di assi inchiodate.,A small shield of nailed planks.
+item.bone_charm.name,Talismano d'osso,Bone charm
+item.bone_charm.desc,"Un dente forato su uno spago: porta fortuna, dicono.","A pierced tooth on a string: lucky, they say."
+class_tree.title,Albero della classe,Class tree
+class_tree.points,Punti non spesi: {points},Unspent points: {points}
+class_tree.parent,Eredita i potenziamenti di: {class},Inherits the upgrades of: {class}
+class_tree.cost,Costo: {points} punti,Cost: {points} points
+class_tree.tile_cost,{points} punti,{points} points
+class_tree.requires,Richiede: {nodes},Requires: {nodes}
+class_tree.requires_none,Nessun requisito,No requirements
+class_tree.unlock,Sblocca ({points} punti),Unlock ({points} points)
+class_tree.unlocked,{node}: sbloccato,{node}: unlocked
+class_tree.state.unlocked,Sbloccato,Unlocked
+class_tree.state.available,Disponibile,Available
+class_tree.state.locked,Bloccato,Locked
+class_tree.close,Chiudi,Close
+class_tree.empty,Questa classe non ha ancora un albero,This class has no tree yet
+class_tree.hint,"Scegli un nodo e conferma con «Sblocca»; LB/RB cambiano classe","Pick a node and confirm with «Unlock»; LB/RB switch class"
+interaction.class_tree,Albero della classe,Class tree
+debug.console.about.class_tree,apre l'albero della classe (fuori dal dungeon),opens the class tree (outside the dungeon)
+debug.console.done.class_tree,Albero della classe aperto,Class tree opened
+debug.console.class_tree.dungeon,Nel dungeon l'albero della classe non si apre,The class tree does not open in the dungeon
+class_loadout.title,Posti della run,Run slots
+class_loadout.hint,"Scegli un posto, poi un'abilità","Pick a slot, then an ability"
+class_loadout.clear,Svuota,Clear
+class_loadout.empty,vuoto,empty
+error.class_loadout_unknown_slot,Questo posto non c'è,This slot does not exist
+error.class_loadout_not_unlocked,Abilità non ancora sbloccata,Ability not unlocked yet
+error.class_loadout_not_in_network,In gruppo i posti li sceglie per ora solo chi ospita,In a group only the host can choose slots for now

@@ -15,8 +15,8 @@ public class ClassTreeSaveTests
     // Le classi del personaggio del campione v19, dopo «"class": "warrior", ».
     private const string Standing = "\"points\": 2, \"unlocked\": [ { \"node\": \"tough_skin\", \"cost\": 1 } ]";
 
-    // Le stesse del campione v22, dopo la migrazione di SNZ-348: 2 punti dai livelli e il nodo dell'abilità che il guerriero aveva.
-    private const string Standing22 = "\"points\": 4, \"unlocked\": [ { \"node\": \"tough_skin\", \"cost\": 1 }, { \"node\": \"warrior_leap\", \"cost\": 3 } ]";
+    // Le stesse del campione v23, dopo la migrazione di SNZ-348: 2 punti dai livelli e il nodo dell'abilità che il guerriero aveva.
+    private const string Standing23 = "\"points\": 4, \"unlocked\": [ { \"node\": \"tough_skin\", \"cost\": 1 }, { \"node\": \"warrior_leap\", \"cost\": 3 } ]";
 
     private static string SampleText(int version) =>
         File.ReadAllText(Path.Combine(RepositoryPaths.Root, "core", "Sanzen.Core.Tests", "Save", "Campioni", $"campaign.v{version}.json"));
@@ -42,7 +42,7 @@ public class ClassTreeSaveTests
     {
         var campaign = Read(SampleText(version));
 
-        // SNZ-348: la migrazione dalla 21 dà alla classe del personaggio i punti dei suoi livelli e il nodo dell'abilità che aveva; niente altro.
+        // SNZ-348: la migrazione dalla 22 dà alla classe del personaggio i punti dei suoi livelli e il nodo dell'abilità che aveva; niente altro.
         Assert.Equal(CampaignSchema.CurrentVersion, campaign.SchemaVersion);
         Assert.NotEmpty(campaign.Characters);
         Assert.All(campaign.Characters, character => Assert.All(character.Classes!, standing =>
@@ -108,8 +108,8 @@ public class ClassTreeSaveTests
     [InlineData("\"points\": 2, \"unlocked\": [ { \"node\": \"tough_skin\", \"cost\": 1 }, { \"node\": \"tough_skin\", \"cost\": 1 } ]")]
     public void ABrokenStanding_IsUnreadable(string standing)
     {
-        var text = SampleText(22).Replace(Standing22, standing, StringComparison.Ordinal);
-        Assert.NotEqual(SampleText(22), text);
+        var text = SampleText(23).Replace(Standing23, standing, StringComparison.Ordinal);
+        Assert.NotEqual(SampleText(23), text);
 
         Assert.False(CampaignCodec.Read(text, SaveTestContent.Load()).IsSuccess);
     }
@@ -119,9 +119,9 @@ public class ClassTreeSaveTests
     [Fact]
     public void ANodeTheTreeNoLongerHas_IsRemovedAndRefunded_WithALogLine()
     {
-        var text = SampleText(22).Replace(Standing22,
+        var text = SampleText(23).Replace(Standing23,
             "\"points\": 2, \"unlocked\": [ { \"node\": \"tough_skin\", \"cost\": 1 }, { \"node\": \"old_rage\", \"cost\": 3 } ]", StringComparison.Ordinal);
-        Assert.NotEqual(SampleText(22), text);
+        Assert.NotEqual(SampleText(23), text);
         var lines = new List<string>();
 
         var read = CampaignCodec.Read(text, SaveTestContent.Load(), lines.Add);

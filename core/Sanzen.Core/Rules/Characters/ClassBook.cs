@@ -26,9 +26,9 @@ public sealed class ClassBook : IEquatable<ClassBook>
     /// <summary>Nessuna classe con punti o nodi: il personaggio appena creato.</summary>
     public static ClassBook Empty { get; } = new([]);
 
-    /// <summary>Le classi che hanno punti o nodi, in ordine di ID (così il salvataggio è sempre lo stesso).</summary>
+    /// <summary>Le classi che hanno punti, nodi o, dalla SNZ-351, una scelta dei posti, in ordine di ID (così il salvataggio è sempre lo stesso).</summary>
     public IReadOnlyList<KeyValuePair<ClassId, ClassStanding>> Standings =>
-        [.. _standings.Where(pair => pair.Value.Points > 0 || pair.Value.Unlocked.Count > 0).OrderBy(pair => pair.Key.Value, StringComparer.Ordinal)];
+        [.. _standings.Where(pair => pair.Value.Points > 0 || pair.Value.Unlocked.Count > 0 || pair.Value.Slots is not null).OrderBy(pair => pair.Key.Value, StringComparer.Ordinal)];
 
     /// <summary>Come sta il personaggio con <paramref name="characterClass"/>; <see cref="ClassStanding.None"/> se non l'ha mai usata. Non alloca niente.</summary>
     public ClassStanding Of(ClassId characterClass) => _standings.TryGetValue(characterClass, out var standing) ? standing : ClassStanding.None;

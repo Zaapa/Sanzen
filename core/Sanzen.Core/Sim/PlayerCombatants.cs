@@ -39,31 +39,33 @@ public static class PlayerCombatants
             Stamina = stamina,
             Guard = characterClass.Guard is { } guard && stamina is not null ? new ShieldGuard(guard, stamina) : null,
         };
-        Refresh(combatant, equipment, characterClass, classes, classOf);
+        Refresh(combatant, equipment, characterClass, classes, classOf, parameters.Combat.AbilitySlots);
         combatant.Health.Restore(combatant.Health.Max);
         return combatant;
     }
 
     /// <summary>
     /// L'equipaggiamento e i potenziamenti sbloccati nell'albero di <paramref name="runClass"/> (SNZ-345: solo di quella classe; senza classe o
-    /// senza libro, nessuno) nelle fonti del personaggio, e nei posti le abilità di <paramref name="runClass"/> che il libro ha sbloccato
-    /// (SNZ-348: un nodo sbloccato durante la partita la mette nel suo posto al passo dopo). Si chiama a ogni passo: se sono quelli di prima non
-    /// fa niente.
+    /// senza libro, nessuno) nelle fonti del personaggio. Con <paramref name="abilitySlots"/> (<c>combat.abilitySlots</c>), anche i posti delle
+    /// abilità come li dice la configurazione di <paramref name="runClass"/> (SNZ-351, <see cref="ClassLoadouts"/>), con le sole abilità sbloccate
+    /// (SNZ-348): un cambio fatto alla gilda, o un nodo sbloccato durante la partita, vale dal passo dopo. Si chiama a ogni passo: se sono quelli
+    /// di prima non fa niente.
     /// </summary>
-    public static void Refresh(Combatant combatant, EquipmentBonus equipment, ClassDef? runClass = null, ClassBook? classes = null, Func<ClassId, ClassDef?>? classOf = null)
+    public static void Refresh(Combatant combatant, EquipmentBonus equipment, ClassDef? runClass = null, ClassBook? classes = null, Func<ClassId, ClassDef?>? classOf = null, int? abilitySlots = null)
     {
         ArgumentNullException.ThrowIfNull(combatant);
         combatant.Stats.KeepSource(ModifierSources.Equipment,
             (StatId.Damage, ModifierKind.Add, equipment.Damage),
             (StatId.DamageReduction, ModifierKind.Add, equipment.DamageReduction));
-        var tree = default(ClassTreeBonus);
-        if (runClass is not null)
+        if (runClass is not null && abilitySlots is { } count)
         {
-            SlotUnlocked(combatant, runClass, classes ?? ClassBook.Empty);
-            if (classes is not null)
-            {
-                ClassTrees.AddModifiers(classes, runClass, classOf, ref tree);
-            }
+            Arrange(combatant.Abilities, classes ?? ClassBook.Empty, runClass, count);
+        }
+
+        var tree = default(ClassTreeBonus);
+        if (runClass is not null && classes is not null)
+        {
+            ClassTrees.AddModifiers(classes, runClass, classOf, ref tree);
         }
 
         combatant.Stats.KeepSource(ModifierSources.ClassTree,
@@ -75,15 +77,24 @@ public static class PlayerCombatants
             (StatId.DamageReduction, ModifierKind.Multiply, tree.DamageReductionMultiply));
     }
 
-    // SNZ-348: ogni abilità della classe nel suo posto, se è sbloccata e non c'è già; una che non lo è lascia il posto vuoto.
-    private static void SlotUnlocked(Combatant combatant, ClassDef runClass, ClassBook classes)
+    // SNZ-351: i posti come li dice la configurazione della classe, toccati solo dove cambiano. Oltre i posti dei dati, vuoti. Non alloca niente.
+    private static void Arrange(AbilitySlots slots, ClassBook book, ClassDef runClass, int slotCount)
     {
-        for (var index = 0; index < runClass.Abilities.Count; index++)
+        for (var slot = 0; slot < Math.Max(slotCount, ClassDef.AbilitySlotCount); slot++)
         {
-            var ability = runClass.Abilities[index];
-            if (combatant.Abilities.InSlot(index) != ability && ClassTrees.IsAbilityUnlocked(classes, runClass, ability))
+            var wanted = slot < slotCount ? ClassLoadouts.InSlot(book, runClass, slot) : null;
+            if (slots.InSlot(slot) == wanted)
             {
-                combatant.Abilities.SlotAt(index, ability);
+                continue;
+            }
+
+            if (wanted is { } ability)
+            {
+                slots.SlotAt(slot, ability);
+            }
+            else
+            {
+                slots.ClearSlot(slot);
             }
         }
     }

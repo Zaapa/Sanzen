@@ -15,7 +15,7 @@ namespace Sanzen.Core.Rules.Crafting;
 /// e così anche fra il mantice e la colata), e dopo <see cref="HandworkPlayState.Over"/> si passa alla prossima con <see cref="Next"/>. I gesti che vedono gli altri si
 /// prendono in ordine con <see cref="TryTakeGesture"/>. Niente allocazioni a ogni passo: solo all'inizio e alla fine di una fase.</para>
 /// <para>SNZ-284, il Laboratorio (MINIGIOCO_ALCHIMISTA §3): il mortaio (<see cref="HandworkMoment.Beat"/>, poi il versamento da solo,
-/// <see cref="HandworkMoment.Tip"/>), il calderone (<see cref="HandworkMoment.Brew"/>: Lavora e la mescolata, <see cref="Stir"/> e
+/// <see cref="HandworkMoment.Tip"/>), il calderone (<see cref="HandworkMoment.Brew"/>: dalla SNZ-377 solo la mescolata, <see cref="Stir"/> e
 /// <see cref="StirKey"/>) e l'alambicco (<see cref="HandworkMoment.Drip"/>, l'avviso, <see cref="HandworkMoment.Fill"/>).</para>
 /// </summary>
 public sealed class HandworkPlay
@@ -34,6 +34,7 @@ public sealed class HandworkPlay
     private readonly HandworkHit[] _gestureHits = new HandworkHit[GestureRoom];
     private int _gestureFirst;
     private int _gestureCount;
+    private readonly List<int> _scores = [];
     private List<HandworkHit> _hits = [];
     private IReadOnlyList<SequenceSign> _signs = [];
     private SmeltBellows? _bellows;
@@ -41,6 +42,7 @@ public sealed class HandworkPlay
     private double _stirRate;
     private double _stirPending;
     private int _stirKey = -1;
+    private double _stirTurns;
     private double _headSeconds;
     private bool _startCut;
     private bool _endCut;
@@ -62,6 +64,12 @@ public sealed class HandworkPlay
 
     /// <summary>La ricetta.</summary>
     public RecipeDef Recipe { get; }
+
+    /// <summary>I punteggi delle fasi finite, nell'ordine della ricetta (SNZ-377): quelli che calcola anche chi decide.</summary>
+    public IReadOnlyList<int> Scores => _scores;
+
+    /// <summary>La qualità del lavoro fin qui, da 0 a 100 (<see cref="HandworkRules.QualityOf"/>); <c>null</c> prima della fine della prima fase.</summary>
+    public int? Quality => _rules.QualityOf(Recipe.Handwork!, _scores);
 
     /// <summary>Quante fasi ha il lavoro.</summary>
     public int PhaseCount => _phases.Count;
@@ -119,6 +127,9 @@ public sealed class HandworkPlay
 
     /// <summary>Com'è la mescolata rispetto alla sua fascia; fuori dal calderone, troppo piano.</summary>
     public BrewStir StirState => _cauldron is { } cauldron && Phase is BrewPhaseDef ? cauldron.StirOf(StirRate) : BrewStir.Slow;
+
+    /// <summary>La mescolata giusta dello stadio del calderone, [da, a] giri al secondo (SNZ-377: segue il fuoco); fuori dal calderone, vuota.</summary>
+    public IReadOnlyList<double> StirBand => _cauldron is { } cauldron && Phase is BrewPhaseDef ? cauldron.StirBand : [];
 
     /// <summary>Quanto manca al battito dopo del pestello, in parti della cadenza: 1 appena dopo un battito, 0 quando tocca; 1 fuori dal mortaio.</summary>
     public double BeatLeft
@@ -274,7 +285,7 @@ public sealed class HandworkPlay
                 break;
             case BrewPhaseDef brew:
                 _cauldron = _rules.NewCauldron(brew);
-                (_stirRate, _stirPending, _stirKey) = (0, 0, -1);
+                (_stirRate, _stirPending, _stirKey, _stirTurns) = (0, 0, -1, 0);
                 break;
             case DistillPhaseDef:
                 (_headSeconds, _startCut, _endCut) = (_rules.HeadSecondsOf(_seed), false, false);
@@ -347,15 +358,6 @@ public sealed class HandworkPlay
                 break;
             case HandworkMoment.Beat:
                 PressBeat();
-                break;
-            case HandworkMoment.Brew:
-                _cauldron!.Press();
-                Show(HandworkGesture.Bellows, _cauldron.State switch
-                {
-                    BellowsHeat.Right => HandworkHit.Perfect,
-                    BellowsHeat.Cold => HandworkHit.Good,
-                    _ => HandworkHit.Miss,
-                });
                 break;
             case HandworkMoment.Drip:
                 PressCut();
@@ -436,7 +438,7 @@ public sealed class HandworkPlay
 
         PhaseIndex++;
         (Moment, _seconds, _held, _isHolding, LastHit) = (HandworkMoment.None, 0, 0, false, null);
-        (_stirRate, _stirPending, _stirKey) = (0, 0, -1);
+        (_stirRate, _stirPending, _stirKey, _stirTurns) = (0, 0, -1, 0);
         _hits = [];
         State = PhaseIndex < _phases.Count ? HandworkPlayState.Ready : HandworkPlayState.Done;
     }
@@ -661,6 +663,7 @@ public sealed class HandworkPlay
         var smooth = _numbers.Brew.StirSmoothSeconds;
         var used = Math.Max(0, Math.Min(seconds, (cauldron.StageCount * _numbers.Brew.StageSeconds) - cauldron.ElapsedSeconds));
         _stirRate += _stirPending / smooth;
+        TurnGestures(_stirPending, cauldron);
         _stirPending = 0;
         cauldron.Advance(used, StirRate);
         _stirRate *= Math.Exp(-used / smooth);
@@ -671,6 +674,23 @@ public sealed class HandworkPlay
         }
 
         return seconds - used;
+    }
+
+    // SNZ-377: un giro di mescolata, in un verso o nell'altro, è un gesto (il mestolo che gira, anche per chi guarda), com'è andato secondo la
+    // mescolata di quel momento: un giro senza il giocatore che gira non c'è.
+    private void TurnGestures(double turns, BrewCauldron cauldron)
+    {
+        _stirTurns += Math.Abs(turns);
+        while (_stirTurns >= 1)
+        {
+            _stirTurns -= 1;
+            Show(HandworkGesture.Bellows, cauldron.StirOf(StirRate) switch
+            {
+                BrewStir.Right => HandworkHit.Perfect,
+                BrewStir.Slow => HandworkHit.Good,
+                _ => HandworkHit.Miss,
+            });
+        }
     }
 
     // L'alambicco: il taglio d'inizio non fatto alla fine del cuore è fuori; quello di fine non fatto entro cutTimeout dalla fine del cuore è
@@ -799,6 +819,7 @@ public sealed class HandworkPlay
     private void End(double seconds, double stirSeconds = 0)
     {
         Report = new HandworkPhaseReport([.. _hits], seconds, stirSeconds);
+        _scores.Add(Phase is { } phase ? _rules.ScoreOf(phase, Report) ?? 0 : 0);
         (State, Moment, _goodHits) = (HandworkPlayState.Over, HandworkMoment.None, 0);
         if (Phase is SequencePhaseDef)
         {

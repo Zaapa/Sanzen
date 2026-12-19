@@ -419,7 +419,7 @@ public class GameParametersTests
         var handwork = crafting.Handwork;
         Assert.Equal(new HandworkGrindParameters(0.8, 0.08, 0.18, 1.0, 3, 1), handwork.Grind);
         var brew = handwork.Brew;
-        Assert.Equal((14.0, 0.10, 0.12, 0.5, 2), (brew.StageSeconds, brew.HeatPerPress, brew.HeatLossPerSecond, brew.HeatShare, brew.Weight));
+        Assert.Equal((14.0, 0.10, 0.12, 0.0, 2), (brew.StageSeconds, brew.HeatPerPress, brew.HeatLossPerSecond, brew.HeatShare, brew.Weight));
         Assert.Equal([0.30, 0.50], brew.Bands.Low);
         Assert.Equal([0.50, 0.70], brew.Bands.Medium);
         Assert.Equal([0.70, 0.90], brew.Bands.High);
@@ -808,5 +808,26 @@ public class GameParametersTests
         var error = Assert.Single(LoadErrors(TestParameters.Valid.Replace("0.75", "-0.1", StringComparison.Ordinal)));
 
         Assert.Equal((Parameters, "combat.remoteReachTolerance", ContentErrorCodes.OutOfRange), (error.File, error.Field, error.Code));
+    }
+
+    // SNZ-351: i posti delle abilità della run, nei dati finché la persona non conferma la proposta E1 di SNZ-381; al più quanti sono i comandi.
+    [Fact]
+    public void Load_ReadsTheAbilitySlots()
+    {
+        Assert.Equal(4, LoadParameters(TestParameters.Valid).Combat.AbilitySlots);
+
+        var real = ContentLoader.Load(new DirectoryContentSource(RepositoryPaths.GameData));
+        Assert.True(real.IsSuccess, string.Join("\n", real.Errors));
+        Assert.Equal(4, real.Value.Parameters.Combat.AbilitySlots);
+    }
+
+    [Theory]
+    [InlineData("\"abilitySlots\": 0")]
+    [InlineData("\"abilitySlots\": 5")]
+    public void Load_AbilitySlotsOutsideTheCommands_IsAnErrorNamingItsPath(string wrong)
+    {
+        var error = Assert.Single(LoadErrors(TestParameters.Valid.Replace("\"abilitySlots\": 4", wrong, StringComparison.Ordinal)));
+
+        Assert.Equal((Parameters, "combat.abilitySlots", ContentErrorCodes.OutOfRange), (error.File, error.Field, error.Code));
     }
 }

@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://c0xu6gt5rl2yx"
+path="res://.godot/imported/amb_bab_mosaico_fascia.bbmodel-1c7ea444480ac365e37d270df99a4be4.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bab_mosaico_fascia.bbmodel"
+dest_files=["res://.godot/imported/amb_bab_mosaico_fascia.bbmodel-1c7ea444480ac365e37d270df99a4be4.scn"]
+
+[params]
+

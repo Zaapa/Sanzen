@@ -70,12 +70,14 @@ public static class GameComposition
     /// <param name="openPlot">Apre la schermata della costruzione su un lotto (SNZ-26); senza, il lotto invita e non apre niente.</param>
     /// <param name="gathering">I nodi di risorse e i distruttibili di questo PC (SNZ-34); senza, un elenco suo, che nessuno decide.</param>
     /// <param name="talk">Apre il dialogo di un NPC (SNZ-308) e dice se l'ha aperto; senza, parlarci non apre niente.</param>
-    public static InteractionCatalog Interactions(ContentDb content, Action<StructureId>? openStructure = null, Action<string>? openPlot = null, GatheringBoard? gathering = null, Func<string, bool>? talk = null)
+    /// <param name="openClassTree">Apre la schermata dell'albero della classe, alla gilda (SNZ-351); senza, il posto invita e non apre niente.</param>
+    public static InteractionCatalog Interactions(ContentDb content, Action<StructureId>? openStructure = null, Action<string>? openPlot = null, GatheringBoard? gathering = null, Func<string, bool>? talk = null, Action? openClassTree = null)
     {
         var catalog = new InteractionCatalog((float)content.Parameters.Interaction.Reach)
             .Register(new MerchantInteraction(content, talk))
             .Register(new StructureInteraction(content, openStructure ?? (_ => { })))
-            .Register(new PlotInteraction(openPlot ?? (_ => { })));
+            .Register(new PlotInteraction(openPlot ?? (_ => { })))
+            .Register(new ClassTreeInteraction(openClassTree ?? (() => { })));
         foreach (var interaction in GatheringInteraction.All(content, gathering ?? new GatheringBoard()))
         {
             catalog.Register(interaction);

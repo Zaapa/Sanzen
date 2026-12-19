@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://c2jy4sjwkdbmc"
+path="res://.godot/imported/amb_bab_rampicante_corto.bbmodel-2137ec2a74d4033976ea75dc574cca3d.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bab_rampicante_corto.bbmodel"
+dest_files=["res://.godot/imported/amb_bab_rampicante_corto.bbmodel-2137ec2a74d4033976ea75dc574cca3d.scn"]
+
+[params]
+

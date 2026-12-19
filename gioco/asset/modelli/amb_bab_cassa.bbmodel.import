@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://b0nf5cw4fgmu3"
+path="res://.godot/imported/amb_bab_cassa.bbmodel-153bb24418b04a90a6ab0c555850ec62.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bab_cassa.bbmodel"
+dest_files=["res://.godot/imported/amb_bab_cassa.bbmodel-153bb24418b04a90a6ab0c555850ec62.scn"]
+
+[params]
+

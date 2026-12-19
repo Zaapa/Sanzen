@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bjp2ww5508sfj"
+path="res://.godot/imported/amb_bab_tenda_righe.bbmodel-24346cbff3a1b65f4e6502936a7545a5.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bab_tenda_righe.bbmodel"
+dest_files=["res://.godot/imported/amb_bab_tenda_righe.bbmodel-24346cbff3a1b65f4e6502936a7545a5.scn"]
+
+[params]
+

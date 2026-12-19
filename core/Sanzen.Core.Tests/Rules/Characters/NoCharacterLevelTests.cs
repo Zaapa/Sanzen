@@ -79,10 +79,25 @@ public class NoCharacterLevelTests
         Assert.Null(fresh.Abilities.InSlot(1));
         Assert.DoesNotContain(Leap, fresh.Abilities.Abilities);
 
-        PlayerCombatants.Refresh(fresh, EquipmentBonus.None, Fighter, ClassTrees.Unlock(points, Fighter, LeapNode).Value);
+        PlayerCombatants.Refresh(fresh, EquipmentBonus.None, Fighter, ClassTrees.Unlock(points, Fighter, LeapNode).Value, abilitySlots: parameters.Combat.AbilitySlots);
 
         Assert.Equal(Strike, fresh.Abilities.InSlot(0));
         Assert.Equal(Leap, fresh.Abilities.InSlot(1));
+    }
+
+    // Con la configurazione della classe (SNZ-351): l'abilità che aspetta il suo nodo non si offre e non si sceglie, finché il nodo non c'è.
+    [Fact]
+    public void TheLoadout_OffersTheAbilityOfANode_OnlyOnceTheNodeIsUnlocked()
+    {
+        var slots = CombatTestContent.Content.Parameters.Combat.AbilitySlots;
+        var points = ClassTrees.AddPoints(ClassBook.Empty, Fighter.Id, 3);
+        var unlocked = ClassTrees.Unlock(points, Fighter, LeapNode).Value;
+
+        Assert.Equal([Strike], ClassLoadouts.Available(points, Fighter));
+        Assert.Null(ClassLoadouts.InSlot(points, Fighter, 1));
+        Assert.Equal(ClassLoadoutErrorCodes.NotUnlocked, ClassLoadouts.Assign(points, Fighter, 0, Leap, slots).Errors[0].Code);
+        Assert.Equal([Strike, Leap], ClassLoadouts.Available(unlocked, Fighter));
+        Assert.Equal(Leap, ClassLoadouts.InSlot(unlocked, Fighter, 1));
     }
 
     [Fact]

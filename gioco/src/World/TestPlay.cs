@@ -673,7 +673,8 @@ public partial class TestPlay : Node3D
             Player.Animator.ShowHealth(health, most);
             // SNZ-345: anche i potenziamenti sbloccati nell'albero della classe con cui gioca.
             var progress = play.Simulation.State.Progression.ProgressOf(play.CharacterId);
-            PlayerCombatants.Refresh(combatant, _itemRules.BonusOf(carried.Equipment), carried.CharacterClass, progress.Book, ClassOf(play.Simulation.Content));
+            PlayerCombatants.Refresh(combatant, _itemRules.BonusOf(carried.Equipment), carried.CharacterClass, progress.Book, ClassOf(play.Simulation.Content),
+                play.Simulation.Content.Parameters.Combat.AbilitySlots);
         }
     }
 

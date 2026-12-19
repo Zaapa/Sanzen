@@ -2156,7 +2156,11 @@ Le regole della sintassi:
 - **`marcatori`**: `uscita nord|sud|est|ovest <x> <strato> <z> [larga <celle>]` (2 celle se non è scritto, dalla prima verso
   est o verso sud), `luce <x> <strato> <z> <forza> <portata> [ombra]` (una luce senza pezzo), e col solo posto `inizio`,
   `portale`, `ingresso_dungeon`, `nemico`, `bottino`, `distruttibile`, `nodo_minerale`, `nodo_erba`, `lotto`, `letto`, `baule`,
-  `grande_cassa` (SNZ-254, qui sotto);
+  `grande_cassa` (SNZ-254, qui sotto), `albero_classe` (SNZ-351: alla gilda, con E apre la schermata dell'albero della classe; nelle stanze
+  del dungeon non offre niente, `PlaceUse.Offers`; nella stessa schermata, sotto l'albero, la configurazione della classe: le abilità
+  sbloccate, `Rules/Characters/ClassLoadouts`, nei posti della run, quanti ne dice `combat.abilitySlots`, coi comandi `ability_1`…`ability_4`,
+  R F T G e LB+X/Y/A/B; la scelta sta in `ClassStanding.Slots`, si salva per classe e l'HUD mostra quei posti; in rete per ora la cambia solo
+  chi decide, `MatchClasses.RequestSlot`);
   `punto <x> <strato> <z> <nome>` è un punto con un nome (SNZ-40), che un sistema cerca per nome; quelli della sala del boss hanno la
   loro parola (`BossPoints`, qui sotto): `boss <x> <strato> <z> [0|90|180|270]`, `rinforzo <x> <strato> <z>`,
   `chiusura <x> <strato> <z> [larga <celle>]` (sul bordo della stanza, col lato del bordo; 2 celle se non è scritto) e
@@ -2300,7 +2304,7 @@ combattente di `Sim/EnemyCombatants` (vita, danno, riduzione e abilità dello st
   rosso sta al posto dell'icona dell'attenzione. Quali e quanto è pieno l'arco li dice `Core/Rules/Combat/StatusDial` dagli stati del combattente (`CombatStatuses`, che
   sul client arrivano con `StatusUpdate`): l'arco si svuota dal tempo visto alla partenza (`Drain`), perché chi guarda sa solo quanto resta. Le disegna
   `UI/StatusPainter` (tipo di tema `StatusPainter`) con le icone di `asset/icone/abilita/stato_*.png`, o un tondo del colore dello stato finché mancano. Lo stesso
-  pittore mostra nell'HUD, sotto la vita di chi gioca, «protetto» quando un compagno lo protegge (non lo scudo che uno alza da sé). L'HUD ha a sinistra della vita le due
+  pittore mostra nell'HUD, sotto la vita di chi gioca, «protetto» quando un compagno lo protegge (non lo scudo che uno alza da sé). L'HUD ha subito sopra la vita, in una riga allineata a sinistra con lei che si nasconde con le barre (SNZ-379), le due
   abilità dei posti (`UI/CombatHud.Abilities`, tipi `HudAbilities` e `HudAbility…`): l'immagine di `asset/icone/abilita/<id>.png` (o un quadrato del colore
   dell'effetto), il tasto sotto, dal dispositivo usato per ultimo (col controller `hud.ability.chord`, «LB+X»), l'ombra della ricarica dal basso coi secondi, grigia
   se non partirebbe, il bordo arancio o azzurro sulla freccia incoccata (`Core/Rules/Combat/AbilityDial`); col dorsale tenuto le icone si ingrandiscono.
@@ -3022,6 +3026,9 @@ valore che non si riconosce, vuol dire «quello del livello», e un `level` che 
 versione 5, `quickBars`, facoltativo: per ogni personaggio che l'ha sistemato, `characterId` e i quattro `items` del rombo delle
 scorciatoie, su, destra, giù, sinistra, `null` per un posto vuoto; dalla SNZ-225, versione 6, `damageNumbers`: se si vedono i numeri del
 danno sopra nemici e alleati, `true` per chi viene dalla 5).
+Accanto, `tutorials.json` (SNZ-377, versione 1, con la stessa scrittura atomica e le stesse regole di versione): `hidden`, gli
+identificatori delle strutture il cui minigioco del lavoro a mano non mostra più la spiegazione prima di cominciare. Sta fuori da
+`settings.json` perché una build che lo conosce non ne cambi la versione: le altre build continuano a leggere le impostazioni.
 Schema (le liste sono array di oggetti):
 
 ```text
@@ -3031,8 +3038,8 @@ Campaign
   time: { gameDay: int, minuteOfDay: int, totalGameMinutes: long }        (SNZ-23)
   members:    [ { memberId, displayName } ]
   characters: [ { characterId, memberId, name, race, characterClass, job,
-                  coins, jobExperience,                                      (level ed experience fino alla versione 21: SNZ-348)
-                  classes: [ { class, points, unlocked: [ { node, cost } ] } ] (SNZ-345),
+                  coins, jobExperience,                                      (level ed experience fino alla versione 22: SNZ-348, v23)
+                  classes: [ { class, points, unlocked: [ { node, cost } ], slots: [abilityId|null] | null } ] (SNZ-345; slots SNZ-351, v22),
                   appearance: { skin, hair, hairDye, top, topDye, bottom, bottomDye, shoes, shoesDye, eyes, eyesDye, beard },
                   inventory: [ { x, y, item: ItemStack } ] (la griglia, SNZ-198),
                   equipment: { head, neck, chest, legs, hands, feet, weapon, offhand } (SNZ-209; prima { weapon, armor }),
@@ -3177,6 +3184,11 @@ sono uguali: `ClassBook` e `ClassStanding` si confrontano per valore, e nessun l
 rete decide l'ospite (`gioco/src/Net/MatchClasses`): il client chiede con `ClassNodeRequest`, l'ospite sblocca sulla crescita della sua simulazione, salva e
 risponde con `ClassNodeAnswer`; il libro nuovo viaggia in `ProgressUpdate.Classes` e, all'ingresso, in `NetCharacter.Classes` (`protocolVersion` 43). La prova
 di rete è in `test-gruppo` (`primo` chiede, l'ospite dà i punti e decide).
+**La versione 22 (SNZ-351)** aggiunge a ogni classe di un personaggio la sua configurazione, `classes[].slots: [abilityId | null]` o `null`
+(`Save/CampaignClassStanding`): le abilità scelte alla gilda per i posti della run, al più `ClassDef.AbilitySlotCount`; la migrazione dalla 21 la
+mette `null` (i posti sono le abilità della classe). Un'abilità che i dati o la classe non hanno più lascia il posto vuoto (`ClassLoadouts.InSlot`).
+La scelta non viaggia ancora in rete (`ClassBooks.ToNet`): su un client i posti sono quelli della classe.
+
 **La versione 21 (SNZ-347, ND-04)** aggiunge a ogni personaggio la sua run aperta nel dungeon, `run: { class, floors, kills, boss }` o `null`
 (`Save/CampaignClassRun`, D-90, RF-138): la classe con cui la run si fa e che cosa ha dato finora; la migrazione dalla 20 la mette `null`. Una classe che i
 dati non hanno o un numero negativo rendono la partita illeggibile. In memoria sta in `GameState.Runs` (`Rules/Characters/ClassRuns`, una run per
@@ -3204,8 +3216,8 @@ in un colpo (`MatchItems.DecideQuestTurnIn`): toglie quelli di una raccolta e me
 premio; ciò che non entra va a terra. La settimana è `DungeonFloorPlaces.Week`, la stessa del dungeon (fissa finché SNZ-41 non la dà dal reset);
 il livello di difficoltà, finché non c'è (RF-116), è il primo. Dalla console di prova: «bacheca», «prendi ‹annuncio›», «consegna ‹annuncio›». La
 prova di rete è `test-bacheca`.
-**La versione 22 (SNZ-348, ND-05)** toglie a ogni personaggio `level` ed `experience` (D-90: tutta la crescita è per i punti di classe). La migrazione
-dalla 21 (`Save/Migrations/CampaignV21ToV22`, D-96, PA-37 b) dà alla classe del personaggio (`characterClass`) 1 punto per ogni livello oltre il primo,
+**La versione 23 (SNZ-348, ND-05)** toglie a ogni personaggio `level` ed `experience` (D-90: tutta la crescita è per i punti di classe). La migrazione
+dalla 22 (`Save/Migrations/CampaignV22ToV23`, D-96, PA-37 b; dopo la 22 della SNZ-351) dà alla classe del personaggio (`characterClass`) 1 punto per ogni livello oltre il primo,
 accanto a quelli che aveva in `classes`; un livello sotto 1 rende la partita illeggibile, come prima. Le abilità che il personaggio aveva restano
 sbloccate: prima le aveva tutte dal livello 1, quindi i nodi dell'albero della sua classe che sbloccano un'abilità dei suoi posti entrano in `unlocked`,
 col costo dei dati come pagato e senza togliere punti. Quei nodi li sa solo chi conosce i dati: la lettura usa la catena di
@@ -3213,8 +3225,8 @@ col costo dei dati come pagato e senza togliere punti. Quei nodi li sa solo chi 
 esperienza (l'esperienza del job e le classi); `Progression`, `LevelBonus`, l'evento `CharacterLeveledUp`, la fonte `level` delle statistiche e
 `Combatant.ExperienceReward` non ci sono più, ed `EnemyKilled` non porta esperienza. Le statistiche del personaggio vengono dalla classe della run, dai
 potenziamenti del suo albero e dall'equipaggiamento (`Sim/PlayerCombatants`). Un'abilità dei posti della classe che un nodo del suo albero sblocca (effetto
-`ability`) sta nel suo posto solo col nodo sbloccato (`ClassTrees.IsAbilityUnlocked`; `AbilitySlots.SlotAt` lascia vuoto il posto prima); quella senza
-nodo, la prima, c'è da subito. In rete `NetCharacter` e `ProgressUpdate` non portano più livello ed esperienza (`protocolVersion` 47). Nei parametri
+`ability`) è sbloccata solo col nodo (`ClassTrees.IsAbilityUnlocked`): senza, la configurazione della classe non la offre e il posto senza scelta
+resta vuoto (`ClassLoadouts.IsAvailable` e `InSlot`, SNZ-351); quella senza nodo, la prima, c'è da subito. In rete `NetCharacter` e `ProgressUpdate` non portano più livello ed esperienza (`protocolVersion` 47). Nei parametri
 `progression` ha solo `shareRadius`.
 **La versione 3 (T-015)** aggiunge `equipment: { weapon, armor }` (due `ItemStack|null`; la
 migrazione dalla 2 li mette a `null`) e la lettura rifiuta una pila con `quantity` ≤ 0, una pila da più

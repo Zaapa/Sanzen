@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://e6belgch75le"
+path="res://.godot/imported/amb_bab_boccali.bbmodel-e5f0ade288515daab8a2942c553ea608.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bab_boccali.bbmodel"
+dest_files=["res://.godot/imported/amb_bab_boccali.bbmodel-e5f0ade288515daab8a2942c553ea608.scn"]
+
+[params]
+

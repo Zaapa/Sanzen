@@ -180,6 +180,7 @@ sopracciglia e baffi sono del modulo della faccia (sotto, «Facce»), sul `socke
 |---|---|---|---|
 | `blacksmith` | `blacksmith.tscn` (`blacksmith`) | 908 | Il fabbro della città: cinquant'anni, alto 1,69 m e largo 1,08, calvo, barba rossa a due trecce con qualche ciocca grigia, occhialoni di rame sulla fronte, grembiule di cuoio con le bretelle incrociate sulla schiena, guanti, tenaglie alla cinta e la mazza in spalla. `idle` (4,8 s, ciclo: si fa saltare la mazza sulla spalla, poi si liscia la barba), `walk` (0,9 s, ciclo di 0,98 m), `attack` (1,5 s, una volta: la mazza sale sopra la testa e **colpisce a 0,667 s** a 1,7 m davanti a sé), `death` (1,4 s: cade di schiena, la mazza gli finisce accanto). |
 | `herbalist` | `herbalist.tscn` (`herbalist`) | 894 | L'erborista della città: settant'anni, piccola e curva, 1,36 m alla testa e 1,66 col cappello; capelli bianchi a crocchia, cappello di paglia a falda larga (0,7 m) coi fiori, scialle verde sul vestito viola, grembiule chiaro, la gerla piena d'erbe sulla schiena, un mazzetto nella mano sinistra e il bastone nella destra. `idle` (4,4 s, ciclo: porta il mazzetto al naso e lo annusa due volte, col bastone piantato), `walk` (0,9 s, ciclo di 0,66 m, col bastone che poggia insieme al piede sinistro), `attack` (1,33 s, una volta: **colpisce a 0,6 s** a 1,5 m), `death` (1,4 s: cade in avanti, la gerla sopra, il bastone di lato). |
+| `guild_secretary` | `guild_secretary.tscn` | 794 | La segretaria della gilda (SNZ-369, la scrive `prova/genera_segretaria.py`; la faccia `prova/genera_facce.py`): trent'anni, 1,63 m, nello stile fantasy degli altri personaggi: la veste lunga grigio ardesia, la camicia chiara, il gilet di cuoio con lo stemma d'oro della gilda, la fascia rossa in vita, i capelli castani a crocchia col nastro rosso, la pelle uniforme; senza `walk`, `attack` né `death`. `idle` (6 s, ciclo): scrive con la penna (l'osso `weapon`), a colpetti, sul registro tenuto basso davanti al petto, poi da 3,2 a 5,5 s alza la testa verso chi arriva, annuisce e torna a scrivere; mani e avambracci restano sotto la base del collo. Il registro sta fra 0,79 e 0,81 m, 0,375 m davanti a lei: l'origine va **0,8 m dietro l'asse di `amb_bab_bancone`**, guardando il bancone (−Z), così né i piedi né il registro entrano nella pietra. |
 
 ### Equipaggiamento delle classi (SNZ-5)
 
@@ -214,6 +215,18 @@ scene (`ClassOutfits`).
 Il corpo non ha un socket nella mano: le due scene vi attaccano l'arma con un `BoneAttachment3D`, 2,5 unità sotto il polso, girata di (0, −9,5, 0) gradi la
 spada e di (−28, 20, 60) l'arco. Dove stanno riposte le armi lo calcola `genera_classi.py` (`riponi`), che ne stampa le trasformate per le scene.
 
+### Il bottino di cera del Re dei Lumi (SNZ-393)
+
+La spada, l'arco e la corazza di cera, i pezzi unici del boss (SNZ-392). Li scrive `prova/genera_cera.py`, nelle unità e coi punti d'attacco dei
+pezzi delle classi: dividono `bottino_cera.png` (64 × 64: ambra, cera rossa, colature chiare e stoppino, i colori «cera del re, …» in tavolozza) e
+`bottino_cera_emissivo.png` (16 × 16, le fiammelle, coi colori «dungeon, fiamma»).
+
+| File | Triangoli | Socket | Uso |
+|---|---|---|---|
+| `mod_spada_cera` | 156 | in `hand_r`, come `mod_spada_ferro` | La spada di cera: origine nel pugno, punta verso −Z, lunga quanto la spada di ferro e larga due nella lama, così entra nello stesso fodero. Lama d'ambra con le gocce rosse e le colature chiare sui due fili; la guardia è un candeliere di cera rossa con una candela accesa a ogni capo; impugnatura di stoppino avvolto, pomo a sigillo di ceralacca. Riposta, le due candele della guardia escono ai lati della bocca del fodero. |
+| `mod_arco_cera` | 132 | in `hand_l`, come `mod_arco_corto` | L'arco di cera: gli stessi tratti e le stesse ossa di `mod_arco_corto` (`flesso_alto_1` → `_2`, `flesso_basso_1` → `_2`), d'ambra coi corni di cera rossa e l'impugnatura di stoppino; tre colature sul dorso, girate col loro tratto, e in cima, oltre il corno, una candela con la fiammella. Si piega come l'arco corto e le giunte restano chiuse (lo ricontrolla il generatore). La corda è `mod_corda_arco`, con la trasformazione di `short_bow.tscn`. |
+| `mod_corazza_cera` | 164 | `socket_busto` | La corazza di cera: l'involucro della corazza di cuoio di SNZ-236 (busto, petto, vita, cintura), busto d'ambra con la fiamma rossa e oro sul petto, petto di cera rossa che cola davanti (quattro colature) e dietro (due), cintura di stoppino intrecciato col sigillo di ceralacca per fibbia, e due mozziconi di candela accesi sulle spalle, dietro la nuca. |
+
 ### Le abilità di classe (SNZ-303)
 
 Le scrive `prova/genera_abilita.py`, insieme alle clip (sopra) e agli effetti; `--misure` controlla senza scrivere. Il disegno delle abilità è in
@@ -231,7 +244,7 @@ Le scrive `prova/genera_abilita.py`, insieme alle clip (sopra) e agli effetti; `
 **Le icone delle abilità e degli stati** (`icona_*.bbmodel`, ognuna col suo PNG): figure piatte di 29 × 29 unità, spesse una, viste di fronte (da −Z),
 fatte per essere disegnate da `strumenti/icone` come quelle degli oggetti, con la sua luce e il suo contorno: a 64 px un'unità è 2 px. La faccia
 davanti porta il disegno cella per cella, coi colori della tavolozza. `strumenti/icone` le disegna in
-`gioco/asset/icone/abilita/<nome>.png` (64 × 64, senza `icona_`: `whirlwind.png`, `stato_burn.png`), e `ItemIconTests` vuole che siano quelle di adesso. Render in `mockups/proposte/snz-303/icone.png`.
+`gioco/asset/icone/abilita/<nome>.png` (64 × 64, senza `icona_`: `whirlwind.png`, `stato_burn.png`), e `ItemIconTests` vuole che siano quelle di adesso. Render in `mockups/proposte/snz-303/icone.png`. Le icone dei nodi degli alberi delle classi e gli stemmi (SNZ-380) hanno il nome del nodo (`warrior_tough.png`), dell'abilità se il nodo ne sblocca una (`rage.png`, `hunter_breath.png`, come `guardian_leap.png` e `frost_arrow.png`) o `stemma_<classe>.png`; foglio in `mockups/proposte/snz-380/foglio.png`.
 
 | File | Che cosa si vede |
 |---|---|
@@ -242,6 +255,26 @@ davanti porta il disegno cella per cella, coi colori della tavolozza. `strumenti
 | `icona_stato_burn` | In fiamme: una fiamma con due lingue di lato, dal rosso cupo al bianco caldo. |
 | `icona_stato_freeze` | Congelato: un fiocco di neve a sei braccia, azzurro. Temprato è lo stesso, grigio: lo spegne chi lo disegna. |
 | `icona_stato_taunt` | Provocato: lo scudo rosso, col bordo scuro e il segno d'acciaio di una V e un punto. |
+| `icona_warrior_tough` | Tempra (SNZ-380, nodo `warrior_tough`): il cuore rosso della vita chiuso in un bordo d'acciaio con le borchie. |
+| `icona_warrior_tough2` | Tempra del veterano (`warrior_tough2`): lo stesso cuore d'acciaio, col segno del secondo grado in basso a destra: una placca scura col bordo d'oro e «II» d'oro. |
+| `icona_warrior_edge` | Filo della lama (`warrior_edge`): la spada di traverso, la guardia d'oro, il filo bianco e una stella di luce sulla lama. |
+| `icona_warrior_hide` | Pelle d'acciaio (`warrior_hide`): la corazza d'acciaio vista di fronte, gli spallacci, la cintura d'oro e le borchie; chiara a sinistra, scura a destra. |
+| `icona_warrior_berserker` | Il nodo della sottoclasse Berserkr (`warrior_berserker`): due asce incrociate, coi manici di legno, dentro un anello d'oro. |
+| `icona_archer_vigor` | Vigore (`archer_vigor`): il cuore rosso della vita, con un rametto verde che cresce dal basso a sinistra. |
+| `icona_archer_eye` | Occhio fermo (`archer_eye`): un occhio a mandorla, l'iride verde e la pupilla, fra le quattro tacche d'oro di un mirino. |
+| `icona_archer_eye2` | Occhio del falco (`archer_eye2`): lo stesso occhio col segno «II» del secondo grado, come la Tempra del veterano. |
+| `icona_archer_leather` | Cuoio conciato (`archer_leather`): il corpetto di cuoio di fronte, la scollatura a V coi lacci chiari, la cintura e le cuciture. |
+| `icona_archer_hunter` | Il nodo della sottoclasse Cacciatore (`archer_hunter`): la testa di cervo con le corna chiare dentro un anello d'oro. |
+| `icona_rage` | Furia (abilità `rage`, nodo `berserker_rage`): l'elmo d'acciaio con le corna e gli occhi rossi dentro una fiammata a cinque lingue. |
+| `icona_berserker_thirst` | Sete di battaglia (`berserker_thirst`): l'ascia col filo insanguinato e tre gocce che cadono. |
+| `icona_berserker_scars` | Cicatrici (`berserker_scars`): il cuore rosso con tre cicatrici rosa cucite, in diagonale. |
+| `icona_hunter_breath` | Respiro del cacciatore (abilità e nodo `hunter_breath`): tre volute di vento chiaro, due foglie portate dal soffio e una scintilla d'oro. |
+| `icona_hunter_hand` | Mano ferma (`hunter_hand`): un pugno di cuoio che stringe una freccia di traverso, la punta in alto a destra e le penne in basso. |
+| `icona_hunter_stride` | Passo leggero (`hunter_stride`): uno stivale di cuoio con un'ala chiara al tallone. |
+| `icona_stemma_warrior` | Lo stemma del Guerriero: lo scudo col bordo d'oro, il campo rosso e la spada d'acciaio con la punta in su. |
+| `icona_stemma_archer` | Lo stemma dell'Arciere: lo scudo col bordo d'oro, il campo verde, l'arco teso e la freccia. |
+| `icona_stemma_berserker` | Lo stemma del Berserkr: lo scudo col bordo d'oro, il campo di ferro scuro, due asce incrociate e una goccia rossa. |
+| `icona_stemma_hunter` | Lo stemma del Cacciatore: lo scudo col bordo d'oro, il campo verde scuro e la testa di cervo con le corna. |
 
 **Gli effetti a cubetti** (`gioco/asset/effetti/abilita_*.tres`): un MultiMesh per effetto, coi cubetti già scritti (dove, quando, per quanto, verso
 dove), per lo shader `asset/materiali/cubetti_mossa.tres` e il `tempo` dato da un'animazione, come quelli del Re dei Lumi (sopra). Il nodo che li
@@ -338,7 +371,7 @@ diventa il colore dello stadio, gli altri lo scuriscono quanto sono più scuri).
 | `mod_vapore_calderone` (`.png`) | 8 sbuffi, un osso ciascuno; `steam` (2,4 s, in ciclo): salgono di 18 unità e si allargano. Origine come il liquido. |
 | `mod_becco_alambicco` (`.png`) | Il becco di rame che esce dal tubo di `amb_alambicco` verso chi lavora e piega in giù: senza, il tubo copre la boccetta dagli occhi. Origine al centro della fine del tubo (14,5; 15,5; 0 nelle unità del pezzo), −Z il davanti dell'alambicco; `socket_goccia`. |
 | `mod_gocce_torbide` (`.png`) e `mod_gocce_limpide` (`_emissivo.png`) | Tre gocce sotto `socket_goccia`: torbide (color fondale) o limpide (tinta, fanno luce). Clip `drip` (0,6 s, in ciclo: una goccia ogni 0,2 s, cade di 3 unità). |
-| `base_laboratorio.bbmodel` | Lo scheletro di `base_animazioni` senza cubi, con le pose del lavoro: solo busto, testa e braccia. `alch_grind` (0,8 s, in ciclo: il pestello su e giù nel mortaio, **il colpo a 0,4 s**; la sinistra tiene il bordo del mortaio), `alch_stir` (1 s, in ciclo: la coppa del mestolo fa un giro nel calderone, raggio 4,5, sotto il pelo; la sinistra tiene il soffietto puntato sotto il calderone), `alch_blow` (0,3 s, una volta, solo il braccio sinistro: la spinta sul soffietto, sopra `alch_stir`), `alch_distill_place` (0,4 s, si ferma: la boccetta sotto il becco, la bocca 2 unità più giù) e `alch_distill_remove` (lo stesso al contrario), `alch_cork` (0,6 s, si ferma: la boccetta davanti al petto, la sinistra mette il tappo). Tutto entro BendLimits. |
+| `base_laboratorio.bbmodel` | Lo scheletro di `base_animazioni` senza cubi, con le pose del lavoro: solo busto, testa e braccia. `alch_grind` (0,8 s, in ciclo: il pestello su e giù nel mortaio, **il colpo a 0,4 s**; in alto il polso porta la lama quasi in piano e la testa si stacca dalle erbe di 2,5 unità, SNZ-378; la sinistra tiene il bordo del mortaio), `alch_stir` (1 s, in ciclo: la coppa del mestolo fa un giro nel calderone, raggio 4,5, sotto il pelo; la sinistra tiene il soffietto puntato sotto il calderone), `alch_blow` (0,3 s, una volta, solo il braccio sinistro: la spinta sul soffietto, sopra `alch_stir`), `alch_distill_place` (0,4 s, si ferma: la boccetta sotto il becco, la bocca 2 unità più giù) e `alch_distill_remove` (lo stesso al contrario), `alch_cork` (0,6 s, si ferma: la boccetta davanti al petto, la sinistra mette il tappo). Tutto entro BendLimits. |
 
 Si montano con un `BoneAttachment3D`, 2,5 unità sotto il perno della mano come la spada. Pestello e mestolo su `hand_r` come un pugnale
 tenuto all'ingiù (la punta esce dal lato del mignolo): `Transform3D(-0.986286, 0, 0.165048, 0, 1, 0, -0.165048, 0, -0.986286, 0, -0.15625, 0)`
@@ -389,6 +422,7 @@ Mercanti e goblin (SNZ-150) hanno ognuno il suo, con le stesse pose e le misure 
 |---|---|---|
 | `mod_faccia_fabbro` | 100 | Gli occhi piccoli sotto gli occhialoni, le sopracciglia e i baffi rossi del fabbro, la bocca sulla barba sotto i baffi. |
 | `mod_faccia_erborista` | 80 | Gli occhi fra le borse, le sopracciglia bianche, la bocca sottile color terracotta fra le gote. |
+| `mod_faccia_segretaria` | 80 | Gli occhi della segretaria della gilda, le sopracciglia castane sotto la frangia, la bocca sottile rossa (SNZ-369). |
 | `mod_faccia_goblin` | 96 | Gli occhi gialli accesi, le arcate di pelle, la fessura coi denti storti sul muso. |
 | `mod_faccia_veterano` | 48 | L'occhio acceso che gli resta (l'altro è una cicatrice del modello), la fessura coi denti; niente sopracciglia, sotto l'elmo. |
 
@@ -452,6 +486,79 @@ della pianta stampa quelle che ha fatto. Case e torre hanno il fronte a +Z (a su
 | `amb_contenimento` · `amb_contenimento_cima` | 24 · 36 | Una cella del ciglio fra due quote, di pietre grosse a corsi di mezzo metro, più calde delle mura: la faccia a vista è a −Z, con una risega di un voxel alla base (la scarpa). La cima ha la lastra di coronamento che sporge di 2 voxel. Ferma come una cella piena; si gira coi `giri`. |
 | `amb_parapetto` · `amb_parapetto_lungo` · `amb_parapetto_angolo` | 24 · 24 · 72 | Parapetto alto 1 m e spesso 0,375, lungo X sul mezzo della cella, pietra delle mura con la cimasa: 1 m, 2 m (verso +X, l'origine nella prima cella) e l'angolo, un pilastrino col cappello che unisce un tratto da −X e uno da +Z. Ferma chi cammina, non la camera. |
 | `amb_lanterna_strada` | 144 | Palo di ferro alto 3 m su un dado di pietra, con la lanterna a quattro vetri accesi sopra. La luce, calda, forza 1,6 e portata 7, senza ombra, va in `socket_luce` a 3,25 m; il pezzo si smette di disegnare a 18 m. |
+
+### La città babilonese (SNZ-357)
+
+La prima serie di pezzi della città sulla montagna (SNZ-310, SNZ-355): pietra color sabbia, mattonelle blu smaltate coi decori d'oro, tanto
+verde e l'acqua. Li scrive `prova/genera_babilonia.py`, che si rilancia uguale: modelli e PNG, i colori «città babilonese, …» in fondo a
+`tavolozza.json`, le righe in `gioco/dati/pezzi.json` (id `bab_*`, dopo `lanterna_strada`), le scene e i materiali qui sotto; poi
+`strumenti/verifica_modelli --correggi`. Le texture sono più pulite di quelle di prima: tinte quasi piatte a fasce, fughe nette, niente sporco.
+**Una texture sola per tutti**, `amb_babilonia.png` (224 × 256): la pietra si disegna con un materiale, il verde con due (`babilonia_piante.tres`,
+`babilonia_palme.tres`) sulla stessa texture; l'acqua ha `amb_babilonia_acqua.png`, le fiamme `amb_babilonia_emissivo.png`. Chi si posa contro un
+muro ha il muro a +Z; i pezzi larghi più celle hanno l'origine nella prima e vanno verso +X. Un pavimento, e il ruscello, stanno da 0 a 1 m.
+
+| Pezzo | Triangoli | Uso |
+|---|---|---|
+| `amb_bab_muro` · `amb_bab_muro_fascia` · `amb_bab_muro_basso` | 12 · 60 · 12 | Una cella di muro di pietre squadrate a corsi di mezzo metro: alta 3 m (una quota), la stessa col davanti (−Z) decorato dalla fascia blu con le rosette d'oro a 2,1-2,6 m e la cornice in cima, e 1 m. Fermano come celle piene. |
+| `amb_bab_terrazza` · `amb_bab_terrazza_bordo` · `amb_bab_terrazza_angolo` | 12 · 48 · 96 | Il pavimento lastricato di una terrazza, e il suo bordo verso il vuoto (−Z; l'angolo anche −X) con la fascia blu e la cornice che sporge di un voxel. Si cammina sopra. |
+| `amb_bab_merli` | 60 | I merli a gradini su un muro o una terrazza, uno per cella, con la borchia d'oro. Fermano chi cammina, non la camera. |
+| `amb_bab_gradini` · `amb_bab_gradini_fianco` | 48 · 96 | Gradini larghi 3 m che salgono di 1 m in 2 verso −Z (26,6°): tre in fila, ognuno 1 m più su, fanno una quota. Origine nella cella in cima più a ovest, collisione nella rampa. Il fianco è un muretto di mezzo metro, 10 voxel sopra ogni gradino, con la cimasa blu: si posa accanto, con la stessa origine in z. |
+| `amb_bab_parapetto` · `amb_bab_parapetto_angolo` | 36 · 108 | Parapetto alto 1 m e spesso 6 voxel con la fascia blu dai due lati e la cimasa chiara; l'angolo ha il pilastrino col pomo d'oro (un tratto da −X, uno da +Z). Fermano chi cammina, non la camera. |
+| `amb_bab_colonna` | 96 | Colonna alta 3 m: base a gradini, due anelli blu, collarino d'oro, capitello con le rosette e l'abaco. |
+| `amb_bab_portale` | 672 | Il portale grande, 4 celle per 5,5 m, vano di 2 × 3 m: piloni coi riquadri blu orlati d'oro e le rosette, l'architrave col disco alato d'oro (ispirato, non copiato), la cornice e i merli. Il vano è aperto. |
+| `amb_bab_porta` | 108 | La porta di una bottega, 3 celle per 3,75 m, vano di 1,5 × 2,5 m: spigoli blu, la fascia di rosette fra due fili d'oro sull'architrave, la cornice. |
+| `amb_bab_ponte` | 468 | Ponte ad arco lungo 5 m (verso +X) e largo 2, il piano a 3 m (una quota sopra il ruscello): spalle di 1 m, arco di 3 m a scalini, la fascia blu sul bordo e i parapetti. Sotto l'arco si passa. |
+| `amb_bab_tenda` · `amb_bab_tenda_righe` | 120 · 120 | La tenda di una bottega, 3 celle, sporge 2 m: il telo scende a gradini da 2,75 a 2,25 m, la balza, due pali di legno coi pomi d'oro. Rossa, o a righe rosse e oro. Fermano solo i pali. |
+| `amb_bab_braciere` · `amb_bab_braciere_grande` | 132 · 240 | Il braciere su un pilastrino con la coppa di bronzo e una fiamma; quello grande su un dado di pietra con la fascia di rosette e tre fiamme. Si istanzia la scena; la luce, calda e che trema, sta in `pezzi.json`. |
+| `amb_bab_anfora` · `amb_bab_vasi` · `amb_bab_vaso_fiori` | 120 · 72 · 120 | L'anfora di terracotta con la fascia blu (1,25 m), tre vasi bassi in una cella e il vaso largo coi fiori rosa (scena, mosso dal vento). |
+| `amb_bab_rampicante` · `amb_bab_rampicante_corto` · `amb_bab_rampicante_fiori` | 264 · 156 · 492 | Rampicanti che pendono da un muro alto 3 m (il muro a +Z): tralci fino a 2,5 m, fino a 1,4 m, e due celle coi fiori rosa fino a 2,6 m. Solo aspetto. |
+| `amb_bab_palma` · `amb_bab_palma_alta` · `amb_bab_palma_bassa` | 540 · 660 · 372 | Palme di 4,6 e 6,8 m col tronco ad anelli che si piega, la chioma di fronde e i datteri; la palma nana, un ciuffo di fronde da un ceppo. Si istanzia la scena, mossa dal vento. |
+| `amb_bab_felce` · `amb_bab_felce_grande` | 264 · 336 | Felci di 1 e di 1,8 m di diametro. Scena, mosse dal vento. |
+| `amb_bab_cespuglio_fiori` · `amb_bab_cespuglio_fiori_basso` · `amb_bab_cespuglio_verde` | 132 · 108 · 48 | Cespugli fioriti rosa (0,9 e 0,6 m) e uno solo verde (0,75 m), perché il verde non sia tutto uguale. Scena, mossi dal vento. |
+| `amb_bab_ruscello` · `amb_bab_cascata` | 48 · 180 | Il ruscello largo 2 m (due celle) che scorre verso −Z, al posto di due celle di pavimento, col pelo a 13/16 m; la cascata di una quota (3 m) in tre veli con la schiuma, una cella di profondità: si posa al posto del pavimento di sotto, e il ruscello di sopra va nella cella a +Z, 3 strati più su. Si istanzia la scena, con l'acqua che scorre. |
+
+**Gli arredi degli interni** (SNZ-373): la gilda, la biblioteca, la taverna, il molo del pescatore, l'altare e i negozi. Stesso
+generatore, stessa texture e stesso stile pulito; i colori nuovi (noce, ferro, cera, carta, ametista, corda, paglia) sono in fondo a
+`tavolozza.json` con gli altri «città babilonese, …». Le misure sono quelle degli arredi di SNZ-109: il piano dei tavoli a 0,75 m, i
+banconi a 0,875 m, gli scaffali a 2,4 m. Si vedono fino a 30 m; le cose minute (libri, boccali, cuscini, la rete a terra) fino a 22 m,
+e non fermano. Chi sta contro un muro ha il muro a +Z, e i pezzi di più celle vanno verso +X dalla prima.
+
+| Pezzo | Triangoli | Uso |
+|---|---|---|
+| `amb_bab_tavolo` · `amb_bab_tavolo_lungo` | 120 · 120 | Tavolo di noce, una cella o due: gambe coi piedi di bronzo, il fregio di mattonelle blu, il piano d'assi orlato d'oro a 0,75 m. |
+| `amb_bab_sedia` · `amb_bab_sgabello` · `amb_bab_panca` | 120 · 72 · 48 | La sedia col cuscino rosso e lo schienale blu (verso +Z) con la cimasa d'oro; lo sgabello col cuscino blu; la panca di due celle. |
+| `amb_bab_bancone` · `amb_bab_bancone_legno` | 60 · 96 | Banconi di tre celle, il davanti a −Z, il piano a 0,875 m: di pietra con la fascia di rosette (segretarie, bibliotecaria), e di legno con le paraste (l'oste). |
+| `amb_bab_scaffale` · `amb_bab_scaffale_libri` · `amb_bab_scaffale_vasi` | 96 · 240 · 432 | Scaffale di noce contro il muro, due celle e 2,4 m, tre ripiani: vuoto, pieno di libri, pieno di vasi e giare. |
+| `amb_bab_libri` · `amb_bab_pergamene` · `amb_bab_leggio` | 72 · 144 · 84 | Una pila di libri con uno aperto (da tavolo, non ferma); la giara coi rotoli; il leggio col libro aperto, inclinato verso −Z. |
+| `amb_bab_bacheca` | 348 | La bacheca della gilda appesa al muro (SNZ-369), due celle (2,25 m con la tettoia), fra 0,7 e 2,7 m: le assi di noce nel telaio, la mensola, la testata di rosette col medaglione d'oro a rombo, la tettoia blu col filo d'oro. Otto fogli chiari e grandi (fino a 0,5 × 0,6 m) coi chiodi d'oro, che sul legno scuro si leggono da lontano; due coi sigilli rossi delle taglie, due col nastro blu. Solo aspetto. |
+| `amb_bab_baule` · `amb_bab_baule_grande` | 132 · 144 | Bauli di noce col davanti a −Z, i riquadri di rosette, le cinghie di bronzo e la serratura d'oro, grandi come `amb_baule` e `amb_grande_cassa`. Il coperchio sono i cubi `coperchio_*`, incernierati dietro. Si aprono come il baule: col marcatore `baule` nella stessa cella (§7.5, «Le casse»). |
+| `amb_bab_cassa` · `amb_bab_casse_pesce` | 156 · 144 | La cassa d'assi coi listelli di noce (deposito, molo); le cassette del pescatore piene di pesci. |
+| `amb_bab_botte` · `amb_bab_botti` · `amb_bab_boccali` | 60 · 228 · 144 | La botte in piedi; tre botti coricate sulla culla, due celle, con le spine sul davanti; i boccali con la brocca sul vassoio (da tavolo, non fermano). |
+| `amb_bab_tappeto` · `amb_bab_tappeto_blu` · `amb_bab_cuscini` | 12 · 12 · 72 | Il tappeto rosso col medaglione (verso +X e +Z, quasi 3 × 2 m), la corsia blu (verso +X), i cuscini da terra. Si cammina sopra. |
+| `amb_bab_candelabro` · `amb_bab_candele` | 204 · 120 | Il candelabro di bronzo con tre candele (1,85 m) e tre candele su un piattino: si istanzia la scena, con le fiamme mosse da `fiamma.tres`; la luce, calda e che trema, sta in `pezzi.json`. |
+| `amb_bab_rastrelliera` · `amb_bab_manichino` | 300 · 120 | Il dojo: la rastrelliera contro il muro, due celle, con tre lance e due spade; il manichino di paglia sul palo, con le braccia e la benda rossa (1,9 m). |
+| `amb_bab_vetrina` · `amb_bab_banco_negozio` | 216 · 156 | I negozi, due celle: la vetrina col vetro sopra la merce (anelli, cristalli, un vasetto, un pugnale) e il banco di pietra con la bilancia, un rotolo di stoffa e i vasetti. |
+| `amb_bab_rete` · `amb_bab_rete_mucchio` | 252 · 120 | Il pescatore: la rete appesa al muro a tre pioli, due celle, con le maglie vere e i galleggianti; la rete ammucchiata a terra con la corda. |
+| `amb_bab_altare` · `amb_bab_cristalli` · `amb_bab_stele` | 240 · 132 · 168 | L'altare mistico: il blocco di due celle col riquadro blu e le rosette e il grappolo d'ametista sopra; il piedistallo dei cristalli; la stele di 2,5 m con la stella d'oro. Altare e cristalli hanno una luce viola ferma in `pezzi.json`. |
+
+**I pavimenti e l'arredo urbano** (SNZ-376): le strade, le piazze e gli interni hanno finalmente un pavimento loro. Stesso generatore,
+stessa texture e stesso stile pulito. Un pavimento è una cella piena come `amb_bab_terrazza` (da 0 a 1 m, i fianchi di pietre a
+corsi): si posa al suo posto, nello stesso strato, e si calpesta alla stessa quota. La faccia sopra si ripete in tondo, quindi due
+celle vicine dello stesso pavimento non hanno giunte; il lato decorato (cordolo, fascia) è −Z, e si gira coi `giri`. Le toppe nuove
+stanno a destra dell'atlante, che passa da 208 a 224 di larghezza: i pezzi di prima hanno le stesse UV. Il colore nuovo
+(alabastro) è in fondo a `tavolozza.json`. Panchine e fontane si posano sopra un pavimento, come gli arredi.
+
+| Pezzo | Triangoli | Uso |
+|---|---|---|
+| `amb_bab_lastricato` · `amb_bab_lastricato_bordo` · `amb_bab_lastricato_consumato` · `amb_bab_lastricato_scolo` | 12 · 12 · 12 · 12 | Il lastricato chiaro delle strade, setti a file sfalsate; col cordolo a filo e la cunetta sul lato −Z (non fa inciampare); consumato, coi setti opachi, una buca col ciuffo d'erba e una crepa; con lo scolo, la grata di bronzo nel mezzo. |
+| `amb_bab_mosaico` · `amb_bab_mosaico_fascia` | 12 · 12 | Il mosaico di mattonelle blu col puntino d'oro ogni mezzo metro, per piazze e altare; con la fascia di rosette d'oro sul lato −Z, per orlarli. |
+| `amb_bab_pietra_levigata` | 12 | Lastre di alabastro di mezzo metro a scacchi di due toni, col lucido: gilda e biblioteca. |
+| `amb_bab_assi` | 12 | Le assi di legno lungo X coi giunti sfalsati e i chiodi: taverna e negozi. |
+| `amb_bab_passaggio` | 36 | Il passaggio alla stessa quota fra la terrazza (−Z) e la strada (+Z): lastricato della terrazza, soglia di pietre lunghe, selciato, ognuno al punto giusto della sua toppa. |
+| `amb_bab_gradini_strada` | 48 | La scala di una strada larga una cella, coi gradini di `amb_bab_gradini` (1 m in 2 verso −Z) e le pedate di lastricato; origine nella cella in cima, collisione nella rampa. |
+| `amb_bab_molo` | 60 | Una cella del molo: le tavole grigie lungo Z da 0,75 a 1 m (si calpesta alla quota delle terrazze), due travi di noce e due pali che scendono 1 m sotto la base. Ferma solo con le tavole. |
+| `amb_bab_panchina` · `amb_bab_panchina_schienale` | 36 · 60 | Panchine di pietra di due celle (verso +X), la seduta a 0,5 m sui piedi con la fascia di rosette; quella con lo schienale lo ha a +Z, con la fascia blu davanti e la cimasa (1,25 m). |
+| `amb_bab_fontana` · `amb_bab_fontana_muro` | 312 · 252 | La fontana da piazza, 3 × 3 celle (origine nella prima, verso +X e +Z): vasca alta 0,75 m con la fascia blu e la cimasa, il fusto con l'anello blu, la tazza di mattonelle orlata d'oro che trabocca in quattro veli e il getto fino a 2,6 m. La fontana a muro, una cella (muro a +Z): la lastra col riquadro blu orlato d'oro e la fascia di rosette, la bocca d'oro e il filo d'acqua nella vaschetta. Si istanzia la scena: l'acqua è quella del ruscello (`babilonia_acqua.tres`). |
 
 ### Le botteghe dei mestieri e l'androne (SNZ-158)
 
@@ -670,7 +777,7 @@ Li disegnano `prova/genera_arredi.py` e, quelli dei mestieri, `prova/genera_mest
 | `amb_camino_grande` | 120 | Il camino della Fucina, due celle per due, alto 4,5 m: si infila nel colmo, sopra la forgia. |
 | `amb_mantice` · `amb_banco_lavoro` · `amb_scaffale_lingotti` | 156 · 204 · 360 | Il mantice col becco a +X, il banco con la morsa, lo scaffale di lingotti e minerale: due celle ciascuno. |
 | `amb_carrello` · `amb_carbone` · `amb_crogiolo` · `amb_branda` | 180 · 120 · 96 · 120 | Il carrello del minerale, la cassa del carbone, il metallo fuso acceso, il giaciglio di chi guarda il fuoco. |
-| `amb_alambicco` · `amb_calderone` | 132 · 144 | Il Laboratorio: fornello, rame e boccia accesa (due celle); il paiolo verde acceso sulle braci, con `socket_luce`. |
+| `amb_alambicco` · `amb_calderone` | 132 · 144 | Il Laboratorio: fornello, rame e boccia accesa (due celle); il paiolo verde acceso sulle braci, col mestolo appoggiato. Niente locator (SNZ-378): la luce verde è il pezzo `luce_verde`, e così il calderone resta una mesh sola, di cui il lavoro a mano prende la copia e nasconde brodo, bolle e mestolo. |
 | `amb_scaffale_pozioni` · `amb_libreria` · `amb_banco_alchimia` | 624 · 204 · 48 | Bocce accese in fila, i libri, il piano di pietra coi cassettini: due celle ciascuno. |
 | `amb_leggio` · `amb_astrolabio` | 72 · 324 | Il libro aperto, chi legge sta a −Z; la sfera armillare d'ottone alta 1,4 m. |
 | `amb_banderuola` · `amb_carta_stelle` · `amb_tappeto_viola` | 120 · 36 · 36 | Il Laboratorio: la luna d'ottone sul colmo, la carta del cielo da appendere (due celle), il tappeto. |
@@ -708,6 +815,7 @@ Li disegnano `prova/genera_arredi.py` e, quelli dei mestieri, `prova/genera_mest
 | `vetro_serra.tres`, su `amb_serra_volta_vetro` e `amb_serra_testa_vetro` | Non si muove e non cambia con la distanza: si vede sempre dentro, con un velo chiaro e continuo, senza strisce né puntini. `riflesso` è il colore, `velo` e `taglio` quanto se ne vede, di fronte e di taglio. Il velo si somma a ciò che sta dietro: le lastre non hanno un ordine da sbagliare. |
 | `foglia_cade.tres`, sulle copie di `amb_foglia` | Foglie che cadono dalle chiome e restano un momento a terra: 48 in Alta, 36 in Media, nessuna in Bassa. |
 | `acqua_laghetto.tres`, anche sul pelo di `amb_fontana` (SNZ-157) | Lo stesso del laghetto, dato dalla scena `amb_fontana.tscn` alla seconda texture del modello, `amb_fontana_acqua.png`. |
+| `babilonia_piante.tres`, `babilonia_palme.tres` e `babilonia_acqua.tres` (SNZ-357) | Materiali già pronti sulle texture della città babilonese: `stelo_vento.tres` per il verde basso (alto 1 m, ampiezza 0,1) e per le palme (6 m, 0,3), `cascata.tres` per ruscello e cascata. Le scene `amb_bab_*` li dividono: le piante si disegnano col materiale stesso. |
 
 ## Caratteri (`gioco/asset/font/`, SNZ-194, SNZ-75)
 

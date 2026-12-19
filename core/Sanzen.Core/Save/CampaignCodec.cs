@@ -537,6 +537,12 @@ public static class CampaignCodec
                 continue;
             }
 
+            // SNZ-351: la configurazione della classe; un'abilità sconosciuta lascia il posto vuoto, non costa la partita.
+            if (standing.Slots is { } slots && (slots.Count > ClassDef.AbilitySlotCount || slots.Any(slot => slot is { } ability && string.IsNullOrEmpty(ability.Value))))
+            {
+                unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{at}.slots: più di {ClassDef.AbilitySlotCount.ToString(CultureInfo.InvariantCulture)} posti, o un'abilità senza ID"));
+            }
+
             var tree = content.Classes.Get(standing.Class);
             for (var entry = 0; entry < standing.Unlocked.Count; entry++)
             {

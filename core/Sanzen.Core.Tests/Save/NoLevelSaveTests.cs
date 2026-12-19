@@ -7,7 +7,7 @@ using Sanzen.Core.Tests.Support;
 namespace Sanzen.Core.Tests.Save;
 
 /// <summary>
-/// Livello ed esperienza escono dal salvataggio (SNZ-348, ND-05, versione 22; D-96, PA-37 b): in una partita di prima ogni livello oltre il
+/// Livello ed esperienza escono dal salvataggio (SNZ-348, ND-05, versione 23; D-96, PA-37 b): in una partita di prima ogni livello oltre il
 /// primo diventa 1 punto della classe che il personaggio aveva, accanto ai punti che quella classe aveva già; le abilità che aveva restano
 /// sbloccate, cioè i nodi dell'albero della sua classe che sbloccano un'abilità dei suoi posti diventano sbloccati. Prova sui file campione.
 /// </summary>
@@ -29,9 +29,9 @@ public class NoLevelSaveTests
         Assert.Single(Assert.Single(campaign.Characters).Classes!, standing => standing.Class == Warrior);
 
     [Fact]
-    public void TheSchemaIsVersion22OrLater()
+    public void TheSchemaIsVersion23OrLater()
     {
-        Assert.True(CampaignSchema.CurrentVersion >= 22, $"versione {CampaignSchema.CurrentVersion}");
+        Assert.True(CampaignSchema.CurrentVersion >= 23, $"versione {CampaignSchema.CurrentVersion}");
     }
 
     // Il campione 21: livello 3, 2 punti del guerriero e il nodo tough_skin. Dopo: 2 + (3 - 1) = 4 punti, tough_skin e il nodo dell'abilità.
@@ -58,16 +58,17 @@ public class NoLevelSaveTests
     [Fact]
     public void TheMigrationWithoutData_GivesTheLevelsToTheClass_EvenWithoutAStandingBefore()
     {
-        var root = JsonNode.Parse(SampleText(21))!.AsObject();
+        var root = JsonNode.Parse(SampleText(22))!.AsObject();
         root["characters"]![0]!["classes"] = new JsonArray();
 
-        new CampaignV21ToV22().Apply(root);
+        new CampaignV22ToV23().Apply(root);
 
         var character = root["characters"]![0]!.AsObject();
         Assert.False(character.ContainsKey("level"));
         Assert.False(character.ContainsKey("experience"));
         var standing = Assert.Single(character["classes"]!.AsArray())!.AsObject();
         Assert.Equal(("warrior", 2, 0), (standing["class"]!.GetValue<string>(), standing["points"]!.GetValue<int>(), standing["unlocked"]!.AsArray().Count));
+        Assert.True(standing.TryGetPropertyValue("slots", out var slots) && slots is null);
     }
 
     [Fact]

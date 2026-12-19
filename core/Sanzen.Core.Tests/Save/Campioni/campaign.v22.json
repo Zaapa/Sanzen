@@ -77,9 +77,11 @@
         "y": 0.5,
         "z": -3.75
       },
+      "level": 3,
+      "experience": 260,
       "jobExperience": 45,
       "classes": [
-        { "class": "warrior", "points": 4, "unlocked": [ { "node": "tough_skin", "cost": 1 }, { "node": "warrior_leap", "cost": 3 } ] }
+        { "class": "warrior", "points": 2, "unlocked": [ { "node": "tough_skin", "cost": 1 } ], "slots": [null, "whirlwind", null, null] }
       ],
       "quests": {
         "week": 2,

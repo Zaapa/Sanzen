@@ -14,9 +14,10 @@ namespace Sanzen.UI;
 
 /// <summary>
 /// Le abilità e gli stati nell'HUD (SNZ-302, docs/ABILITA_CLASSE.md §7), nel tema «Forgia» (<c>HudAbilities</c>, <c>HudAbility</c>, <c>StatusPainter</c>):
-/// a sinistra della vita le icone delle due abilità dei posti della classe, col tasto sotto (R e F, o LB+X e LB+Y col controller, dal dispositivo usato
-/// per ultimo); in ricarica l'icona si scurisce dal basso e mostra i secondi che mancano, grigia se adesso non partirebbe, col bordo del suo colore se è
-/// la freccia incoccata; tenendo il dorsale col controller le icone si ingrandiscono. Sotto la vita, piccole, le icone degli stati di chi gioca: «protetto»
+/// in una riga subito sopra la vita e la stamina, allineata a sinistra con loro (SNZ-379), le icone delle abilità dei posti della run (dalla SNZ-351 quelli
+/// scelti alla gilda, fino a quattro), col tasto sotto (R, F, T, G, o LB+X, Y, A, B col controller, dal dispositivo usato per ultimo); in ricarica l'icona si scurisce dal basso e mostra i secondi che mancano, grigia se adesso non partirebbe, col bordo del suo colore se è
+/// la freccia incoccata; tenendo il dorsale col controller le icone si ingrandiscono. La riga si nasconde con la colonna delle barre (in fucina e in
+/// laboratorio, SNZ-253) ed è un riquadro dell'HUD per i segni (<see cref="OffscreenMarks.HudGroup"/>, nella scena). Sotto la vita, piccole, le icone degli stati di chi gioca: «protetto»
 /// col suo tempo che si svuota. Solo presentazione: come si vedono lo dicono <see cref="AbilityDial"/> e <see cref="StatusDial"/>. Ogni nodo si fa una
 /// volta sola, e si tocca solo quando ciò che mostra cambia: niente si crea per fotogramma.
 /// </summary>
@@ -49,7 +50,7 @@ public partial class CombatHud
     /// <summary>Le abilità dei posti, dal registro (<see cref="AbilityCaster.AbilityOf"/>): la mette <see cref="Bind"/>.</summary>
     public Func<AbilityId, AbilityDef?>? AbilityOf { get; set; }
 
-    /// <summary>La riga delle icone delle abilità, a sinistra della vita.</summary>
+    /// <summary>La riga delle icone delle abilità, coi tasti, subito sopra la vita.</summary>
     public Control Abilities => _abilitiesBox ??= GetNode<Control>("Abilities");
 
     /// <summary>Le icone delle abilità, nell'ordine dei posti.</summary>
@@ -69,14 +70,14 @@ public partial class CombatHud
             SecondsTexts[seconds] ??= seconds.ToString(CultureInfo.InvariantCulture);
         }
 
-        var box = new Control { Name = "Abilities", MouseFilter = Control.MouseFilterEnum.Ignore };
-        box.SetAnchorsPreset(Control.LayoutPreset.CenterBottom);
-        AddChild(box);
-        _abilitiesBox = box;
+        var box = Abilities;
         for (var slot = 0; slot < _abilities.Length; slot++)
         {
             _abilities[slot] = new AbilityIcon(box, slot);
         }
+
+        // La riga sta sopra la colonna delle barre, che cresce verso l'alto quando compare la stamina: si risistema quando la colonna cambia misura.
+        Bars.Resized += () => PlaceAbilities(_enlarged ?? false);
 
         var painter = new StatusPainter { Name = "Statuses", MouseFilter = Control.MouseFilterEnum.Ignore, TextureFilter = CanvasItem.TextureFilterEnum.Nearest };
         painter.SetAnchorsPreset(Control.LayoutPreset.FullRect);
@@ -115,9 +116,11 @@ public partial class CombatHud
             }
         }
 
-        if (Abilities.Visible != any)
+        // Con la colonna delle barre (nascosta in fucina e in laboratorio) si nasconde anche la riga.
+        var visible = any && Bars.Visible;
+        if (Abilities.Visible != visible)
         {
-            Abilities.Visible = any;
+            Abilities.Visible = visible;
         }
     }
 
@@ -137,27 +140,7 @@ public partial class CombatHud
         }
     }
 
-    private string GlyphOf(StringName action, ControlDevice device)
-    {
-        var button = Glyph(action, device);
-        if (device == ControlDevice.KeyboardMouse || button.Length == 0)
-        {
-            return button;
-        }
-
-        return TextTemplate.Fill(Tr(ChordKey), new Dictionary<string, string>
-        {
-            ["shoulder"] = Glyph(PlayerCombat.ShoulderAction, device),
-            ["button"] = button,
-        });
-    }
-
-    private string Glyph(StringName action, ControlDevice device) => ControlScheme.Glyph(InputMapBindings.Of(action), device) switch
-    {
-        { IsTextKey: true } key => Tr(key.Value),
-        { } literal => literal.Value,
-        null => string.Empty,
-    };
+    private string GlyphOf(StringName action, ControlDevice device) => AbilityKeys.Of(action, device, key => Tr(key));
 
     /// <summary>Gli stati di chi gioca, in fila e centrati sotto la vita.</summary>
     internal void RefreshOwnStatuses()
@@ -184,21 +167,26 @@ public partial class CombatHud
         }
     }
 
-    // Le misure del tema: le icone a sinistra della colonna delle barre, col fondo alla sua altezza; più grandi col dorsale tenuto.
+    // Le misure del tema: una riga subito sopra la colonna delle barre (bars_gap più in su della sua cima), allineata a sinistra con lei, le icone
+    // in alto e i tasti sotto, dentro la riga; più grandi col dorsale tenuto, e la riga cresce verso l'alto.
     private void PlaceAbilities(bool enlarged)
     {
         var box = Abilities;
+        var bars = Bars;
         var size = box.GetThemeConstant(enlarged ? "big_size" : "size", AbilitiesType);
         var separation = box.GetThemeConstant("separation", AbilitiesType);
-        var halfBars = Bars.GetThemeConstant("width", BarsType) / 2f;
+        var keyGap = box.GetThemeConstant("key_gap", AbilitiesType);
+        var key = _abilities[0].Key;
+        var keyHeight = Mathf.Ceil(key.GetThemeFont("font").GetHeight(key.GetThemeFontSize("font_size")));
         var width = (_abilities.Length * size) + ((_abilities.Length - 1) * separation);
-        box.OffsetRight = -halfBars - box.GetThemeConstant("bars_gap", AbilitiesType);
-        box.OffsetLeft = box.OffsetRight - width;
-        box.OffsetBottom = -Bars.GetThemeConstant("margin_bottom", BarsType);
-        box.OffsetTop = box.OffsetBottom - size;
+        var barsTop = bars.OffsetBottom - bars.Size.Y;
+        box.OffsetLeft = -bars.GetThemeConstant("width", BarsType) / 2f;
+        box.OffsetRight = box.OffsetLeft + width;
+        box.OffsetBottom = barsTop - box.GetThemeConstant("bars_gap", AbilitiesType);
+        box.OffsetTop = box.OffsetBottom - size - keyGap - keyHeight;
         for (var slot = 0; slot < _abilities.Length; slot++)
         {
-            _abilities[slot].Place(new Vector2(slot * (size + separation), 0f), size);
+            _abilities[slot].Place(new Vector2(slot * (size + separation), 0f), size, keyHeight);
         }
     }
 
@@ -335,7 +323,7 @@ public partial class CombatHud
             }
         }
 
-        internal void Place(Vector2 at, int size)
+        internal void Place(Vector2 at, int size, float keyHeight)
         {
             Frame.Position = at;
             Frame.Size = new Vector2(size, size);
@@ -348,7 +336,7 @@ public partial class CombatHud
             Shade.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
             Seconds.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
             Key.Position = at + new Vector2(-size, size + Frame.GetThemeConstant("key_gap", AbilitiesType));
-            Key.Size = new Vector2(size * 3, Key.GetMinimumSize().Y);
+            Key.Size = new Vector2(size * 3, keyHeight);
         }
     }
 }

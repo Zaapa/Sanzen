@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://dos3h6j73wd5q"
+path="res://.godot/imported/icona_archer_vigor.bbmodel-9d2c2cdf2db6f7a6db569112111a47f5.scn"
+
+[deps]
+
+source_file="res://asset/modelli/icona_archer_vigor.bbmodel"
+dest_files=["res://.godot/imported/icona_archer_vigor.bbmodel-9d2c2cdf2db6f7a6db569112111a47f5.scn"]
+
+[params]
+

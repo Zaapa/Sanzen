@@ -87,7 +87,7 @@ public static class ForgeThemeCheck
             failures.AddRange(await ErrorsScreen(host, shots));
             failures.AddRange(await ToastsScreen(host, shots));
             failures.AddRange(await Screens(host, mainScene, shots));
-            failures.AddRange(await AbilityHudCheck.Run(host, mainScene, (root, name) => shots.Take(root, name)));
+            failures.AddRange(await AbilityHudCheck.Run(host, mainScene, (root, name, output) => shots.Take(root, name, output: output)));
         }
         finally
         {
@@ -434,6 +434,9 @@ public static class ForgeThemeCheck
             crafting.Close();
             await Frames(host, 2);
         }
+
+        // SNZ-351: l'albero della classe, per ogni classe base, con nodi sbloccati, disponibili e bloccati.
+        failures.AddRange(await ClassTreeShots(host, shots, main, play));
 
         // SNZ-308: la finestra del dialogo, col fabbro.
         if (main.Dialogue is not { } dialogue || !dialogue.Open("blacksmith"))
@@ -867,10 +870,57 @@ public static class ForgeThemeCheck
         main.Free();
     }
 
+    // SNZ-351: a ogni classe base i punti dei primi due nodi senza prerequisiti, più 3; i due si sbloccano, così l'albero ha i tre aspetti.
+    private static async Task<List<string>> ClassTreeShots(Node host, Shots shots, Main main, TestPlay play)
+    {
+        var failures = new List<string>();
+        if (main.ClassTree is not { } screen || play.Play is not { } own)
+        {
+            failures.Add("forgia: la scena non ha la schermata dell'albero della classe");
+            return failures;
+        }
+
+        var progression = own.Simulation.State.Progression;
+        var book = ClassBook.Empty;
+        var bases = own.Simulation.Content.Classes.All.Where(each => each.Parent is null).ToList();
+        foreach (var characterClass in bases)
+        {
+            var firsts = characterClass.Tree.Where(node => node.Requires.Count == 0).Take(2).ToList();
+            book = ClassTrees.AddPoints(book, characterClass.Id, firsts.Sum(node => node.Cost) + 3);
+            foreach (var node in firsts)
+            {
+                book = ClassTrees.Unlock(book, characterClass, node.Id).Value;
+            }
+
+            // SNZ-351: la configurazione con un posto scelto alla gilda, così la cattura ha posti pieni e vuoti.
+            if (characterClass.Abilities.Count > 1)
+            {
+                book = ClassLoadouts.Assign(book, characterClass, 2, characterClass.Abilities[1], own.Simulation.Content.Parameters.Combat.AbilitySlots).Value;
+            }
+        }
+
+        var before = progression.ProgressOf(own.CharacterId);
+        progression.Track(own.CharacterId, before with { Classes = book });
+        screen.Open();
+        foreach (var characterClass in bases)
+        {
+            screen.ShowClass(characterClass.Id);
+            await Frames(host, 3);
+            failures.AddRange(await Look(host, shots, main, screen, $"albero-{characterClass.Id.Value}", $"l'albero di {characterClass.Id.Value}"));
+        }
+
+        failures.AddRange(await ControllerFocusIsEmber(host, null, screen, "l'albero della classe"));
+        screen.Close();
+        progression.Track(own.CharacterId, before);
+        await Frames(host, 2);
+        return failures;
+    }
+
     // Le catture, se c'è una cartella: il mondo 3D non si disegna, al suo posto una sfumatura.
     private sealed class Shots(Node host, string? folder)
     {
-        public async Task Take(Node root, string name, string? view = null)
+        // output: la misura dello schermo della cattura; il disegno è sempre a 1920×1080 (lo schermo di base, canvas_items) e si riduce a quella misura.
+        public async Task Take(Node root, string name, string? view = null, Vector2I? output = null)
         {
             if (folder is null)
             {
@@ -891,7 +941,13 @@ public static class ForgeThemeCheck
 
             picture.Paint(root);
             var path = Path.Combine(folder, $"{name}.png");
-            var error = picture.ToImage().SavePng(path);
+            var image = picture.ToImage();
+            if (output is { } screen && screen != Base)
+            {
+                image.Resize(screen.X, screen.Y, Image.Interpolation.Lanczos);
+            }
+
+            var error = image.SavePng(path);
             GD.Print($"[test-interfaccia] cattura {path}: {error}");
         }
     }

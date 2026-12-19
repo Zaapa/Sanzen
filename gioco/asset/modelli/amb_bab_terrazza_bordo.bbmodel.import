@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://cpyvwjcpimwks"
+path="res://.godot/imported/amb_bab_terrazza_bordo.bbmodel-6c8deb4f63eb54ddf52e8267bd22a296.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bab_terrazza_bordo.bbmodel"
+dest_files=["res://.godot/imported/amb_bab_terrazza_bordo.bbmodel-6c8deb4f63eb54ddf52e8267bd22a296.scn"]
+
+[params]
+

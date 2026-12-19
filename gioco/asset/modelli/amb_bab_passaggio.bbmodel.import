@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://cjpepk4yr73xw"
+path="res://.godot/imported/amb_bab_passaggio.bbmodel-ad1ba61fe3546fcbc81b990a06e23352.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bab_passaggio.bbmodel"
+dest_files=["res://.godot/imported/amb_bab_passaggio.bbmodel-ad1ba61fe3546fcbc81b990a06e23352.scn"]
+
+[params]
+

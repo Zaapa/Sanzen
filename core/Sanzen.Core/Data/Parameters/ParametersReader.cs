@@ -95,6 +95,12 @@ internal static class ParametersReader
             RequireWithin(parameters.Combat.HitStopSeconds, CombatParameters.MostHitStopSeconds, nameof(CombatParameters.HitStopSeconds));
             RequireWithin(parameters.Combat.HeavyHitStopSeconds, CombatParameters.MostHitStopSeconds, nameof(CombatParameters.HeavyHitStopSeconds));
             RequireWithin(parameters.Combat.HitCameraDegrees, CombatParameters.MostHitCameraDegrees, nameof(CombatParameters.HitCameraDegrees));
+            if (parameters.Combat.AbilitySlots is < 1 or > ClassDef.AbilitySlotCount)
+            {
+                Report(Path(nameof(GameParameters.Combat), nameof(CombatParameters.AbilitySlots)), ContentErrorCodes.OutOfRange,
+                    $"{parameters.Combat.AbilitySlots.ToString(CultureInfo.InvariantCulture)} ∉ [1, {ClassDef.AbilitySlotCount.ToString(CultureInfo.InvariantCulture)}]");
+            }
+
             if (!(parameters.Combat.AimingPace is > 0 and <= 1))
             {
                 Report(Path(nameof(GameParameters.Combat), nameof(CombatParameters.AimingPace)), ContentErrorCodes.OutOfRange, $"{parameters.Combat.AimingPace.ToString(CultureInfo.InvariantCulture)} ∉ (0, 1]");
