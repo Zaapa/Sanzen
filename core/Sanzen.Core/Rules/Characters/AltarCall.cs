@@ -40,12 +40,8 @@ public sealed class AltarCall
     /// <summary><paramref name="member"/> ha confermato la sua classe: vero se lo si aspettava.</summary>
     public bool Confirm(Guid member) => IsOpen && _waiting.Remove(member);
 
-    /// <summary>Restano da aspettare solo quelli ancora in <paramref name="present"/>: vero se qualcuno è uscito.</summary>
-    public bool Keep(IReadOnlyCollection<Guid> present)
-    {
-        ArgumentNullException.ThrowIfNull(present);
-        return IsOpen && _waiting.RemoveAll(member => !present.Contains(member)) > 0;
-    }
+    /// <summary><paramref name="member"/> è uscito dalla partita e non si aspetta più: vero se lo si aspettava.</summary>
+    public bool Drop(Guid member) => IsOpen && _waiting.Remove(member);
 
     /// <summary>I secondi interi che mancano al tempo massimo, all'istante <paramref name="now"/>; 0 a chiamata chiusa.</summary>
     public int SecondsLeft(double now) => IsOpen ? (int)Math.Ceiling(Math.Max(0, _until - now)) : 0;

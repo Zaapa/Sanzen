@@ -59,10 +59,11 @@ public sealed class AltarCallTests
         var call = new AltarCall();
         call.Open([Aldo, Bruna, Carlo], Aldo, 0, 45);
 
-        Assert.False(call.Keep([Aldo, Bruna, Carlo]));
-        Assert.True(call.Keep([Aldo, Bruna]));
+        Assert.False(call.Drop(Aldo));
+        Assert.True(call.Drop(Carlo));
         Assert.Equal([Bruna], call.Waiting);
-        Assert.True(call.Keep([Aldo]));
+        Assert.False(call.IsDue(1));
+        Assert.True(call.Drop(Bruna));
         Assert.True(call.IsDue(1));
     }
 

@@ -253,9 +253,26 @@ public sealed class MatchClasses(MatchSync match, GameEvents events, ContentDb c
             return;
         }
 
+        // A ogni passo di fisica, mentre la chiamata è aperta: cicli senza LINQ né allocazioni (§9.2).
         var now = Now;
-        var present = match.Present.Select(each => each.CharacterId).ToHashSet();
-        var changed = _call.Keep(present);
+        var changed = false;
+        var waiting = _call.Waiting;
+        var present = match.Present;
+        for (var i = waiting.Count - 1; i >= 0; i--)
+        {
+            var id = waiting[i];
+            var here = false;
+            for (var j = 0; j < present.Count && !here; j++)
+            {
+                here = present[j].CharacterId == id;
+            }
+
+            if (!here)
+            {
+                changed |= _call.Drop(id);
+            }
+        }
+
         if (_call.IsDue(now))
         {
             var late = _call.Waiting.Count;
