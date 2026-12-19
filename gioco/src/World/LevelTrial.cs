@@ -5,7 +5,9 @@ using Godot;
 using Sanzen.Boot;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Levels;
+using Sanzen.Core.Net.Protocol;
 using Sanzen.Core.Rules.Inventory;
+using Sanzen.Core.Rules.World;
 using Sanzen.Gameplay;
 using Sanzen.Gameplay.Enemies;
 using Sanzen.Gameplay.Interactions;
@@ -32,6 +34,9 @@ namespace Sanzen.World;
 /// davanti al portale del suo altare (ND-01, <see cref="BackToAltar"/>); la usa chi decide, che in gruppo ci porta tutti. Dall'ingresso del piano
 /// 1 si esce allo stesso modo. Dal portale della città si entra nel piano 1 (<see cref="EnterDungeon"/>). Il comando «boss» della console
 /// porta alla soglia della sala (<see cref="GoBoss"/>).</para>
+/// <para>Portale, discesa e uscita li usa anche un client (SNZ-400): li chiede all'ospite (<see cref="MatchSync.RequestPassage"/>), che guarda se
+/// il suo personaggio è a portata di uno di quel tipo, dall'ultima posizione buona, e poi lo usa lui, come se l'avesse usato il suo, portando tutti.
+/// Così si entra nel dungeon anche sul server dedicato, dove l'ospite non ha un personaggio.</para>
 /// </summary>
 public partial class LevelTrial : Node
 {
@@ -73,6 +78,14 @@ public partial class LevelTrial : Node
     // Ciò che chi decide ha fatto nascere nel piano aperto: se ne va col piano.
     private readonly List<Node3D> _spawned = [];
     private readonly List<int> _dropped = [];
+
+    // I passaggi del piano aperto (SNZ-400): l'ospite ci misura la portata di chi li chiede. La discesa è quella del piano aperto.
+    private readonly List<InteractionSpot> _descents = [];
+    private readonly List<InteractionSpot> _exits = [];
+    private Action? _descend;
+
+    // Un passaggio chiesto da un client è partito: fino al luogo dopo gli altri si scartano, se no due richieste insieme aprirebbero due volte.
+    private bool _passing;
 
     // I luoghi di prima che restano ancora un poco (Leave).
     private readonly List<Node3D> _leaving = [];
@@ -122,6 +135,11 @@ public partial class LevelTrial : Node
     {
         // La mappa del dungeon (SNZ-243): si scrive e si disegna nei piani che questo nodo apre.
         AddChild(GameScenes.Instantiate<DungeonMapShow>(DungeonMapShow.Scene));
+        if (Match is { } match)
+        {
+            match.PassageAsked = Decide;
+        }
+
         Callable.From(ArriveIfAsked).CallDeferred();
     }
 
@@ -231,6 +249,7 @@ public partial class LevelTrial : Node
         }
 
         (Shown, Level) = (null, null);
+        ClearPassages();
         ClearSpawned();
         Place.Enemies.Points = [];
     }
@@ -325,6 +344,7 @@ public partial class LevelTrial : Node
         }
 
         (Shown, Level) = (shown, level);
+        ClearPassages();
         ClearSpawned();
 
         // I punti con nome della sala del boss vanno al branco, e l'uscita si apre quando il boss cade (SNZ-40): su ogni PC.
@@ -364,7 +384,12 @@ public partial class LevelTrial : Node
         }
     }
 
-    private bool IsClient => Place.GetNodeOrNull<MatchSync>("Match") is { IsClient: true };
+    private bool IsClient => Match is { IsClient: true };
+
+    // Il percorso una volta sola: un testo diventerebbe ogni volta un NodePath nuovo.
+    private static readonly NodePath MatchPath = "Match";
+
+    private MatchSync? Match => Place.GetNodeOrNull<MatchSync>(MatchPath);
 
     /// <summary>
     /// Il piano del dungeon aperto qui, o rimasto ancora un poco, a cui appartiene la X <paramref name="x"/> del mondo (SNZ-347): il suo nome,
@@ -559,24 +584,37 @@ public partial class LevelTrial : Node
         AddExit(level, start, exit);
     }
 
-    // L'invito verso l'altare della città exit (ND-01), al marcatore: solo chi decide, come la discesa; in gruppo porta tutti.
+    // L'invito verso l'altare della città exit (ND-01), al marcatore, come la discesa: chi decide la usa e in gruppo porta tutti; un client la chiede
+    // all'ospite (SNZ-400). Anche senza invito (il server dedicato non ha un personaggio) il posto c'è: l'ospite ci misura chi la chiede.
     private void AddExit(LevelPlace level, LevelMarker marker, string exit)
     {
-        if (IsClient || Shown?.GetNodeOrNull<InteractionInvite>(nameof(InteractionInvite)) is not { } invite || Place.Places?.Map.AltarOf(exit) is null)
+        if (Place.Places?.Map.AltarOf(exit) is null)
         {
             return;
         }
 
-        var spot = InteractionSpot.At(marker, () => TranslationServer.Translate(BossExitKey).ToString(), () => Callable.From(() => BackToAltar()).CallDeferred());
+        var spot = InteractionSpot.At(marker, () => TranslationServer.Translate(BossExitKey).ToString(), () => Callable.From(UseExit).CallDeferred());
         level.AddChild(spot);
-        invite.Spots = [.. invite.Spots, spot];
+        _exits.Add(spot);
+        if (Shown?.GetNodeOrNull<InteractionInvite>(nameof(InteractionInvite)) is { } invite)
+        {
+            invite.Spots = [.. invite.Spots, spot];
+        }
     }
 
-    // La discesa (il marcatore portale del passaggio) porta al piano dopo: la usa chi decide, che in gruppo ci porta tutti. Prima di partire
-    // è un piano raggiunto per chi era nel piano (SNZ-365), che le quest ascoltano.
+    private void UseExit()
+    {
+        if (!AskHost(Passage.Exit))
+        {
+            BackToAltar();
+        }
+    }
+
+    // La discesa (il marcatore portale del passaggio) porta al piano dopo: la usa chi decide, che in gruppo ci porta tutti; un client la chiede
+    // all'ospite (SNZ-400). Prima di partire è un piano raggiunto per chi era nel piano (SNZ-365), che le quest ascoltano.
     private void AddDescent(LevelPlan plan, LevelPlace level, int floor)
     {
-        if (IsClient || Floors?.Floors?.After(floor) is not { } next || Shown?.GetNodeOrNull<InteractionInvite>(nameof(InteractionInvite)) is not { } invite)
+        if (Floors?.Floors?.After(floor) is not { } next)
         {
             return;
         }
@@ -589,14 +627,127 @@ public partial class LevelTrial : Node
             Go(place);
         }
 
+        _descend = Descend;
         var spots = plan.Markers.Where(marker => marker.Kind == LevelMarkerKind.Portal).Select(marker =>
         {
-            var spot = InteractionSpot.At(marker, () => Fill(DescendKey, next), () => Callable.From(Descend).CallDeferred());
+            var spot = InteractionSpot.At(marker, () => Fill(DescendKey, next), () => Callable.From(UseDescent).CallDeferred());
             level.AddChild(spot);
             return spot;
         }).ToList();
-        invite.Spots = [.. invite.Spots, .. spots];
+        _descents.AddRange(spots);
+        if (Shown?.GetNodeOrNull<InteractionInvite>(nameof(InteractionInvite)) is { } invite)
+        {
+            invite.Spots = [.. invite.Spots, .. spots];
+        }
     }
+
+    private void UseDescent()
+    {
+        if (!AskHost(Passage.Descent))
+        {
+            _descend?.Invoke();
+        }
+    }
+
+    // Su un client il passaggio lo chiede all'ospite (SNZ-400): vero se è un client, e allora qui non si fa altro.
+    private bool AskHost(Passage passage)
+    {
+        if (!IsClient)
+        {
+            return false;
+        }
+
+        Match?.RequestPassage(passage);
+        return true;
+    }
+
+    // Il piano aperto cambia: i suoi passaggi sono altri, e quello chiesto è arrivato.
+    private void ClearPassages()
+    {
+        _descents.Clear();
+        _exits.Clear();
+        _descend = null;
+        _passing = false;
+    }
+
+    /// <summary>
+    /// Sull'ospite (SNZ-400): il client <paramref name="peer"/> chiede di usare <paramref name="passage"/>. Lo usa l'ospite, che porta tutti, se il
+    /// personaggio di chi chiede è vivo, in piedi e a portata di un passaggio di quel tipo, dall'ultima posizione buona (la stessa portata
+    /// dell'invito, <see cref="InteractionChoice.IsInReach"/>), e se non ne è già partito un altro; se no niente, e una riga nel registro.
+    /// </summary>
+    public void Decide(int peer, Passage passage)
+    {
+        if (Match is not { IsHost: true } match)
+        {
+            return;
+        }
+
+        if (WhyNot(match, peer, passage) is { } why)
+        {
+            GD.Print($"[luogo] il passaggio {passage} chiesto dal peer {peer} non si usa: {why}");
+            return;
+        }
+
+        _passing = true;
+        GD.Print($"[luogo] il peer {peer} usa il passaggio {passage}: l'ospite porta tutti");
+        var refused = passage switch
+        {
+            Passage.Portal => EnterDungeon(),
+            Passage.Descent => DescendHere(),
+            _ => BackToAltar() ? null : "[luogo] l'uscita non porta all'altare",
+        };
+        if (refused is not null)
+        {
+            _passing = false;
+            GD.Print(refused);
+        }
+    }
+
+    // La discesa del piano aperto, come se l'avesse usata il personaggio di questo PC.
+    private string? DescendHere()
+    {
+        if (_descend is not { } descend)
+        {
+            return "[luogo] il piano aperto non ha una discesa";
+        }
+
+        descend();
+        return null;
+    }
+
+    // Perché il passaggio chiesto non si usa, o null.
+    private string? WhyNot(MatchSync match, int peer, Passage passage)
+    {
+        if (_passing)
+        {
+            return "un altro passaggio è già partito";
+        }
+
+        if (match.Combat is { } combat && (combat.IsDead(peer) || combat.IsDown(peer)))
+        {
+            return "da morto o da KO";
+        }
+
+        if (match.PositionOf(peer) is not { } at)
+        {
+            return "non si sa dov'è";
+        }
+
+        var centers = passage switch
+        {
+            Passage.Portal => Place.Places?.PortalCenters ?? [],
+            Passage.Descent => CentersOf(_descents),
+            _ => CentersOf(_exits),
+        };
+        var body = at + (Vector3.Up * InteractionSpot.CenterHeight);
+        return InteractionChoice.IsInReach(new System.Numerics.Vector3(body.X, body.Y, body.Z), centers, Place.Interactions?.Reach ?? 0f)
+            ? null
+            : string.Create(System.Globalization.CultureInfo.InvariantCulture, $"lontano, in ({body.X:0.0}, {body.Y:0.0}, {body.Z:0.0}), da {centers.Count} passaggi di quel tipo");
+    }
+
+    // I punti da cui si conta la portata dei posti che ci sono ancora.
+    internal static List<System.Numerics.Vector3> CentersOf(IEnumerable<InteractionSpot> spots) =>
+        [.. spots.Where(spot => IsInstanceValid(spot) && spot.IsInsideTree()).Select(spot => new System.Numerics.Vector3(spot.Center.X, spot.Center.Y, spot.Center.Z))];
 
     // Le interazioni del luogo (SNZ-30), coi loro posti nel luogo e l'invito del personaggio di questo PC, che se ne va col luogo;
     // anche nei luoghi campione di F7 (SNZ-34: la raccolta del campo campione).

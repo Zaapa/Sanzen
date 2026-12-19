@@ -33,6 +33,9 @@
 #   -Solo boss   solo la prova del boss in gruppo (SNZ-394): relay e server come sopra, poi aldo entra e chiede il boss dalla console,
 #                bruna entra a scontro in corso; il buio lo vedono tutti e due insieme, nero per almeno 3 s, e l'Editto chiama un goblin
 #                in piu' con due giocatori, mai oltre il tetto dei vivi. Poi Ctrl+Break al server.
+#   -Solo passaggi  solo i passaggi del dungeon chiesti da un client (SNZ-400): relay e server come sopra; aldo va al piano 1 con la
+#                console, prova la discesa da lontano (il server non la usa), esce dall'ingresso all'altare della citta', entra dal portale
+#                nel piano 1, cammina fino alla discesa e scende al piano 2; bruna arriva ogni volta col gruppo. Poi Ctrl+Break al server.
 # Log: build/log/test-server-*.log; misure in <Cartella>/misure.txt.
 param(
     [int] $PortaBase = 54300,
@@ -40,7 +43,7 @@ param(
     [string] $Cartella = '',
     [int] $TimeoutSec = 900,
     [switch] $SenzaImport,
-    [ValidateSet('', 'boss')] [string] $Solo = ''
+    [ValidateSet('', 'boss', 'passaggi')] [string] $Solo = ''
 )
 . "$PSScriptRoot/comune.ps1"
 Initialize-Ambiente
@@ -336,12 +339,12 @@ $script:controlli = @()
 $script:Inizio = Get-Date
 try {
     $relay = Start-Relay 'relay'
-    if ($Solo -eq 'boss') {
+    if ($Solo -ne '') {
         $server = Start-Server 'server'
-        $client += Start-Client 'aldo' 'Aldo' 'bruna' 'Bruna' 0 ($PortaBase + 1) $true 'boss'
-        $client += Start-Client 'bruna' 'Bruna' 'aldo' 'Aldo' 1 ($PortaBase + 2) $true 'boss'
+        $client += Start-Client 'aldo' 'Aldo' 'bruna' 'Bruna' 0 ($PortaBase + 1) $true $Solo
+        $client += Start-Client 'bruna' 'Bruna' 'aldo' 'Aldo' 1 ($PortaBase + 2) $true $Solo
         $giro = @($client)
-        Add-Fase 'due giocatori col boss' (Watch-Server $server 0 { @($giro | Where-Object { -not $_.Processo.HasExited }).Count -eq 0 })
+        Add-Fase "due giocatori: $Solo" (Watch-Server $server 0 { @($giro | Where-Object { -not $_.Processo.HasExited }).Count -eq 0 })
         [void](Wait-Riga $server "uscito l'ultimo giocatore" 15)
         Send-CtrlC $server
         throw 'FINE-SOLO'
@@ -432,7 +435,7 @@ try {
         Testo = "al Ctrl+Break con aldo dentro il server lo salva ed esce: $spento, revisione $($primaDelSegnale.revision) -> $($dopoSegnale.revision)" }
 }
 catch {
-    if ($_.Exception.Message -eq 'FINE-SOLO') { $script:controlli += [pscustomobject]@{ Ok = $true; Testo = 'prova del boss finita' } }
+    if ($_.Exception.Message -eq 'FINE-SOLO') { $script:controlli += [pscustomobject]@{ Ok = $true; Testo = "prova $Solo finita" } }
     else {
     Write-Host "[test-server] FALLITO $($_.Exception.Message)"
     $script:controlli += [pscustomobject]@{ Ok = $false; Testo = $_.Exception.Message }
@@ -464,8 +467,17 @@ foreach ($voce in $client) {
     Write-Host "$($voce.Nome): codice $uscita, $($errori.Count) righe d'errore del motore"
     if ($uscita -ne 0 -or $errori.Count -gt 0) { $codice = 1 }
 }
-if ($Solo -eq 'boss') {
+if ($Solo -ne '') {
     if ($client.Count -lt 2) { $codice = 1 }
+    if ($Solo -eq 'passaggi') {
+        # SNZ-400: il server ha usato i passaggi chiesti da aldo, e ha scartato la discesa chiesta da lontano.
+        foreach ($riga in @('usa il passaggio Exit', 'usa il passaggio Portal', 'usa il passaggio Descent', 'il passaggio Descent chiesto dal peer')) {
+            $c = Test-Riga $server $riga
+            $script:controlli += [pscustomobject]@{ Ok = $c; Testo = "nel registro del server: '$riga': $c" }
+        }
+        $lontano = [bool](Select-String -LiteralPath (Join-Path $script:Log $server.Log) -Pattern 'il passaggio Descent chiesto dal peer \d+ non si usa: lontano' -Quiet)
+        $script:controlli += [pscustomobject]@{ Ok = $lontano; Testo = "il server scarta la discesa chiesta da lontano: $lontano" }
+    }
     $tutti = @(Get-ErroriGodot $server.Log)
     $errori = @($tutti | Where-Object { $_ -notmatch 'Unable to send packet on channel' })
     $errori | Select-Object -First 10 | ForEach-Object { Write-Host $_ }
@@ -474,7 +486,7 @@ if ($Solo -eq 'boss') {
         Write-Host ("[test-server] " + $(if ($c.Ok) { 'OK ' } else { 'FALLITO ' }) + $c.Testo)
         if (-not $c.Ok) { $codice = 1 }
     }
-    Write-Host "test-server -Solo boss: codice $codice"
+    Write-Host "test-server -Solo ${Solo}: codice $codice"
     exit $codice
 }
 if ($client.Count -lt 7) { $codice = 1 }

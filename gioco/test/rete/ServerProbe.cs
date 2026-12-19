@@ -39,6 +39,8 @@ namespace Sanzen.Tests.Net;
 /// Dalla SNZ-394 il modo <c>boss</c> (<c>strumenti/test-server -Solo boss</c>): <c>aldo</c> entra e chiede il boss dalla console; <c>bruna</c> entra a
 /// scontro in corso. Poi <c>aldo</c> chiede il buio («mossa»): tutti e due vedono il velo nero, insieme e per almeno 3 s, coi soli occhi del boss; e
 /// l'Editto, che con due giocatori chiama un goblin in più, e mai più di quanti il boss ne vuole vivi insieme.
+/// Dalla SNZ-400 il modo <c>passaggi</c> (<c>strumenti/test-server -Solo passaggi</c>): un client usa uscita, portale e discesa del dungeon, chiedendoli
+/// al server, che porta tutti (<see cref="Passages"/>).
 /// I due client si aspettano coi file dei passi nella cartella comune (<c>--steps-dir</c>). Tutto sul loopback.
 /// </summary>
 public partial class ServerProbe : Node
@@ -107,6 +109,9 @@ public partial class ServerProbe : Node
                     break;
                 case "boss":
                     await BossFight();
+                    break;
+                case "passaggi":
+                    await Passages();
                     break;
                 default:
                     await Run();

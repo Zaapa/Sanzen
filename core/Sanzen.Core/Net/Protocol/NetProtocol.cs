@@ -69,9 +69,10 @@ public static class NetProtocol
     /// colore), 44;
     /// quella dei punti di classe a fine run (SNZ-347: <see cref="ClassRunNotice"/>, 41, e la RPC che lo porta), 45;
     /// quella della bacheca della gilda (SNZ-367: <see cref="QuestRequest"/>, 42, <see cref="QuestAnswer"/>, 43, <see cref="QuestJournalUpdate"/>,
-    /// 44, e le RPC che li portano), 46.
+    /// 44, e le RPC che li portano), 46;
+    /// quella dei passaggi del dungeon chiesti da un client (SNZ-400: la RPC <c>AskPassage</c>, col numero di <see cref="Passage"/>), 47.
     /// </summary>
-    public const int Version = 46;
+    public const int Version = 47;
 
     /// <summary>La porta UDP di default su cui l'ospite ascolta e che apre sul router.</summary>
     public const int DefaultPort = 27450;
