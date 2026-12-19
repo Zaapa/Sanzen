@@ -75,6 +75,16 @@ public static class HandworkStations
     }
 
     /// <summary>
+    /// Il giro di un pezzo tondo (<c>frontless</c>): quello dell'edificio in cui sta, cioè il suo giro al quarto più vicino (SNZ-377: nel luogo
+    /// del campo il giro di un pezzo comprende quello dell'edificio, e il pezzo tondo è girato per gioco di meno di 45°). Prima era il giro del
+    /// luogo, e in un edificio girato di 90° chi lavora al calderone finiva di lato, dentro il pezzo accanto.
+    /// </summary>
+    public static Basis RoundBasis(PlacedPiece piece)
+    {
+        return new Basis(Vector3.Up, Mathf.DegToRad(90f * Mathf.Round(piece.Degrees / 90f))).Scaled(Vector3.One * piece.Scale);
+    }
+
+    /// <summary>
     /// Dove mettersi e dove guardare (lo yaw, come quello del corpo) per lavorare al pezzo <paramref name="piece"/>: in piedi sul pavimento del
     /// pezzo al punto <paramref name="stand"/> e rivolti al punto <paramref name="target"/>, tutti e due nella misura del pezzo (in metri, prima
     /// del suo giro), quindi dallo stesso lato del pezzo qualunque sia il giro suo e quello dell'edificio. Un pezzo tondo, che non ha un davanti
@@ -84,7 +94,7 @@ public static class HandworkStations
     {
         ArgumentNullException.ThrowIfNull(level);
         var own = LevelPlace.TransformOf(piece);
-        var placed = level.GlobalTransform * (frontless ? new Transform3D(Basis.Identity.Scaled(Vector3.One * piece.Scale), own.Origin) : own);
+        var placed = level.GlobalTransform * (frontless ? new Transform3D(RoundBasis(piece), own.Origin) : own);
         var at = placed * new Vector3(stand.X, 0f, stand.Z);
         var facing = Flat(placed * target - at);
         if (facing.LengthSquared() < 0.0001f)

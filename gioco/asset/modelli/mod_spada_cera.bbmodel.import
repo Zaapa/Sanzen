@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://c1kjkgwrufq1n"
+path="res://.godot/imported/mod_spada_cera.bbmodel-61a8609f70970b9e76a5df988bb80e16.scn"
+
+[deps]
+
+source_file="res://asset/modelli/mod_spada_cera.bbmodel"
+dest_files=["res://.godot/imported/mod_spada_cera.bbmodel-61a8609f70970b9e76a5df988bb80e16.scn"]
+
+[params]
+

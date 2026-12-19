@@ -529,6 +529,15 @@ public partial class CharacterAnimator : Node
     /// <summary>La clip del lavoro a mano che si vede adesso; <c>null</c> se non c'è.</summary>
     public string? ForgeGesture => Motion?.ForgeGesture;
 
+    /// <summary>Lo strumento in mano fermo sulla prima posa del gesto (SNZ-377, <see cref="CharacterMotion.HoldForge"/>): si muove solo col comando.</summary>
+    public void HoldForge(string clip) => Motion?.HoldForge(clip);
+
+    /// <summary>Vero se non c'è un gesto del lavoro a mano in corso.</summary>
+    public bool IsForgeDone => Motion?.IsForgeDone ?? true;
+
+    /// <summary>A che punto è la clip del lavoro a mano, in secondi.</summary>
+    public float ForgeTime => Motion?.ForgeTime ?? 0f;
+
     /// <summary>Smesso il lavoro a mano, la posa della Fucina esce sfumando.</summary>
     public void StopForge() => Motion?.StopForge();
 

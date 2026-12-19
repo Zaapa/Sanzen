@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://c7452nk54naq3"
+path="res://.godot/imported/amb_cera_stalattiti.bbmodel-bf27e370b1485283db97f8f6f2586a15.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_cera_stalattiti.bbmodel"
+dest_files=["res://.godot/imported/amb_cera_stalattiti.bbmodel-bf27e370b1485283db97f8f6f2586a15.scn"]
+
+[params]
+

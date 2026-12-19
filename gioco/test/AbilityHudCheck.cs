@@ -81,9 +81,9 @@ public static class AbilityHudCheck
         }
 
         var content = main.Simulation!.Content;
-        var shooting = content.Classes.All.FirstOrDefault(definition => definition.Abilities.Count == ClassDef.AbilitySlotCount
+        var shooting = content.Classes.All.FirstOrDefault(definition => definition.Abilities.Count == 2
             && definition.Abilities.All(ability => content.Abilities.Get(ability).Nocks));
-        var guarding = content.Classes.All.FirstOrDefault(definition => definition.Guard is not null && definition.Abilities.Count == ClassDef.AbilitySlotCount);
+        var guarding = content.Classes.All.FirstOrDefault(definition => definition.Guard is not null && definition.Abilities.Count == 2);
         if ((archer ? shooting : guarding) is not { } characterClass)
         {
             Expect(false, "i dati non hanno la classe con due abilità nei posti");
@@ -117,11 +117,13 @@ public static class AbilityHudCheck
         play.Player.Devices.KeyboardMouseUsed();
         await Frames(host, 3);
 
-        // 1. Le due icone, col tasto sotto; il ripiego finché l'immagine non c'è.
+        // 1. Le due icone, col tasto sotto; il ripiego finché l'immagine non c'è. Dalla SNZ-351 i posti sono quattro: senza scelta alla gilda,
+        // gli ultimi due (T e G) sono vuoti e non si vedono.
         var icons = hud.AbilityIcons;
-        Expect(icons.Count == 2 && icons.All(icon => icon.Frame.Visible && icon.Key.Visible && (icon.Picture.Texture is not null || icon.Fallback.Visible)),
-            "le due icone delle abilità non si vedono, o non hanno né l'immagine né il ripiego");
-        Expect(icons.Select(icon => icon.Key.Text).SequenceEqual(["R", "F"]), $"i tasti sotto le icone sono {string.Join(", ", icons.Select(icon => $"«{icon.Key.Text}»"))}: attesi R e F");
+        Expect(icons.Count == ClassDef.AbilitySlotCount && icons.Take(2).All(icon => icon.Frame.Visible && icon.Key.Visible && (icon.Picture.Texture is not null || icon.Fallback.Visible))
+            && icons.Skip(2).All(icon => !icon.Frame.Visible && !icon.Key.Visible),
+            "le due icone delle abilità non si vedono, o non hanno né l'immagine né il ripiego, o si vedono i posti vuoti");
+        Expect(icons.Select(icon => icon.Key.Text).SequenceEqual(["R", "F", "T", "G"]), $"i tasti sotto le icone sono {string.Join(", ", icons.Select(icon => $"«{icon.Key.Text}»"))}: attesi R, F, T e G");
         var bars = hud.Bars.GetGlobalRect();
 
         // SNZ-379: le icone stanno in una riga subito sopra la barra della vita (e della stamina), allineate a sinistra con lei, e non coprono
@@ -230,7 +232,7 @@ public static class AbilityHudCheck
         Input.ActionPress(PlayerCombat.ShoulderAction);
         play.PlayerCombat.Chord.Press();
         await Frames(host, 2);
-        Expect(icons.Select(icon => icon.Key.Text).SequenceEqual(["LB+X", "LB+Y"]), $"col controller i tasti sono {string.Join(", ", icons.Select(icon => $"«{icon.Key.Text}»"))}: attesi LB+X e LB+Y");
+        Expect(icons.Select(icon => icon.Key.Text).SequenceEqual(["LB+X", "LB+Y", "LB+A", "LB+B"]), $"col controller i tasti sono {string.Join(", ", icons.Select(icon => $"«{icon.Key.Text}»"))}: attesi LB+X, LB+Y, LB+A e LB+B");
         Expect(icons[0].Frame.Size.X > small, $"tenendo il dorsale le icone restano di {icons[0].Frame.Size.X} px");
         if (AboveBars(hud) is { } big)
         {
@@ -261,7 +263,7 @@ public static class AbilityHudCheck
         {
             pool.Spend(pool.Current + 1);
             await Frames(host, 2);
-            Expect(icons.All(icon => icon.Shown is { IsBlocked: true } && (icon.Picture.Modulate != Colors.White || icon.Fallback.Modulate != Colors.White)),
+            Expect(icons.Where(icon => icon.Definition is not null).All(icon => icon.Shown is { IsBlocked: true } && (icon.Picture.Modulate != Colors.White || icon.Fallback.Modulate != Colors.White)),
                 "con la stamina finita le icone delle abilità non sono grigie");
             pool.Refill();
         }

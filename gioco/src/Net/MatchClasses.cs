@@ -21,6 +21,9 @@ namespace Sanzen.Net;
 /// <para>I punti a fine run (SNZ-347): la run finisce sulla simulazione di chi decide (<see cref="ClassRunEnded"/>, coi punti già dati alla classe
 /// della run); qui chi decide salva, e dice i punti a chi gioca quel personaggio: a questo PC subito, a un client con <see cref="ClassRunNotice"/>.
 /// L'avviso arriva a <see cref="RunEnded"/>, una volta per run.</para>
+/// <para>La configurazione della classe (SNZ-351): i posti delle abilità li cambia chi decide per il personaggio di questo PC
+/// (<see cref="RequestSlot"/>, da soli o sull'ospite), e salva; un client per ora no, perché la richiesta all'ospite non c'è ancora (è della
+/// rete): la risposta arriva a <see cref="SlotAnswered"/>.</para>
 /// Nessuna regola qui e nessun ramo sugli ID di classi o nodi (E-1). Nessuna RPC: le manda <see cref="MatchSync"/>.
 /// </summary>
 /// <param name="match">La partita: chi c'è.</param>
@@ -41,6 +44,9 @@ public sealed class MatchClasses(MatchSync match, GameEvents events, ContentDb c
 
     /// <summary>La risposta di chi decide alla richiesta di questo PC.</summary>
     public event Action<ClassNodeAnswer>? Answered;
+
+    /// <summary>La risposta a un cambio dei posti chiesto da questo PC (SNZ-351): <c>null</c> se è fatto, se no il codice del no.</summary>
+    public event Action<string?>? SlotAnswered;
 
     /// <summary>La run del personaggio di questo PC è finita: i punti dati alla classe della run (SNZ-347).</summary>
     public event Action<ClassRunNotice>? RunEnded;
@@ -81,6 +87,49 @@ public sealed class MatchClasses(MatchSync match, GameEvents events, ContentDb c
 
     /// <summary>Il giocatore di questo PC chiede di sbloccare il nodo <paramref name="node"/> dell'albero di <paramref name="characterClass"/>.</summary>
     public void RequestUnlock(ClassId characterClass, ClassNodeId node) => match.RequestClassNode(new ClassNodeRequest(characterClass.Value, node.Value));
+
+    /// <summary>
+    /// Il giocatore di questo PC mette <paramref name="ability"/> (o niente) nel posto <paramref name="slot"/> della configurazione di
+    /// <paramref name="characterClass"/> (SNZ-351). Da soli o sull'ospite si decide qui, con <see cref="CharacterProgression.AssignSlot"/>, e si
+    /// salva; su un client è un no (<see cref="ClassLoadoutErrorCodes.NotInNetwork"/>) finché la rete non porta la richiesta all'ospite.
+    /// </summary>
+    public void RequestSlot(ClassId characterClass, int slot, AbilityId? ability)
+    {
+        if (match.IsClient)
+        {
+            SlotAnswered?.Invoke(ClassLoadoutErrorCodes.NotInNetwork);
+            return;
+        }
+
+        if (ownCharacter() is not { } id || !progression.Characters.Contains(id))
+        {
+            SlotAnswered?.Invoke(NoCharacterCode);
+            return;
+        }
+
+        if (!content.Classes.TryGet(characterClass, out var definition))
+        {
+            SlotAnswered?.Invoke(ClassTreeErrorCodes.UnknownNode);
+            return;
+        }
+
+        var assigned = progression.AssignSlot(id, definition, slot, ability, content.Parameters.Combat.AbilitySlots);
+        if (!assigned.IsSuccess)
+        {
+            GD.Print($"{Tag} posto {slot} di {characterClass.Value} non cambiato: {assigned.Errors[0]}");
+            SlotAnswered?.Invoke(assigned.Errors[0].Code);
+            return;
+        }
+
+        GD.Print($"{Tag} il personaggio {id:D} mette {ability?.Value ?? "niente"} nel posto {slot} di {characterClass.Value}");
+        var saved = save();
+        if (!saved.IsSuccess)
+        {
+            GD.PrintErr($"{Tag} posti cambiati ma partita NON salvata: {saved.Errors[0]}");
+        }
+
+        SlotAnswered?.Invoke(null);
+    }
 
     /// <summary>
     /// Chi decide: il peer <paramref name="peer"/> vuole sbloccare un nodo. Il personaggio è quello che il peer ha nella partita; una richiesta

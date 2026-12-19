@@ -2161,6 +2161,11 @@ Le regole della sintassi:
   segretarie, col dialogo di `dialoghi.json` che E apre, «Parla con la segretaria»; un dialogo detto da un marcatore ha `"atMarker": true`
   e non è di un mercante; un nodo con `"turnInNext"` elenca gli incarichi pronti, «Ho finito: …», e la consegna va a quel nodo; la
   condizione `quest_ready` vale con un incarico pronto);
+  `albero_classe` (SNZ-351: alla gilda, con E apre la schermata dell'albero della classe; nelle stanze
+  del dungeon non offre niente, `PlaceUse.Offers`; nella stessa schermata, sotto l'albero, la configurazione della classe: le abilità
+  sbloccate, `Rules/Characters/ClassLoadouts`, nei posti della run, quanti ne dice `combat.abilitySlots`, coi comandi `ability_1`…`ability_4`,
+  R F T G e LB+X/Y/A/B; la scelta sta in `ClassStanding.Slots`, si salva per classe e l'HUD mostra quei posti; in rete per ora la cambia solo
+  chi decide, `MatchClasses.RequestSlot`);
   `punto <x> <strato> <z> <nome>` è un punto con un nome (SNZ-40), che un sistema cerca per nome; quelli della sala del boss hanno la
   loro parola (`BossPoints`, qui sotto): `boss <x> <strato> <z> [0|90|180|270]`, `rinforzo <x> <strato> <z>`,
   `chiusura <x> <strato> <z> [larga <celle>]` (sul bordo della stanza, col lato del bordo; 2 celle se non è scritto) e
@@ -3026,6 +3031,9 @@ valore che non si riconosce, vuol dire «quello del livello», e un `level` che 
 versione 5, `quickBars`, facoltativo: per ogni personaggio che l'ha sistemato, `characterId` e i quattro `items` del rombo delle
 scorciatoie, su, destra, giù, sinistra, `null` per un posto vuoto; dalla SNZ-225, versione 6, `damageNumbers`: se si vedono i numeri del
 danno sopra nemici e alleati, `true` per chi viene dalla 5).
+Accanto, `tutorials.json` (SNZ-377, versione 1, con la stessa scrittura atomica e le stesse regole di versione): `hidden`, gli
+identificatori delle strutture il cui minigioco del lavoro a mano non mostra più la spiegazione prima di cominciare. Sta fuori da
+`settings.json` perché una build che lo conosce non ne cambi la versione: le altre build continuano a leggere le impostazioni.
 Schema (le liste sono array di oggetti):
 
 ```text
@@ -3036,7 +3044,7 @@ Campaign
   members:    [ { memberId, displayName } ]
   characters: [ { characterId, memberId, name, race, characterClass, job,
                   level, experience, coins, jobExperience,
-                  classes: [ { class, points, unlocked: [ { node, cost } ] } ] (SNZ-345),
+                  classes: [ { class, points, unlocked: [ { node, cost } ], slots: [abilityId|null] | null } ] (SNZ-345; slots SNZ-351, v22),
                   appearance: { skin, hair, hairDye, top, topDye, bottom, bottomDye, shoes, shoesDye, eyes, eyesDye, beard },
                   inventory: [ { x, y, item: ItemStack } ] (la griglia, SNZ-198),
                   equipment: { head, neck, chest, legs, hands, feet, weapon, offhand } (SNZ-209; prima { weapon, armor }),
@@ -3181,6 +3189,11 @@ sono uguali: `ClassBook` e `ClassStanding` si confrontano per valore, e nessun l
 rete decide l'ospite (`gioco/src/Net/MatchClasses`): il client chiede con `ClassNodeRequest`, l'ospite sblocca sulla crescita della sua simulazione, salva e
 risponde con `ClassNodeAnswer`; il libro nuovo viaggia in `ProgressUpdate.Classes` e, all'ingresso, in `NetCharacter.Classes` (`protocolVersion` 43). La prova
 di rete è in `test-gruppo` (`primo` chiede, l'ospite dà i punti e decide).
+**La versione 22 (SNZ-351)** aggiunge a ogni classe di un personaggio la sua configurazione, `classes[].slots: [abilityId | null]` o `null`
+(`Save/CampaignClassStanding`): le abilità scelte alla gilda per i posti della run, al più `ClassDef.AbilitySlotCount`; la migrazione dalla 21 la
+mette `null` (i posti sono le abilità della classe). Un'abilità che i dati o la classe non hanno più lascia il posto vuoto (`ClassLoadouts.InSlot`).
+La scelta non viaggia ancora in rete (`ClassBooks.ToNet`): su un client i posti sono quelli della classe.
+
 **La versione 21 (SNZ-347, ND-04)** aggiunge a ogni personaggio la sua run aperta nel dungeon, `run: { class, floors, kills, boss }` o `null`
 (`Save/CampaignClassRun`, D-90, RF-138): la classe con cui la run si fa e che cosa ha dato finora; la migrazione dalla 20 la mette `null`. Una classe che i
 dati non hanno o un numero negativo rendono la partita illeggibile. In memoria sta in `GameState.Runs` (`Rules/Characters/ClassRuns`, una run per

@@ -74,15 +74,17 @@ public static class GameComposition
     /// <param name="talk">Apre il dialogo di un NPC (SNZ-308) e dice se l'ha aperto; senza, parlarci non apre niente.</param>
     /// <param name="openQuests">Apre la schermata della bacheca della gilda (SNZ-368); senza, la bacheca invita e non apre niente. Il bancone apre il
     /// dialogo della segretaria con <paramref name="talk"/>.</param>
+    /// <param name="openClassTree">Apre la schermata dell'albero della classe, alla gilda (SNZ-351); senza, il posto invita e non apre niente.</param>
     public static InteractionCatalog Interactions(ContentDb content, Action<StructureId>? openStructure = null, Action<string>? openPlot = null, GatheringBoard? gathering = null, Func<string, bool>? talk = null,
-        Action? openQuests = null)
+        Action? openQuests = null, Action? openClassTree = null)
     {
         var catalog = new InteractionCatalog((float)content.Parameters.Interaction.Reach)
             .Register(new MerchantInteraction(content, talk))
             .Register(new StructureInteraction(content, openStructure ?? (_ => { })))
             .Register(new PlotInteraction(openPlot ?? (_ => { })))
             .Register(GuildInteraction.Board(() => openQuests?.Invoke()))
-            .Register(GuildInteraction.Desk(talk ?? (_ => false)));
+            .Register(GuildInteraction.Desk(talk ?? (_ => false)))
+            .Register(new ClassTreeInteraction(openClassTree ?? (() => { })));
         foreach (var interaction in GatheringInteraction.All(content, gathering ?? new GatheringBoard()))
         {
             catalog.Register(interaction);

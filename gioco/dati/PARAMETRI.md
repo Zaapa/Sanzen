@@ -40,6 +40,7 @@ percorso (`sezione.campo`).
 | `combat.strikeTurnArcDegrees` | Quanto è largo il «davanti», attorno allo sguardo, in cui si cerca il nemico verso cui voltarsi | gradi | in (0, 360] | 140.0 | SNZ-356 |
 | `combat.strikeTurnDegreesPerSecond` | A che velocità il corpo si volta verso il nemico: in fretta ma senza scatti | gradi al secondo | > 0 | 720.0 | SNZ-356 |
 | `combat.strikeTurnHoldSeconds` | Per quanto, dopo il colpo, il corpo resta voltato verso il nemico prima di tornare a guardare dove guarda la camera; più del ritmo dei colpi tenuti, così tenendo premuto resta verso il nemico | secondi | in [0, 2] | 0.7 | SNZ-356 |
+| `combat.abilitySlots` | Quanti posti delle abilità ha la run: la configurazione della classe alla gilda ci mette le abilità sbloccate. Nei dati finché la persona non conferma la proposta E1 di SNZ-381 | posti | in [1, 4], i comandi R F T G (LB+X Y A B) | 4 | SNZ-351 |
 | `progression.shareRadius` | Distanza entro la quale un personaggio, nello stesso luogo, riceve l'esperienza di un nemico ucciso | metri | numero > 0 | 15.0 | T-014 (esperienza e livello) |
 | `progression.experiencePerKill` | Esperienza di base di un nemico ucciso: oggi vale per ogni nemico (vedi sotto) | punti esperienza | intero > 0 | 25 | T-014 |
 | `progression.levelThresholds` | Esperienza **totale** per raggiungere il livello 2, 3, 4…; il livello massimo è il numero delle soglie più 1 | punti esperienza | almeno una; interi > 0, ognuno maggiore del precedente | 100, 250, 450, 700, 1000, 1350, 1750, 2200, 2700 (livello massimo 10) | T-014 |
@@ -96,12 +97,12 @@ percorso (`sezione.campo`).
 | `crafting.handwork.grind.stages` | Quanti stadi a vista passano le erbe (foglie, poltiglia, polvere) | stadi | intero > 0 | 3 | SNZ-281 (MINIGIOCO_ALCHIMISTA §3, §6.3) |
 | `crafting.handwork.grind.weight` | Il peso del mortaio nel punteggio del lavoro | peso | intero > 0 | 1 | SNZ-281 (MINIGIOCO_ALCHIMISTA §3, §6.3) |
 | `crafting.handwork.brew.stageSeconds` | Quanto dura uno stadio del calderone | secondi | numero > 0 | 14.0 | SNZ-281 (MINIGIOCO_ALCHIMISTA §3, §6.3) |
-| `crafting.handwork.brew.heatPerPress` | Quanto sale il termometro a ogni pressione (soffietto, ciocco) | parte della scala | numero in (0, 1] | 0.10 | SNZ-281 (MINIGIOCO_ALCHIMISTA §3, §6.3) |
-| `crafting.handwork.brew.heatLossPerSecond` | Quanto scende da solo il termometro | parte della scala al secondo | numero > 0 | 0.12 | SNZ-281 (MINIGIOCO_ALCHIMISTA §3, §6.3) |
+| `crafting.handwork.brew.heatPerPress` | Quanto sale il termometro a ogni pressione (soffietto, ciocco); dalla SNZ-377 non si usa, il fuoco si tiene da sé | parte della scala | numero in (0, 1] | 0.10 | SNZ-281 (MINIGIOCO_ALCHIMISTA §3, §6.3) |
+| `crafting.handwork.brew.heatLossPerSecond` | Quanto scende da solo il termometro; dalla SNZ-377 non si usa | parte della scala al secondo | numero > 0 | 0.12 | SNZ-281 (MINIGIOCO_ALCHIMISTA §3, §6.3) |
 | `crafting.handwork.brew.bands` | Le fasce di calore degli stadi: `low` dolce, `medium` vivo, `high` forte | parte della scala | tre [da, a] dentro [0, 1], da < a | low [0.30, 0.50], medium [0.50, 0.70], high [0.70, 0.90] | SNZ-281 (MINIGIOCO_ALCHIMISTA §3, §6.3) |
 | `crafting.handwork.brew.stirTurnsPerSecond` | La mescolata giusta | giri al secondo | [da, a], 0 < da < a | [0.8, 1.4] | SNZ-281 (MINIGIOCO_ALCHIMISTA §3, §6.3) |
 | `crafting.handwork.brew.stirSmoothSeconds` | In quanti secondi, più o meno, la velocità della mescolata segue i giri del mouse, della levetta o dei tasti | secondi | > 0 | 0.75 | SNZ-284 (MINIGIOCO_ALCHIMISTA §2, §8) |
-| `crafting.handwork.brew.heatShare` | Quanto pesa nel punteggio del calderone il tempo col calore nella fascia (il resto è la mescolata) | parte | numero in [0, 1] | 0.5 | SNZ-281 (MINIGIOCO_ALCHIMISTA §3, §6.3) |
+| `crafting.handwork.brew.heatShare` | Quanto pesa nel punteggio del calderone il tempo col calore nella fascia (il resto è la mescolata); dalla SNZ-377 il fuoco si tiene da sé, quindi 0 | parte | numero in [0, 1] | 0.0 | SNZ-281 (MINIGIOCO_ALCHIMISTA §3, §6.3) |
 | `crafting.handwork.brew.colors` | I colori del liquido degli stadi per una pozione senza `brewColors` | colore | 3 × `#rrggbb`, uno per stadio | ["#5a8a3a", "#a0702e", "#c8402e"] | SNZ-281 (MINIGIOCO_ALCHIMISTA §3, §6.3) |
 | `crafting.handwork.brew.weight` | Il peso del calderone nel punteggio del lavoro | peso | intero > 0 | 2 | SNZ-281 (MINIGIOCO_ALCHIMISTA §3, §6.3) |
 | `crafting.handwork.distill.headSeconds` | Quanto dura la testa (gocce torbide): la sceglie il seme dell'ospite | secondi | [da, a], 0 < da ≤ a | [2.0, 4.0] | SNZ-281 (MINIGIOCO_ALCHIMISTA §3, §6.3) |

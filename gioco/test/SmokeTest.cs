@@ -79,6 +79,7 @@ public partial class SmokeTest : Node
         failures.AddRange(await InventoryCheck.Run(this, scene));
         failures.AddRange(await InventoryScreenCheck.Run(this, scene));
         failures.AddRange(await CraftingScreenCheck.Run(this, scene));
+        failures.AddRange(await ClassTreeScreenCheck.Run(this, scene));
         failures.AddRange(await DialogueCheck.Run(this, scene));
         failures.AddRange(await DialogueTesterCheck.Run(this, scene));
         failures.AddRange(await QuestBoardCheck.Run(this, scene));
@@ -161,7 +162,8 @@ public partial class SmokeTest : Node
         AbilityLooksCheck.SoloName => await AbilityLooksCheck.Run(this, scene),
         "balzo" => await LeapCheck.Run(this, scene),
         QuestBoardCheck.SoloName => await QuestBoardCheck.Run(this, scene),
-        _ => [$"--solo: nessuna prova si chiama «{name}» (ci sono: lavoro-a-mano, laboratorio-a-mano, inventario, tiro, colpo-voltato, punti-di-classe, {AbilityLooksCheck.SoloName}, balzo, {QuestBoardCheck.SoloName})"],
+        ClassTreeScreenCheck.SoloName => await ClassTreeScreenCheck.Run(this, scene),
+        _ => [$"--solo: nessuna prova si chiama «{name}» (ci sono: lavoro-a-mano, laboratorio-a-mano, inventario, tiro, colpo-voltato, punti-di-classe, {AbilityLooksCheck.SoloName}, balzo, {QuestBoardCheck.SoloName}, {ClassTreeScreenCheck.SoloName})"],
     };
 
     /// <summary>

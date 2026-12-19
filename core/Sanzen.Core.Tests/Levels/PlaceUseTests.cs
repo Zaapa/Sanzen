@@ -49,6 +49,32 @@ public class PlaceUseTests
     [InlineData(LevelMarkerKind.Start)]
     public void InTown_TheOtherMarkersStay(LevelMarkerKind marker) => Assert.True(PlaceUse.Offers(LevelKind.Town, marker));
 
+    // SNZ-351 (ND-09, D-98): l'albero della classe si apre alla gilda, col suo marcatore; nelle stanze del dungeon il marcatore non offre niente.
+    [Theory]
+    [InlineData(LevelKind.EntranceRoom)]
+    [InlineData(LevelKind.Room)]
+    [InlineData(LevelKind.BossRoom)]
+    public void InTheDungeon_TheClassTreeMarker_OffersNothing(LevelKind room) => Assert.False(PlaceUse.Offers(room, LevelMarkerKind.ClassTree));
+
+    [Theory]
+    [InlineData(LevelKind.Town)]
+    [InlineData(LevelKind.Building)]
+    [InlineData(LevelKind.BaseCamp)]
+    public void OutsideTheDungeon_TheClassTreeMarker_IsOffered(LevelKind place) => Assert.True(PlaceUse.Offers(place, LevelMarkerKind.ClassTree));
+
+    [Fact]
+    public void TheClassTreeMarker_IsReadFromItsLine()
+    {
+        var errors = new List<Sanzen.Core.Data.Validation.ContentError>();
+        var room = LevelSample.Room.ReplaceLineEndings("\n").Replace("marcatori\n", "marcatori\nalbero_classe 2 1 3\n");
+
+        var level = LevelReader.Read("prova/sala.livello", room, errors);
+
+        Assert.Empty(errors);
+        var marker = Assert.Single(level!.Markers, marker => marker.Kind == LevelMarkerKind.ClassTree);
+        Assert.Equal((2, 1, 3), (marker.X, marker.Layer, marker.Z));
+    }
+
     [Fact]
     public void ABreakablePiece_BreaksOnlyOutsideTheTown()
     {

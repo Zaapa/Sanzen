@@ -293,6 +293,10 @@ public partial class Enemy : CharacterBody3D, IShownGestures, IShownMark
         Play(IdleClip);
         _pack = GetTree().GetFirstNodeInGroup(EnemyPack.Group) as EnemyPack;
         _pack?.Join(this);
+        if (!IsDeciding && Gestures != 0)
+        {
+            Boss?.Join(Gestures); // SNZ-394: chi entra a scontro in corso vede il buio che c'è già
+        }
     }
 
     public override void _ExitTree()

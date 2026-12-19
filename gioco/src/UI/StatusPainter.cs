@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Godot;
+using Sanzen.Core.Data.Definitions.Trees;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Rules.Combat;
 
@@ -24,6 +25,21 @@ public static class HudIcons
 
     /// <summary>L'icona di un'abilità, o <c>null</c> se non c'è ancora.</summary>
     public static Texture2D? Of(AbilityId ability) => Load(ability.Value);
+
+    /// <summary>
+    /// L'icona di un nodo dell'albero di una classe (SNZ-351, disegnate in SNZ-380): per un nodo che sblocca un'abilità quella dell'abilità, per gli
+    /// altri <c>&lt;nodo&gt;.png</c>; <c>null</c> se non c'è ancora.
+    /// </summary>
+    public static Texture2D? Of(ClassNodeDef node)
+    {
+        ArgumentNullException.ThrowIfNull(node);
+        return node.Effect is AbilityNodeEffectDef ability ? Of(ability.Ability) : Load(node.Id.Value);
+    }
+
+    /// <summary>Lo stemma di una classe (SNZ-351, SNZ-380), <c>stemma_&lt;classe&gt;.png</c>; <c>null</c> se non c'è ancora.</summary>
+    public static Texture2D? CrestOf(ClassId characterClass) => Load(CrestPrefix + characterClass.Value);
+
+    private const string CrestPrefix = "stemma_";
 
     /// <summary>L'icona di uno stato, o <c>null</c> se non c'è (la protezione non ne ha: è lo scudo d'oro, disegnato).</summary>
     public static Texture2D? Of(StatusBadgeKind kind) => kind switch

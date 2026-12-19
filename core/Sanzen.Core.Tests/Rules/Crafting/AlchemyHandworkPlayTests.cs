@@ -43,7 +43,10 @@ public class AlchemyHandworkPlayTests
             play.StirKey(0);
             play.StirKey(1);
             Run(play, Numbers.NoticeSeconds / 2);
-            Assert.Equal((wanted[index].Item3, 0, 0.0, 0.0), (play.Moment, play.Done, play.Heat, play.StirRate));
+            // SNZ-377: il fuoco del calderone si tiene da sé al centro della fascia del suo stadio.
+            var fire = play.Phase is BrewPhaseDef ? Numbers.Brew.Bands.Of(play.StageHeat).Average() : 0.0;
+            Assert.Equal((wanted[index].Item3, 0, 0.0), (play.Moment, play.Done, play.StirRate));
+            Assert.Equal(fire, play.Heat, 9);
             PlayWell(play);
             play.Next();
         }
@@ -107,26 +110,23 @@ public class AlchemyHandworkPlayTests
     // §3.2: Lavora scalda (il soffietto), il termometro scende da solo; la mescolata in cerchio, col mouse o coi tasti presi in giro, ha la sua
     // velocità. Tenuti tutti e due nella fascia per tutti gli stadi, il calderone vale quasi 100 e dura i suoi stadi.
     [Fact]
-    public void AtTheCauldron_HeatInTheBandAndStirringInCircles_ScoreNearlyFull_AndTheStageChanges()
+    public void AtTheCauldron_StirringInCirclesWithTheFire_ScoresNearlyFull_AndTheStageChanges()
     {
         var play = AtPhase("greater_healing_potion", 1);
         play.Begin();
         Run(play, Numbers.NoticeSeconds);
         var brew = (BrewPhaseDef)play.Phase!;
         Assert.Equal((0, 2, BrewHeat.Low), (play.Stage, play.StageCount, play.StageHeat));
+
+        // SNZ-377: Lavora al calderone non fa niente; il fuoco si tiene da sé.
         play.Press();
-        Assert.Equal((HandworkGesture.Bellows, HandworkHit.Good), LastGesture(play));
+        Assert.False(play.TryTakeGesture(out _, out _));
         var stages = new HashSet<int>();
         var seconds = 0.0;
         while (play.State == HandworkPlayState.Playing)
         {
-            var band = Numbers.Brew.Bands.Of(play.StageHeat);
-            if (play.Heat < (band[0] + band[1]) / 2)
-            {
-                play.Press();
-            }
-
-            play.Stir(1.1 * Frame);
+            Assert.Equal(BellowsHeat.Right, play.HeatState);
+            play.Stir((play.StirBand[0] + play.StirBand[1]) / 2 * Frame);
             play.Advance(Frame);
             seconds += Frame;
             stages.Add(play.Stage);
@@ -139,6 +139,36 @@ public class AlchemyHandworkPlayTests
         Assert.True(seconds + 1e-6 >= Rules.LeastSeconds(brew, play.Report));
     }
 
+    // SNZ-377: ogni giro di mescolata è un gesto (il mestolo che gira, anche per chi guarda); senza girare, nessun gesto.
+    [Fact]
+    public void AtTheCauldron_EveryTurnIsAGesture_AndWithoutStirringThereIsNone()
+    {
+        var play = AtPhase("greater_healing_potion", 1);
+        play.Begin();
+        Run(play, Numbers.NoticeSeconds);
+        while (play.TryTakeGesture(out _, out _))
+        {
+        }
+
+        Run(play, 3);
+        Assert.False(play.TryTakeGesture(out _, out _));
+
+        for (var frame = 0; frame < 48; frame++)
+        {
+            play.Stir(0.0625);
+            play.Advance(Frame);
+        }
+
+        var gestures = new List<(HandworkGesture Gesture, HandworkHit Hit)>();
+        while (play.TryTakeGesture(out var gesture, out var hit))
+        {
+            gestures.Add((gesture, hit));
+        }
+
+        Assert.Equal(3, gestures.Count);
+        Assert.All(gestures, one => Assert.Equal(HandworkGesture.Bellows, one.Gesture));
+    }
+
     // §2: coi tasti, ognuno dopo il precedente in senso orario (W D S A) è un quarto di giro: quattro al secondo sono un giro al secondo, nella
     // fascia; due tasti opposti avanti e indietro non girano.
     [Fact]
@@ -147,14 +177,15 @@ public class AlchemyHandworkPlayTests
         var play = AtPhase("greater_healing_potion", 1);
         play.Begin();
         Run(play, Numbers.NoticeSeconds);
-        for (var key = 0; key < 16; key++)
+        // Col fuoco dolce del primo stadio: tre quarti di giro al secondo.
+        for (var key = 0; key < 12; key++)
         {
             play.StirKey(key % 4);
-            Run(play, 0.25);
+            Run(play, 1.0 / 3);
         }
 
         Assert.Equal(BrewStir.Right, play.StirState);
-        Assert.InRange(play.StirRate, Numbers.Brew.StirTurnsPerSecond[0], Numbers.Brew.StirTurnsPerSecond[1]);
+        Assert.InRange(play.StirRate, play.StirBand[0], play.StirBand[1]);
 
         for (var key = 0; key < 16; key++)
         {

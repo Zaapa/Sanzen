@@ -436,6 +436,9 @@ public static partial class ForgeThemeCheck
             await Frames(host, 2);
         }
 
+        // SNZ-351: l'albero della classe, per ogni classe base, con nodi sbloccati, disponibili e bloccati.
+        failures.AddRange(await ClassTreeShots(host, shots, main, play));
+
         // SNZ-308: la finestra del dialogo, col fabbro.
         if (main.Dialogue is not { } dialogue || !dialogue.Open("blacksmith"))
         {
@@ -869,6 +872,52 @@ public static partial class ForgeThemeCheck
     {
         host.RemoveChild(main);
         main.Free();
+    }
+
+    // SNZ-351: a ogni classe base i punti dei primi due nodi senza prerequisiti, più 3; i due si sbloccano, così l'albero ha i tre aspetti.
+    private static async Task<List<string>> ClassTreeShots(Node host, Shots shots, Main main, TestPlay play)
+    {
+        var failures = new List<string>();
+        if (main.ClassTree is not { } screen || play.Play is not { } own)
+        {
+            failures.Add("forgia: la scena non ha la schermata dell'albero della classe");
+            return failures;
+        }
+
+        var progression = own.Simulation.State.Progression;
+        var book = ClassBook.Empty;
+        var bases = own.Simulation.Content.Classes.All.Where(each => each.Parent is null).ToList();
+        foreach (var characterClass in bases)
+        {
+            var firsts = characterClass.Tree.Where(node => node.Requires.Count == 0).Take(2).ToList();
+            book = ClassTrees.AddPoints(book, characterClass.Id, firsts.Sum(node => node.Cost) + 3);
+            foreach (var node in firsts)
+            {
+                book = ClassTrees.Unlock(book, characterClass, node.Id).Value;
+            }
+
+            // SNZ-351: la configurazione con un posto scelto alla gilda, così la cattura ha posti pieni e vuoti.
+            if (characterClass.Abilities.Count > 1)
+            {
+                book = ClassLoadouts.Assign(book, characterClass, 2, characterClass.Abilities[1], own.Simulation.Content.Parameters.Combat.AbilitySlots).Value;
+            }
+        }
+
+        var before = progression.ProgressOf(own.CharacterId);
+        progression.Track(own.CharacterId, before with { Classes = book });
+        screen.Open();
+        foreach (var characterClass in bases)
+        {
+            screen.ShowClass(characterClass.Id);
+            await Frames(host, 3);
+            failures.AddRange(await Look(host, shots, main, screen, $"albero-{characterClass.Id.Value}", $"l'albero di {characterClass.Id.Value}"));
+        }
+
+        failures.AddRange(await ControllerFocusIsEmber(host, null, screen, "l'albero della classe"));
+        screen.Close();
+        progression.Track(own.CharacterId, before);
+        await Frames(host, 2);
+        return failures;
     }
 
     // Le catture, se c'è una cartella: il mondo 3D non si disegna, al suo posto una sfumatura.

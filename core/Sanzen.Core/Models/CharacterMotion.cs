@@ -105,6 +105,7 @@ public sealed class CharacterMotion
 
     // Sotto questa velocità, in metri al secondo, si sta fermi.
     private const float StillSpeed = 0.15f;
+    private bool _wasWalking;
 
     // Di lato esatto avanti e indietro si equivalgono: un margine, se no una direzione che trema li scambia.
     private const float BackwardFrom = 110f;
@@ -422,10 +423,20 @@ public sealed class CharacterMotion
     public void PlayAttack() => _hits.Play(IsArmed, _draw.IsMainStowed);
 
     /// <summary>
-    /// Un gesto del lavoro a mano (SNZ-276): la clip <paramref name="clip"/> della Fucina riparte dall'inizio e si ferma sull'ultima posa; busto e
+    /// Un gesto del lavoro a mano (SNZ-276): la clip <paramref name="clip"/> della Fucina riparte dall'inizio e si ferma sull'ultima posa, una
+    /// volta anche se è in ciclo (SNZ-377); busto e
     /// braccia la fanno, le gambe restano quelle del passo. Una clip che non c'è non cambia niente.
     /// </summary>
     public void PlayForge(string clip) => _forge.Play(clip);
+
+    /// <summary>
+    /// Lo strumento in mano, fermo (SNZ-377): la clip <paramref name="clip"/> della Fucina o del Laboratorio sul suo primo fotogramma, finché un
+    /// gesto (<see cref="PlayForge"/>) non la fa partire. Una clip che non c'è non cambia niente.
+    /// </summary>
+    public void HoldForge(string clip) => _forge.Hold(clip);
+
+    /// <summary>Vero se non c'è un gesto del lavoro a mano in corso (finito, tenuto fermo o nessuno).</summary>
+    public bool IsForgeDone => _forge.IsDone;
 
     /// <summary>
     /// Un gesto del lavoro a mano sopra quello che c'è (SNZ-284): la clip <paramref name="clip"/> muove una volta solo le ossa che ha (il soffietto
@@ -537,6 +548,17 @@ public sealed class CharacterMotion
         _draw.Step(seconds, IsWeaponDrawn, IsAttacking, _hits.Drawing, isSliding || IsDashing, IsDead);
         _shield.Step(seconds, IsGuarding && !lies);
         _map.Step(seconds, IsHoldingMap && !lies);
+        // SNZ-377: chi si mette a camminare ha le braccia del passo, anche visto da un altro PC (dove il minigioco non c'è e la velocità
+        // viene dalle posizioni): la posa del lavoro esce sfumando, e la riporta il primo gesto alla postazione. Conta il momento in cui
+        // parte: arrivando, mentre il passo rallenta, la posa della postazione resta.
+        var walking = velocity.Length() > Math.Max(2f * StillSpeed, WalkSpeed / 4f);
+        if (walking && !_wasWalking)
+        {
+            _forge.Stop();
+        }
+
+        _wasWalking = walking;
+
         _forge.Step(seconds, !lies);
         _deathTime = lies ? _deathTime + seconds : _dying > 0f ? _deathTime : 0f;
         _dying = Math.Clamp(_dying + ((lies ? seconds : -seconds) / _settings.BlendSeconds), 0f, 1f);
