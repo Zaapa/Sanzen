@@ -34,7 +34,8 @@ public static class ReturnCheck
         try
         {
             await ContinueFromTheLastPoint(host, mainScene, failures);
-            await AnInvalidPointIsTheBaseCamp(host, mainScene, Main.BaseCampStart with { LocationId = "luogo_tolto", X = 5f }, failures);
+            // ND-01, D-50: chi era in un luogo uscito dal gioco, come la regione, ricomincia davanti al portale della città.
+            await AGonePlaceIsTheAltar(host, mainScene, Main.BaseCampStart with { LocationId = "regione", X = 5f }, failures);
             await AnInvalidPointIsTheBaseCamp(host, mainScene, Main.BaseCampStart with { X = 0f, Y = 0f, Z = 0f }, failures);
 
             // I luoghi campione ci sono solo coi comandi di prova: senza, lì il personaggio starebbe nel vuoto (SNZ-108).
@@ -84,6 +85,18 @@ public static class ReturnCheck
         if (at.DistanceTo(main.PointOf(main.Places.BaseCamp)) > Tolerance || main.Places.BaseCamp.LocationId != "campo_base")
         {
             failures.Add($"rientro: da un punto non più valido ({last}) il personaggio è in {at}, non al campo base");
+        }
+
+        Stop(host, main);
+    }
+
+    private static async Task AGonePlaceIsTheAltar(Node host, PackedScene mainScene, CharacterLocation last, List<string> failures)
+    {
+        var (main, _) = await Continue(host, mainScene, last, null);
+        var at = ((TestPlay)main.World.GetChild(0)).Player.GlobalPosition;
+        if (main.Places.Altar is not { } altar || altar.LocationId != "citta" || at.DistanceTo(main.PointOf(altar)) > Tolerance)
+        {
+            failures.Add($"rientro: da un luogo uscito dal gioco ({last}) il personaggio è in {at}, non davanti al portale della città ({main.Places.Altar})");
         }
 
         Stop(host, main);
