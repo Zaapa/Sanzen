@@ -248,7 +248,9 @@ public partial class DebugCommands : Node
     {
         var place = line.Text(0);
         var trial = Place.GetNodeOrNull<LevelTrial>("LevelTrial");
-        return trial is not null && trial.Go(place) is null ? Done(GoKey, ("place", place)) : Failed(CannotKey, ("value", place));
+
+        // SNZ-416: una città col portale si apre vera, davanti all'altare, dove il portale porta nel dungeon; aperta da provare non ci porterebbe.
+        return trial is not null && (trial.ToAltarOf(place) || trial.Go(place) is null) ? Done(GoKey, ("place", place)) : Failed(CannotKey, ("value", place));
     }
 
     // Il piano N del dungeon (SNZ-170): come «vai», col nome del piano; in gruppo l'ospite porta tutti.

@@ -226,9 +226,16 @@ public partial class LevelTrial : Node
     /// nella città vera (<see cref="GamePlaces"/>), e in gruppo l'ospite ci porta tutti quelli del dungeon, ognuno al suo posto accanto al portale
     /// (chi si è estratto da solo, SNZ-404, è già in città e resta dov'è). Falso se non si può: su un client, o senza la città o il suo portale.
     /// </summary>
-    public bool BackToAltar()
+    public bool BackToAltar() => Floors?.Biome?.ExitTo is { } town && ToAltarOf(town);
+
+    /// <summary>
+    /// Davanti al portale dell'altare della città <paramref name="town"/>, nella città vera (<see cref="GamePlaces"/>), come dal dungeon: lì il
+    /// portale invita a scegliere la classe e a entrare (SNZ-416). Lo usa anche «vai» verso una città: aperta come luogo da provare, il suo portale
+    /// non porterebbe nel dungeon. Falso se non si può: su un client, o senza la città o il suo portale.
+    /// </summary>
+    public bool ToAltarOf(string town)
     {
-        if (IsClient || Place.Places is not { } places || AltarFront() is not { } altar)
+        if (IsClient || Place.Places is not { } places || AltarFront(town) is not { } altar)
         {
             return false;
         }
@@ -248,9 +255,11 @@ public partial class LevelTrial : Node
     }
 
     // Davanti al portale dell'altare della città exitTo del bioma: il luogo, il punto nel mondo e quello dall'angolo del luogo; null senza.
-    private (string Place, Vector3 At, System.Numerics.Vector3 Corner)? AltarFront()
+    private (string Place, Vector3 At, System.Numerics.Vector3 Corner)? AltarFront() => Floors?.Biome?.ExitTo is { } town ? AltarFront(town) : null;
+
+    private (string Place, Vector3 At, System.Numerics.Vector3 Corner)? AltarFront(string town)
     {
-        if (Floors?.Biome?.ExitTo is not { } town || Place.Places is not { } places || places.Map.AltarOf(town) is not { } altar)
+        if (Place.Places is not { } places || places.Map.AltarOf(town) is not { } altar)
         {
             return null;
         }

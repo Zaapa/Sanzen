@@ -148,17 +148,28 @@ public static class RunClassCheck
                 return failures;
             }
 
-            // Si gioca un poco al campo base, poi si arriva in città dall'ingresso in fondo valle, e solo dopo si sale all'altare.
+            // Come la persona (SNZ-416): dal campo base, coi comandi di prova, «vai citta». La città è quella vera, e davanti all'arco l'invito c'è.
             await Frames(host, 120);
-            var gate = places.Map.PointOf(town, new System.Numerics.Vector3(1.5f, 0f, 104.5f));
-            play.Player.PutBack(new Vector3(gate.X, gate.Y, gate.Z));
-            await Frames(host, 240);
-            GD.Print($"[test-game] SNZ-416 all'ingresso: in {places.Current?.Name}, scelto «{places.Invite?.Chosen?.Invitation()}», fuoco {play.GetViewport().GuiGetFocusOwner()?.GetPath()}");
-            // La persona va all'altare, coi cuscini e i candelabri (SNZ-416): davanti, sui cuscini, l'invito c'è come davanti all'arco del portale.
+            play.Commands.Submit($"vai {town}");
+            var enter = Tr(LevelTrial.EnterDungeonKey);
+            var atArch = false;
+            for (var frame = 0; frame < 900 && !atArch; frame++)
+            {
+                await Frames(host, 1);
+                atArch = places.Current?.Name == town && places.Invite is { Chosen: { } chosen, ShownRows: > 0 } && chosen.Marker?.Kind == LevelMarkerKind.Portal && chosen.Invitation() == enter;
+            }
+
+            GD.Print($"[test-game] SNZ-416 dopo «vai {town}»: a {play.Player.GlobalPosition}, luogo vero {places.Current?.Name ?? "nessuno"}, scelto «{places.Invite?.Chosen?.Invitation()}»");
+            if (!atArch)
+            {
+                failures.Add($"{tag}: dopo «vai {town}» davanti all'arco del portale non c'è l'invito «{enter}»: a {play.Player.GlobalPosition}, luogo vero {places.Current?.Name ?? "nessuno"}, luogo da provare {trial.Level?.Plan.Level.Name ?? "nessuno"}");
+                return failures;
+            }
+
+            // Poi all'altare coi cuscini e i candelabri: anche lì l'invito c'è.
             var table = main.Levels!.PlanOf(town).Pieces.First(each => each.Piece.Id.Value == "bab_altare");
             var point = places.Map.PointOf(town, new System.Numerics.Vector3(table.X, table.Y, table.Z + 2.5f));
             play.Player.PutBack(new Vector3(point.X, point.Y, point.Z));
-            var enter = Tr(LevelTrial.EnterDungeonKey);
             var invited = false;
             for (var frame = 0; frame < 900 && !invited; frame++)
             {
