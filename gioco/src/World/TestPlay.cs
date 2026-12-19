@@ -172,9 +172,6 @@ public partial class TestPlay : Node3D
     /// <summary>I segni del balzo del protettore (SNZ-300): il filo, lo scudo sul compagno protetto e quello che si sceglierebbe.</summary>
     public ShelterMarks? Shelters => GetNodeOrNull<ShelterMarks>(ShelterMarks.NodeName);
 
-    /// <summary>L'aggancio del personaggio di questo PC al nemico (SNZ-267); prima che la scena abbia il personaggio non c'è.</summary>
-    public LockOnKeeper? Lock => GetNodeOrNull<LockOnKeeper>(LockOnKeeper.NodeName);
-
     /// <summary>Chi esegue i comandi della console di prova (SNZ-213).</summary>
     public DebugCommands Commands => GetNode<DebugCommands>(DebugCommands.NodeName);
 
@@ -584,14 +581,16 @@ public partial class TestPlay : Node3D
             AddChild(new ShelterMarks { Name = ShelterMarks.NodeName, Camera = Camera, Player = Player });
         }
 
-        if (Lock is null)
+        // Colpendo da vicino il personaggio di questo PC si volta verso il nemico davanti (SNZ-356); gli altri lo vedono voltarsi col suo movimento.
+        Player.Combat.Turner = new StrikeTurner(pack, play.Simulation.Content.Parameters.Combat);
+
+        if (GetNodeOrNull<AbilityLooks>(AbilityLooks.NodeName) is null)
         {
-            // L'aggancio del guerriero (SNZ-267): solo il personaggio di questo PC.
-            var lockOn = GameScenes.Instantiate<LockOnKeeper>(LockOnKeeper.Scene);
-            lockOn.Name = LockOnKeeper.NodeName;
-            (lockOn.Camera, lockOn.Player, lockOn.Pack) = (Camera, Player, pack);
-            lockOn.Bind(play.Simulation.Content.Parameters.Combat);
-            AddChild(lockOn);
+            // Gli effetti delle abilità e dei loro stati (SNZ-374), su ogni PC.
+            var looks = GameScenes.Instantiate<AbilityLooks>(AbilityLooks.Scene);
+            (looks.Name, looks.Player, looks.Pack) = (AbilityLooks.NodeName, Player, pack);
+            looks.Bind(play.Simulation.Content);
+            AddChild(looks);
         }
     }
 
@@ -652,6 +651,12 @@ public partial class TestPlay : Node3D
         var position = ToCore(Player.GlobalPosition);
         var place = _places?.NameAt(Player.GlobalPosition) ?? play.LocationId;
         play.Simulation.State.Progression.MoveTo(play.CharacterId, new CharacterPlace(place, position));
+        if (!IsClient && play.Carried is { } own)
+        {
+            // SNZ-347: chi decide segue la run del suo personaggio: nel piano comincia, fuori finisce, coi punti della classe con cui gioca.
+            play.Simulation.Runs.Follow(play.CharacterId, own.CharacterClass.Id);
+        }
+
         if (PlayerCombat.Combatant is { } combatant && play.Carried is { } carried && _itemRules is not null)
         {
             // Il livello e l'equipaggiamento di adesso nelle fonti delle statistiche (salita di livello, arma cambiata).

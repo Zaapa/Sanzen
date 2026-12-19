@@ -110,7 +110,9 @@ def gilda():
         a.append(f'bab_candelabro {x:g} 0 4.5 0')
     for x, z in ((6.5, 12), (22.5, 12)):
         a.append(f'bab_braciere {x:g} 0 {z:g} 0')
-    m = ['baule 25 1 1  // il deposito personale: il baule grande']
+    m = ['baule 25 1 1  // il deposito personale: il baule grande',
+         'bacheca 6 1 1  // SNZ-368: E qui apre la bacheca degli incarichi, fra i due pezzi bab_bacheca',
+         'bancone 15 1 4 guild_clerk  // SNZ-368: E qui, davanti al bancone di mezzo, si parla con la segretaria e si consegna']
     edificio('citta_gilda', [
         'La gilda degli avventurieri della città babilonese (SNZ-363): la sala coi tavoli, il bancone delle segretarie a nord,',
         'la bacheca degli annunci accanto, il deposito personale. Il dojo è il cortile a ovest, in città. 29 × 14 m, soffitto a 5 m.',

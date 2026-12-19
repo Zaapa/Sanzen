@@ -972,6 +972,15 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
   è nello stesso luogo. Chi esce o cade col lavoro aperto lo chiude come *Smetti* (`MatchItems.ForgetHandwork`); quello dopo la colata sta
   nella partita (`openHandwork`, §8.2) e, se l'ospite chiude prima, al prossimo avvio diventa un Comune nel deposito
   (`MatchItems.CloseSavedHandwork`). La prova è `strumenti/test-fucina` (§9.6).
+  **Il Laboratorio** (SNZ-283, `protocolVersion` 44, MINIGIOCO_ALCHIMISTA §7) usa gli stessi messaggi, la stessa struttura occupata e lo stesso
+  lavoro aperto nel salvataggio: la colata è il versamento del mortaio nel calderone. Il seme di `HandworkStart` lo tira sempre l'ospite e
+  `HandworkWork` lo vuole (niente valore di ripiego): decide la testa all'alambicco e la boccetta in più, che l'ospite mette nel deposito
+  (`CraftingRules.Deliver`) e dice in `HandworkAnswer.ExtraProducts`. Del calderone viaggia anche la mescolata (`NetHandworkPhase.StirSeconds`).
+  Un lavoro salvato si chiude sempre come un Comune, senza boccetta in più: il seme non si salva. Gli altri vedono i battiti del mortaio, i
+  tagli e il riempimento dell'alambicco come gesti (`Beat`, `Cut`, `Fill`; il soffietto è `Bellows`, il versamento `Pour`), e gli stadi del
+  calderone su RPC con conferma (`ShowHandworkStage` verso l'ospite, `SeeHandworkStage` verso gli altri, `IHandwork.ShowStage` e
+  `StageSeen`): l'ospite scarta uno stadio che il calderone del lavoro non ha (`HandworkRules.BrewStagesOf`) e manda il colore del liquido,
+  `#rrggbb`, quello della pozione o dei parametri (`HandworkRules.BrewColorOf`). La prova è `strumenti/test-laboratorio` (§9.6).
   **L'interfaccia del lavoro a mano** (SNZ-276, MINIGIOCO_FABBRO §2-§7). «Lavora a mano» (Y) sta accanto a «Lavora» nella lavorazione, per le
   ricette con `handwork`; `UI/HandworkScreen` chiede di cominciare e, al sì, chiude la lavorazione e tiene il focus fino alla chiusura
   dell'esito. Le regole del minigioco stanno in `Rules/Crafting/HandworkPlay` (Sanzen.Core: il mantice, la colata, l'anello, il raffreddamento,
@@ -984,6 +993,17 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
   pezzo, crogiolo, scintille e vapore sono `Gameplay/HandworkBody` (`handwork_body.tscn`), uguali per chi guarda da fuori
   (`Gameplay/HandworkWatch`, dagli eventi `GestureSeen` e `WorkChanged`). Gli indicatori (`UI/HandworkGauge`, tipo di tema `HandworkGauge`)
   sono pannelli che cambiano misura, senza allocare a ogni fotogramma. La prova è `HandworkCheck` (§9.5).
+  Il Laboratorio (SNZ-284, MINIGIOCO_ALCHIMISTA §2-§8) usa lo stesso nodo: «Prepara» e «Prepara a mano» sono le chiavi
+  `crafting.craft.laboratory` e `crafting.handwork.laboratory`, come «Forgia» è `crafting.craft.forge` (`CraftingScreen` prende
+  `‹chiave›.‹struttura›` se i testi l'hanno); le
+  postazioni sono mortaio, calderone e alambicco (i primi due tondi, `FrontlessPieces`: ci si mette dal lato dell'edificio). Al calderone la
+  mescolata è l'azione `craft_stir` (W D S A in giro, la levetta destra in cerchio) o il mouse in cerchio: la direzione del movimento, ogni
+  `StirMouse.X` pixel, dà i giri con `Rules/Crafting/StirTurns`; lì mouse e levetta non girano lo sguardo. Gli indicatori nuovi sono
+  `HandworkGaugeKind.Brew` (termometro con la fascia dello stadio e quadrante della mescolata) e `Distill` (le gocce e la boccetta con le sue
+  linee). Sulle postazioni stanno i modelli di SNZ-285 (`Gameplay/HandworkProp` in `handwork_tools.tscn`): erbe, liquido, bolle, vapore,
+  becco e gocce; il liquido prende il colore dello stadio sui toni «tinta» (`Rules/Crafting/BrewTint`, con `TintCache`), e chi guarda lo vede
+  da `StageSeen`. Nello schema dei comandi una levetta coi quattro versi è una voce sola (`controls.gamepad.stick_‹n›_round`). La prova è
+  `HandworkCheck.RunLaboratory` (`test-game -Solo laboratorio-a-mano`).
 
   **La console di prova** (SNZ-213, `protocolVersion` 26, dopo il 25 della lavorazione). Coi comandi di prova il tasto sotto Esc apre la
   riga di `UI/DebugConsole`; i comandi stanno in una tabella sola, `World/DebugCommands` (una riga e una funzione), e la riga la legge
@@ -1732,7 +1752,7 @@ dalla spalla sinistra al fianco destro, sotto la faretra che gli passa sopra di 
 - **Quando** lo decide `WeaponDraw` (`Sanzen.Core/Rules/Combat`, lo tiene `PlayerCombat`): si estrae quando si colpisce, si è colpiti (`CombatantDamaged`) o si è presi di mira, cioè un colpo schivato
   (`CombatantDodged`) o `PlayerCombat.Targeted()`, che chiamerà chi muove i nemici (T-021); si ripone `combat.sheatheAfterSeconds` (8 s) dopo l'ultimo. Col tasto (`draw_weapon`, §7.3) si estrae e
   resta fuori finché non si ripreme, e si ripone anche in combattimento: la riestrae il colpo dopo, dato o preso, e non un nemico che continua a mirare. Chi non colpisce con la sua arma la estrae solo col
-  tasto, e colpendo la ripone. Da morti resta com'era **sul corpo** (`IsWeaponInHand`), anche se il colpo mortale l'avrebbe estratta o il gesto era a metà, e chi rinasce ce l'ha riposta.
+  tasto, e colpendo la ripone; il tiro no (`WeaponDraw.Shot`, SNZ-358): la mira estrae l'arco col tasto, e dopo il tiro resta in mano finché non si ripreme, anche sulla pedina, che col colpo del tiro non ripone un'arma che va in mano. Da morti resta com'era **sul corpo** (`IsWeaponInHand`), anche se il colpo mortale l'avrebbe estratta o il gesto era a metà, e chi rinasce ce l'ha riposta.
 - **Dove** lo dice la scena della classe. Un'arma sta in mano in un `BoneAttachment3D`; il suo posto riposto è uno `StowedPlace` (un `Marker3D`) **con lo stesso nome** in un altro. Una scena senza marcatore (il fodero) sta
   sempre lì; un'arma in mano senza marcatore è un errore all'avvio. Ogni arma è un nodo solo, che cambia genitore (`WornOutfit.Show`): non ce ne sono mai due né nessuna. I posti li calcola `genera_classi.py` (`riponi`) e li stampa.
 - **Ciò che pende** (`HangingPiece`, col punto più lontano in `Tip`): in scivolata e da morti il fodero si coricherebbe sotto il pavimento; gira sul suo attacco quanto basta perché la punta resti a terra.
@@ -2033,6 +2053,8 @@ fino a 3 px dal bordo, il fondo è trasparente e ogni pixel trasparente che lo t
 definizione in `oggetti.json`, SNZ-198, che il comando legge come il gioco, da `ItemDef`) ha un'icona di 128 × 64. Gli stessi modelli danno
 gli stessi pixel: il comando riscrive un PNG solo se i pixel cambiano, toglie le icone degli oggetti che non ci sono
 più e lascia il foglio con tutte le icone, su un fondo scuro e su uno medio, in `build/da-guardare/icone/foglio.png`.
+Allo stesso modo (SNZ-303) ogni `asset/modelli/icona_<nome>.bbmodel`, una figura piatta, è l'icona di un'abilità o di uno stato,
+`gioco/asset/icone/abilita/<nome>.png` di 64 × 64; anche quella cartella è tutta del comando.
 `test-core` (`ItemIconTests`) vuole per ogni oggetto la sua icona, della sua misura e uguale a quella che il comando
 scriverebbe adesso: un modello cambiato senza rilanciare `strumenti/icone` è una prova rossa. Le mostra
 `InventoryScreen` (`ItemIcon`, in `gioco/src/UI/`) nei posti, nell'equipaggiamento e nelle pile a terra.
@@ -2134,7 +2156,11 @@ Le regole della sintassi:
 - **`marcatori`**: `uscita nord|sud|est|ovest <x> <strato> <z> [larga <celle>]` (2 celle se non è scritto, dalla prima verso
   est o verso sud), `luce <x> <strato> <z> <forza> <portata> [ombra]` (una luce senza pezzo), e col solo posto `inizio`,
   `portale`, `ingresso_dungeon`, `nemico`, `bottino`, `distruttibile`, `nodo_minerale`, `nodo_erba`, `lotto`, `letto`, `baule`,
-  `grande_cassa` (SNZ-254, qui sotto);
+  `grande_cassa` (SNZ-254, qui sotto), `bacheca` (SNZ-368: la bacheca degli incarichi della gilda; con E apre la bacheca coi fogli
+  appesi, `UI/QuestBoardScreen`, per prendere: BACHECA_QUEST.md §1); `bancone <x> <strato> <z> <dialogo>` (SNZ-368: il bancone delle
+  segretarie, col dialogo di `dialoghi.json` che E apre, «Parla con la segretaria»; un dialogo detto da un marcatore ha `"atMarker": true`
+  e non è di un mercante; un nodo con `"turnInNext"` elenca gli incarichi pronti, «Ho finito: …», e la consegna va a quel nodo; la
+  condizione `quest_ready` vale con un incarico pronto);
   `punto <x> <strato> <z> <nome>` è un punto con un nome (SNZ-40), che un sistema cerca per nome; quelli della sala del boss hanno la
   loro parola (`BossPoints`, qui sotto): `boss <x> <strato> <z> [0|90|180|270]`, `rinforzo <x> <strato> <z>`,
   `chiusura <x> <strato> <z> [larga <celle>]` (sul bordo della stanza, col lato del bordo; 2 celle se non è scritto) e
@@ -2278,7 +2304,7 @@ combattente di `Sim/EnemyCombatants` (vita, danno, riduzione e abilità dello st
   rosso sta al posto dell'icona dell'attenzione. Quali e quanto è pieno l'arco li dice `Core/Rules/Combat/StatusDial` dagli stati del combattente (`CombatStatuses`, che
   sul client arrivano con `StatusUpdate`): l'arco si svuota dal tempo visto alla partenza (`Drain`), perché chi guarda sa solo quanto resta. Le disegna
   `UI/StatusPainter` (tipo di tema `StatusPainter`) con le icone di `asset/icone/abilita/stato_*.png`, o un tondo del colore dello stato finché mancano. Lo stesso
-  pittore mostra nell'HUD, sotto la vita di chi gioca, «protetto» quando un compagno lo protegge (non lo scudo che uno alza da sé). L'HUD ha a sinistra della vita le due
+  pittore mostra nell'HUD, sotto la vita di chi gioca, «protetto» quando un compagno lo protegge (non lo scudo che uno alza da sé). L'HUD ha subito sopra la vita, in una riga allineata a sinistra con lei che si nasconde con le barre (SNZ-379), le due
   abilità dei posti (`UI/CombatHud.Abilities`, tipi `HudAbilities` e `HudAbility…`): l'immagine di `asset/icone/abilita/<id>.png` (o un quadrato del colore
   dell'effetto), il tasto sotto, dal dispositivo usato per ultimo (col controller `hud.ability.chord`, «LB+X»), l'ombra della ricarica dal basso coi secondi, grigia
   se non partirebbe, il bordo arancio o azzurro sulla freccia incoccata (`Core/Rules/Combat/AbilityDial`); col dorsale tenuto le icone si ingrandiscono.
@@ -2759,8 +2785,9 @@ non lo fermano. Se non trova niente, il punto è in fondo al raggio. Da lì la d
   all'atterraggio (`durationSeconds` = l'ultimo di `pulses`). All'uso `GuardianLeap.Plan` (Core) dice dove porta: il compagno vivo più vicino al
   mirino entro `range`, senza muri in mezzo e al più `maxRise` più in alto, e l'arrivo a `landGap` da lui dalla parte del nemico più vicino; senza
   compagni `soloMetres` in avanti. Chi c'è attorno lo misura `LeapScout` (le pedine, il personaggio di qui, i nemici, un raggio contro i muri), senza
-  allocare: lo usa anche lo scudo vuoto sul compagno che si sceglierebbe (`ShelterMarks`). Il corpo vola ad arco (`arcHeight`,
-  `GuardianLeap.Velocity`, `PlayerController.Leap`); in volo non si attacca, non si scatta e non si usa l'altra abilità (`AbilityPulses.IsLeaping`).
+  allocare: lo usa anche lo scudo vuoto sul compagno che si sceglierebbe (`ShelterMarks`). Il corpo resta a terra per `liftSeconds`,
+  finché la clip `leap_guard` si stacca, e poi vola ad arco per il resto della durata (`AbilityDef.FlightSeconds`, `arcHeight`,
+  `GuardianLeap.Velocity`, `PlayerController.Leap`): l'arrivo cade quando la clip tocca terra (SNZ-374: 0,2 e 0,7 s); in volo non si attacca, non si scatta e non si usa l'altra abilità (`AbilityPulses.IsLeaping`).
   All'atterraggio chi decide cerca attorno al punto (`TargetFinder.Around`, fin dove arrivano gli effetti: `EffectDef.Reach`) e applica `taunt`
   (lo stato «provocato»: il cervello `chaser` insegue e attacca solo chi l'ha provocato, senza ritirarsi né girare alle spalle) e `guard_ally`
   (chi balza protegge sé, con lo scudo alzato da solo, `Combatant.IsWarding`, e il compagno più vicino all'arrivo entro `keepMetres`: i colpi
@@ -2771,8 +2798,15 @@ non lo fermano. Se non trova niente, il punto è in fondo al raggio. Da lì la d
   `GuardianLeap.StopAtWall`) e lo aspetta per la durata del volo e `LeapGraceMsec` (`MatchSync.ExpectLeap`): vale solo una posizione sul volo
   verso quell'arrivo (`GuardianLeap.OnTheWay`, col margine della rete), e arrivato lì la finestra si chiude; il resto lo giudica il controllo di
   sempre, che riporta indietro un client che dice di essere arrivato altrove. All'atterraggio l'ospite mette la pedina dove l'ha deciso lui
-  (`MatchSync.Land`) finché non arriva lo stato del client. Gli stati viaggiano con `StatusUpdate`; il filo fra chi protegge e il compagno e lo
-  scudo sopra di lui li disegna `ShelterMarks` su ogni PC.
+  (`MatchSync.Land`) finché non arriva lo stato del client. Gli stati viaggiano con `StatusUpdate`; lo scudo sopra il compagno lo disegna
+  `ShelterMarks` su ogni PC, il filo dorato fra i due `AbilityLooks` (sotto).
+- **Gli effetti delle abilità** (SNZ-374, `World/AbilityLooks`, `scenes/visual/ability_looks.tscn`), su ogni PC e senza messaggi nuovi: col gesto
+  parte l'effetto a cubetti `gestureEffect` dei dati sul corpo di chi la usa (la scia del turbine), e alla fine del balzo `landingEffect` nel mondo,
+  dove arriva (l'onda): lo chiamano `PlayerCombat` per il personaggio di qui e `PlayerAvatar.ShowAbility` per le pedine; l'arrivo è quello deciso
+  qui, quello deciso dall'ospite per la pedina di un client (`AbilityCaster.Landing`) o, per la pedina di un altro, il balzo visto da qui con la
+  mira dell'ospite (`AbilityCaster.ShownAim`, `LeapScout`). Dagli stati, a ogni fotogramma: le fiammelle su chi brucia, il ghiaccio ai piedi e sul
+  corpo di chi è congelato, che sciolto va in pezzi (due `ShardSwarm`), e il filo dorato fra chi protegge e il compagno. I file, le misure e i
+  colori stanno nella scena; i nodi si fanno una volta, e un fotogramma non alloca.
 - **A distanza** (`projectile`) la direzione ha anche l'**altezza**: va dal punto da cui parte il proiettile
   (sull'asse del corpo, a `launchHeight` metri dai piedi) al punto di mira. Dalla SNZ-20, per scelta della persona, il
   proiettile **cade per il suo peso**; si ferma al primo muro, pavimento o nemico, o dopo il suo tempo di volo; attraversa
@@ -2820,7 +2854,9 @@ si ferma sotto `restSpeed` m/s; `vanish` sparisce),
   (il valore fino a SNZ-91) quei colpi andavano a vuoto, e vicino a un muro la direzione saltava di 34° passando la
   soglia. Se il raggio comincia già dentro un nemico, il punto è lì; dentro altro, prosegue.
 - Il calcolo (dal punto alla direzione) è una funzione pura in `Core/Rules/Characters`; il raggio lo fa Godot. Chi
-  usa un'abilità si gira **subito** verso la mira e ci resta per 0,4 s, salvo nella vista frontale (§7.3). Nessun aggancio del bersaglio nella MVP.
+  usa un'abilità si gira **subito** verso la mira e ci resta per 0,4 s, salvo nella vista frontale (§7.3). Nessun aggancio del bersaglio nella MVP:
+  dalla SNZ-356 chi colpisce in `melee_arc` si volta invece, in fretta e senza scatti, verso il nemico vivo più vicino davanti (`combat.strikeTurn*`,
+  `Core/Rules/Combat/StrikeTurn`), e la direzione del colpo è quella; la camera non si muove.
 - In rete la direzione viaggia nella richiesta, e i bersagli li trova l'ospite (§6.1). Da soli, lo stesso codice
   senza messaggi. Un nemico usa le stesse forme, con la direzione decisa dal suo cervello.
 
@@ -2956,6 +2992,7 @@ Come sono fatti (SNZ-96):
 | `azioni_faccia.json` | Che faccia fa chi compie un'azione (SNZ-152, §7.4): `id` dell'azione, `priority`, `faces` (in fila, `expression` e `seconds`) |
 | `strutture.json`, `ricette.json` | Strutture costruibili (costo, job, deposito, le categorie delle ricette `categories`: SNZ-253), ricette di Fucina e Laboratorio (con la loro `category` e, facoltativo, il lavoro a mano `handwork` con le sue fasi `smelt`, `hammer`, `quench`, `sequence`: SNZ-274, MINIGIOCO_FABBRO §5.2) |
 | `mercanti.json` | Mercanti, cataloghi, soglie e premi di reputazione |
+| `dialoghi.json` | I dialoghi degli NPC (SNZ-308), uno per NPC, con l'`id` dell'NPC (oggi un mercante): `openings` (`node`, `when`: la prima che vale; l'ultima senza condizioni) e `nodes` (`id`, `choices`: `id`, `next` o niente per chiudere, `when`, `effects`). Condizioni (`type`): `time_of_day` (`from`, `to`), `job`, `class`, `race`; effetti: `open_shop`. I testi si ricavano: `dialogue.<npc>.<nodo>` e `dialogue.<npc>.<nodo>.<scelta>` |
 | `specie.json` | Specie e stadi (dalla 1.39): per stadio `visual`, `brain`, `baseStats` (vita, danno, riduzione, velocità), `senses` (vista, sguardo, udito, rinuncia, avviso, rancore), `abilities` (la prima è l'attacco), `loot` (oggetto, quanti, probabilità), `evolveAt` dal secondo, `body` (la capsula e gli occhi, dalla 1.42), `tactics` (schivate e riposizionamento, dalla 1.56), `rank` e `statusResist` (il boss e la resistenza agli stati, facoltativi, dalla 1.62); poi la regola della memoria della specie (T-046) |
 >
 | `specie.json` | Specie e stadi (dalla 1.39): per stadio `visual`, `brain`, `baseStats` (vita, danno, riduzione, velocità), `senses` (vista, sguardo, udito, rinuncia, avviso, rancore), `abilities` (la prima è l'attacco), `loot` (oggetto, quanti, probabilità), `evolveAt` dal secondo; poi la regola della memoria della specie (T-046) |
@@ -2966,6 +3003,7 @@ Come sono fatti (SNZ-96):
 | `raccolta.json` | I nodi di risorse e gli oggetti distruttibili (SNZ-34, §7.5 «La raccolta»): `id`, `kind` (`ore_node`, `herb_node`, `breakable`, `chest`, `group_chest`: il marcatore su cui sta), `piece` e `spentPiece` (i pezzi di `pezzi.json` intero e consumato o rotto; senza `spentPiece` si vede l'intero schiacciato), `days` (dopo quanti giorni di gioco torna, da 1), `loot` (come quello degli stadi: per un nodo la risorsa nella sua quantità, con `chance` 1; per un distruttibile il piccolo bottino) e, solo per un distruttibile, `health` (la vita), o al suo posto, per un baule o una grande cassa che si aprono (SNZ-241, SNZ-261), `store` (`{ width, height }`, la griglia) e `draws` (quante voci tira dalla tabella del bottino del luogo, `[da, a]`; senza `loot` e senza `health`). Un distruttibile che si rompe ha anche `shatter` (SNZ-244), ciò che schizza quando si rompe: `pieces` e `dust` (quanti pezzi e quanti cubetti di polvere), `seconds` (quanto durano), `speed` (a quanti m/s schizzano), `size` (`[larghezza, altezza, lunghezza]` di un pezzo, in metri) e `colors` (quanti dei colori più usati del modello intero prendono i pezzi; la polvere ha il colore medio, schiarito); come volano (caduta, rimbalzo, quanti insieme) lo dice `scenes/visual/shatter_bits.tscn`, e le vede ogni PC che ha costruito il luogo, quando l'ospite toglie il segno. Dalla SNZ-254 il tipo `group_chest` (il marcatore `grande_cassa`, con `store` obbligatorio), `scale` (quanto è più grande il pezzo, da 1) e, per una cassa, `deposit` (`kinds`, i tipi di oggetto che raccoglie da sola, e `keep`, `[ { kind, count } ]`, quanti ne restano nello zaino per oggetto; §7.5 «La grande cassa del gruppo»). Più voci dello stesso tipo: ogni marcatore ne prende una dalla sua chiave, sempre la stessa |
 | `biomi.json` | Biomi (dalla 1.1): file `.livello` della regione, gruppo di stanze del dungeon, specie e pesi, nodi di risorse, ambiente (aperto o chiuso, luce, nebbia: §7.6). Dal SNZ-39 il dungeon: `composer`, `floors` e `species` (`speciesId`, `weight`, `floors` `[da, a]`); dal SNZ-186 `themes` (`id`, `floors`, `roomGroup`, `surroundings`, `pieces`) al posto di `roomGroup`, §7.5 «La composizione di un piano»; dal SNZ-170, per tema, `pieces.breakables` e `loot` (`itemId`, `count`, `weight`), §7.5 «Il piano nel mondo» |
 | `bottino_piani.json` | Il bottino dei piani del dungeon (SNZ-226, letto dalla SNZ-227, §7.5 «Il piano nel mondo»): `id`, `floors` `[da, a]`, `room` (le stanze) e `prize` (il vicolo col premio e la zona segreta), voci come il `loot` dei temi; ciò che manca lo dà il tema. Entra in `contentHash` |
+| `quest.json` | Gli annunci della bacheca della gilda (SNZ-364, docs/BACHECA_QUEST.md §5): `id`, `kind` (`hunt`, `deliver`, `reach_floor`, `defeat_boss`), `band` (`notice`, `bounty`, `contract`), `stars` (1-4), `goal` coi campi del suo tipo (`speciesId` e `count` la caccia, che vive in un piano dei dungeon; `itemId` e `count` la raccolta; `floor` la profondità, fino all'ultimo piano; `speciesId` il capo, che è il `boss` di un dungeon), `floors` `[da, a]` facoltativo solo per la caccia, `reward` (`coins` da 1, `classPoints` da 0, `items`). È il catalogo comune da cui ogni giocatore ha la sua bacheca (personale, D1 di SNZ-359; quanti annunci per giocatore: `guild` in `parametri.json`). Testi `quest.<id>.name` e `.desc`. Entra in `contentHash` |
 
 **`blocksCamera` sui pezzi** (SNZ-103). Ferma la camera **e** i colpi in mischia (§7.3, §11.1): `false` lo si scrive solo
 su un pezzo che non deve fermare né l'una né gli altri, come un cespuglio o un oggetto basso. Su un muro vero (che ferma chi
@@ -3003,7 +3041,11 @@ Campaign
                   inventory: [ { x, y, item: ItemStack } ] (la griglia, SNZ-198),
                   equipment: { head, neck, chest, legs, hands, feet, weapon, offhand } (SNZ-209; prima { weapon, armor }),
                   location: { locationId, x, y, z },
-                  dungeonLocks: [ { dungeonId, untilResetIndex } ] } ]       (T-044)
+                  dungeonLocks: [ { dungeonId, untilResetIndex } ],          (T-044)
+                  quests: { week: long|null, board: [questId], active: [ { quest, count } ], done: [questId] } } ]
+                                                                             (SNZ-366, versione 20: la bacheca personale; week null = mai guardata;
+                                                                              un annuncio che quest.json non ha più si toglie con una riga nel registro)
+                  run: { class, floors, kills, boss } | null                 (SNZ-347, versione 21: la run aperta nel dungeon)
   baseCampGround: [ItemStack]                                                (SNZ-198)
   spentSpots: [ { key, readyDay } ]                                          (SNZ-34)
   chests: [ { key, gatheringId, week: long|null, items: [ { x, y, item: ItemStack } ] } ]  (SNZ-241)
@@ -3139,6 +3181,33 @@ sono uguali: `ClassBook` e `ClassStanding` si confrontano per valore, e nessun l
 rete decide l'ospite (`gioco/src/Net/MatchClasses`): il client chiede con `ClassNodeRequest`, l'ospite sblocca sulla crescita della sua simulazione, salva e
 risponde con `ClassNodeAnswer`; il libro nuovo viaggia in `ProgressUpdate.Classes` e, all'ingresso, in `NetCharacter.Classes` (`protocolVersion` 43). La prova
 di rete è in `test-gruppo` (`primo` chiede, l'ospite dà i punti e decide).
+**La versione 21 (SNZ-347, ND-04)** aggiunge a ogni personaggio la sua run aperta nel dungeon, `run: { class, floors, kills, boss }` o `null`
+(`Save/CampaignClassRun`, D-90, RF-138): la classe con cui la run si fa e che cosa ha dato finora; la migrazione dalla 20 la mette `null`. Una classe che i
+dati non hanno o un numero negativo rendono la partita illeggibile. In memoria sta in `GameState.Runs` (`Rules/Characters/ClassRuns`, una run per
+personaggio), fuori dal `CharacterProgress`, così il progresso che va ai client non cambia a ogni nemico. Chi decide, dopo aver detto il posto di ogni
+personaggio presente, dice con che classe gioca (`Sim/DungeonRuns.Follow`, da `TestPlay` per il suo e da `MatchCombat` per i membri): in un piano del
+dungeon la run comincia, se non ce n'è una; fuori finisce con l'uscita (l'ingresso del piano 1, il portale dopo il boss, l'estrazione: tutte portano
+fuori). La morte la chiude subito (`PlayerKilled`), e chi è morto non ne comincia una nuova finché il suo corpo è nel piano; il reset che divora chi è
+dentro (D-82) la chiuderà con `DungeonRuns.End(…, Devoured)`. La run conta i piani raggiunti dalla scala (`FloorReached`), i nemici abbattuti nel piano
+da chi era entro `progression.shareRadius` (`EnemyKilledOnFloor`, che dalla SNZ-347 porta il punto dell'uccisione) e il boss (`BossDefeated`). La fine
+pubblica `ClassRunEnded` coi punti di `ClassRunPoints` (`classPoints` in `parametri.json`), una volta sola, e `CharacterProgression.OnClassRunEnded` li dà
+alla classe della run e a nessun'altra. Perché i piani aperti da `LevelTrial` abbiano il loro nome, `GamePlaces.NameAt` chiede a `LevelTrial.FloorAt` il
+piano che sta in quel punto (prima vi si era nella scena di prova, `test_play`, e le gesta della SNZ-365 non vedevano le uccisioni nei piani). Chi esce
+dalla partita a metà run non è più seguito: la run resta nello stato e nel salvataggio, e rientrando continua. In rete (`MatchClasses`, `protocolVersion`
+45) chi decide salva e dice a chi gioca quel personaggio «‹Classe›: +N punti» (`dungeon.run.class_points`, nel banner in alto, `UI/ClassRunText`): a sé
+subito, a un client con `ClassRunNotice`; i punti arrivano come sempre con `ProgressUpdate.Classes`. Le prove: livello 1 (`ClassRunPointsTests`,
+`DungeonRunsTests`, `ClassRunSaveTests`), `test-game -Solo punti-di-classe` (`ClassRunCheck`) e `test-gruppo`.
+**Le quest in partita (SNZ-367, BACHECA_QUEST §7 Q-4)**: i diari della versione 20 (`characters[].quests`) li tiene chi decide, nei
+`QuestJournals` della sua simulazione: li legge all'apertura della partita e li scrive a ogni salvataggio (`gioco/src/Gameplay/QuestDiaries`
+passa fra `CampaignQuests`, `QuestJournal` e la rete); un client non li salva, e il suo rapporto non li tocca. In rete decide l'ospite
+(`gioco/src/Net/MatchQuests`): il client chiede con `QuestRequest` (`look`, `take`, `turn_in`), l'ospite giudica con `Rules/Guild` e
+`Sim/QuestDesk` e risponde a presa e consegna con `QuestAnswer`; il diario (`QuestJournalUpdate`, col personaggio di cui è) va **solo** al
+client di quel personaggio, quando lo chiede e a ogni cambio, anche il conto salito per un compagno nello stesso piano (`GameEvents.QuestsCounted`,
+dopo le regole): così il conto del gruppo arriva a chi ha la stessa quest e a nessun altro (`protocolVersion` 46, dopo i punti di classe della SNZ-347). La consegna muove gli oggetti
+in un colpo (`MatchItems.DecideQuestTurnIn`): toglie quelli di una raccolta e mette le monete, nell'oggetto `guild.coinItem`, e gli oggetti del
+premio; ciò che non entra va a terra. La settimana è `DungeonFloorPlaces.Week`, la stessa del dungeon (fissa finché SNZ-41 non la dà dal reset);
+il livello di difficoltà, finché non c'è (RF-116), è il primo. Dalla console di prova: «bacheca», «prendi ‹annuncio›», «consegna ‹annuncio›». La
+prova di rete è `test-bacheca`.
 **La versione 3 (T-015)** aggiunge `equipment: { weapon, armor }` (due `ItemStack|null`; la
 migrazione dalla 2 li mette a `null`) e la lettura rifiuta una pila con `quantity` ≤ 0, una pila da più
 di uno di un oggetto che non si impila, e nell'equipaggiamento una pila che non sia un oggetto solo del
@@ -3239,7 +3308,7 @@ giudica nel **collaudo fra case** della persona (R-6), con una lista.
 
 ### 9.6 Comandi (in `strumenti/`, uno script per verbo)
 
-`build` (esportazione Windows in `build/`), `test-core`, `test-game`, `test-net`, `test-oggetti`, `test-combattimento`, `test-incastri`, `test-tempo`, `test-quote` (SNZ-143), `test-gruppo` (SNZ-130), `test-console` (SNZ-213), `test-boss` (SNZ-40: il comando «boss», le mosse del Re dei Lumi col caso fissato e l'uscita verso la città, `BossCheck`), `test-costruire` (SNZ-26), `test-fucina` (SNZ-275: il lavoro a mano fra l'ospite e un client che bara), `test-interfaccia` (SNZ-75: il tema «Forgia» su ogni schermata e, con `-Catture`, le catture in `build/da-guardare/forgia/`, ridipinte senza finestra), `import`, `format`,
+`build` (esportazione Windows in `build/`), `test-core`, `test-game` (con `-Solo bacheca` la bacheca della gilda, SNZ-368), `test-net`, `test-oggetti`, `test-combattimento`, `test-incastri`, `test-tempo`, `test-quote` (SNZ-143), `test-gruppo` (SNZ-130), `test-console` (SNZ-213), `test-bacheca` (SNZ-367: la bacheca della gilda fra l'ospite e un client), `test-boss` (SNZ-40: il comando «boss», le mosse del Re dei Lumi col caso fissato e l'uscita verso la città, `BossCheck`), `test-costruire` (SNZ-26), `test-fucina` (SNZ-275: il lavoro a mano fra l'ospite e un client che bara), `test-laboratorio` (SNZ-283: il lavoro a mano al Laboratorio, un client lavora e l'ospite guarda), `test-interfaccia` (SNZ-75: il tema «Forgia» su ogni schermata e, con `-Catture`, le catture in `build/da-guardare/forgia/`, ridipinte senza finestra), `import`, `format`,
 `verifica_modelli` (dalla T-063; non usa Godot), `icone` (SNZ-199; non usa Godot).
 Ogni script lancia Godot solo con `--headless`, legge il percorso da `SANZEN_GODOT`, termina col codice
 d'uscita del test e scrive l'uscita lunga in un file sotto `build/log/`.
@@ -3430,9 +3499,10 @@ un array di definizioni; ogni definizione ha `id` come primo campo. Chiavi `came
 | **Effetti delle abilità** | `Core/Rules/Combat/Effects` | `damage`, `heal`, `modifier` (a tempo), `knockback` (SNZ-299: `metres` in `seconds`, lontano dal centro del colpo; `lastPulse`), `taunt` e `guard_ally` (SNZ-300: `radius`, `seconds`, `keepMetres` attorno all'atterraggio del balzo), `burn` e `freeze` (SNZ-301: le frecce speciali), `dash` (li conferma il Game designer con T-019/T-020) | Un record `XxxEffectDef : EffectDef` con discriminatore `type` (polimorfismo di `System.Text.Json`), un `IEffectHandler` e la registrazione; un test di livello 1 |
 | **Bersagli delle abilità** | `gioco/src/Gameplay/Targeting` | `self`, `melee_arc`, `circle`, `projectile`, `ally` (SNZ-300) | Una forma in più è codice Godot e un valore dell'enum: la fisica trova i bersagli, Core applica gli effetti (`AbilityService.Use(caster, abilityId, targets)`). Dalla 1.5 ogni forma riceve la **direzione della mira** (imbardata e inclinazione), non lo sguardo del corpo (§7.6) |
 | **Cervelli dell'IA** | `Core/Rules/Ai` (decisione) e `gioco/src/Gameplay/Enemies` (percezione ed esecuzione) | `chaser` (pattuglia, inseguimento, rinuncia, ritorno: T-021) | Un `IEnemyBrain.Decide(perception, self) → AiIntent` e la registrazione; lo stadio lo sceglie con `brain`; un test di livello 1 sulla decisione |
-| **Eventi di dominio** | `Core/Events` | `PlayerKilled`, `EnemyKilled`, `ItemCrafted`, `ItemsSold`, `DayStarted`, `DungeonEntered`, `DungeonReset` (si aggiungono con le card che li producono) | Un record `IDomainEvent`; chi reagisce si sottoscrive in `SimulationBuilder` |
+| **Eventi di dominio** | `Core/Events` | `PlayerKilled`, `EnemyKilled` (con specie, stadio e rango, SNZ-365), `ItemCrafted`, `ItemsSold`, `DayStarted`, `DungeonEntered`, `DungeonReset`; per le quest (SNZ-365, `Sim/DungeonDeeds`) `EnemyKilledOnFloor`, `BossDefeated`, `FloorReached`, col piano e con chi c'era (si aggiungono con le card che li producono) | Un record `IDomainEvent`; chi reagisce si sottoscrive in `SimulationBuilder` |
 | **Sistemi della simulazione** | `Core/Sim` | tempo, ricariche ed effetti a tempo, IA, timer del dungeon | Un `ISimSystem.Tick(SimTick)` nell'elenco ordinato di `SimulationBuilder`; ciò che è giornaliero si sottoscrive a `DayStarted` |
 | **Composizione del dungeon** | `Core/Rules/Dungeon` | `room_graph` (T-039) | Un `IDungeonComposer.Compose(seed, biome, groups)`; il bioma lo sceglie con `composer`. Le stanze stanno in `gioco/livelli/stanze/<gruppo>/`, e ogni tema del bioma nomina il suo gruppo (SNZ-186) |
+| **Condizioni ed effetti dei dialoghi** (SNZ-308) | `Core/Data/Definitions/Dialogue`, `Core/Rules/Dialogue` e `gioco/src/UI/DialogueEffects` | condizioni `time_of_day`, `job`, `class`, `race`; effetto `open_shop` | Una condizione: un record `XxxConditionDef : DialogueConditionDef` con discriminatore `type`, il suo fatto in `DialogueFacts`, un `IDialogueCondition` registrato in `DialogueConditions.Standard`, un test di livello 1. Un effetto: un record `XxxEffectDef : DialogueEffectDef` e il suo gestore in `GameComposition.Dialogues` (ciò che cambia la partita lo fa chi decide) |
 | **Interazioni** | `gioco/src/Gameplay/Interactions` | letto, baule, lotto, mercante, portale, nodo, distruttibile | Un `IInteraction` per tipo di marcatore di `.livello`, registrato in `GameComposition`; la regola che applica sta in Core |
 | **Contenitori di oggetti** | `Core/Rules/Inventory` | inventario del personaggio, baule condiviso | Chi tiene oggetti implementa `IItemContainer`; lavorazione, compravendita e morte lavorano su `IItemContainer`, non sul personaggio |
 | **Trasporto** | `gioco/src/Net/Transport` | `EnetUpnpTransport` | Come in §6.2 |
@@ -3454,7 +3524,8 @@ Sanzen.Core/
 ├─ Rules/
 │  ├─ Stats/ · Inventory/ · Time/                       aree di base
 │  └─ Combat/ (abilità, effetti, danno) · Ai/ · Characters/ · Crafting/ · Economy/ ·
-│     Building/ · World/ (regioni, nodi, distruttibili) · Dungeon/ · Death/ · Evolution/ · Toasts/
+│     Building/ · World/ (regioni, nodi, distruttibili) · Dungeon/ · Death/ · Evolution/ · Toasts/ · Dialogue/ ·
+│     Guild/ (la bacheca della gilda, SNZ-366)
 │                                                       aree di funzione
 ├─ Sim/          GameState (uno stato per area), ISimSystem, SimulationBuilder
 ├─ Save/         modello, serializzazione, Migrations/

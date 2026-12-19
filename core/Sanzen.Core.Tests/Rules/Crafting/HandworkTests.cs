@@ -13,6 +13,9 @@ namespace Sanzen.Core.Tests.Rules.Crafting;
 // l'esperienza, lo smettere prima e dopo la colata (D-1) e il pavimento Comune (D-2).
 public class HandworkTests
 {
+    // Il seme dell'ospite: il fabbro non imbottiglia, quindi qui non decide niente.
+    private const long Seed = 42;
+
     private static readonly ContentDb Content = RealContent();
     private static readonly HandworkRules Rules = new(Content.Parameters.Crafting);
     private static readonly ItemId Ore = new("iron_ore");
@@ -243,7 +246,7 @@ public class HandworkTests
     [Fact]
     public void AFinishedSwordIsAMasterworkWithThirtyExperience_AndThePourTookTwoOre()
     {
-        var work = new HandworkWork(Recipe("forged_sword"), Rules);
+        var work = new HandworkWork(Recipe("forged_sword"), Rules, Seed);
         Assert.IsType<SmeltPhaseDef>(work.CurrentPhase);
         Assert.False(work.IsPoured);
 
@@ -265,7 +268,7 @@ public class HandworkTests
     [InlineData(80, ItemGrade.Fine, 20)]
     public void EachGradeGivesItsExperience(int everyPhase, ItemGrade grade, int experience)
     {
-        var work = new HandworkWork(Recipe("iron_helmet"), Rules);
+        var work = new HandworkWork(Recipe("iron_helmet"), Rules, Seed);
         while (!work.IsComplete)
         {
             work.CompletePhase(everyPhase);
@@ -278,7 +281,7 @@ public class HandworkTests
     [Fact]
     public void AWorkGoneWrongIsStillCommon()
     {
-        var work = new HandworkWork(Recipe("reinforced_bow"), Rules);
+        var work = new HandworkWork(Recipe("reinforced_bow"), Rules, Seed);
 
         Assert.Equal([new RecipeItem(Ore, 3)], work.CompletePhase(-40));
         work.CompletePhase(0);
@@ -292,11 +295,11 @@ public class HandworkTests
     [Fact]
     public void StoppingBeforeThePourLosesNothing_AfterItTheWorkEndsCommon()
     {
-        var before = new HandworkWork(Recipe("forged_sword"), Rules);
+        var before = new HandworkWork(Recipe("forged_sword"), Rules, Seed);
         Assert.Equal(HandworkOutcome.Nothing, before.Abandon());
         Assert.Equal((false, 0), (before.Abandon().HasProduct, before.Abandon().Experience));
 
-        var after = new HandworkWork(Recipe("forged_sword"), Rules);
+        var after = new HandworkWork(Recipe("forged_sword"), Rules, Seed);
         after.CompletePhase(100);
         after.CompletePhase(100);
         Assert.Equal(new HandworkOutcome(true, ItemGrade.Common, null, 10), after.Abandon());
@@ -305,11 +308,11 @@ public class HandworkTests
     [Fact]
     public void AWorkIsFinishedOnlyAfterEveryPhase_AndOnlyForARecipeWithHandwork()
     {
-        var work = new HandworkWork(Recipe("forged_sword"), Rules);
+        var work = new HandworkWork(Recipe("forged_sword"), Rules, Seed);
         work.CompletePhase(100);
 
         Assert.Throws<InvalidOperationException>(work.Finish);
-        Assert.Throws<ArgumentException>(() => new HandworkWork(Recipe("greater_healing_potion"), Rules));
+        Assert.Throws<ArgumentException>(() => new HandworkWork(Recipe("greater_healing_potion") with { Handwork = null }, Rules, Seed));
     }
 
     private static void Press(SmeltBellows bellows, int times)

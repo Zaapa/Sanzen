@@ -124,7 +124,7 @@ public static class LeapCheck
         Expect(motion?.Hit?.StartsWith(gesture!, StringComparison.Ordinal) == true, $"il gesto è {motion?.Hit}, non {gesture}");
         var strikes = combat.Strikes;
         Expect(combat.Attack() is not { IsSuccess: true } && combat.Strikes == strikes, "in volo l'attacco normale parte");
-        await Physics(host, (int)(ability.DurationSeconds * 0.5 * Engine.PhysicsTicksPerSecond));
+        await Physics(host, (int)((ability.LiftSeconds + (ability.FlightSeconds * 0.5)) * Engine.PhysicsTicksPerSecond)); // a metà del volo, dopo il distacco (SNZ-374)
         var high = play.Player.GlobalPosition.Y - from.Y;
 
         var flown = 0;

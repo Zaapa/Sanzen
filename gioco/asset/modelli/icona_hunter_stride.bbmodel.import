@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://datfg6qr0ii6n"
+path="res://.godot/imported/icona_hunter_stride.bbmodel-cb97c28f7af91b3921a64d8110ceff3b.scn"
+
+[deps]
+
+source_file="res://asset/modelli/icona_hunter_stride.bbmodel"
+dest_files=["res://.godot/imported/icona_hunter_stride.bbmodel-cb97c28f7af91b3921a64d8110ceff3b.scn"]
+
+[params]
+

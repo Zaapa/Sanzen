@@ -39,10 +39,10 @@
     "heldAttackSeconds": 0.6,
     "heldAttackWindowSeconds": 0.25,
     "spentSlowdown": 2.0,
-    "lockOnRange": 7.0,
-    "lockOnKeepRange": 10.0,
-    "lockOnArcDegrees": 120.0,
-    "lockOnMaxDownDegrees": 4.0
+    "strikeTurnRange": 3.0,
+    "strikeTurnArcDegrees": 140.0,
+    "strikeTurnDegreesPerSecond": 720.0,
+    "strikeTurnHoldSeconds": 0.7
   },
   "progression": {
     "shareRadius": 15.0,
@@ -154,7 +154,7 @@
       "grind": { "beatSeconds": 0.8, "perfect": 0.08, "good": 0.18, "pourSeconds": 1.0, "stages": 3, "weight": 1 },
       "brew": { "stageSeconds": 14.0, "heatPerPress": 0.10, "heatLossPerSecond": 0.12,
                 "bands": { "low": [0.30, 0.50], "medium": [0.50, 0.70], "high": [0.70, 0.90] },
-                "stirTurnsPerSecond": [0.8, 1.4], "heatShare": 0.5, "colors": ["#5a8a3a", "#a0702e", "#c8402e"], "weight": 2 },
+                "stirTurnsPerSecond": [0.8, 1.4], "stirSmoothSeconds": 0.75, "heatShare": 0.5, "colors": ["#5a8a3a", "#a0702e", "#c8402e"], "weight": 2 },
       "distill": { "headSeconds": [2.0, 4.0], "heartSeconds": 5.0, "cutPerfect": 0.4, "cutGood": 1.0, "cutTimeout": 3.0,
                    "fillPerSecond": 0.40, "fillGood": [0.85, 1.0], "fillPerfect": [0.92, 1.0], "cutShare": 0.35, "weight": 1 }
     },
@@ -171,6 +171,22 @@
     "bossFreezeSeconds": 1.0,
     "bossTemperedSeconds": 15.0,
     "bossTauntShare": 0.5
+  },
+  "guild": {
+    "boardNotices": 4,
+    "boardBounties": 1,
+    "boardContracts": 1,
+    "activePerPlayer": 3,
+    "coinsPerDifficultyLevel": 0.25,
+    "deliverPriceShare": 1.5,
+    "coinItem": "coin"
+  },
+  "classPoints": {
+    "perFloor": 1,
+    "killsPerPoint": 10,
+    "boss": 5,
+    "exitBonus": 2,
+    "deathShare": 0.5
   },
   "aggiornamenti": {
     "maxManifestBytes": 1048576,

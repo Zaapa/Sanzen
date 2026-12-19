@@ -1150,6 +1150,23 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
         }
     }
 
+    // SNZ-358: la pedina di chi tira mostra il tiro come un colpo; chi non colpisce con la sua arma, se la tiene in mano, non la ripone per questo.
+    [Fact]
+    public void PlayAttack_WithTheBowInHand_KeepsItInHand()
+    {
+        var motion = Create();
+        motion.CarryWeapon("draw_back", DrawSeconds, Grip, Clear, strikesWithIt: false, ClassWeapons.Read("archer"));
+        motion.IsWeaponDrawn = true;
+        Run(motion, 1f, 0f, 0f, () => { });
+        Assert.True(motion.IsWeaponInHand);
+        motion.PlayAttack();
+        for (var frame = 1; frame <= 60; frame++)
+        {
+            motion.Step(Frame, 0f, 0f);
+            Assert.True(motion.IsWeaponInHand, $"al fotogramma {frame} dopo il tiro l'arco non è in mano");
+        }
+    }
+
     // Muore per il colpo che gliela farebbe estrarre, o `after` secondi dentro il gesto: ciò che viaggia è ciò che si vede sul suo corpo, e lo
     // vedono uguale il compagno che c'era, indietro di quanto ci mette la rete, e chi entra dopo.
     [Theory]
@@ -1159,7 +1176,7 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
     public void Dead_TheWeaponIsOnTheSameSide_ForEveryone(float after, bool isInHand)
     {
         const int Late = 9;
-        var rule = new WeaponDraw(new CombatParameters(0.5, SheatheAfterSeconds: 8, DrawSeconds, Grip, Clear, HitStopSeconds: 0, HeavyHitStopSeconds: 0, HitCameraDegrees: 0, AimingPace: 0.6, ChargeSeconds: 0.8, LeastCharge: 0.2, HeldAttackSeconds: 0.6, HeldAttackWindowSeconds: 0.25, SpentSlowdown: 2, LockOnRange: 7, LockOnKeepRange: 10, LockOnArcDegrees: 120, LockOnMaxDownDegrees: 4), strikesWithIt: true);
+        var rule = new WeaponDraw(new CombatParameters(0.5, SheatheAfterSeconds: 8, DrawSeconds, Grip, Clear, HitStopSeconds: 0, HeavyHitStopSeconds: 0, HitCameraDegrees: 0, AimingPace: 0.6, ChargeSeconds: 0.8, LeastCharge: 0.2, HeldAttackSeconds: 0.6, HeldAttackWindowSeconds: 0.25, SpentSlowdown: 2, StrikeTurnRange: 3, StrikeTurnArcDegrees: 140, StrikeTurnDegreesPerSecond: 720, StrikeTurnHoldSeconds: 0.7), strikesWithIt: true);
         CharacterMotion own = Create(), companion = Create(), newcomer = Create();
         foreach (var one in new[] { own, companion, newcomer })
         {
@@ -1697,6 +1714,49 @@ public sealed partial class CharacterMotionTests(ITestOutputHelper output)
     private static PoseClip ClipOf(string name) => Clips().Single(clip => clip.Name == name);
 
     // Il busto girato come lo gira la clip all'istante dato, a pochi gradi.
+    // SNZ-284: nel Laboratorio (base_laboratorio, SNZ-285) il pestello e il mestolo girano in ciclo, e il soffietto della sinistra va una volta
+    // sopra il mestolo: la destra resta dov'è, la sinistra si muove, poi torna quella del mestolo.
+    [Fact]
+    public void TheLaboratoryClips_LoopThePestleAndTheLadle_AndTheBellowsGoOverTheLadleWithTheLeftArmOnly()
+    {
+        var created = Create(Clips().Concat(LaboratoryClips()));
+        Assert.True(created.IsSuccess, string.Join('\n', created.Errors));
+        var motion = created.Value;
+        (motion.WalkSpeed, motion.RunSpeed, motion.SlideSeconds, motion.DashSeconds) = (Speed, RunSpeed, SlideSeconds, DashSeconds);
+        (motion.TakeOffSpeed, motion.FlightSeconds) = (TakeOff, 2f * TakeOff / 15f);
+        var grind = LaboratoryClips().Single(clip => clip.Name == CharacterMotion.AlchGrind);
+        Assert.True(grind.Loops);
+
+        motion.PlayForge(CharacterMotion.AlchGrind);
+        Run(motion, grind.Length + 0.2f, 0f, 0f, () => { });
+        Assert.Equal(CharacterMotion.AlchGrind, motion.ForgeGesture);
+        Assert.InRange(motion.ForgeTime, 0.1f, 0.3f);
+
+        var (left, right) = (Rig.Find("upper_arm_l"), Rig.Find("upper_arm_r"));
+        motion.PlayForge(CharacterMotion.AlchStir);
+        Run(motion, 0.5f, 0f, 0f, () => { });
+        var stirred = (Left: motion.Rotations[left], Right: motion.Rotations[right]);
+        Run(motion, 0.5f, 0f, 0f, () => { });
+        motion.PlayForgeOver(CharacterMotion.AlchBlow);
+        Run(motion, 0.1f, 0f, 0f, () => { });
+        Assert.Equal((CharacterMotion.AlchStir, CharacterMotion.AlchBlow), (motion.ForgeGesture, motion.ForgeOver));
+        var blow = LaboratoryClips().Single(clip => clip.Name == CharacterMotion.AlchBlow);
+        Assert.True(Between(motion.Rotations[left], blow.Rotation(left, 0.1f) ?? Quaternion.Identity) < 1f, "il soffietto non muove la sinistra");
+        Run(motion, 0.4f, 0f, 0f, () => { });
+        Assert.Null(motion.ForgeOver);
+        Assert.True(Between(motion.Rotations[right], stirred.Right) < 2f, "finito il soffietto la destra non mescola più");
+        Assert.True(Between(motion.Rotations[left], stirred.Left) < 2f, "finito il soffietto la sinistra non torna al mestolo");
+    }
+
+    // Le pose del lavoro a mano nel Laboratorio (SNZ-285), con lo stesso scheletro.
+    private static IEnumerable<PoseClip> LaboratoryClips()
+    {
+        var read = BlockModelReader.Read("base_laboratorio.bbmodel", File.ReadAllText(Path.Combine(RepositoryPaths.Models, "base_laboratorio.bbmodel")));
+        Assert.True(read.IsSuccess, string.Join('\n', read.Errors));
+        Assert.Equal(Rig.Names, read.Value.Bones.Select(bone => bone.Name));
+        return read.Value.Animations.Select(animation => PoseClips.Sample(read.Value, animation));
+    }
+
     private static bool Near(CharacterMotion motion, PoseClip clip, float time)
     {
         var bone = Rig.Find("torso");

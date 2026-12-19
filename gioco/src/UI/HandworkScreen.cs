@@ -35,6 +35,11 @@ namespace Sanzen.UI;
 /// <para>SNZ-338: andando alla postazione e all'inizio di ogni fase, e fra il mantice e la colata, l'avviso in alto dice che cosa viene e
 /// come si fa (<see cref="HandworkMoment.Notice"/>: per <c>noticeSeconds</c> i comandi non contano, e Sanzen.Core lo decide); prima della
 /// colata il corpo alza il crogiolo e la vista ci va sopra (la posa della colata).</para>
+/// <para>SNZ-284, il Laboratorio (MINIGIOCO_ALCHIMISTA §2-§8): «Prepara a mano», e la camera dal mortaio al calderone all'alambicco. Al mortaio
+/// il cerchio dei battiti (l'anello, a cadenza fissa) col pestello a tempo; al calderone il termometro con la fascia dello stadio e il quadrante
+/// della mescolata, che si fa in cerchio (<c>craft_stir</c>: il mouse, la levetta destra, W D S A in giro; lì il mouse e la levetta non girano lo
+/// sguardo), col liquido del colore dello stadio che vedono anche gli altri (<see cref="IHandwork.ShowStage"/>); all'alambicco le gocce e la
+/// linea della boccetta. L'esito dice anche le boccette.</para>
 /// </summary>
 public partial class HandworkScreen : Control
 {
@@ -48,6 +53,10 @@ public partial class HandworkScreen : Control
     private static readonly StringName AcceptAction = "ui_accept";
     private static readonly StringName CancelAction = "ui_cancel";
     private static readonly StringName[] SignActions = ["craft_up", "craft_right", "craft_down", "craft_left"];
+    private static readonly StringName StirAction = "craft_stir";
+
+    // La velocità più alta di SmoothStep, rispetto alla media.
+    private const float GlidePeak = 1.5f;
 
     private readonly string[] _signGlyphs = new string[4];
     private readonly string[] _hitTexts = new string[3];
@@ -94,6 +103,16 @@ public partial class HandworkScreen : Control
     private int _shownDone = -1;
     private int _shownSign = -1;
     private bool _textsStale = true;
+    private string _stirGlyph = string.Empty;
+    private InputEvent[] _stirKeys = [];
+    private (JoyAxis Axis, float Sign)[] _stirAxes = [];
+    private int _padDevice;
+    private Vector2 _stirMotion;
+    private float? _stirHeading;
+    private float? _stickHeading;
+    private int _shownStage = -1;
+    private bool _shownBottled;
+    private double _lastBeatLeft = 1;
 
     private enum HandworkStep
     {
@@ -162,6 +181,21 @@ public partial class HandworkScreen : Control
     /// <summary>In quanti secondi, più o meno, lo sguardo arriva dove la posa lo vuole.</summary>
     [Export]
     public float LookSeconds { get; set; }
+
+    /// <summary>I pezzi tondi, senza un davanti (SNZ-284: il mortaio, il calderone): ci si mette dal lato dell'edificio, non dal loro.</summary>
+    [Export]
+    public string FrontlessPieces { get; set; } = string.Empty;
+
+    /// <summary>
+    /// La mescolata (SNZ-284): quanti pixel di movimento del mouse fanno una direzione (X), di quanti gradi al più gira fra due direzioni perché
+    /// sia un cerchio e non uno scatto (Y), e quanto va inclinata la levetta (Z).
+    /// </summary>
+    [Export]
+    public Vector3 StirMouse { get; set; }
+
+    /// <summary>Quanto prima del battito il pestello comincia a scendere: la clip <c>alch_grind</c> batte a questo punto.</summary>
+    [Export]
+    public float BeatHitSeconds { get; set; }
 
     /// <summary>Il lavoro a mano in corso, per le prove; <c>null</c> fuori dal lavoro.</summary>
     public HandworkPlay? Play => _play;
@@ -321,6 +355,10 @@ public partial class HandworkScreen : Control
         FocusMode = FocusModeEnum.All;
         StopButton.Pressed += ConfirmStop;
         KeepButton.Pressed += KeepWorking;
+        // I comandi della mescolata, nell'ordine del giro: i quattro tasti (W D S A) e i quattro versi della levetta (su, destra, giù, sinistra).
+        var stir = InputMap.HasAction(StirAction) ? InputMap.ActionGetEvents(StirAction) : [];
+        _stirKeys = [.. stir.Where(one => one is InputEventKey)];
+        _stirAxes = [.. stir.OfType<InputEventJoypadMotion>().Select(one => (one.Axis, Mathf.Sign(one.AxisValue)))];
         float Degrees(int index) => index < LookAroundDegrees.Length ? LookAroundDegrees[index] : 0f;
         _around = new LookAround { YawDegrees = Degrees(0), UpDegrees = Degrees(1), DownDegrees = Degrees(2), MouseDegreesPerPixel = Degrees(3), StickDegreesPerSecond = Degrees(4) };
         SetProcess(false);
@@ -345,7 +383,13 @@ public partial class HandworkScreen : Control
     /// dell'avviso (SNZ-338: l'avviso stesso, o quello della colata dopo il mantice). Niente va a chi decide, e il corpo e la camera restano
     /// come sono.
     /// </summary>
-    public void ShowSample(RecipeId recipe, int phase, double seconds, int presses)
+    public void ShowSample(RecipeId recipe, int phase, double seconds, int presses) => ShowSample(recipe, phase, seconds, presses, false);
+
+    /// <summary>
+    /// Per le catture del Laboratorio (SNZ-284): come sopra, e con <paramref name="wellPlayed"/> i secondi passano come li gioca chi gioca
+    /// bene, a passi di un ventesimo: Lavora a ogni battito, il fuoco e la mescolata nella fascia, i tagli sulle gocce, la boccetta tenuta.
+    /// </summary>
+    public void ShowSample(RecipeId recipe, int phase, double seconds, int presses, bool wellPlayed)
     {
         _recipe = recipe;
         _structure = _content!.Recipes.Get(recipe).StructureId;
@@ -369,7 +413,15 @@ public partial class HandworkScreen : Control
             _play.Release();
         }
 
-        _play.Advance(Math.Abs(seconds));
+        if (wellPlayed)
+        {
+            PlayWell(Math.Abs(seconds));
+        }
+        else
+        {
+            _play.Advance(Math.Abs(seconds));
+        }
+
         (_shownPhase, _shownMoment, _shownDone, _shownSign, _shownComing, _textsStale) = (-1, HandworkMoment.None, -1, -1, HandworkMoment.None, true);
         _step = HandworkStep.Playing;
         ResultPanel.Visible = false;
@@ -379,12 +431,55 @@ public partial class HandworkScreen : Control
         Refresh();
     }
 
-    /// <summary>Per le prove dell'interfaccia e le catture: l'esito di un lavoro finito di grado <paramref name="grade"/>.</summary>
-    public void ShowSampleResult(ItemGrade grade, int score, int experience)
+    // Per le catture: chi gioca bene, a passi di un ventesimo di secondo.
+    private void PlayWell(double seconds)
+    {
+        var play = _play!;
+        var numbers = _rules!.Parameters.Handwork;
+        const double step = 0.05;
+        var sinceBellows = 0.0;
+        for (var at = 0.0; at < seconds; at += step)
+        {
+            sinceBellows += step;
+            switch (play.Moment)
+            {
+                case HandworkMoment.Beat when play.BeatLeft * numbers.Grind.BeatSeconds <= step:
+                    play.Press();
+                    play.Release();
+                    break;
+                case HandworkMoment.Brew:
+                    var band = numbers.Brew.Bands.Of((BrewHeat)(int)play.StageHeat);
+                    if (play.Heat < (band[0] + band[1]) / 2 && sinceBellows > 0.15)
+                    {
+                        sinceBellows = 0;
+                        play.Press();
+                        play.Release();
+                    }
+
+                    play.Stir((numbers.Brew.StirTurnsPerSecond[0] + numbers.Brew.StirTurnsPerSecond[1]) / 2 * step);
+                    break;
+                case HandworkMoment.Drip when (!play.IsBottled && play.Drops == DistillDrops.Heart) || (play.IsBottled && play.Drops == DistillDrops.Tail):
+                    play.Press();
+                    play.Release();
+                    break;
+                case HandworkMoment.Fill when !play.IsHolding:
+                    play.Press();
+                    break;
+            }
+
+            play.Advance(step);
+        }
+    }
+
+    /// <summary>
+    /// Per le prove dell'interfaccia e le catture: l'esito di un lavoro finito di grado <paramref name="grade"/>, con
+    /// <paramref name="extraProducts"/> prodotti in più (le boccette, SNZ-284).
+    /// </summary>
+    public void ShowSampleResult(ItemGrade grade, int score, int experience, int extraProducts = 0)
     {
         var recipe = _content!.Recipes.Get(_recipe);
         _taken = [.. recipe.Ingredients.Select(item => item with { Quantity = Math.Max(0, item.Quantity - 1) })];
-        ShowResult(new HandworkReply(HandworkReplyStep.Finish, null, false, 0, grade, score, experience, _taken));
+        ShowResult(new HandworkReply(HandworkReplyStep.Finish, null, false, 0, grade, score, experience, _taken, extraProducts));
     }
 
     /// <summary>Per le prove dell'interfaccia: la conferma di «Smetti» aperta.</summary>
@@ -408,7 +503,7 @@ public partial class HandworkScreen : Control
     {
         if (_step is HandworkStep.Moving or HandworkStep.Playing or HandworkStep.Pouring or HandworkStep.Finishing && !ConfirmPanel.Visible)
         {
-            ConfirmLabel.Text = Tr(_taken is null ? "handwork.stop.before" : "handwork.stop.after");
+            ConfirmLabel.Text = TrOfWork(_taken is null ? "handwork.stop.before" : "handwork.stop.after");
             StopButton.Text = Tr("handwork.stop.yes");
             KeepButton.Text = Tr("handwork.stop.no");
             ConfirmPanel.Visible = true;
@@ -423,10 +518,15 @@ public partial class HandworkScreen : Control
             return;
         }
 
-        // Il mouse che si muove gira lo sguardo (nessun comando del minigioco lo usa); con la conferma aperta è del puntatore.
-        if (@event is InputEventMouseMotion)
+        // Il mouse che si muove gira lo sguardo; al calderone mescola (SNZ-284). Con la conferma aperta è del puntatore.
+        if (@event is InputEventMouseMotion motion)
         {
-            if (!ConfirmPanel.Visible && _step != HandworkStep.Result && _around.Input(@event))
+            if (!ConfirmPanel.Visible && _step == HandworkStep.Playing && _play.Moment == HandworkMoment.Brew)
+            {
+                StirWithMouse(motion.ScreenRelative);
+                GetViewport().SetInputAsHandled();
+            }
+            else if (!ConfirmPanel.Visible && _step != HandworkStep.Result && _around.Input(@event))
             {
                 GetViewport().SetInputAsHandled();
             }
@@ -437,6 +537,7 @@ public partial class HandworkScreen : Control
         if (@event is InputEventJoypadButton or InputEventJoypadMotion)
         {
             _player?.Devices.GamepadUsed();
+            _padDevice = @event.Device;
         }
         else if (@event is InputEventKey or InputEventMouseButton)
         {
@@ -479,6 +580,17 @@ public partial class HandworkScreen : Control
         {
             _play.Release();
         }
+        else if (@event is InputEventKey && @event.IsActionPressed(StirAction) && _step == HandworkStep.Playing && _play.Moment == HandworkMoment.Brew)
+        {
+            for (var key = 0; key < _stirKeys.Length; key++)
+            {
+                if (_stirKeys[key].IsMatch(@event))
+                {
+                    _play.StirKey(key % 4);
+                    break;
+                }
+            }
+        }
         else
         {
             for (var sign = 0; sign < SignActions.Length; sign++)
@@ -506,7 +618,9 @@ public partial class HandworkScreen : Control
         }
         else if (_step == HandworkStep.Playing && !ConfirmPanel.Visible)
         {
+            StirWithStick();
             _play.Advance(delta);
+            ShowLaboratory();
             // La posa cambia anche dentro una fase (SNZ-338: finito il mantice, il crogiolo si alza e la vista ci va sopra).
             if (_play.Pose != _clipPose && _play.State == HandworkPlayState.Playing)
             {
@@ -600,6 +714,12 @@ public partial class HandworkScreen : Control
         (_lookYaw, _lookPitch) = (_camera!.LookYaw, _camera.LookPitch);
         _camera.IsAtWork = true;
         (_shownPhase, _shownMoment, _shownDone, _shownSign, _shownComing, _textsStale) = (-1, HandworkMoment.None, -1, -1, HandworkMoment.None, true);
+        (_shownStage, _stirHeading, _stickHeading, _stirMotion) = (-1, null, null, Vector2.Zero);
+        if (recipe.Handwork?.Bottles == true)
+        {
+            ShowLiquid(0);
+        }
+
         ResultPanel.Visible = false;
         ConfirmPanel.Visible = false;
         Side.Visible = true;
@@ -630,7 +750,9 @@ public partial class HandworkScreen : Control
         }
 
         _glide = 0f;
-        _glideSeconds = Mathf.Max((float)_rules!.Parameters.Handwork.StepSeconds, _pathAt[^1] / Mathf.Max(0.1f, GlideMetersPerSecond));
+        // La scivolata va dolce (SmoothStep): a metà strada è 1,5 volte la media, e lì non passa GlideMetersPerSecond (SNZ-284: dal mortaio al
+        // calderone ci sono metri, non i due passi della Fucina).
+        _glideSeconds = Mathf.Max((float)_rules!.Parameters.Handwork.StepSeconds, _pathAt[^1] * GlidePeak / Mathf.Max(0.1f, GlideMetersPerSecond));
         _step = HandworkStep.Moving;
         _isPouringShown = false;
         // La vista torna sul pezzo, dolce: lo scarto passa nello sguardo, che poi va dove la posa lo vuole.
@@ -688,7 +810,8 @@ public partial class HandworkScreen : Control
             return null;
         }
 
-        var (at, yaw) = HandworkStations.Station(level, piece, stand, target);
+        var frontless = FrontlessPieces.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Contains(name);
+        var (at, yaw) = HandworkStations.Station(level, piece, stand, target, frontless);
         return (at, yaw, piece);
     }
 
@@ -729,13 +852,129 @@ public partial class HandworkScreen : Control
         var share = LookSeconds > 0f ? 1f - Mathf.Exp(-seconds / LookSeconds) : 1f;
         _lookYaw = Mathf.LerpAngle(_lookYaw, yaw, share);
         _lookPitch = Mathf.Lerp(_lookPitch, pitch, share);
-        if (!ConfirmPanel.Visible && _step != HandworkStep.Result)
+        // Al calderone la levetta destra mescola: lo sguardo resta.
+        if (!ConfirmPanel.Visible && _step != HandworkStep.Result && _play!.Moment != HandworkMoment.Brew)
         {
             _around.Stick(seconds);
         }
 
         // Lo scarto di chi si guarda intorno va subito, senza la dolcezza della posa: a destra è meno yaw.
         _camera!.SetWorkLook(_lookYaw - _around.Yaw, _lookPitch + _around.Pitch);
+    }
+
+    // ---------------------------------------------------------------- il Laboratorio (SNZ-284)
+
+    // Il mouse in cerchio: la direzione in cui va, ogni StirMouse.X pixel, e i giri fra una direzione e l'altra.
+    private void StirWithMouse(Vector2 moved)
+    {
+        _stirMotion += moved;
+        if (_stirMotion.Length() < Mathf.Max(1f, StirMouse.X))
+        {
+            return;
+        }
+
+        var heading = _stirMotion.Angle();
+        _stirMotion = Vector2.Zero;
+        if (_stirHeading is { } last)
+        {
+            _play!.Stir(StirTurns.Between(last, heading, Mathf.DegToRad(StirMouse.Y)));
+        }
+
+        _stirHeading = heading;
+    }
+
+    // La levetta destra: dove punta, se è inclinata abbastanza, e i giri da dove puntava prima.
+    private void StirWithStick()
+    {
+        if (_play!.Moment != HandworkMoment.Brew || _stirAxes.Length < 4)
+        {
+            _stickHeading = null;
+            return;
+        }
+
+        var stick = Vector2.Zero;
+        for (var way = 0; way < 4; way++)
+        {
+            var (axis, sign) = _stirAxes[way];
+            var strength = Mathf.Max(0f, Input.GetJoyAxis(_padDevice, axis) * sign);
+            stick += way switch
+            {
+                0 => new Vector2(0f, -strength),
+                1 => new Vector2(strength, 0f),
+                2 => new Vector2(0f, strength),
+                _ => new Vector2(-strength, 0f),
+            };
+        }
+
+        if (stick.Length() < StirMouse.Z)
+        {
+            _stickHeading = null;
+            return;
+        }
+
+        var heading = stick.Angle();
+        if (_stickHeading is { } last)
+        {
+            _play.Stir(StirTurns.Between(last, heading, Mathf.DegToRad(StirMouse.Y)));
+        }
+
+        _stickHeading = heading;
+    }
+
+    // Le postazioni del Laboratorio dopo il passo: lo stadio del calderone (a chi guarda e nel colore del liquido), il pestello a tempo coi
+    // battiti, le erbe, le bolle, le gocce e la boccetta in mano.
+    private void ShowLaboratory()
+    {
+        var play = _play!;
+        var phase = play.Phase;
+        if (phase is BrewPhaseDef && play.State == HandworkPlayState.Playing && play.Moment == HandworkMoment.Brew && play.Stage != _shownStage)
+        {
+            _shownStage = play.Stage;
+            _work?.ShowStage(_shownStage);
+            ShowLiquid(_shownStage);
+        }
+
+        if (play.Moment == HandworkMoment.Beat)
+        {
+            var hitShare = BeatHitSeconds / _rules!.Parameters.Handwork.Grind.BeatSeconds;
+            if (_lastBeatLeft > hitShare && play.BeatLeft <= hitShare)
+            {
+                _player!.Animator.PlayForge(CharacterMotion.AlchGrind);
+            }
+
+            _lastBeatLeft = play.BeatLeft;
+        }
+        else
+        {
+            _lastBeatLeft = 1;
+        }
+
+        if (_tools is { } tools && IsInstanceValid(tools))
+        {
+            tools.Herbs(phase is GrindPhaseDef && play.Moment != HandworkMoment.Tip ? play.HerbStage : -1);
+            var brewing = phase is BrewPhaseDef && play.Moment == HandworkMoment.Brew;
+            tools.Brew(brewing, brewing && play.StirRate > 0.1, brewing ? play.HeatState switch
+            {
+                BellowsHeat.Cold => 0,
+                BellowsHeat.Right => 1,
+                _ => 2,
+            } : 0);
+            tools.Drip(phase is DistillPhaseDef ? play.Drops : DistillDrops.None);
+        }
+
+        if (phase is DistillPhaseDef)
+        {
+            _body?.Bottle(play.State == HandworkPlayState.Over ? 2 : play.Moment == HandworkMoment.Fill && play.IsHolding ? 1 : 0);
+        }
+    }
+
+    // Il colore del liquido allo stadio dato, nel calderone e nella boccetta: quello della pozione o dei parametri, come lo manda chi decide.
+    private void ShowLiquid(int stage)
+    {
+        var product = _content!.Recipes.Get(_recipe).Product.ItemId;
+        var color = _rules!.BrewColorOf(_content.Items.TryGet(product, out var item) ? item : null, stage);
+        _tools?.Liquid(color);
+        _body?.Liquid(color);
     }
 
     private void PhaseOver()
@@ -790,6 +1029,13 @@ public partial class HandworkScreen : Control
         {
             _isPouringShown = true;
             _player!.Animator.PlayForge(CharacterMotion.ForgePour);
+        }
+
+        // SNZ-284: la boccetta va sotto il becco mentre si riempie.
+        if (play.Moment == HandworkMoment.Fill && play.IsHolding && !_isPouringShown)
+        {
+            _isPouringShown = true;
+            _player!.Animator.PlayForge(CharacterMotion.AlchDistillPlace);
         }
 
         ShowBody(play.Pose, play.Piece, play.Moment == HandworkMoment.Pour && play.IsHolding);
@@ -853,32 +1099,39 @@ public partial class HandworkScreen : Control
         var grade = reply.Grade ?? ItemGrade.Common;
         ResultTitle.Text = Fill("handwork.result.title", ("item", ItemName(item.Id)), ("grade", Tr($"handwork.grade.{ItemGrades.Name(grade)}")));
         var stat = ItemComparison.Against(item, _carried!.Equipment, _content.Items, _content.Parameters.Inventory.Grades, grade).FirstOrDefault();
+        var values = ItemText.Effects(item, grade, _content.Parameters.Inventory.Grades)
+            .Prepend(stat is null ? null : Fill($"crafting.stat.{stat.Stat.ToString().ToLowerInvariant()}", ("value", Number(stat.Value))))
+            .OfType<string>()
+            .ToList();
         var saved = Saved(recipe);
+        // SNZ-284: un lavoro che imbottiglia dice le boccette, con quella in più del grado.
+        var bottles = recipe.Handwork?.Bottles == true ? recipe.Product.Quantity + reply.ExtraProducts : 0;
         ShowResultLines(
-            stat is null ? null : Fill($"crafting.stat.{stat.Stat.ToString().ToLowerInvariant()}", ("value", Number(stat.Value))),
+            values.Count == 0 ? null : string.Join("\n", values),
             reply.Score is { } score ? Fill("handwork.result.score", ("score", Number(score))) : null,
             saved.Count == 0 ? Tr("handwork.result.saved_none") : Fill("handwork.result.saved", ("items", string.Join(", ", saved))),
             Fill("handwork.result.experience", ("value", Number(reply.Experience)), ("job", Tr(ContentTextKeys.NameKey(ContentTextKeys.JobType, recipe.Job.Value)))),
-            Fill("handwork.result.store", ("structure", Tr(ContentTextKeys.NameKey(StructureType, _structure.Value)))));
+            Fill(TrKeyOf("handwork.result.store", _structure.Value), ("structure", Tr(ContentTextKeys.NameKey(StructureType, _structure.Value)))),
+            bottles == 0 ? null : Fill(bottles == 1 ? "handwork.result.bottle" : "handwork.result.bottles", ("count", Number(bottles))));
     }
 
     private void ShowStopped(HandworkReply reply)
     {
         var recipe = _content!.Recipes.Get(_recipe);
         ResultTitle.Text = reply.Grade is null ? Tr("handwork.stopped.before") : Fill("handwork.stopped.after", ("item", ItemName(recipe.Product.ItemId)));
-        ShowResultLines(null, null, null, null, null);
+        ShowResultLines(null, null, null, null, null, null);
     }
 
     private void ShowMessage(string text)
     {
         ResultTitle.Text = text;
-        ShowResultLines(null, null, null, null, null);
+        ShowResultLines(null, null, null, null, null, null);
     }
 
-    private void ShowResultLines(string? stat, string? score, string? saved, string? experience, string? store)
+    private void ShowResultLines(string? stat, string? score, string? saved, string? experience, string? store, string? bottles)
     {
-        string?[] texts = [stat, score, saved, experience, store];
-        string[] names = ["Stat", "Score", "Saved", "Experience", "Store"];
+        string?[] texts = [stat, bottles, score, saved, experience, store];
+        string[] names = ["Stat", "Bottles", "Score", "Saved", "Experience", "Store"];
         for (var line = 0; line < names.Length; line++)
         {
             var label = ResultBox.GetNode<Label>(names[line]);
@@ -966,9 +1219,9 @@ public partial class HandworkScreen : Control
         }
 
         var moment = _step == HandworkStep.Playing ? play.Moment : HandworkMoment.None;
-        if (_shownMoment != moment || _textsStale)
+        if (_shownMoment != moment || _textsStale || (moment == HandworkMoment.Drip && _shownBottled != play.IsBottled))
         {
-            _shownMoment = moment;
+            (_shownMoment, _shownBottled) = (moment, play.IsBottled);
             HintLabel.Text = HintOf(moment);
         }
 
@@ -980,6 +1233,7 @@ public partial class HandworkScreen : Control
             NoticeLabel.Text = coming == HandworkMoment.None ? string.Empty : Fill(
                 $"handwork.notice.{coming.ToString().ToLowerInvariant()}",
                 ("key", _actGlyph),
+                ("stir", _stirGlyph),
                 ("phase", play.Phase is { } next ? Tr(PhaseKey(next)) : string.Empty));
             NoticePanel.Visible = coming != HandworkMoment.None;
         }
@@ -987,7 +1241,7 @@ public partial class HandworkScreen : Control
         if (_shownDone != play.Done || _textsStale)
         {
             _shownDone = play.Done;
-            HitLabel.Text = play.LastHit is { } hit && moment is not (HandworkMoment.Bellows or HandworkMoment.Pour) ? _hitTexts[(int)hit] : string.Empty;
+            HitLabel.Text = play.LastHit is { } hit && moment is not (HandworkMoment.Bellows or HandworkMoment.Pour or HandworkMoment.Brew) ? _hitTexts[(int)hit] : string.Empty;
         }
 
         var sign = play.Sign is { } shown ? (int)shown : -1;
@@ -1014,6 +1268,15 @@ public partial class HandworkScreen : Control
             case SequencePhaseDef:
                 Gauge.Show(HandworkGaugeKind.Sign, (float)play.BarLeft, 0f, 0f, state);
                 break;
+            case GrindPhaseDef:
+                Gauge.Show(HandworkGaugeKind.Ring, _step == HandworkStep.Playing && play.Moment == HandworkMoment.Beat ? (float)play.BeatLeft : 1f, 0f, 0f, play.LastHit is { } beat ? (int)beat + 1 : 0);
+                break;
+            case BrewPhaseDef:
+                Gauge.Show(HandworkGaugeKind.Brew, (float)play.Heat, (float)play.StirRate, (float)play.StageHeat, ((int)play.HeatState * 3) + (int)play.StirState);
+                break;
+            case DistillPhaseDef:
+                Gauge.Show(HandworkGaugeKind.Distill, (float)play.FillLevel, (float)play.Drops, play.IsBottled ? 1f : 0f, play.LastHit is { } cut ? (int)cut + 1 : 0);
+                break;
         }
     }
 
@@ -1026,8 +1289,24 @@ public partial class HandworkScreen : Control
         HandworkMoment.Steam => Fill("handwork.do.steam", ("key", _actGlyph)),
         HandworkMoment.Prompt or HandworkMoment.Rest => Tr("handwork.do.prompt"),
         HandworkMoment.Notice => Tr("handwork.do.notice"),
+        HandworkMoment.Beat => Fill("handwork.do.beat", ("key", _actGlyph)),
+        HandworkMoment.Tip => Tr("handwork.do.tip"),
+        HandworkMoment.Brew => Fill("handwork.do.brew", ("key", _actGlyph), ("stir", _stirGlyph)),
+        HandworkMoment.Drip => Fill(_play!.IsBottled ? "handwork.do.drip_end" : "handwork.do.drip", ("key", _actGlyph)),
+        HandworkMoment.Fill => Fill("handwork.do.fill", ("key", _actGlyph)),
         _ => Tr("handwork.do.wait"),
     };
+
+    // Il testo della chiave per il lavoro in corso: quello della sua prima fase, se c'è (SNZ-284: il mortaio non è la colata), se no quello di sempre.
+    private string TrOfWork(string key) =>
+        Tr(_content?.Recipes.TryGet(_recipe, out var recipe) == true && recipe.Handwork is { Phases.Count: > 0 } work ? TrKeyOf(key, work.Phases[0].TypeName) : key);
+
+    // La chiave con la sua variante (della struttura, della fase), se i testi la hanno; se no la chiave di sempre.
+    private string TrKeyOf(string key, string variant)
+    {
+        var special = $"{key}.{variant}";
+        return Tr(special) != special ? special : key;
+    }
 
     private static string PhaseKey(HandworkPhaseDef phase) => phase is SequencePhaseDef sequence
         ? $"handwork.phase.{sequence.Tool.ToString().ToLowerInvariant()}"
@@ -1046,6 +1325,7 @@ public partial class HandworkScreen : Control
         _textsStale = true;
         _actGlyph = Glyph(ActAction, device);
         _stopGlyph = Glyph(StopAction, device);
+        _stirGlyph = Tr(device == ControlDevice.Gamepad ? "handwork.stir.gamepad" : "handwork.stir.keyboard");
         for (var sign = 0; sign < SignActions.Length; sign++)
         {
             _signGlyphs[sign] = Glyph(SignActions[sign], device);

@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://cqfhsicw7q3fa"
+path="res://.godot/imported/icona_rage.bbmodel-eedbe534593964d8b0ee0a95a087c236.scn"
+
+[deps]
+
+source_file="res://asset/modelli/icona_rage.bbmodel"
+dest_files=["res://.godot/imported/icona_rage.bbmodel-eedbe534593964d8b0ee0a95a087c236.scn"]
+
+[params]
+

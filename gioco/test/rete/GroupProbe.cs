@@ -42,6 +42,11 @@ namespace Sanzen.Tests.Net;
 /// presi dai dati: senza punti l'ospite dice di no, col motivo («Serve prima: ‹nodo›», «Punti insufficienti»); l'ospite gli dà i punti
 /// del primo nodo, e allora il primo si sblocca, il secondo no; <c>primo</c> vede punti e nodi detti dall'ospite, e l'ospite li ha nella
 /// partita salvata, solo per quella classe.</para>
+/// <para>I punti a fine run (SNZ-347): <c>secondo</c> gioca da Arciere, gli altri da Guerriero. Dopo la porta l'ospite porta tutti nel piano 1 del
+/// dungeon (la console, «vai»), dove la run di ognuno comincia con la sua classe, e vi abbatte dieci nemici, che contano per chi è vicino;
+/// <c>secondo</c> esce a metà run; l'ospite porta in città chi è rimasto, poi di nuovo nel dungeon campione, e <c>secondo</c> rientra
+/// (<c>secondo-2</c>) lì, fuori dal dungeon, dove la sua stessa run finisce. Ognuno riceve i punti della sua classe una volta sola, e solo di
+/// quella, e legge «‹Classe›: +N punti»; l'ospite li ha nella partita salvata, senza run aperte.</para>
 /// </summary>
 public partial class GroupProbe : Node
 {
@@ -92,6 +97,12 @@ public partial class GroupProbe : Node
     private int _failures;
     private int _corrections;
     private bool _finished;
+
+    // SNZ-347: sul client, l'avviso della fine della run e ciò che diceva il banner quando è arrivato.
+    private readonly List<(ClassRunNotice Notice, string Banner)> _runNotices = [];
+
+    // SNZ-347: sull'ospite, i punti di ognuno quando entra nel piano.
+    private readonly Dictionary<Guid, ClassBook> _pointsBefore = [];
 
     private TestPlay? Play => _main is { } main && main.World.GetChildCount() > 0 ? main.World.GetChild(0) as TestPlay : null;
 
@@ -179,8 +190,13 @@ public partial class GroupProbe : Node
         await Gather(StyleSamples.DungeonKey, StyleSamples.DungeonLevel, 2);
         await WaitStep($"{First}-porta");
         await WaitStep($"{Second}-porta");
+        await IntoTheFirstFloor();
         Step($"{Second}-esci");
+        await OutOfTheDungeon();
+        await Gather(StyleSamples.DungeonKey, StyleSamples.DungeonLevel, 1);
+        Step("gruppo-fuori");
         await WaitStep($"{Back}-dentro");
+        await BackAfterTheRun();
         Check(rejected.Count == 0, $"l'ospite non ha riportato indietro nessuno: {rejected.Count} movimenti respinti ({string.Join(", ", rejected)})");
         Step("fine");
         await Delay(1);
@@ -197,6 +213,119 @@ public partial class GroupProbe : Node
         var arrived = await WaitUntil(() => peers.Count == clients && peers.All(peer => Match.PositionOf(peer) is { } there && there.DistanceTo(at) < SameRoom), 30);
         Check(arrived, $"tutti i {clients} collegati arrivano in {level}: {string.Join(", ", peers.Select(peer => $"{peer} in {Format(Match.PositionOf(peer) ?? Vector3.Inf)}"))}");
         Step(level == StyleSamples.CampLevel ? "campo" : "dungeon", Format(at));
+    }
+
+    // SNZ-347: l'ospite porta tutti nel piano 1 del dungeon: la run di ognuno comincia con la sua classe. Vi abbatte i nemici di un punto, che
+    // contano per chi gli è vicino.
+    private async Task IntoTheFirstFloor()
+    {
+        var trial = Play!.GetNode<LevelTrial>("LevelTrial");
+        var floor = trial.Floors!.Floors!.PlaceOf(1);
+        Check(trial.Go(floor) is null, $"l'ospite porta tutti in {floor}");
+        var built = await WaitUntil(() => trial.Level?.Plan.Level.Name == floor && trial.Arrival is { } at && Here.DistanceTo(at) < 3f, 30);
+        var peers = _main.Session.PeersInWorld.ToList();
+        var arrived = await WaitUntil(() => peers.Count == 2 && peers.All(peer => Match.PositionOf(peer) is { } there && there.DistanceTo(Here) < SameRoom), 30);
+        var runs = _main.Simulation!.State.Runs;
+        var everyone = Everyone();
+        var begun = await WaitUntil(() => everyone.All(character => runs.Of(character.CharacterId) is not null), 15);
+        Check(built && arrived && begun && everyone.All(character => runs.Of(character.CharacterId) == ClassRun.Begin(character.CharacterClass)),
+            $"nel piano la run di ognuno comincia con la sua classe: {string.Join(", ", everyone.Select(character => $"{character.Name} {runs.Of(character.CharacterId)}"))}");
+        Check(everyone.Select(character => character.CharacterClass).Distinct().Count() == 2, $"nel gruppo ci sono due classi: {string.Join(", ", everyone.Select(character => $"{character.Name} {character.CharacterClass.Value}"))}");
+
+        foreach (var character in everyone)
+        {
+            _pointsBefore[character.CharacterId] = _main.Simulation.State.Progression.ProgressOf(character.CharacterId).Book;
+        }
+
+        var kills = _main.Simulation.Content.Parameters.ClassPoints.KillsPerPoint;
+        for (var kill = 0; kill < kills; kill++)
+        {
+            Play.SimulateKillNearby();
+        }
+
+        Check(everyone.All(character => runs.Of(character.CharacterId)?.Kills == kills),
+            $"i {kills} nemici abbattuti contano nella run di tutti, vicini: {string.Join(", ", everyone.Select(character => $"{character.Name} {runs.Of(character.CharacterId)}"))}");
+    }
+
+    // SNZ-347: secondo è uscito a metà run; l'ospite porta in città chi è rimasto, e la run di ognuno dà i punti alla sua classe, una volta sola.
+    // Quella di secondo resta aperta, con ciò che aveva contato.
+    private async Task OutOfTheDungeon()
+    {
+        var trial = Play!.GetNode<LevelTrial>("LevelTrial");
+        var runs = _main.Simulation!.State.Runs;
+        var everyone = Everyone();
+        var gone = await WaitUntil(() => _main.Session.PeersInWorld.Count() == 1, 30);
+        var city = trial.Floors!.Biome!.ExitTo!;
+        Check(gone && trial.Go(city) is null, $"secondo è uscito a metà run, e l'ospite porta in {city} chi è rimasto");
+        var ended = await WaitUntil(() => everyone.Take(2).All(character => runs.Of(character.CharacterId) is null), 30);
+        var banner = Play.LevelNotice.Label.Text;
+        await Delay(0.5);
+        foreach (var character in everyone.Take(2))
+        {
+            CheckPaid(character, ended);
+        }
+
+        Check(banner == $"{ClassName(everyone[0].CharacterClass)}: +{Paid} punti", $"l'ospite legge «{banner}»");
+        var away = everyone[2];
+        Check(runs.Of(away.CharacterId) is { Kills: var counted } && counted == _main.Simulation.Content.Parameters.ClassPoints.KillsPerPoint,
+            $"la run di secondo, uscito, resta aperta con ciò che aveva contato: {runs.Of(away.CharacterId)}");
+    }
+
+    // SNZ-347: secondo rientra fuori dal dungeon: la sua run, la stessa, finisce e dà i punti alla sua classe, una volta sola; nella partita
+    // salvata nessuno è in una run.
+    private async Task BackAfterTheRun()
+    {
+        var runs = _main.Simulation!.State.Runs;
+        var progression = _main.Simulation.State.Progression;
+        var everyone = Everyone();
+        var ended = await WaitUntil(() => runs.Of(everyone[2].CharacterId) is null, 15);
+        await Delay(0.5);
+        CheckPaid(everyone[2], ended);
+        var saved = everyone.Select(character => _main.Campaign!.Characters.First(each => each.CharacterId == character.CharacterId)).ToList();
+        Check(saved.All(character => character.Run is null && character.Classes?.FirstOrDefault(entry => entry.Class == character.CharacterClass)?.Points == progression.ProgressOf(character.CharacterId).Book.Of(character.CharacterClass).Points),
+            $"nella partita salvata dall'ospite nessuno è in una run e i punti ci sono: {string.Join(", ", saved.Select(character => $"{character.Name} run {character.Run?.ToString() ?? "nessuna"}"))}");
+        Step("punti", Paid.ToString(CultureInfo.InvariantCulture));
+    }
+
+    // I punti di una run coi nemici di un punto, uscendo vivi.
+    private int Paid => 1 + _main.Simulation!.Content.Parameters.ClassPoints.ExitBonus;
+
+    // Il personaggio ha i punti della run nella sua classe, una volta e solo lì: rispetto a prima della run, quando ne aveva quelli dell'albero.
+    private void CheckPaid(CampaignCharacter character, bool ended)
+    {
+        var book = _main.Simulation!.State.Progression.ProgressOf(character.CharacterId).Book;
+        var gained = _main.Simulation.Content.Classes.All.Select(each => (each.Id, Gained: book.Of(each.Id).Points - _pointsBefore[character.CharacterId].Of(each.Id).Points)).Where(each => each.Gained != 0).ToList();
+        Check(ended && gained.Count == 1 && gained[0].Id == character.CharacterClass && gained[0].Gained == Paid,
+            $"fuori dal dungeon {character.Name} ha {Paid} punti di {character.CharacterClass.Value}, una volta e solo lì: {string.Join(", ", gained.Select(each => $"{each.Id.Value} +{each.Gained}"))}");
+    }
+
+    // Il personaggio dell'ospite, poi quelli di primo e di secondo.
+    private List<CampaignCharacter> Everyone() =>
+        [_main.Campaign!.Characters.First(each => each.CharacterId == Play!.Play!.CharacterId), .. new[] { First, Second }.Select(name => _main.Campaign!.Characters.First(each => each.Name == name))];
+
+    private static string ClassName(ClassId characterClass) =>
+        TranslationServer.Translate(ContentTextKeys.NameKey(ContentTextKeys.ClassType, characterClass.Value)).ToString();
+
+    // Dalla scena di gioco appena aggiunta, prima che dica all'ospite di essere pronta: chi rientra fuori dal dungeon chiude la run subito.
+    private void ListenToRunEnds() => _main.World.ChildEnteredTree += node =>
+    {
+        if (node is TestPlay play && play.GetNodeOrNull<MatchSync>("Match")?.Classes is { } classes)
+        {
+            classes.RunEnded += notice => _runNotices.Add((notice, play.LevelNotice.Label.Text));
+        }
+    };
+
+    // SNZ-347: il client riceve una volta sola i punti della sua classe, li legge nel banner e li ha dall'ospite.
+    private async Task CheckRunPoints()
+    {
+        var expected = int.Parse(await WaitStep("punti"), CultureInfo.InvariantCulture);
+        var character = _main.Campaign!.Characters.First(each => each.Name == (_role == Back ? Second : _role));
+        var characterClass = character.CharacterClass;
+        var told = await WaitUntil(() => _runNotices.Count > 0 && _main.Simulation!.State.Progression.ProgressOf(character.CharacterId).Book.Of(characterClass).Points >= expected, 10);
+        await Delay(0.5);
+        Check(told && _runNotices.Count == 1 && _runNotices[0].Notice is { Points: var points, Died: false } notice && points == expected && notice.Class == characterClass.Value,
+            $"riceve una volta sola i punti della sua classe {characterClass.Value}: {string.Join(", ", _runNotices.Select(each => $"{each.Notice.Class} +{each.Notice.Points}"))}");
+        Check(_runNotices.Count > 0 && _runNotices[0].Banner == $"{ClassName(characterClass)}: +{expected} punti", $"legge «{(_runNotices.Count > 0 ? _runNotices[0].Banner : string.Empty)}»");
     }
 
     // SNZ-345: l'ospite dà a primo i punti del primo nodo dell'albero della sua classe, e solo di quella.
@@ -223,13 +352,15 @@ public partial class GroupProbe : Node
             $"nella partita salvata dall'ospite primo ha {string.Join("; ", saved.Select(entry => $"{entry.Class.Value}: {entry.Points} punti, {string.Join("+", entry.Unlocked.Select(node => $"{node.Node.Value}({node.Cost})"))}"))}");
     }
 
-    // Il personaggio di chi si chiama così, la sua classe e i due nodi dell'albero che la prova usa: il primo senza prerequisiti, e uno che lo richiede.
+    // Il personaggio di chi si chiama così, la sua classe e i due nodi dell'albero che la prova usa: uno che richiede solo un nodo senza
+    // prerequisiti, e quel nodo. Dai dati della SNZ-346 il primo nodo dell'albero non è più il prerequisito unico di un altro (la sottoclasse ne
+    // vuole due): si cerca la coppia.
     private (Guid CharacterId, ClassDef Class, ClassNodeDef Root, ClassNodeDef Child) TreeOf(string name)
     {
         var character = _main.Campaign!.Characters.First(each => each.Name == name);
         var characterClass = _main.Simulation!.Content.Classes.Get(character.CharacterClass);
-        var root = characterClass.Tree.First(node => node.Requires.Count == 0);
-        var child = characterClass.Tree.First(node => node.Requires.Contains(root.Id));
+        var child = characterClass.Tree.First(node => node.Requires.Count == 1 && characterClass.Tree.Any(other => other.Id == node.Requires.First() && other.Requires.Count == 0));
+        var root = characterClass.Tree.First(node => node.Id == child.Requires.First());
         return (character.CharacterId, characterClass, root, child);
     }
 
@@ -302,6 +433,7 @@ public partial class GroupProbe : Node
 
     private async Task RunClient()
     {
+        ListenToRunEnds();
         var menu = _main.Menu!;
         menu.JoinButton.EmitSignal(BaseButton.SignalName.Pressed);
         menu.JoinScreen.Address.Text = $"127.0.0.1:{_options.RequireInt("port")}";
@@ -318,6 +450,12 @@ public partial class GroupProbe : Node
             var screen = _main.JoinCreation ?? throw new InvalidOperationException("l'ospite non chiede di creare il personaggio");
             screen.CharacterNameEdit.Text = _role;
             screen.CharacterNameEdit.EmitSignal(LineEdit.SignalName.TextChanged, _role);
+            if (_role == Second)
+            {
+                // SNZ-347: due classi nello stesso gruppo; secondo gioca con l'altra.
+                screen.ClassButtons[1].ButtonPressed = true;
+            }
+
             screen.CreateButton.EmitSignal(BaseButton.SignalName.Pressed);
         }
 
@@ -343,6 +481,7 @@ public partial class GroupProbe : Node
                 await CheckArrival(StyleSamples.DungeonLevel, 2);
                 await ThroughTheDoor();
                 Step($"{First}-porta", Format(Here));
+                await CheckRunPoints();
                 await WaitStep("fine");
                 break;
             case Second:
@@ -361,11 +500,13 @@ public partial class GroupProbe : Node
                 await ThroughTheDoor();
                 Step($"{Second}-porta", Format(Here));
                 await WaitStep($"{Second}-esci");
+                Check(_runNotices.Count == 0, $"esce a metà run, senza punti: {_runNotices.Count} avvisi");
                 break;
             default:
-                // Rientra: arriva dove sta il gruppo, non dove era uscito.
+                // Rientra: arriva dove sta il gruppo, non dove era uscito; dalla SNZ-347 fuori dal dungeon, dove la sua run finisce.
                 await CheckArrival(StyleSamples.DungeonLevel, 2);
                 Step($"{Back}-dentro", Format(Here));
+                await CheckRunPoints();
                 await WaitStep("fine");
                 break;
         }

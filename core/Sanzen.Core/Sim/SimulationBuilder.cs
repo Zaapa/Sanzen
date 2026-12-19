@@ -34,6 +34,26 @@ public sealed class SimulationBuilder(ContentDb content)
         // T-014: l'esperienza di un nemico ucciso va ai personaggi vicini.
         builder.Subscribe<EnemyKilled>(kill => state.Progression.OnEnemyKilled(kill, content.Parameters.Progression, events.Publish));
 
+        // SNZ-365: l'uccisione in un piano del dungeon e il boss vinto, col piano e con chi c'era, per le quest; dopo l'esperienza.
+        var deeds = new DungeonDeeds(content, state.Progression, events.Publish);
+        builder.Subscribe<EnemyKilled>(deeds.OnEnemyKilled);
+
+        // SNZ-366: le gesta del dungeon contano per le quest di chi era nel piano (il conto del gruppo, BACHECA_QUEST §1).
+        builder.Subscribe<EnemyKilledOnFloor>(kill => state.Quests.OnEnemyKilledOnFloor(kill, content));
+        builder.Subscribe<FloorReached>(reached => state.Quests.OnFloorReached(reached, content));
+        builder.Subscribe<BossDefeated>(defeated => state.Quests.OnBossDefeated(defeated, content));
+
+        // SNZ-347: le run nel dungeon contano piani, nemici e boss di chi c'era; la morte le chiude, e la fine dà i punti alla classe della run.
+        if (content.HasParameters)
+        {
+            var runs = new DungeonRuns(content, state.Progression, state.Runs, events.Publish);
+            builder.Subscribe<FloorReached>(runs.OnFloorReached);
+            builder.Subscribe<EnemyKilledOnFloor>(runs.OnEnemyKilledOnFloor);
+            builder.Subscribe<BossDefeated>(runs.OnBossDefeated);
+            builder.Subscribe<PlayerKilled>(runs.OnPlayerKilled);
+            builder.Subscribe<ClassRunEnded>(ended => state.Progression.OnClassRunEnded(ended));
+        }
+
         // SNZ-273: l'esperienza del job di chi ha lavorato una ricetta.
         builder.Subscribe<ItemCrafted>(crafted => state.Progression.OnItemCrafted(crafted, content.Parameters.Crafting));
 

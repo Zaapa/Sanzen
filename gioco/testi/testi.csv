@@ -183,6 +183,8 @@ controls.gamepad.axis_3_minus,Levetta destra in su,Right stick up
 controls.gamepad.axis_3_plus,Levetta destra in giù,Right stick down
 controls.gamepad.axis_4_plus,Grilletto sinistro,Left trigger
 controls.gamepad.axis_5_plus,Grilletto destro,Right trigger
+controls.gamepad.stick_0_round,Levetta sinistra in giro,Left stick round
+controls.gamepad.stick_1_round,Levetta destra in giro,Right stick round
 controls.gamepad.button_0,Pulsante in basso (A / Croce),Bottom button (A / Cross)
 controls.gamepad.button_1,Pulsante a destra (B / Cerchio),Right button (B / Circle)
 controls.gamepad.button_2,Pulsante a sinistra (X / Quadrato),Left button (X / Square)
@@ -234,16 +236,48 @@ race.human.name,Umano,Human
 race.human.desc,"Versatile e tenace: si adatta a ogni mestiere e a ogni arma.","Versatile and tenacious: adapts to any trade and any weapon."
 class.warrior.name,Guerriero,Warrior
 class.warrior.desc,"Combatte da vicino con spada e scudo, e regge i colpi in prima fila.","Fights up close with sword and shield, and takes the hits on the front line."
-class.warrior.node.tough_skin.name,Pelle dura,Tough skin
-class.warrior.node.tough_skin.desc,+10 vita massima nelle run da Guerriero.,+10 maximum health in Warrior runs.
-class.warrior.node.leap_drill.name,Balzo del protettore,Guardian leap
-class.warrior.node.leap_drill.desc,Sblocca il Balzo del protettore.,Unlocks Guardian leap.
+class.warrior.node.warrior_leap.name,Balzo del protettore,Guardian leap
+class.warrior.node.warrior_leap.desc,Sblocca il Balzo del protettore.,Unlocks Guardian leap.
+class.warrior.node.warrior_tough.name,Tempra,Toughness
+class.warrior.node.warrior_tough.desc,+20 vita massima nelle run da Guerriero e da Berserkr.,+20 maximum health in Warrior and Berserker runs.
+class.warrior.node.warrior_edge.name,Filo della lama,Keen edge
+class.warrior.node.warrior_edge.desc,+10 % di danno nelle run da Guerriero e da Berserkr.,+10% damage in Warrior and Berserker runs.
+class.warrior.node.warrior_hide.name,Pelle d'acciaio,Steel skin
+class.warrior.node.warrior_hide.desc,+1 riduzione del danno nelle run da Guerriero e da Berserkr.,+1 damage reduction in Warrior and Berserker runs.
+class.warrior.node.warrior_tough2.name,Tempra del veterano,Veteran's toughness
+class.warrior.node.warrior_tough2.desc,+20 vita massima nelle run da Guerriero e da Berserkr.,+20 maximum health in Warrior and Berserker runs.
+class.warrior.node.warrior_berserker.name,Berserkr,Berserker
+class.warrior.node.warrior_berserker.desc,Sblocca il Berserkr: il guerriero che lascia lo scudo per colpire più forte.,Unlocks the Berserker: the warrior who leaves the shield behind to strike harder.
 class.archer.name,Arciere,Archer
 class.archer.desc,"Colpisce da lontano con l'arco, e tiene il nemico a distanza.","Strikes from afar with the bow, and keeps the enemy at a distance."
-class.archer.node.steady_aim.name,Mira ferma,Steady aim
-class.archer.node.steady_aim.desc,+1 danno nelle run da Arciere.,+1 damage in Archer runs.
-class.archer.node.frost_drill.name,Freccia di ghiaccio,Frost arrow
-class.archer.node.frost_drill.desc,Sblocca la Freccia di ghiaccio.,Unlocks Frost arrow.
+class.archer.node.archer_frost.name,Freccia di ghiaccio,Frost arrow
+class.archer.node.archer_frost.desc,Sblocca la Freccia di ghiaccio.,Unlocks Frost arrow.
+class.archer.node.archer_vigor.name,Vigore,Vigor
+class.archer.node.archer_vigor.desc,+15 vita massima nelle run da Arciere e da Cacciatore.,+15 maximum health in Archer and Hunter runs.
+class.archer.node.archer_eye.name,Occhio fermo,Steady eye
+class.archer.node.archer_eye.desc,+10 % di danno nelle run da Arciere e da Cacciatore.,+10% damage in Archer and Hunter runs.
+class.archer.node.archer_leather.name,Cuoio conciato,Tanned leather
+class.archer.node.archer_leather.desc,+1 riduzione del danno nelle run da Arciere e da Cacciatore.,+1 damage reduction in Archer and Hunter runs.
+class.archer.node.archer_eye2.name,Occhio del falco,Hawk's eye
+class.archer.node.archer_eye2.desc,+10 % di danno nelle run da Arciere e da Cacciatore.,+10% damage in Archer and Hunter runs.
+class.archer.node.archer_hunter.name,Cacciatore,Hunter
+class.archer.node.archer_hunter.desc,Sblocca il Cacciatore: l'arciere del tiro preciso e della vita nei boschi.,Unlocks the Hunter: the archer of the precise shot and of life in the woods.
+class.berserker.name,Berserkr,Berserker
+class.berserker.desc,"Il guerriero che lascia lo scudo: colpi larghi che spingono via, più danno e meno difesa.","The warrior who leaves the shield behind: wide blows that push enemies away, more damage and less defence."
+class.berserker.node.berserker_rage.name,Furia,Rage
+class.berserker.node.berserker_rage.desc,Sblocca la Furia.,Unlocks Rage.
+class.berserker.node.berserker_thirst.name,Sete di battaglia,Battle thirst
+class.berserker.node.berserker_thirst.desc,+10 % di danno nelle run da Berserkr.,+10% damage in Berserker runs.
+class.berserker.node.berserker_scars.name,Cicatrici,Scars
+class.berserker.node.berserker_scars.desc,+20 vita massima nelle run da Berserkr.,+20 maximum health in Berserker runs.
+class.hunter.name,Cacciatore,Hunter
+class.hunter.desc,"L'arciere che lascia la magia degli elementi per il tiro preciso: un colpo pesante mirato con calma, e sa cavarsela da solo.","The archer who leaves elemental magic behind for the precise shot: a heavy blow aimed with patience, and able to get by alone."
+class.hunter.node.hunter_breath.name,Respiro del cacciatore,Hunter's breath
+class.hunter.node.hunter_breath.desc,Sblocca il Respiro del cacciatore.,Unlocks Hunter's breath.
+class.hunter.node.hunter_hand.name,Mano ferma,Steady hand
+class.hunter.node.hunter_hand.desc,+10 % di danno nelle run da Cacciatore.,+10% damage in Hunter runs.
+class.hunter.node.hunter_stride.name,Passo leggero,Light step
+class.hunter.node.hunter_stride.desc,+15 vita massima nelle run da Cacciatore.,+15 maximum health in Hunter runs.
 job.blacksmith.name,Fabbro,Blacksmith
 job.blacksmith.desc,"Lavora alla Fucina: forgia armi e armature migliori di quelle in vendita in città.","Works at the Forge: makes weapons and armour better than those sold in town."
 job.alchemist.name,Alchimista,Alchemist
@@ -373,6 +407,8 @@ item.vigor_potion.desc,"Amara e calda: per un minuto ogni colpo pesa di più.","
 crafting.needs_job,Serve il job {job},Requires the {job} job
 crafting.ingredient,{item} {have}/{need},{item} {have}/{need}
 crafting.craft,Lavora,Craft
+crafting.craft.forge,Forgia,Forge
+crafting.craft.laboratory,Prepara,Brew
 crafting.close,Chiudi,Close
 crafting.crafted,Pronto: {item} è nel deposito,Done: {item} is in the store
 crafting.hint,"Scegli una ricetta e premi Lavora (Invio o A) o Lavora a mano (Y) · LB/RB o Q/E: schede · dal deposito trascina nello zaino, o scegli e premi Nello zaino · Esc o B: chiudi","Pick a recipe and press Craft (Enter or A) or Work by hand (Y) · LB/RB or Q/E: tabs · drag from the store into the bag, or pick and press Into the bag · Esc or B: close"
@@ -389,12 +425,16 @@ crafting.stat.heal,Cura {value},Heals {value}
 crafting.compare.worn,"{stat} · indossi {worn} ({difference})","{stat} · you wear {worn} ({difference})"
 crafting.compare.nothing,"{stat} · non indossi niente","{stat} · nothing worn"
 crafting.handwork,Lavora a mano,Work by hand
+crafting.handwork.laboratory,Prepara a mano,Brew by hand
 handwork.phase.smelt,Fusione,Smelting
 handwork.phase.hammer,Martellatura,Hammering
 handwork.phase.quench,Tempra,Quenching
 handwork.phase.grindstone,Affilatura,Sharpening
 handwork.phase.rivets,Rivettatura,Riveting
 handwork.phase.string,Incordatura,Stringing
+handwork.phase.grind,Mortaio,Mortar
+handwork.phase.brew,Calderone,Cauldron
+handwork.phase.distill,Alambicco,Alembic
 handwork.title,"{phase} · {index} di {count}","{phase} · {index} of {count}"
 handwork.do.bellows,"{key} a ritmo: il termometro nella fascia","{key} in rhythm: keep the gauge in the band"
 handwork.do.pour,"Tieni {key}, lascia alla tacca","Hold {key}, let go at the mark"
@@ -404,11 +444,23 @@ handwork.do.steam,"Tieni {key} finché c'è vapore","Hold {key} while it steams"
 handwork.do.prompt,"Premi il segno prima che la barra si vuoti","Press the sign before the bar runs out"
 handwork.do.wait,Un attimo…,One moment…
 handwork.do.notice,"Aspetta: fra un attimo tocca a te","Wait: your turn in a moment"
+handwork.do.beat,"{key} a ogni battito, quando l'anello tocca il segno","{key} on every beat, when the ring meets the mark"
+handwork.do.tip,Le erbe vanno nel calderone…,The herbs go into the cauldron…
+handwork.do.brew,"{key} a ritmo per il fuoco, {stir} per mescolare: tutti e due nella fascia","{key} in rhythm for the fire, {stir} to stir: keep both in the band"
+handwork.do.drip,"{key} quando le gocce diventano limpide","{key} when the drops run clear"
+handwork.do.drip_end,"{key} quando le gocce tornano torbide","{key} when the drops turn cloudy again"
+handwork.do.fill,"Tieni {key}, lascia alla linea della boccetta","Hold {key}, let go at the line on the flask"
+handwork.stir.keyboard,"il mouse in cerchio (o W D S A in giro)","the mouse in circles (or W D S A round)"
+handwork.stir.gamepad,la levetta destra in cerchio,the right stick in circles
 handwork.notice.bellows,"{phase}: fra un attimo {key} a ritmo, per tenere il termometro nella fascia","{phase}: in a moment, {key} in rhythm to keep the gauge in the band"
 handwork.notice.pour,"Il metallo è fuso: ora la colata! Fra un attimo premi di nuovo {key} e tienilo, poi lascia alla tacca","The metal is molten: now the pour! In a moment press {key} again and hold it, then let go at the mark"
 handwork.notice.ring,"{phase}: fra un attimo {key} quando l'anello tocca il segno","{phase}: in a moment, {key} when the ring meets the mark"
 handwork.notice.cool,"{phase}: fra un attimo {key} quando il pezzo è giallo paglia","{phase}: in a moment, {key} when the piece turns straw yellow"
 handwork.notice.prompt,"{phase}: fra un attimo premi il segno che compare, prima che la barra si vuoti","{phase}: in a moment, press the sign shown before the bar runs out"
+handwork.notice.beat,"{phase}: fra un attimo {key} a ogni battito, quando l'anello tocca il segno","{phase}: in a moment, {key} on every beat, when the ring meets the mark"
+handwork.notice.brew,"{phase}: fra un attimo {key} a ritmo per il fuoco e {stir} per mescolare","{phase}: in a moment, {key} in rhythm for the fire and {stir} to stir"
+handwork.notice.drip,"{phase}: fra un attimo {key} quando le gocce diventano limpide, e di nuovo quando tornano torbide","{phase}: in a moment, {key} when the drops run clear, and again when they turn cloudy"
+handwork.notice.fill,"Ora la boccetta! Fra un attimo premi di nuovo {key} e tienilo, poi lascia alla linea","Now the flask! In a moment press {key} again and hold it, then let go at the line"
 handwork.hit.perfect,Perfetto!,Perfect!
 handwork.hit.good,Buono,Good
 handwork.hit.miss,Fuori,Off
@@ -418,6 +470,8 @@ handwork.heat.hot,Troppo caldo,Too hot
 handwork.stop,{key} Smetti,{key} Stop
 handwork.stop.before,"Smetti? Non hai ancora colato: i materiali restano tuoi.","Stop? You have not poured yet: you keep the materials."
 handwork.stop.after,"Smetti? Il metallo è colato: il pezzo esce Comune.","Stop? The metal is poured: the piece comes out Common."
+handwork.stop.before.grind,"Smetti? Le erbe non sono ancora nel calderone: i materiali restano tuoi.","Stop? The herbs are not in the cauldron yet: you keep the materials."
+handwork.stop.after.grind,"Smetti? Le erbe sono nel calderone: la pozione esce Comune.","Stop? The herbs are in the cauldron: the potion comes out Common."
 handwork.stop.yes,Smetti,Stop
 handwork.stop.no,Continua,Keep working
 handwork.grade.common,Comune,Common
@@ -430,6 +484,9 @@ handwork.result.saved,Risparmiati: {items},Saved: {items}
 handwork.result.saved_none,Nessun materiale risparmiato,No materials saved
 handwork.result.experience,+{value} esperienza da {job},+{value} {job} experience
 handwork.result.store,È nel deposito della {structure},It is in the {structure} store
+handwork.result.store.laboratory,È nel deposito del {structure},It is in the {structure} store
+handwork.result.bottle,{count} boccetta,{count} flask
+handwork.result.bottles,{count} boccette,{count} flasks
 handwork.result.close,{key} Chiudi,{key} Close
 handwork.stopped.before,"Hai smesso: i materiali sono ancora tuoi","You stopped: the materials are still yours"
 handwork.stopped.after,"Hai smesso: {item} esce Comune ed è nel deposito","You stopped: {item} comes out Common and is in the store"
@@ -477,6 +534,12 @@ inventory.kind.product,Prodotto,Product
 inventory.value.damage,Danno +{value},Damage +{value}
 inventory.value.defense,Difesa {value},Defence {value}
 inventory.value.heal,Cura {value},Heals {value}
+inventory.effect.damage.add,Danno {value} per {seconds} s,Damage {value} for {seconds} s
+inventory.effect.damage.multiply,Danno {value}% per {seconds} s,Damage {value}% for {seconds} s
+inventory.effect.damage_reduction.add,Difesa {value} per {seconds} s,Defence {value} for {seconds} s
+inventory.effect.damage_reduction.multiply,Difesa {value}% per {seconds} s,Defence {value}% for {seconds} s
+inventory.effect.max_health.add,Vita {value} per {seconds} s,Health {value} for {seconds} s
+inventory.effect.max_health.multiply,Vita {value}% per {seconds} s,Health {value}% for {seconds} s
 inventory.give_to,Dai a {name},Give to {name}
 inventory.fill_test,Riempi (prova),Fill (test)
 inventory.ground,A terra qui vicino,On the ground nearby
@@ -511,6 +574,13 @@ error.class_tree_unknown_node,Questo nodo non c'è nell'albero della classe,This
 error.class_tree_already_unlocked,Già sbloccato,Already unlocked
 error.class_tree_requires,Serve prima: {node},Requires first: {node}
 error.class_tree_not_enough_points,Punti insufficienti,Not enough points
+error.quest_not_on_board,Questo annuncio non è sulla tua bacheca,This notice is not on your board
+error.quest_already_active,Hai già preso questa quest,You have already taken this quest
+error.quest_already_done,Hai già finito questa quest questa settimana,You have already finished this quest this week
+error.quest_too_many_active,Hai già tutte le quest che puoi avere: consegnane una,You already have as many quests as you can: turn one in
+error.quest_not_active,Questa quest non è fra quelle che hai preso,This quest is not among the ones you have taken
+error.quest_not_ready,La quest non è ancora finita,The quest is not finished yet
+error.quest_missing_items,Non hai abbastanza oggetti da consegnare,You do not have enough items to hand in
 error.crafting_missing_materials,Mancano dei materiali,Some materials are missing
 error.crafting_done,Pronto,Done
 error.crafting_unavailable,"Qui ora non si può lavorare","You cannot work here right now"
@@ -545,6 +615,14 @@ ability.fire_arrow.name,Freccia di fuoco,Fire arrow
 ability.fire_arrow.desc,"Incocca una freccia di fuoco per il tiro seguente: colpisce come una freccia normale e il nemico brucia per qualche secondo. Il fuoco scioglie il ghiaccio. Ripremi per tornare alla freccia normale.","Nocks a fire arrow for the next shot: it hits like a normal arrow and the enemy burns for a few seconds. Fire melts ice. Press again to go back to a normal arrow."
 ability.frost_arrow.name,Freccia di ghiaccio,Frost arrow
 ability.frost_arrow.desc,"Incocca una freccia di ghiaccio per il tiro seguente: il nemico colpito resta congelato per qualche secondo, poi per un po' il ghiaccio lo rallenta soltanto. Un boss non si congela: rallenta, e alla terza freccia si ferma un attimo. Ripremi per tornare alla freccia normale.","Nocks a frost arrow for the next shot: the enemy hit stays frozen for a few seconds, then for a while frost only slows it. A boss does not freeze: it slows down, and at the third arrow it stops for a moment. Press again to go back to a normal arrow."
+ability.cleave.name,Fendente devastante,Cleave
+ability.cleave.desc,"Un colpo largo davanti, il doppio di un colpo normale, che spinge via tutti i nemici che prende.","A wide blow in front, twice a normal blow, that pushes away every enemy it catches."
+ability.rage.name,Furia,Rage
+ability.rage.desc,"Per 8 secondi il danno sale della metà, ma la difesa cala e si prendono colpi più duri.","For 8 seconds damage rises by half, but defence drops and the blows taken hit harder."
+ability.aimed_shot.name,Tiro mirato,Aimed shot
+ability.aimed_shot.desc,"Incocca una freccia mirata per il tiro seguente: colpisce due volte e mezzo una freccia normale e spinge indietro il nemico. Ripremi per tornare alla freccia normale.","Nocks an aimed arrow for the next shot: it hits two and a half times as hard as a normal arrow and pushes the enemy back. Press again to go back to a normal arrow."
+ability.hunter_breath.name,Respiro del cacciatore,Hunter's breath
+ability.hunter_breath.desc,"Un respiro lungo: rende 20 di vita e per 6 secondi il danno sale di un terzo.","A long breath: restores 20 health and for 6 seconds damage rises by a third."
 ability.goblin_slash.name,Fendente del goblin,Goblin slash
 ability.goblin_slash.desc,"Il goblin alza la lama e la cala su chi ha davanti.","The goblin raises its blade and brings it down on whoever stands before it."
 ability.goblin_cleave.name,Squarcio del veterano,Veteran cleave
@@ -658,6 +736,62 @@ menu.loading,Caricamento…,Loading…
 hud.frames,{fps} fotogrammi/s,{fps} frames/s
 merchant.blacksmith.name,il fabbro,the blacksmith
 merchant.herbalist.name,l'erborista,the herbalist
+quest.hunt_pit_grub.name,Larve nelle fondamenta,Grubs in the foundations
+quest.hunt_pit_grub.desc,Le Larve di Pozzo rosicchiano le fondamenta della gilda: sfoltiscile nei primi piani.,Pit Grubs are gnawing at the guild's foundations: thin them out on the first floors.
+quest.gather_iron.name,La gilda ripara le armi,The guild mends its weapons
+quest.gather_iron.desc,"Le armi della guardia sono consumate: porta al bancone il minerale di ferro, e il fabbro farà il resto.","The guard's weapons are worn out: bring iron ore to the counter, and the blacksmith will do the rest."
+quest.depth_6.name,La cera,The wax
+quest.depth_6.desc,"Sotto la roccia viva le pareti si fanno di cera: scendi fin lì, e racconta che cosa hai visto.","Below the living rock the walls turn to wax: go down that far, and tell us what you saw."
+quest.king_of_lights.name,Contratto della settimana: il Re dei Lumi,Contract of the week: the King of Lights
+quest.king_of_lights.desc,"Spegni il Re dei Lumi nella sua sala, all'ultimo piano del dungeon.","Put out the King of Lights in his hall, on the last floor of the dungeon."
+quest.hunt_lantern_spider.name,Luci che camminano,Walking lights
+quest.hunt_lantern_spider.desc,"I Ragni di Lume si sono fatti audaci nei primi piani: chi scende ne vede le luci salire. Uccidine qualcuno, e la paura passa.","The Lantern Spiders have grown bold on the first floors: those who go down see their lights creeping up. Kill a few, and the fear will pass."
+quest.hunt_spider_nest.name,Il nido dei Ragni di Lume,The Lantern Spider nest
+quest.hunt_spider_nest.desc,"Nella roccia viva i Ragni di Lume si moltiplicano più in fretta di quanto li si scacci: la gilda vuole il nido sfoltito per bene.","In the living rock the Lantern Spiders breed faster than anyone drives them off: the guild wants the nest properly thinned out."
+quest.hunt_goblin.name,Agguati nel profondo,Ambushes in the deep
+quest.hunt_goblin.desc,"Dal quinto piano in giù i goblin tendono agguati a chi scende. Rendi la strada più sicura per i prossimi.","From the fifth floor down, goblins ambush anyone who descends. Make the way safer for those who come next."
+quest.gather_herbs.name,Scorte per l'infermeria,Supplies for the infirmary
+quest.gather_herbs.desc,"L'infermeria della gilda è a corto di erba medicinale: portane al bancone, prima che serva davvero.","The guild infirmary is short of healing herb: bring some to the counter, before it is truly needed."
+quest.gather_iron_large.name,Una fornitura per il fabbro,A shipment for the blacksmith
+quest.gather_iron_large.desc,"Il fabbro ha promesso armi nuove a mezza città, e il ferro non basta: porta al bancone un carico di minerale.","The blacksmith has promised new weapons to half the town, and there is not enough iron: bring a load of ore to the counter."
+quest.gather_herbs_large.name,L'inverno dell'erborista,The herbalist's winter
+quest.gather_herbs_large.desc,"L'erborista mette da parte le scorte per i mesi freddi: porta un fascio grosso di erba medicinale, e avrai qualche pozione in cambio.","The herbalist is stocking up for the cold months: bring a large bundle of healing herb, and you will get a few potions in return."
+quest.depth_3.name,Fin dove arriva la roccia viva?,How far does the living rock go?
+quest.depth_3.desc,"I cartografi della gilda vogliono sapere com'è fatto il dungeon sotto i primi piani: scendi al terzo.","The guild's mapmakers want to know what the dungeon is like below the first floors: go down to the third."
+quest.depth_5.name,L'ultimo piano di roccia,The last floor of rock
+quest.depth_5.desc,"Al quinto piano la roccia viva finisce e comincia qualcos'altro: arriva fin lì, e torna a dirlo.","On the fifth floor the living rock ends and something else begins: get that far, and come back to tell."
+quest.depth_9.name,Il fondo della cera,The bottom of the wax
+quest.depth_9.desc,"Pochi sono scesi oltre l'ottavo piano, e meno sono tornati. Raggiungi il nono, e la gilda ti equipaggerà per il resto.","Few have gone below the eighth floor, and fewer have come back. Reach the ninth, and the guild will equip you for the rest."
+quest.bounty_goblin_clan.name,Taglia della settimana: il clan dei goblin,Bounty of the week: the goblin clan
+quest.bounty_goblin_clan.desc,"Il clan dei goblin è cresciuto troppo e sale verso la roccia viva. La gilda paga chi lo riduce di numero.","The goblin clan has grown too large and is climbing toward the living rock. The guild pays whoever cuts its numbers."
+quest.bounty_goblin_deep.name,Taglia della settimana: le sentinelle del Re,Bounty of the week: the King's sentries
+quest.bounty_goblin_deep.desc,"Negli ultimi piani i goblin fanno la guardia alla sala del Re dei Lumi: abbattine dieci laggiù, dall'ottavo piano in giù.","On the last floors the goblins stand guard over the hall of the King of Lights: bring down ten of them there, from the eighth floor down."
+quest.contract_depth_10.name,Contratto della settimana: l'ultimo piano,Contract of the week: the last floor
+quest.contract_depth_10.desc,"La gilda vuole sapere chi è in grado di arrivare fino in fondo: raggiungi il decimo piano, dove il Re dei Lumi aspetta.","The guild wants to know who can make it all the way down: reach the tenth floor, where the King of Lights waits."
+quest.board.title,Bacheca degli incarichi,Job board
+quest.board.active,Presi {count}/{most},Taken {count}/{most}
+quest.board.empty,La bacheca è vuota,The board is empty
+quest.board.take,Prendi,Take
+quest.board.taken_already,Presa,Taken
+quest.board.taken,Presa: la trovi nel diario,Taken: it is in your journal
+quest.desk.paid,Premio ritirato: {coins} monete,Reward collected: {coins} coins
+quest.desk.turn_in_line,Ho finito: {name},I am done: {name}
+quest.reward,Premio,Reward
+quest.reward.class_points,+{points} punti di classe,+{points} class points
+quest.goal.hunt,{species}: {count}/{goal},{species}: {count}/{goal}
+quest.goal.hunt_floors,"{species}: {count}/{goal}, piani {from}-{to}","{species}: {count}/{goal}, floors {from}-{to}"
+quest.goal.deliver,{item}: {count}/{goal},{item}: {count}/{goal}
+quest.goal.reach_floor,Raggiungi il piano {floor},Reach floor {floor}
+quest.goal.defeat_boss,Sconfiggi {species},Defeat {species}
+quest.close,Chiudi,Close
+quest.diary.line,{name} {count}/{goal},{name} {count}/{goal}
+quest.diary.ready,{name} {count}/{goal} · alla gilda,{name} {count}/{goal} · to the guild
+quest.diary.ready_notice,Incarico pronto: torna alla gilda,Job ready: go back to the guild
+quest.back,Indietro,Back
+quest.hint.open,Apri,Open
+quest.stamp.taken,PRESO,TAKEN
+quest.stamp.ready,PRONTO,READY
+quest.stamp.done,FATTO,DONE
 interaction.talk,Parla con {name},Talk to {name}
 interaction.gather,Raccogli {name},Gather {name}
 interaction.work,Lavora: {name},Work: {name}
@@ -678,8 +812,10 @@ place.campo_base.name,Campo base,Base camp
 place.citta.name,Città,Town
 place.free_plot,Lotto libero,Free plot
 dungeon.floor.title,Piano {floor},Floor {floor}
+dungeon.run.class_points,{class}: +{points} punti,{class}: +{points} points
 interaction.descend,Scendi al piano {floor},Go down to floor {floor}
 interaction.boss_exit,Torna in città,Return to the city
+interaction.quest_board,Leggi la bacheca,Read the board
 controls.action.interact,Interagisci (parla),Interact (talk)
 controls.action.interact_previous,Scelta prima nell'elenco degli inviti,Previous choice in the interaction list
 controls.action.interact_next,Scelta dopo nell'elenco degli inviti,Next choice in the interaction list
@@ -691,6 +827,7 @@ controls.action.craft_up,Lavora a mano: il segno in alto,Work by hand: the top s
 controls.action.craft_right,Lavora a mano: il segno a destra,Work by hand: the right sign
 controls.action.craft_down,Lavora a mano: il segno in basso,Work by hand: the bottom sign
 controls.action.craft_left,Lavora a mano: il segno a sinistra,Work by hand: the left sign
+controls.action.craft_stir,"Lavora a mano: mescola (in giro)","Work by hand: stir (round)"
 debug.console.prompt,"Scrivi un comando: «aiuto» li elenca, Tab completa i nomi","Type a command: «aiuto» lists them, Tab completes names"
 debug.console.help,Comandi:{commands},Commands:{commands}
 debug.console.help_line,{usage} — {help},{usage} — {help}
@@ -703,6 +840,9 @@ debug.console.about.clock,porta l'ora del giorno,sets the time of day
 debug.console.about.day,porta il giorno della partita,sets the day of the game
 debug.console.about.heal,ti rende tutta la vita,restores all your health
 debug.console.about.help,elenca i comandi,lists the commands
+debug.console.about.board,"mostra la tua bacheca e il tuo diario, come li dice chi decide","shows your board and your journal, as the one who decides tells them"
+debug.console.about.take,prende un annuncio della tua bacheca; decide chi decide,takes a notice from your board; the one who decides decides
+debug.console.about.turn_in,consegna una quest al bancone e ritira il premio; decide chi decide,turns in a quest at the desk and collects the reward; the one who decides decides
 debug.console.arg.place,luogo,place
 debug.console.arg.floor,piano,floor
 debug.console.arg.species,specie,species
@@ -711,6 +851,7 @@ debug.console.arg.count,quanti,how many
 debug.console.arg.grade,grado,grade
 debug.console.arg.clock,hh:mm,hh:mm
 debug.console.arg.day,n,n
+debug.console.arg.quest,annuncio,notice
 debug.console.done.go,Si va in {place},Going to {place}
 debug.console.done.floor,Si va al piano {floor},Going to floor {floor}
 debug.console.done.boss,Si va dal boss del piano {floor},Going to the boss of floor {floor}
@@ -719,6 +860,14 @@ debug.console.done.give,Nell'inventario: {count} × {item},In the inventory: {co
 debug.console.done.clock,Ora: {time},Time: {time}
 debug.console.done.day,Giorno: {day},Day: {day}
 debug.console.done.heal,Vita piena: {health},Full health: {health}
+debug.console.done.quest_asked,Chiesto: {quest},Asked: {quest}
+debug.console.done.quest_board,Bacheca della settimana {week}:{lines},Board of week {week}:{lines}
+debug.console.done.quest_taken,Quest presa: {quest},Quest taken: {quest}
+debug.console.done.quest_paid,Quest consegnata: {quest}; monete {coins},Quest turned in: {quest}; coins {coins}
+debug.console.quest.line,{quest} — {name}: {state},{quest} — {name}: {state}
+debug.console.quest.free,libera,free
+debug.console.quest.active,"presa, {count}/{goal}","taken, {count}/{goal}"
+debug.console.quest.done,consegnata,turned in
 debug.console.refused,L'ospite non esegue i comandi di prova di chi non li ha accesi,The host does not run test commands for those who have not turned them on
 debug.console.no_host,Non c'è l'ospite a cui chiedere il comando,There is no host to ask for the command
 debug.console.cannot,Adesso non si può: {value},Not possible now: {value}
@@ -731,8 +880,49 @@ error.console.too_long,Riga troppo lunga,Line too long
 error.console.unknown_place,Luogo sconosciuto: {value},Unknown place: {value}
 error.console.unknown_species,Specie sconosciuta: {value},Unknown species: {value}
 error.console.unknown_item,Oggetto sconosciuto: {value},Unknown item: {value}
+error.console.unknown_quest,Annuncio sconosciuto: {value},Unknown notice: {value}
 error.console.unknown_grade,"Grado sconosciuto: {value} (common, good, fine, masterwork)","Unknown grade: {value} (common, good, fine, masterwork)"
 error.console.bad_count,"Quanti: da 1 a 99, non {value}","How many: from 1 to 99, not {value}"
 error.console.bad_clock,"L'ora si scrive hh:mm, come 22:30: non {value}","Write the time as hh:mm, like 22:30: not {value}"
 error.console.bad_day,"Il giorno è un numero da 1, non {value}","The day is a number from 1, not {value}"
 error.console.no_character,Nessun personaggio a cui dare,No character to give to
+dialogue.blacksmith.greeting,"Benvenuto alla forgia. Lame, elmi, corazze: se è di ferro, lo batto io.","Welcome to the forge. Blades, helmets, breastplates: if it's iron, I hammer it."
+dialogue.blacksmith.greeting.shop,Fammi vedere che cosa vendi.,Show me what you sell.
+dialogue.blacksmith.greeting.colleague,Anch'io lavoro il ferro.,I work iron too.
+dialogue.blacksmith.greeting.forge,Com'è lavorare qui?,What is it like working here?
+dialogue.blacksmith.greeting.bye,Arrivederci.,Goodbye.
+dialogue.blacksmith.colleague,"Si vede dalle mani. Alla Fucina del gruppo il ferro grezzo diventa ciò che serve: non sprecarlo.","I can tell by your hands. At your group's Forge raw iron becomes what you need: don't waste it."
+dialogue.blacksmith.colleague.back,Parliamo d'altro.,Let's talk about something else.
+dialogue.blacksmith.colleague.bye,Arrivederci.,Goodbye.
+dialogue.blacksmith.forge,"Caldo, rumore e clienti che pagano tardi. Ma il dungeon rompe le lame, e io ho sempre lavoro.","Heat, noise and customers who pay late. But the dungeon breaks blades, so I always have work."
+dialogue.blacksmith.forge.back,Parliamo d'altro.,Let's talk about something else.
+dialogue.blacksmith.forge.bye,Arrivederci.,Goodbye.
+dialogue.blacksmith.night,"È tardi, la forgia è quasi spenta. Se ti serve qualcosa, fai in fretta.","It's late, the forge is nearly out. If you need something, be quick."
+dialogue.blacksmith.night.shop,Solo un'occhiata.,Just a quick look.
+dialogue.blacksmith.night.bye,Torno domani.,I'll come back tomorrow.
+dialogue.herbalist.greeting,"Erbe fresche, radici e pozioni. Respira piano: certe foglie pungono.","Fresh herbs, roots and potions. Breathe gently: some leaves sting."
+dialogue.herbalist.greeting.shop,Che cosa hai oggi?,What do you have today?
+dialogue.herbalist.greeting.colleague,Anch'io preparo pozioni.,I brew potions too.
+dialogue.herbalist.greeting.herbs,Dove trovi le tue erbe?,Where do you find your herbs?
+dialogue.herbalist.greeting.bye,Arrivederci.,Goodbye.
+dialogue.herbalist.colleague,"Allora sai che il Laboratorio vuole pazienza. Mai scaldare troppo l'erba, o la cura svanisce.","Then you know the Laboratory wants patience. Never heat the herb too much, or the cure fades."
+dialogue.herbalist.colleague.back,Parliamo d'altro.,Let's talk about something else.
+dialogue.herbalist.colleague.bye,Arrivederci.,Goodbye.
+dialogue.herbalist.herbs,"Nei piani bassi del dungeon, dove l'umido non manca. Se ne porti, so che farne.","On the lower floors of the dungeon, where it's always damp. If you bring some, I know what to do with it."
+dialogue.herbalist.herbs.back,Parliamo d'altro.,Let's talk about something else.
+dialogue.herbalist.herbs.bye,Arrivederci.,Goodbye.
+dialogue.herbalist.night,"La bottega è chiusa, torna col sole. Di notte le erbe riposano, e anch'io.","The shop is closed, come back with the sun. At night the herbs rest, and so do I."
+dialogue.herbalist.night.bye,Buonanotte.,Good night.
+dialogue.shop_placeholder,Negozio non ancora aperto ({name}),Shop not open yet ({name})
+dialogue.hint,"Scegli con le frecce o la croce e premi Invio o A, o fai clic · Esc o B: chiudi","Choose with the arrows or the D-pad and press Enter or A, or click · Esc or B: close"
+merchant.guild_clerk.name,la segretaria,the clerk
+dialogue.guild_clerk.ready,"Bentornato. Hai portato a termine qualcosa per la gilda?","Welcome back. Have you finished something for the guild?"
+dialogue.guild_clerk.ready.bye,Non ancora.,Not yet.
+dialogue.guild_clerk.greeting,"Per ora non hai niente da consegnare. Gli incarichi sono sulla bacheca, alle mie spalle.","You have nothing to hand in for now. The jobs are on the board, behind me."
+dialogue.guild_clerk.greeting.bye,Grazie.,Thanks.
+dialogue.guild_clerk.thanks,"Ottimo lavoro: la gilda ringrazia. Ecco il tuo premio.","Fine work: the guild thanks you. Here is your reward."
+dialogue.guild_clerk.thanks.more,Ho dell'altro.,I have something else.
+dialogue.guild_clerk.thanks.bye,Arrivederci.,Goodbye.
+error.dialogue_none,Non ha niente da dire.,They have nothing to say.
+error.dialogue_unknown_node,Il dialogo si è perso.,The conversation got lost.
+error.dialogue_choice_unavailable,Adesso non si può dire.,That can't be said right now.

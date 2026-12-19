@@ -15,6 +15,8 @@ namespace Sanzen.Core.Sim;
 public sealed class Simulation
 {
     private AbilityService? _abilities;
+    private DungeonDeeds? _deeds;
+    private DungeonRuns? _runs;
 
     internal Simulation(ContentDb content, EventBus events, GameState state, IReadOnlyList<ISimSystem> systems, StrategyTable strategies)
     {
@@ -44,6 +46,19 @@ public sealed class Simulation
         Content.Abilities,
         name => Strategies.TryGet<IEffectHandler>(name, out var handler) ? handler : null,
         Events.Publish);
+
+    /// <summary>
+    /// Le gesta del dungeon che le quest ascoltano (SNZ-365): qui il gioco dice la discesa dalla scala (<see cref="DungeonDeeds.Descend"/>). Le
+    /// uccisioni le ascolta da sé, dal bus (<see cref="SimulationBuilder.CreateStandard"/>). Solo chi decide la usa.
+    /// </summary>
+    public DungeonDeeds Deeds => _deeds ??= new DungeonDeeds(Content, State.Progression, Events.Publish);
+
+    /// <summary>
+    /// Le run nel dungeon e i loro punti di classe (SNZ-347): qui il gioco dice, dopo il posto, con che classe gioca ogni personaggio presente
+    /// (<see cref="DungeonRuns.Follow"/>). Le gesta e le morti le ascolta da sé, dal bus (<see cref="SimulationBuilder.CreateStandard"/>). Solo
+    /// chi decide la usa.
+    /// </summary>
+    public DungeonRuns Runs => _runs ??= new DungeonRuns(Content, State.Progression, State.Runs, Events.Publish);
 
     /// <summary>
     /// Un piano del dungeon del bioma (SNZ-39), col compositore che il bioma sceglie nel campo <c>composer</c> fra quelli registrati.

@@ -157,6 +157,60 @@ public class AbilityDefinitionTests
         Assert.Equal((file, field, code), (error.File, error.Field, error.Code));
     }
 
+    // SNZ-374: il balzo si stacca da terra quando si stacca il gesto, e gli effetti a cubetti hanno un nome; il distacco e l'arrivo solo nel balzo.
+    private const string Leap = """
+        "targeting": { "shape": "ally", "range": 12, "maxRise": 3, "landGap": 1.2, "soloMetres": 6 }, "cooldownSeconds": 16, "durationSeconds": 0.7, "pulses": [0.7]
+        """;
+
+    [Fact]
+    public void Load_ReadsTheLift_TheFlight_AndTheEffectsOfTheLeap()
+    {
+        var db = Load($$"""{ "entries": [ { "id": "x_leap", {{Leap}}, "liftSeconds": 0.2, "gestureEffect": "x_gesto", "landingEffect": "x_onda", "effects": [ { "type": "damage" } ] }, {{Strike}} ] }""");
+
+        var leap = db.Abilities.Get(new AbilityId("x_leap"));
+        Assert.Equal((0.2, 0.5, "x_gesto", "x_onda"), (leap.LiftSeconds, Math.Round(leap.FlightSeconds, 9), leap.GestureEffect, leap.LandingEffect));
+        var strike = db.Abilities.Get(new AbilityId("x_strike"));
+        Assert.Equal((0.0, null, null), (strike.LiftSeconds, strike.GestureEffect, strike.LandingEffect));
+    }
+
+    [Theory]
+    [InlineData("\"liftSeconds\": 0.7", "liftSeconds", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"liftSeconds\": -0.1", "liftSeconds", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"gestureEffect\": \" \"", "gestureEffect", ContentErrorCodes.InvalidValue)]
+    [InlineData("\"landingEffect\": \"\"", "landingEffect", ContentErrorCodes.InvalidValue)]
+    public void Load_AWrongLiftOrEffectOfTheLeap_IsAnErrorNamingTheField(string field, string named, string code)
+    {
+        var error = Assert.Single(LoadErrors($$"""{ "entries": [ { "id": "x_bad", {{Leap}}, {{field}}, "effects": [ { "type": "damage" } ] } ] }"""));
+
+        Assert.Equal(("x_bad", named, code), (error.EntryId, error.Field, error.Code));
+    }
+
+    [Theory]
+    [InlineData("\"liftSeconds\": 0.2", "liftSeconds")]
+    [InlineData("\"landingEffect\": \"x_onda\"", "landingEffect")]
+    public void Load_TheLiftOrTheLandingOfWhatIsNotALeap_IsAnError(string field, string named)
+    {
+        var error = Assert.Single(LoadErrors($$"""{ "entries": [ { "id": "x_bad", "targeting": { "shape": "self" }, "cooldownSeconds": 0, "durationSeconds": 1, "pulses": [0.5], {{field}}, "effects": [ { "type": "damage" } ] } ] }"""));
+
+        Assert.Equal(("x_bad", named, ContentErrorCodes.InvalidValue), (error.EntryId, error.Field, error.Code));
+    }
+
+    [Fact]
+    public void TheGuardianLeap_LandsWhenItsClipTouchesTheGround()
+    {
+        // La clip leap_guard (asset/ELENCO.md, prova/genera_abilita.py): si stacca a 0,2 s e tocca terra a 0,7 s. L'arrivo (il colpo della provocazione)
+        // cade lì, e lì parte l'onda; col gesto parte niente, la scia del turbine sì.
+        var content = ContentLoader.Load(new DirectoryContentSource(RepositoryPaths.GameData)).Value;
+        var leap = content.Abilities.Get(new AbilityId("guardian_leap"));
+        var whirlwind = content.Abilities.Get(new AbilityId("whirlwind"));
+
+        Assert.Equal(("leap_guard", 0.2, 0.7, 0.7), (leap.Gesture, leap.LiftSeconds, leap.DurationSeconds, Assert.Single(leap.Pulses!)));
+        Assert.Equal(("abilita_onda", null), (leap.LandingEffect, leap.GestureEffect));
+        Assert.Equal(("whirlwind", "abilita_turbine"), (whirlwind.Gesture, whirlwind.GestureEffect));
+        Assert.True(File.Exists(Path.Combine(RepositoryPaths.Root, "gioco", "asset", "effetti", leap.LandingEffect + ".tres")));
+        Assert.True(File.Exists(Path.Combine(RepositoryPaths.Root, "gioco", "asset", "effetti", whirlwind.GestureEffect + ".tres")));
+    }
+
     private static Sanzen.Core.Data.Registries.ContentDb Load(string abilities, string classes = "{ \"entries\": [] }", string items = "{ \"entries\": [] }")
     {
         var result = Read(abilities, classes, items);

@@ -10,19 +10,22 @@
 #              preme F7 (l'avviso), cammina, corre e salta; nel dungeon passa la porta
 #   secondo    entra a partita iniziata e arriva nel campo; nel dungeon passa la porta, poi esce
 #   secondo-2  la stessa cartella di secondo: rientra e arriva nel dungeon, dove sta il gruppo
+# SNZ-347: dopo la porta l'ospite porta tutti nel piano 1 del dungeon vero (secondo gioca da Arciere) e vi abbatte dieci nemici; secondo esce a
+# meta' run; l'ospite porta primo in citta' e poi di nuovo nel dungeon campione, e solo allora secondo-2 rientra: fuori dal dungeon la sua
+# stessa run finisce. Ognuno riceve una volta i punti della sua classe.
 # Ognuno controlla di essere nel luogo costruito, al suo posto, e di vedere gli altri; nessuno e' mai riportato indietro.
 # Esce con 0 se ogni processo chiude con 0, senza righe d'errore del motore.
 #
 # Parametri:
 #   -Porta        porta UDP dell'ospite (default 58300; mai la 27450 del gioco). I client usano come porta locale Porta+1 ... Porta+4.
 #   -Cartella     dove vanno salvataggi e passi (default build/prove-gruppo; si svuota a ogni corsa).
-#   -TimeoutSec   tetto di tempo della prova (default 240); allo scadere chiude i processi per PID.
+#   -TimeoutSec   tetto di tempo della prova (default 300); allo scadere chiude i processi per PID.
 #   -SenzaImport  salta compilazione e importazione (se appena fatte).
 # Log: build/log/test-gruppo-*.log.
 param(
     [int] $Porta = 58300,
     [string] $Cartella = '',
-    [int] $TimeoutSec = 240,
+    [int] $TimeoutSec = 300,
     [switch] $SenzaImport
 )
 . "$PSScriptRoot/comune.ps1"
@@ -73,6 +76,8 @@ try {
     $processi += $secondo
     Wait-Passo 'secondo-esci' $processi $limite
     if (-not $secondo.Processo.WaitForExit(30000)) { throw 'secondo non e'' uscito entro 30 s.' }
+    # SNZ-347: secondo-2 rientra quando il gruppo e' fuori dal dungeon.
+    Wait-Passo 'gruppo-fuori' @($processi | Where-Object { $_ -ne $secondo }) $limite
     $processi += Start-Copia 'secondo-2' 'secondo' @("--local-port=$($Porta + 3)")
     foreach ($voce in $processi) {
         [void]$voce.Processo.WaitForExit([int][Math]::Max(0, ($limite - (Get-Date)).TotalMilliseconds))

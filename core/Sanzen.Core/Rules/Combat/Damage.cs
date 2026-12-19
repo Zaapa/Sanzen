@@ -216,12 +216,19 @@ public static class Damage
         return lost;
     }
 
-    // Chi uccide un personaggio se lo ricorda (SNZ-21).
+    // Chi uccide un personaggio se lo ricorda (SNZ-21). Il nemico morto dice la sua specie, il suo stadio e se è un boss (SNZ-365).
     internal static IDomainEvent DeathOf(Combatant dead, Combatant killer)
     {
         if (dead.Team != CombatTeam.Players)
         {
-            return new EnemyKilled(dead.LocationId, dead.Position, dead.ExperienceReward) { EnemyId = dead.Id, KillerId = killer.Id };
+            return new EnemyKilled(dead.LocationId, dead.Position, dead.ExperienceReward)
+            {
+                EnemyId = dead.Id,
+                KillerId = killer.Id,
+                Species = dead.Species,
+                Stage = dead.Stage,
+                IsBoss = dead.Rank == StageRank.Boss,
+            };
         }
 
         killer.Remember(dead.Id);

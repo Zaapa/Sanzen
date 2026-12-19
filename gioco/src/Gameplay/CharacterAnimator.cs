@@ -74,6 +74,10 @@ public partial class CharacterAnimator : Node
     [Export]
     public PackedScene? ForgeAnimations { get; set; }
 
+    /// <summary>Le pose del lavoro a mano nel Laboratorio (SNZ-284, <c>base_laboratorio.bbmodel</c> di SNZ-285): lo stesso scheletro, in un file a sé.</summary>
+    [Export]
+    public PackedScene? LaboratoryAnimations { get; set; }
+
     /// <inheritdoc cref="MotionSettings" path="/param[@name='TurnFromSpeed']"/>
     [Export]
     public float TurnFromSpeed { get; set; }
@@ -519,6 +523,12 @@ public partial class CharacterAnimator : Node
     /// </summary>
     public void PlayForge(string clip) => Motion?.PlayForge(clip);
 
+    /// <summary>Un gesto del lavoro a mano sopra quello che c'è (SNZ-284, <see cref="CharacterMotion.PlayForgeOver"/>): il soffietto mentre si mescola.</summary>
+    public void PlayForgeOver(string clip) => Motion?.PlayForgeOver(clip);
+
+    /// <summary>La clip del lavoro a mano che si vede adesso; <c>null</c> se non c'è.</summary>
+    public string? ForgeGesture => Motion?.ForgeGesture;
+
     /// <summary>Smesso il lavoro a mano, la posa della Fucina esce sfumando.</summary>
     public void StopForge() => Motion?.StopForge();
 
@@ -552,6 +562,7 @@ public partial class CharacterAnimator : Node
         var clips = new List<PoseClip>();
         ReadClips(Animations, rig, clips);
         ReadClips(ForgeAnimations, rig, clips);
+        ReadClips(LaboratoryAnimations, rig, clips);
         return clips;
     }
 

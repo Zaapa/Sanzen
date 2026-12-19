@@ -224,8 +224,27 @@ public partial class Session : Node
     /// </summary>
     public bool IsInWorld(int peerId) => State == SessionState.Hosting && (peerId == 1 || _inWorld.Contains(peerId));
 
-    /// <summary>Sull'ospite: i client con la scena di gioco pronta, in ordine di peer.</summary>
-    public IReadOnlyList<int> PeersInWorld => [.. _inWorld.Order()];
+    /// <summary>
+    /// Sull'ospite: i client con la scena di gioco pronta, in ordine di peer, ancora collegati per ENet (SNZ-256): chi sta uscendo non c'è
+    /// già più, anche prima che arrivi la sua uscita.
+    /// </summary>
+    public IReadOnlyList<int> PeersInWorld => [.. _inWorld.Order().Where(IsReachable)];
+
+    /// <summary>
+    /// Sull'ospite: se al peer si può ancora mandare (SNZ-256). Quando due client escono insieme, ENet li stacca tutti e due nello stesso
+    /// giro, ma le uscite arrivano una alla volta: mentre l'ospite gestisce la prima, il secondo non ha più canali, e un invio a lui scrive
+    /// «Unable to send packet on channel 0, max channels: 0». Senza ENet (le prove con un altro trasporto) si può sempre.
+    /// </summary>
+    public bool IsReachable(int peerId)
+    {
+        if (Multiplayer.MultiplayerPeer is not ENetMultiplayerPeer enet)
+        {
+            return true;
+        }
+
+        using var peer = enet.GetPeer(peerId);
+        return peer is not null && peer.IsActive() && peer.GetState() == ENetPacketPeer.PeerState.Connected;
+    }
 
     /// <summary>Sul client: la scena di gioco è pronta, l'ospite può mandare le entità.</summary>
     public void EnterWorld()
@@ -285,6 +304,11 @@ public partial class Session : Node
         var api = Api;
         api.AuthCallback = Callable.From<int, byte[]>(OnHostAuth);
         api.AuthTimeout = AuthTimeoutSec;
+        // SNZ-256: i client parlano solo con l'ospite, che non inoltra niente fra loro: senza l'inoltro non avvisa gli altri dell'uscita di
+        // uno, che quando escono insieme è un invio a un peer già staccato. Il motore lo lascia cambiare solo senza un peer attivo (anche
+        // quello fuori linea lo è): prima si toglie.
+        api.MultiplayerPeer = null;
+        api.ServerRelay = false;
         ConnectHostSignals(api, true);
         api.MultiplayerPeer = peer;
         _peer = peer;

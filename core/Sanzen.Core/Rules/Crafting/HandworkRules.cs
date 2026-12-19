@@ -208,6 +208,27 @@ public sealed class HandworkRules(CraftingParameters crafting)
     }
 
     /// <summary>
+    /// Il colore del liquido allo stadio <paramref name="stage"/> del calderone (§3.2, SNZ-283), <c>#rrggbb</c>: quello della pozione
+    /// <paramref name="product"/> (<see cref="ItemDef.BrewColors"/>, l'ultimo anche per gli stadi in più) o, se non ne ha, quello di
+    /// <c>crafting.handwork.brew.colors</c>. Lo stesso su ogni PC, così chi guarda vede il colore di chi lavora.
+    /// </summary>
+    public string BrewColorOf(ItemDef? product, int stage)
+    {
+        var colors = product?.BrewColors is { Count: > 0 } own ? own : Handwork.Brew.Colors;
+        return colors[Math.Clamp(stage, 0, colors.Count - 1)];
+    }
+
+    /// <summary>
+    /// Gli stadi del calderone di un lavoro <paramref name="handwork"/> (§3.2, SNZ-283): quelli della sua fase più lunga del calderone, 0 se non ne
+    /// ha. Uno stadio che si mostra agli altri va da 0 a questo numero escluso.
+    /// </summary>
+    public static int BrewStagesOf(HandworkDef handwork)
+    {
+        ArgumentNullException.ThrowIfNull(handwork);
+        return handwork.Phases.OfType<BrewPhaseDef>().Select(brew => brew.Heat.Count).DefaultIfEmpty(0).Max();
+    }
+
+    /// <summary>
     /// Quanto dura la testa all'alambicco, dentro <c>headSeconds</c> (§3.3): la decide il seme <paramref name="seed"/> dell'ospite, quindi è la
     /// stessa su ogni PC.
     /// </summary>

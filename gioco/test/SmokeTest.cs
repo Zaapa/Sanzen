@@ -75,10 +75,15 @@ public partial class SmokeTest : Node
         failures.AddRange(await ClassOutfitCheck.Run(this, scene));
         failures.AddRange(await FaceCheck.Run(this, scene));
         failures.AddRange(await ProgressionCheck.Run(this, scene));
+        failures.AddRange(await ClassRunCheck.Run(this, scene));
         failures.AddRange(await InventoryCheck.Run(this, scene));
         failures.AddRange(await InventoryScreenCheck.Run(this, scene));
         failures.AddRange(await CraftingScreenCheck.Run(this, scene));
+        failures.AddRange(await DialogueCheck.Run(this, scene));
+        failures.AddRange(await DialogueTesterCheck.Run(this, scene));
+        failures.AddRange(await QuestBoardCheck.Run(this, scene));
         failures.AddRange(await HandworkCheck.Run(this, scene));
+        failures.AddRange(await HandworkCheck.RunLaboratory(this, scene));
         failures.AddRange(await CombatCheck.Run(this, scene));
         failures.AddRange(await ShotCheck.Run(this, scene));
         failures.AddRange(await StrikeCheck.Run(this, scene));
@@ -100,12 +105,13 @@ public partial class SmokeTest : Node
         failures.AddRange(await FallCheck.Run(this, scene));
         failures.AddRange(await ShieldCheck.Run(this, scene));
         failures.AddRange(await HeldAttackCheck.Run(this, scene));
-        failures.AddRange(await LockOnCheck.Run(this, scene));
+        failures.AddRange(await StrikeTurnCheck.Run(this, scene));
         failures.AddRange(await StaminaCheck.Run(this, scene));
         failures.AddRange(await AbilityKeysCheck.Run(this, scene));
         failures.AddRange(await StatusCheck.Run(this, scene));
         failures.AddRange(await WhirlwindCheck.Run(this, scene));
         failures.AddRange(await LeapCheck.Run(this, scene));
+        failures.AddRange(await AbilityLooksCheck.Run(this, scene));
         failures.AddRange(await NockCheck.Run(this, scene));
         failures.AddRange(await LoftCheck.Run(this, scene));
         failures.AddRange(await RunCheck.RunAll(this, scene));
@@ -147,7 +153,15 @@ public partial class SmokeTest : Node
     private async Task<List<string>> Solo(string name, PackedScene scene) => name switch
     {
         "lavoro-a-mano" => await HandworkCheck.Run(this, scene),
-        _ => [$"--solo: nessuna prova si chiama «{name}» (ci sono: lavoro-a-mano)"],
+        "laboratorio-a-mano" => await HandworkCheck.RunLaboratory(this, scene),
+        "inventario" => await InventoryScreenCheck.Run(this, scene),
+        "tiro" => await ShotCheck.Run(this, scene),
+        "colpo-voltato" => await StrikeTurnCheck.Run(this, scene),
+        "punti-di-classe" => await ClassRunCheck.Run(this, scene),
+        AbilityLooksCheck.SoloName => await AbilityLooksCheck.Run(this, scene),
+        "balzo" => await LeapCheck.Run(this, scene),
+        QuestBoardCheck.SoloName => await QuestBoardCheck.Run(this, scene),
+        _ => [$"--solo: nessuna prova si chiama «{name}» (ci sono: lavoro-a-mano, laboratorio-a-mano, inventario, tiro, colpo-voltato, punti-di-classe, {AbilityLooksCheck.SoloName}, balzo, {QuestBoardCheck.SoloName})"],
     };
 
     /// <summary>

@@ -1,5 +1,6 @@
 using Sanzen.Core.Common;
 using Sanzen.Core.Data.Definitions;
+using Sanzen.Core.Data.Definitions.Dialogue;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Data.Loading;
 using Sanzen.Core.Data.Parameters;
@@ -86,6 +87,12 @@ public sealed class ContentDb
     /// <summary>I nodi di risorse e gli oggetti distruttibili dei luoghi (SNZ-34).</summary>
     public Registry<GatheringId, GatheringDef> Gatherings => Registry<GatheringId, GatheringDef>();
 
+    /// <summary>I dialoghi degli NPC (SNZ-308), uno per NPC che parla.</summary>
+    public Registry<DialogueId, DialogueDef> Dialogues => Registry<DialogueId, DialogueDef>();
+
+    /// <summary>Gli annunci della bacheca della gilda (SNZ-364), il catalogo da cui ogni giocatore ha i suoi.</summary>
+    public Registry<QuestId, QuestDef> Quests => Registry<QuestId, QuestDef>();
+
     /// <summary>Il registro delle definizioni <typeparamref name="TDef"/>; un tipo che il catalogo non ha è un difetto.</summary>
     public Registry<TId, TDef> Registry<TId, TDef>()
         where TId : struct, IContentId<TId>
@@ -93,6 +100,9 @@ public sealed class ContentDb
         _byDefinition.TryGetValue(typeof(TDef), out var registry)
             ? (Registry<TId, TDef>)registry
             : throw new KeyNotFoundException($"Nessun registro di {typeof(TDef).Name} nel catalogo dei contenuti.");
+
+    /// <summary>Se il catalogo ha il registro delle definizioni <typeparamref name="TDef"/> (SNZ-366: i cataloghi di prova ne hanno solo alcuni).</summary>
+    internal bool HasRegistry<TDef>() => _byDefinition.ContainsKey(typeof(TDef));
 
     internal bool Contains<TId>(TId id)
         where TId : struct, IContentId<TId> =>

@@ -63,9 +63,15 @@ public static class NetProtocol
     /// quella degli stati sul combattente (SNZ-298: <see cref="StatusUpdate"/>, 38, e la RPC che lo porta, e il colpo della bruciatura in
     /// <see cref="HealthUpdate.Burn"/>), 42;
     /// quella dell'albero della classe (SNZ-345: <see cref="ClassNodeRequest"/>, 39, <see cref="ClassNodeAnswer"/>, 40, e le RPC che li portano,
-    /// e le classi in <see cref="NetCharacter.Classes"/> e <see cref="ProgressUpdate.Classes"/>), 43.
+    /// e le classi in <see cref="NetCharacter.Classes"/> e <see cref="ProgressUpdate.Classes"/>), 43;
+    /// quella del lavoro a mano dell'alchimista (SNZ-283: la mescolata del calderone in <see cref="NetHandworkPhase.StirSeconds"/>, le boccette
+    /// in più in <see cref="HandworkAnswer.ExtraProducts"/>, i gesti del mortaio e dell'alambicco e le RPC degli stadi del calderone col loro
+    /// colore), 44;
+    /// quella dei punti di classe a fine run (SNZ-347: <see cref="ClassRunNotice"/>, 41, e la RPC che lo porta), 45;
+    /// quella della bacheca della gilda (SNZ-367: <see cref="QuestRequest"/>, 42, <see cref="QuestAnswer"/>, 43, <see cref="QuestJournalUpdate"/>,
+    /// 44, e le RPC che li portano), 46.
     /// </summary>
-    public const int Version = 43;
+    public const int Version = 46;
 
     /// <summary>La porta UDP di default su cui l'ospite ascolta e che apre sul router.</summary>
     public const int DefaultPort = 27450;

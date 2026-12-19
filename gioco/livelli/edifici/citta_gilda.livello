@@ -144,3 +144,5 @@ bab_braciere 22.5 0 12 0
 marcatori
 uscita sud 13 1 13
 baule 25 1 1  // il deposito personale: il baule grande
+bacheca 6 1 1  // SNZ-368: E qui apre la bacheca degli incarichi, fra i due pezzi bab_bacheca
+bancone 15 1 4 guild_clerk  // SNZ-368: E qui, davanti al bancone di mezzo, si parla con la segretaria e si consegna

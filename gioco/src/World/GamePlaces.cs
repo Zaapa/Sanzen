@@ -166,7 +166,16 @@ public partial class GamePlaces : Node3D, IMatchPlaces
         return ToGodot(Map.PointOf(location.LocationId, new CoreVector3(location.X, location.Y, location.Z)));
     }
 
-    public string NameAt(Vector3 point) => Map.NameAt(point.X);
+    /// <summary>
+    /// Il nome del luogo in cui sta un punto del mondo: un luogo della mappa o, dalla SNZ-347, il piano del dungeon che <see cref="LevelTrial"/> ha
+    /// aperto lì (<see cref="LevelTrial.FloorAt"/>), così chi gioca, i nemici e le uccisioni nel piano hanno il nome del piano; se no, la scena
+    /// di prova.
+    /// </summary>
+    public string NameAt(Vector3 point) =>
+        Map.At(point.X)?.Name ?? (LevelTrial.Covers(point.X) ? GetParentOrNull<Node>()?.GetNodeOrNull<LevelTrial>(TrialPath)?.FloorAt(point.X) : null) ?? Map.NameAt(point.X);
+
+    // Il percorso una volta sola: il nome del luogo si chiede a ogni passo.
+    private static readonly NodePath TrialPath = "LevelTrial";
 
     public void Prepare(Vector3 point)
     {

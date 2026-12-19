@@ -1,0 +1,218 @@
+<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><title>SNZ-346 · Gli alberi di Guerriero e Arciere</title>
+<style>body{font-family:system-ui,sans-serif;background:#15171c;color:#e8e6e1;margin:24px}h1{font-size:20px}h2{font-size:17px;margin-top:32px;border-top:1px solid #333845;padding-top:18px}h3{font-size:14px;color:#e8c48a}
+p,li{max-width:84ch;color:#bdb9b0;line-height:1.5}code{color:#9fb4d8}
+.g{display:grid;grid-template-columns:minmax(320px,640px) minmax(280px,1fr);gap:20px;align-items:start}
+figure{margin:0;background:#1d2027;border-radius:8px;padding:10px}figcaption{font-size:13px;line-height:1.4;margin-top:6px;color:#bdb9b0}
+svg{width:100%;height:auto;display:block}svg text{font-family:system-ui,sans-serif}
+table{border-collapse:collapse;font-size:13px;color:#bdb9b0;margin:6px 0}td,th{border:1px solid #333845;padding:4px 8px;text-align:left;vertical-align:top}th{color:#e8e6e1}
+.q td:first-child{font-weight:600;color:#e8c48a}.nota{font-size:13px;color:#8f8a80}</style></head><body>
+<h1>SNZ-346 · Gli alberi di Guerriero e Arciere</h1>
+<p>Niente più livelli: ogni run dà <b>punti alla classe</b> con cui la fai, e i punti si spendono nel suo <b>albero</b>. Qui ci sono i due alberi delle classi base, le due sottoclassi (ognuna col suo albero piccolo), la regola dei punti e quante run servono. È una proposta: i numeri si sistemano giocando. Il documento completo è <code>docs/proposte/ALBERI_CLASSE.md</code>. In fondo ci sono <b>5 domande</b> per te, ciascuna con la mia proposta.</p>
+<p class="nota"><span style="color:#e8a24a">■</span> abilità · <span style="color:#4caf7a">■</span> potenziamento · <span style="color:#b07ad0">■</span> sottoclasse · il nodo pieno è già sbloccato · una linea vuol dire «serve prima».</p>
+<p>Tutto usa cose che il gioco sa già fare: le abilità di oggi, i tre numeri del personaggio (vita, danno, riduzione del danno) e gli effetti già scritti (danno, cura, spinta, potenziamento a tempo). <b>Nessun effetto nuovo.</b> Di nuovo servono solo i gesti e le icone delle 4 abilità delle sottoclassi.</p>
+
+<h2>Guerriero</h2>
+<div class="g"><figure><svg viewBox="0 0 620 420" role="img" aria-label="Albero del Guerriero">
+<rect width="620" height="420" fill="#1a1d23" rx="6"/>
+<line x1="310" y1="76" x2="110" y2="124" stroke="#5a6070" stroke-width="2"/>
+<line x1="310" y1="76" x2="310" y2="124" stroke="#5a6070" stroke-width="2"/>
+<line x1="310" y1="76" x2="510" y2="124" stroke="#5a6070" stroke-width="2"/>
+<line x1="110" y1="176" x2="110" y2="229" stroke="#5a6070" stroke-width="2"/>
+<line x1="110" y1="281" x2="110" y2="334" stroke="#5a6070" stroke-width="2"/>
+<line x1="310" y1="176" x2="410" y2="264" stroke="#5a6070" stroke-width="2"/>
+<line x1="510" y1="176" x2="410" y2="264" stroke="#5a6070" stroke-width="2"/>
+<rect x="228" y="24" width="164" height="52" rx="8" fill="#e8a24a" stroke="#e8a24a" stroke-width="3" stroke-width="2"/>
+<text x="310" y="44" text-anchor="middle" font-size="13" font-weight="600" fill="#15171c">Turbine</text>
+<text x="310" y="62" text-anchor="middle" font-size="11" fill="#2a2d35">abilità R · LB+X</text>
+<rect x="354" y="12" width="50" height="18" rx="9" fill="#15171c" stroke="#e8a24a"/>
+<text x="379" y="25" text-anchor="middle" font-size="10" fill="#e8a24a">già tuo</text>
+<rect x="28" y="124" width="164" height="52" rx="8" fill="#23262e" stroke="#4caf7a" stroke-width="2"/>
+<text x="110" y="144" text-anchor="middle" font-size="13" font-weight="600" fill="#e8e6e1">Tempra</text>
+<text x="110" y="162" text-anchor="middle" font-size="11" fill="#bdb9b0">+20 vita</text>
+<rect x="154" y="112" width="50" height="18" rx="9" fill="#15171c" stroke="#4caf7a"/>
+<text x="179" y="125" text-anchor="middle" font-size="10" fill="#4caf7a">2 punti</text>
+<rect x="228" y="124" width="164" height="52" rx="8" fill="#23262e" stroke="#e8a24a" stroke-width="2"/>
+<text x="310" y="144" text-anchor="middle" font-size="13" font-weight="600" fill="#e8e6e1">Balzo del protettore</text>
+<text x="310" y="162" text-anchor="middle" font-size="11" fill="#bdb9b0">abilità F · LB+Y</text>
+<rect x="354" y="112" width="50" height="18" rx="9" fill="#15171c" stroke="#e8a24a"/>
+<text x="379" y="125" text-anchor="middle" font-size="10" fill="#e8a24a">3 punti</text>
+<rect x="428" y="124" width="164" height="52" rx="8" fill="#23262e" stroke="#4caf7a" stroke-width="2"/>
+<text x="510" y="144" text-anchor="middle" font-size="13" font-weight="600" fill="#e8e6e1">Filo della lama</text>
+<text x="510" y="162" text-anchor="middle" font-size="11" fill="#bdb9b0">+10 % danno</text>
+<rect x="554" y="112" width="50" height="18" rx="9" fill="#15171c" stroke="#4caf7a"/>
+<text x="579" y="125" text-anchor="middle" font-size="10" fill="#4caf7a">3 punti</text>
+<rect x="28" y="229" width="164" height="52" rx="8" fill="#23262e" stroke="#4caf7a" stroke-width="2"/>
+<text x="110" y="249" text-anchor="middle" font-size="13" font-weight="600" fill="#e8e6e1">Pelle d&#x27;acciaio</text>
+<text x="110" y="267" text-anchor="middle" font-size="11" fill="#bdb9b0">+1 riduzione del danno</text>
+<rect x="154" y="217" width="50" height="18" rx="9" fill="#15171c" stroke="#4caf7a"/>
+<text x="179" y="230" text-anchor="middle" font-size="10" fill="#4caf7a">3 punti</text>
+<rect x="28" y="334" width="164" height="52" rx="8" fill="#23262e" stroke="#4caf7a" stroke-width="2"/>
+<text x="110" y="354" text-anchor="middle" font-size="13" font-weight="600" fill="#e8e6e1">Tempra del veterano</text>
+<text x="110" y="372" text-anchor="middle" font-size="11" fill="#bdb9b0">+20 vita</text>
+<rect x="154" y="322" width="50" height="18" rx="9" fill="#15171c" stroke="#4caf7a"/>
+<text x="179" y="335" text-anchor="middle" font-size="10" fill="#4caf7a">4 punti</text>
+<rect x="328" y="264" width="164" height="52" rx="8" fill="#23262e" stroke="#b07ad0" stroke-width="2"/>
+<text x="410" y="284" text-anchor="middle" font-size="13" font-weight="600" fill="#e8e6e1">Berserkr</text>
+<text x="410" y="302" text-anchor="middle" font-size="11" fill="#bdb9b0">sblocca la sottoclasse</text>
+<rect x="454" y="252" width="50" height="18" rx="9" fill="#15171c" stroke="#b07ad0"/>
+<text x="479" y="265" text-anchor="middle" font-size="10" fill="#b07ad0">12 punti</text>
+</svg><figcaption>7 nodi, 27 punti in tutto. Per la sottoclasse servono il Balzo e il Filo della lama: 3 + 3 + 12 = <b>18 punti</b>.</figcaption></figure>
+<div><h3>Come cresce</h3><ul>
+<li><b>Turbine</b> c'è da subito: serve anche da soli (domanda D1).</li>
+<li><b>Balzo del protettore</b> (3 punti): la seconda abilità, quella per difendere i compagni.</li>
+<li>A sinistra la strada della <b>resistenza</b>: +20 vita, +1 riduzione del danno, altri +20 vita.</li>
+<li>A destra il <b>danno</b>: +10 %.</li>
+<li><b>Berserkr</b> (12 punti): la sottoclasse, sotto.</li>
+<li>Arma e armatura base: spada di ferro, armatura di cuoio, scudo semplice.</li></ul></div></div>
+
+<h3>Sottoclasse · Berserkr</h3>
+<div class="g"><figure><svg viewBox="0 0 620 210" role="img" aria-label="Albero del Berserkr">
+<rect width="620" height="210" fill="#1a1d23" rx="6"/>
+<line x1="310" y1="76" x2="110" y2="134" stroke="#5a6070" stroke-width="2"/>
+<line x1="310" y1="76" x2="310" y2="134" stroke="#5a6070" stroke-width="2"/>
+<line x1="310" y1="76" x2="510" y2="134" stroke="#5a6070" stroke-width="2"/>
+<rect x="228" y="24" width="164" height="52" rx="8" fill="#e8a24a" stroke="#e8a24a" stroke-width="3" stroke-width="2"/>
+<text x="310" y="44" text-anchor="middle" font-size="13" font-weight="600" fill="#15171c">Fendente devastante</text>
+<text x="310" y="62" text-anchor="middle" font-size="11" fill="#2a2d35">abilità R · LB+X</text>
+<rect x="354" y="12" width="50" height="18" rx="9" fill="#15171c" stroke="#e8a24a"/>
+<text x="379" y="25" text-anchor="middle" font-size="10" fill="#e8a24a">già tuo</text>
+<rect x="28" y="134" width="164" height="52" rx="8" fill="#23262e" stroke="#e8a24a" stroke-width="2"/>
+<text x="110" y="154" text-anchor="middle" font-size="13" font-weight="600" fill="#e8e6e1">Furia</text>
+<text x="110" y="172" text-anchor="middle" font-size="11" fill="#bdb9b0">abilità F · LB+Y</text>
+<rect x="154" y="122" width="50" height="18" rx="9" fill="#15171c" stroke="#e8a24a"/>
+<text x="179" y="135" text-anchor="middle" font-size="10" fill="#e8a24a">3 punti</text>
+<rect x="228" y="134" width="164" height="52" rx="8" fill="#23262e" stroke="#4caf7a" stroke-width="2"/>
+<text x="310" y="154" text-anchor="middle" font-size="13" font-weight="600" fill="#e8e6e1">Sete di battaglia</text>
+<text x="310" y="172" text-anchor="middle" font-size="11" fill="#bdb9b0">+10 % danno</text>
+<rect x="354" y="122" width="50" height="18" rx="9" fill="#15171c" stroke="#4caf7a"/>
+<text x="379" y="135" text-anchor="middle" font-size="10" fill="#4caf7a">3 punti</text>
+<rect x="428" y="134" width="164" height="52" rx="8" fill="#23262e" stroke="#4caf7a" stroke-width="2"/>
+<text x="510" y="154" text-anchor="middle" font-size="13" font-weight="600" fill="#e8e6e1">Cicatrici</text>
+<text x="510" y="172" text-anchor="middle" font-size="11" fill="#bdb9b0">+20 vita</text>
+<rect x="554" y="122" width="50" height="18" rx="9" fill="#15171c" stroke="#4caf7a"/>
+<text x="579" y="135" text-anchor="middle" font-size="10" fill="#4caf7a">2 punti</text>
+</svg><figcaption>4 nodi, 8 punti. I punti delle run fatte col Berserkr vanno a questo albero.</figcaption></figure>
+<div><p><b>L'idea:</b> il guerriero che lascia lo scudo. Più danno, meno difesa, colpi larghi che spingono via: dove il Guerriero protegge, il Berserkr apre la strada.</p>
+<p><b>Arma e armatura base:</b> spada di ferro, armatura di cuoio e bracciali di ferro. Niente scudo, quindi niente parata.</p><ul>
+<li><b>Fendente devastante</b> (R): un colpo a mezzo giro davanti a sé, fino a 2,4 m, che fa il doppio del danno e spinge via di 1,5 m. Ricarica 8 s, 35 di stamina.</li>
+<li><b>Furia</b> (F): per 8 secondi fa il 50 % di danno in più, ma prende 2 di danno in più a colpo. Ricarica 20 s, 20 di stamina.</li></ul></div></div>
+
+<h2>Arciere</h2>
+<div class="g"><figure><svg viewBox="0 0 620 420" role="img" aria-label="Albero dell&#x27;Arciere">
+<rect width="620" height="420" fill="#1a1d23" rx="6"/>
+<line x1="310" y1="76" x2="110" y2="124" stroke="#5a6070" stroke-width="2"/>
+<line x1="310" y1="76" x2="310" y2="124" stroke="#5a6070" stroke-width="2"/>
+<line x1="310" y1="76" x2="510" y2="124" stroke="#5a6070" stroke-width="2"/>
+<line x1="110" y1="176" x2="110" y2="229" stroke="#5a6070" stroke-width="2"/>
+<line x1="510" y1="176" x2="510" y2="334" stroke="#5a6070" stroke-width="2"/>
+<line x1="310" y1="176" x2="410" y2="234" stroke="#5a6070" stroke-width="2"/>
+<line x1="510" y1="176" x2="410" y2="234" stroke="#5a6070" stroke-width="2"/>
+<rect x="228" y="24" width="164" height="52" rx="8" fill="#e8a24a" stroke="#e8a24a" stroke-width="3" stroke-width="2"/>
+<text x="310" y="44" text-anchor="middle" font-size="13" font-weight="600" fill="#15171c">Freccia di fuoco</text>
+<text x="310" y="62" text-anchor="middle" font-size="11" fill="#2a2d35">abilità R · LB+X</text>
+<rect x="354" y="12" width="50" height="18" rx="9" fill="#15171c" stroke="#e8a24a"/>
+<text x="379" y="25" text-anchor="middle" font-size="10" fill="#e8a24a">già tuo</text>
+<rect x="28" y="124" width="164" height="52" rx="8" fill="#23262e" stroke="#4caf7a" stroke-width="2"/>
+<text x="110" y="144" text-anchor="middle" font-size="13" font-weight="600" fill="#e8e6e1">Vigore</text>
+<text x="110" y="162" text-anchor="middle" font-size="11" fill="#bdb9b0">+15 vita</text>
+<rect x="154" y="112" width="50" height="18" rx="9" fill="#15171c" stroke="#4caf7a"/>
+<text x="179" y="125" text-anchor="middle" font-size="10" fill="#4caf7a">2 punti</text>
+<rect x="228" y="124" width="164" height="52" rx="8" fill="#23262e" stroke="#e8a24a" stroke-width="2"/>
+<text x="310" y="144" text-anchor="middle" font-size="13" font-weight="600" fill="#e8e6e1">Freccia di ghiaccio</text>
+<text x="310" y="162" text-anchor="middle" font-size="11" fill="#bdb9b0">abilità F · LB+Y</text>
+<rect x="354" y="112" width="50" height="18" rx="9" fill="#15171c" stroke="#e8a24a"/>
+<text x="379" y="125" text-anchor="middle" font-size="10" fill="#e8a24a">3 punti</text>
+<rect x="428" y="124" width="164" height="52" rx="8" fill="#23262e" stroke="#4caf7a" stroke-width="2"/>
+<text x="510" y="144" text-anchor="middle" font-size="13" font-weight="600" fill="#e8e6e1">Occhio fermo</text>
+<text x="510" y="162" text-anchor="middle" font-size="11" fill="#bdb9b0">+10 % danno</text>
+<rect x="554" y="112" width="50" height="18" rx="9" fill="#15171c" stroke="#4caf7a"/>
+<text x="579" y="125" text-anchor="middle" font-size="10" fill="#4caf7a">3 punti</text>
+<rect x="28" y="229" width="164" height="52" rx="8" fill="#23262e" stroke="#4caf7a" stroke-width="2"/>
+<text x="110" y="249" text-anchor="middle" font-size="13" font-weight="600" fill="#e8e6e1">Cuoio conciato</text>
+<text x="110" y="267" text-anchor="middle" font-size="11" fill="#bdb9b0">+1 riduzione del danno</text>
+<rect x="154" y="217" width="50" height="18" rx="9" fill="#15171c" stroke="#4caf7a"/>
+<text x="179" y="230" text-anchor="middle" font-size="10" fill="#4caf7a">3 punti</text>
+<rect x="428" y="334" width="164" height="52" rx="8" fill="#23262e" stroke="#4caf7a" stroke-width="2"/>
+<text x="510" y="354" text-anchor="middle" font-size="13" font-weight="600" fill="#e8e6e1">Occhio del falco</text>
+<text x="510" y="372" text-anchor="middle" font-size="11" fill="#bdb9b0">+10 % danno</text>
+<rect x="554" y="322" width="50" height="18" rx="9" fill="#15171c" stroke="#4caf7a"/>
+<text x="579" y="335" text-anchor="middle" font-size="10" fill="#4caf7a">4 punti</text>
+<rect x="328" y="234" width="164" height="52" rx="8" fill="#23262e" stroke="#b07ad0" stroke-width="2"/>
+<text x="410" y="254" text-anchor="middle" font-size="13" font-weight="600" fill="#e8e6e1">Cacciatore</text>
+<text x="410" y="272" text-anchor="middle" font-size="11" fill="#bdb9b0">sblocca la sottoclasse</text>
+<rect x="454" y="222" width="50" height="18" rx="9" fill="#15171c" stroke="#b07ad0"/>
+<text x="479" y="235" text-anchor="middle" font-size="10" fill="#b07ad0">12 punti</text>
+</svg><figcaption>7 nodi, 27 punti in tutto. Per la sottoclasse servono la Freccia di ghiaccio e l'Occhio fermo: 3 + 3 + 12 = <b>18 punti</b>.</figcaption></figure>
+<div><h3>Come cresce</h3><ul>
+<li><b>Freccia di fuoco</b> c'è da subito.</li>
+<li><b>Freccia di ghiaccio</b> (3 punti): la seconda abilità.</li>
+<li>A sinistra la <b>resistenza</b>, più leggera del guerriero (+15 vita, +1 riduzione del danno): l'arciere sta lontano.</li>
+<li>A destra il <b>danno</b>, due volte +10 %.</li>
+<li><b>Cacciatore</b> (12 punti): la sottoclasse, sotto.</li>
+<li>Arma e armatura base: arco corto, armatura di cuoio.</li></ul></div></div>
+
+<h3>Sottoclasse · Cacciatore</h3>
+<div class="g"><figure><svg viewBox="0 0 620 210" role="img" aria-label="Albero del Cacciatore">
+<rect width="620" height="210" fill="#1a1d23" rx="6"/>
+<line x1="310" y1="76" x2="110" y2="134" stroke="#5a6070" stroke-width="2"/>
+<line x1="310" y1="76" x2="310" y2="134" stroke="#5a6070" stroke-width="2"/>
+<line x1="310" y1="76" x2="510" y2="134" stroke="#5a6070" stroke-width="2"/>
+<rect x="228" y="24" width="164" height="52" rx="8" fill="#e8a24a" stroke="#e8a24a" stroke-width="3" stroke-width="2"/>
+<text x="310" y="44" text-anchor="middle" font-size="13" font-weight="600" fill="#15171c">Tiro mirato</text>
+<text x="310" y="62" text-anchor="middle" font-size="11" fill="#2a2d35">abilità R · LB+X</text>
+<rect x="354" y="12" width="50" height="18" rx="9" fill="#15171c" stroke="#e8a24a"/>
+<text x="379" y="25" text-anchor="middle" font-size="10" fill="#e8a24a">già tuo</text>
+<rect x="28" y="134" width="164" height="52" rx="8" fill="#23262e" stroke="#e8a24a" stroke-width="2"/>
+<text x="110" y="154" text-anchor="middle" font-size="13" font-weight="600" fill="#e8e6e1">Respiro del cacciatore</text>
+<text x="110" y="172" text-anchor="middle" font-size="11" fill="#bdb9b0">abilità F · LB+Y</text>
+<rect x="154" y="122" width="50" height="18" rx="9" fill="#15171c" stroke="#e8a24a"/>
+<text x="179" y="135" text-anchor="middle" font-size="10" fill="#e8a24a">3 punti</text>
+<rect x="228" y="134" width="164" height="52" rx="8" fill="#23262e" stroke="#4caf7a" stroke-width="2"/>
+<text x="310" y="154" text-anchor="middle" font-size="13" font-weight="600" fill="#e8e6e1">Mano ferma</text>
+<text x="310" y="172" text-anchor="middle" font-size="11" fill="#bdb9b0">+10 % danno</text>
+<rect x="354" y="122" width="50" height="18" rx="9" fill="#15171c" stroke="#4caf7a"/>
+<text x="379" y="135" text-anchor="middle" font-size="10" fill="#4caf7a">3 punti</text>
+<rect x="428" y="134" width="164" height="52" rx="8" fill="#23262e" stroke="#4caf7a" stroke-width="2"/>
+<text x="510" y="154" text-anchor="middle" font-size="13" font-weight="600" fill="#e8e6e1">Passo leggero</text>
+<text x="510" y="172" text-anchor="middle" font-size="11" fill="#bdb9b0">+15 vita</text>
+<rect x="554" y="122" width="50" height="18" rx="9" fill="#15171c" stroke="#4caf7a"/>
+<text x="579" y="135" text-anchor="middle" font-size="10" fill="#4caf7a">2 punti</text>
+</svg><figcaption>4 nodi, 8 punti.</figcaption></figure>
+<div><p><b>L'idea:</b> l'arciere che lascia fuoco e ghiaccio per il tiro preciso. Meno controllo dei nemici, più danno su uno solo; se la cava anche da solo.</p>
+<p><b>Arma e armatura base:</b> arco corto, armatura di cuoio e stivali di cuoio.</p><ul>
+<li><b>Tiro mirato</b> (R): si incocca come le frecce speciali; la freccia fa due volte e mezzo il danno e spinge indietro. Ricarica 10 s, 40 di stamina.</li>
+<li><b>Respiro del cacciatore</b> (F): rende 20 di vita e per 6 secondi il danno sale di un terzo. Ricarica 18 s, 25 di stamina.</li></ul></div></div>
+
+<h2>Quanti punti dà una run</h2>
+<table><tr><th>Che cosa</th><th>Punti</th></tr>
+<tr><td>Ogni piano nuovo raggiunto (dal 1 al 2, dal 2 al 3…)</td><td>1</td></tr>
+<tr><td>Ogni 10 nemici abbattuti (da te o dai compagni vicini)</td><td>1</td></tr>
+<tr><td>Il boss dell'ultimo piano</td><td>5</td></tr>
+<tr><td>Uscire vivi (estrazione o uscita), se la run ha già dato almeno 1 punto</td><td>+2</td></tr>
+<tr><td>Morire (anche divorati dal reset)</td><td>la metà, senza il +2 (come hai deciso)</td></tr></table>
+<table><tr><th>Esempio</th><th>Punti</th></tr>
+<tr><td>Piani 1 e 2, 15 nemici, esci</td><td>4</td></tr>
+<tr><td>Piani 1 e 2, 15 nemici, muori</td><td>1</td></tr>
+<tr><td>Fino al piano 4, 35 nemici, esci</td><td>8</td></tr>
+<tr><td>Fino al piano 4, 35 nemici, muori</td><td>3</td></tr>
+<tr><td>Fino al piano 7, 60 nemici, esci</td><td>14</td></tr>
+<tr><td>Tutto il dungeon col boss</td><td>25</td></tr></table>
+<p class="nota">Entrare e uscire subito dal piano 1 non dà niente: il +2 dell'uscita arriva solo se si è fatto qualcosa.</p>
+
+<h2>In quante run si sblocca la sottoclasse</h2>
+<table><tr><th>Chi gioca</th><th>Punti a run</th><th>Sottoclasse (18)</th><th>Albero intero (27)</th></tr>
+<tr><td>Chi comincia: una uscita e una morte, alternate</td><td>4 e 1</td><td><b>7 run</b></td><td>11 run</td></tr>
+<tr><td>Prudente: esce sempre presto</td><td>4</td><td><b>5 run</b></td><td>7 run</td></tr>
+<tr><td>Regolare: arriva al piano 4</td><td>8</td><td><b>3 run</b></td><td>4 run</td></tr>
+<tr><td>Esperto: arriva al piano 7</td><td>14</td><td><b>2 run</b></td><td>2 run</td></tr>
+<tr><td>Tutto il dungeon</td><td>25</td><td><b>1 run</b></td><td>2 run</td></tr></table>
+<p class="nota">I nemici per piano sono una stima (circa 10). I personaggi di oggi portano 1 punto per ogni livello oltre il primo, come hai deciso: al più 9, non bastano per la sottoclasse.</p>
+
+<h2>Le domande per te</h2>
+<table class="q"><tr><th>#</th><th>Domanda</th><th>La mia proposta</th></tr>
+<tr><td>D1</td><td>Quale abilità è già sbloccata all'inizio?</td><td>Guerriero: <b>Turbine</b> (serve anche da soli). Arciere: <b>Freccia di fuoco</b></td></tr>
+<tr><td>D2</td><td>La sottoclasse del Guerriero: <b>Berserkr</b> (attacco, senza scudo) o <b>Sentinella</b> (ancora più difesa)?</td><td><b>Berserkr</b>: è diverso dal Guerriero, che già protegge</td></tr>
+<tr><td>D3</td><td>La sottoclasse dell'Arciere: <b>Cacciatore</b> con l'arco o <b>Balestriere</b> con una balestra nuova (modello, animazione e ricarica nuovi)?</td><td><b>Cacciatore</b>: non serve niente di nuovo oltre ai gesti</td></tr>
+<tr><td>D4</td><td>Il ritmo: la sottoclasse in <b>5-7 run</b> per chi comincia?</td><td><b>Sì</b>; si ritocca giocando</td></tr>
+<tr><td>D5</td><td>I potenziamenti della classe madre valgono anche con la sottoclasse?</td><td><b>No</b>: ogni classe ha il suo albero; quello della sottoclasse si completa in 1-2 run</td></tr></table>
+</body></html>

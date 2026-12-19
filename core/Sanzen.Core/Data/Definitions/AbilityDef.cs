@@ -55,6 +55,28 @@ public sealed record AbilityDef(AbilityId Id, TargetingDef Targeting, double Coo
     public string? Gesture { get; init; }
 
     /// <summary>
+    /// Il balzo (SNZ-374, la forma <c>ally</c>): quanti secondi dopo l'inizio il corpo si stacca da terra, l'istante in cui il gesto si stacca
+    /// (<c>leap_guard</c> a 0,2 s, <c>asset/ELENCO.md</c>). Fino a lì si resta dove si è; il volo dura <see cref="FlightSeconds"/> e l'arrivo cade alla
+    /// fine di <see cref="DurationSeconds"/>, quando il gesto tocca terra. 0 se si stacca subito; minore della durata.
+    /// </summary>
+    public double LiftSeconds { get; init; }
+
+    /// <summary>Il balzo (SNZ-374): quanto dura il volo, da quando si stacca (<see cref="LiftSeconds"/>) all'arrivo.</summary>
+    public double FlightSeconds => DurationSeconds - LiftSeconds;
+
+    /// <summary>
+    /// L'effetto a cubetti che parte col gesto, sul corpo di chi la usa (SNZ-374): il nome di un file di <c>asset/effetti</c>, come la scia del turbine
+    /// (<c>abilita_turbine</c>); <c>null</c> se non ne ha uno.
+    /// </summary>
+    public string? GestureEffect { get; init; }
+
+    /// <summary>
+    /// Il balzo (SNZ-374): l'effetto a cubetti che parte all'arrivo, nel mondo, dove tocca terra (<c>abilita_onda</c>); <c>null</c> se non ne ha uno.
+    /// Solo con la forma <c>ally</c>.
+    /// </summary>
+    public string? LandingEffect { get; init; }
+
+    /// <summary>
     /// Una freccia da incoccare (SNZ-301, docs/ABILITA_CLASSE.md §6): il comando del suo posto non la usa ma la mette sull'arco
     /// (<see cref="Rules.Combat.ArrowNock"/>), e parte col tiro seguente al posto dell'attacco base, per un tiro solo (la persona, 18/12, D3). La ricarica
     /// e la stamina partono col tiro. Solo con la forma <c>projectile</c>.
@@ -123,6 +145,7 @@ public sealed record AbilityDef(AbilityId Id, TargetingDef Targeting, double Coo
             scope.Report("gesture", ContentErrorCodes.InvalidValue, "il gesto vuoto: manca il nome dell'animazione");
         }
 
+        ValidateLooks(scope);
         if (Effects.Count == 0)
         {
             scope.Report("effects", ContentErrorCodes.OutOfRange, "[] : serve almeno un effetto");
@@ -192,6 +215,33 @@ public sealed record AbilityDef(AbilityId Id, TargetingDef Targeting, double Coo
             }
 
             previous = pulse;
+        }
+    }
+
+    // Il distacco del balzo e gli effetti a cubetti (SNZ-374).
+    private void ValidateLooks(ValidationScope scope)
+    {
+        if (LiftSeconds != 0 && !Targeting.IsLeap)
+        {
+            scope.Report("liftSeconds", ContentErrorCodes.InvalidValue, "si stacca da terra solo il balzo: vuole la forma ally");
+        }
+        else if (!(LiftSeconds >= 0 && LiftSeconds < DurationSeconds) && Targeting.IsLeap && DurationSeconds > 0)
+        {
+            scope.Report("liftSeconds", ContentErrorCodes.OutOfRange, $"{Format(LiftSeconds)} ∉ [0, {Format(DurationSeconds)}): si stacca prima di arrivare");
+        }
+
+        if (GestureEffect is { } gesture && string.IsNullOrWhiteSpace(gesture))
+        {
+            scope.Report("gestureEffect", ContentErrorCodes.InvalidValue, "l'effetto vuoto: manca il nome del file");
+        }
+
+        if (LandingEffect is { } landing && string.IsNullOrWhiteSpace(landing))
+        {
+            scope.Report("landingEffect", ContentErrorCodes.InvalidValue, "l'effetto vuoto: manca il nome del file");
+        }
+        else if (LandingEffect is not null && !Targeting.IsLeap)
+        {
+            scope.Report("landingEffect", ContentErrorCodes.InvalidValue, "arriva da qualche parte solo il balzo: vuole la forma ally");
         }
     }
 

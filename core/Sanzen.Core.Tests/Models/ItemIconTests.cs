@@ -155,6 +155,42 @@ public class ItemIconTests
         });
     }
 
+    [Theory]
+    [InlineData("icona_whirlwind", "whirlwind.png")]
+    [InlineData("icona_stato_burn", "stato_burn.png")]
+    public void AbilityFileName_DropsThePrefix(string model, string expected)
+    {
+        Assert.Equal(expected, ItemIcons.AbilityFileName(model));
+    }
+
+    [Fact]
+    public void RealData_EveryAbilityIconModelHasItsIcon_AsTheCommandWouldWriteItNow()
+    {
+        var models = Directory.EnumerateFiles(RepositoryPaths.Models, ItemIcons.AbilityPrefix + "*" + ItemIcons.ModelExtension)
+            .Select(Path.GetFileNameWithoutExtension).OfType<string>().Order(StringComparer.Ordinal).ToList();
+        var icons = Path.Combine(RepositoryPaths.Root, "gioco", ItemIcons.AbilityFolder);
+
+        Assert.NotEmpty(models);
+        Assert.All(models, model =>
+        {
+            var path = Path.Combine(icons, ItemIcons.AbilityFileName(model));
+            Assert.True(File.Exists(path), $"{model}: manca {path} (strumenti/icone)");
+            var icon = RgbaImage.FromPng(File.ReadAllBytes(path));
+            Assert.NotNull(icon);
+            Assert.Equal((model, 64, 64), (model, icon.Width, icon.Height));
+            var result = ItemIcons.RenderModel(model, 1, 1, name =>
+            {
+                var file = Path.Combine(RepositoryPaths.Models, name);
+                return File.Exists(file) ? File.ReadAllBytes(file) : null;
+            });
+            Assert.True(result.IsSuccess, string.Join("\n", result.Errors));
+            Assert.True(icon.SamePixels(result.Value), $"{model}: l'icona non è quella che scrive strumenti/icone adesso");
+        });
+        Assert.Equal(
+            models.Select(ItemIcons.AbilityFileName).Order(StringComparer.Ordinal),
+            Directory.EnumerateFiles(icons, "*.png").Select(Path.GetFileName).Order(StringComparer.Ordinal));
+    }
+
     // Gli oggetti del gioco come li legge strumenti/icone: dalle definizioni, coi registri.
     private static IReadOnlyList<ItemIconSource> GameItems()
     {

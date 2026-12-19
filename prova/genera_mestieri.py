@@ -543,7 +543,8 @@ def calderone():
     m.sc('bolla_1', -3, 15, -2, 3, 1, 3, 'brodo', (0, 20, 0))
     m.sc('bolla_2', 2, 15, 1, 2, 1, 2, 'brodo', (0, -15, 0))
     m.sc('mestolo', 3, 12, -1, 1, 13, 1, 'legno', (0, 0, -20))
-    m.socket('socket_luce', (0, 20, 0))
+    # SNZ-378: niente socket_luce. La luce verde è il pezzo luce_verde dei luoghi, e un locator fa del calderone una scena a sé invece
+    # di una mesh (PieceLook): il lavoro a mano non ne prende la copia, e il mestolo e il brodo restano lì mentre si mescola.
     return m
 
 

@@ -11,13 +11,12 @@ public readonly record struct ShelterThread(Vector2 From, Vector2 To, Vector2 Ab
 
 /// <summary>
 /// Disegna i segni di <see cref="ShelterMarks"/> coi colori e le misure del tema «Forgia», tipo «ShelterPainter» (SNZ-300, docs/ABILITA_CLASSE.md §2.5):
-/// il filo di luce dorata fra chi protegge e il compagno protetto, uno scudo pieno sopra il compagno e, solo per il guerriero, lo scudo vuoto sopra il
-/// compagno che il balzo sceglierebbe adesso. Niente testo.
+/// uno scudo pieno sopra il compagno protetto e, solo per il guerriero, lo scudo vuoto sopra il compagno che il balzo sceglierebbe adesso. Niente testo.
+/// Il filo di luce dorata fra chi protegge e il compagno è nel mondo, a cubetti (SNZ-374, <see cref="Sanzen.World.AbilityLooks"/>).
 /// </summary>
 public partial class ShelterPainter : Control
 {
     private static readonly StringName ThemeType = nameof(ShelterPainter);
-    private static readonly StringName ThreadName = "thread";
     private static readonly StringName ShieldName = "shield";
     private static readonly StringName DarkName = "dark";
     private static readonly StringName PreviewName = "preview";
@@ -48,8 +47,6 @@ public partial class ShelterPainter : Control
             for (var index = 0; index < threads.Count; index++)
             {
                 var thread = threads[index];
-                DrawLine(thread.From, thread.To, GetThemeColor(DarkName, ThemeType), width + 2f, true);
-                DrawLine(thread.From, thread.To, GetThemeColor(ThreadName, ThemeType), width, true);
                 Shield(thread.Above, filled: true, width);
             }
         }

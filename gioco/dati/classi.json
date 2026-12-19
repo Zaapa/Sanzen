@@ -2,15 +2,35 @@
   "entries": [
     { "id": "warrior", "visual": "warrior", "showsWeapon": true, "tags": ["melee"], "basicAttack": "basic_strike", "abilities": ["whirlwind", "guardian_leap"],
       "tree": [
-        { "id": "tough_skin", "cost": 1, "effect": { "type": "modifier", "stat": "max_health", "kind": "add", "value": 10 } },
-        { "id": "leap_drill", "cost": 2, "requires": ["tough_skin"], "effect": { "type": "ability", "ability": "guardian_leap" } } ],
+        { "id": "warrior_leap", "cost": 3, "effect": { "type": "ability", "ability": "guardian_leap" } },
+        { "id": "warrior_tough", "cost": 2, "effect": { "type": "modifier", "stat": "max_health", "kind": "add", "value": 20 } },
+        { "id": "warrior_edge", "cost": 3, "effect": { "type": "modifier", "stat": "damage", "kind": "multiply", "value": 0.1 } },
+        { "id": "warrior_hide", "cost": 3, "requires": ["warrior_tough"], "effect": { "type": "modifier", "stat": "damage_reduction", "kind": "add", "value": 1 } },
+        { "id": "warrior_tough2", "cost": 4, "requires": ["warrior_hide"], "effect": { "type": "modifier", "stat": "max_health", "kind": "add", "value": 20 } },
+        { "id": "warrior_berserker", "cost": 12, "requires": ["warrior_leap", "warrior_edge"], "effect": { "type": "subclass", "class": "berserker" } } ],
       "stamina": { "max": 100, "perSecond": 20 },
       "guard": { "arcDegrees": 120, "reduction": 0.7, "staminaPerBlock": 25, "paceShare": 0.5,
         "parrySeconds": 0.25, "parryRearmSeconds": 0.5, "raiseSeconds": 0.15, "staggerSeconds": 1.2, "riposteSeconds": 1.5, "riposteScale": 1.5 } },
     { "id": "archer", "visual": "archer", "showsWeapon": false, "tags": ["ranged"], "basicAttack": "arrow_shot", "abilities": ["fire_arrow", "frost_arrow"],
       "tree": [
-        { "id": "steady_aim", "cost": 1, "effect": { "type": "modifier", "stat": "damage", "kind": "add", "value": 1 } },
-        { "id": "frost_drill", "cost": 2, "requires": ["steady_aim"], "effect": { "type": "ability", "ability": "frost_arrow" } } ],
+        { "id": "archer_frost", "cost": 3, "effect": { "type": "ability", "ability": "frost_arrow" } },
+        { "id": "archer_vigor", "cost": 2, "effect": { "type": "modifier", "stat": "max_health", "kind": "add", "value": 15 } },
+        { "id": "archer_eye", "cost": 3, "effect": { "type": "modifier", "stat": "damage", "kind": "multiply", "value": 0.1 } },
+        { "id": "archer_leather", "cost": 3, "requires": ["archer_vigor"], "effect": { "type": "modifier", "stat": "damage_reduction", "kind": "add", "value": 1 } },
+        { "id": "archer_eye2", "cost": 4, "requires": ["archer_eye"], "effect": { "type": "modifier", "stat": "damage", "kind": "multiply", "value": 0.1 } },
+        { "id": "archer_hunter", "cost": 12, "requires": ["archer_frost", "archer_eye"], "effect": { "type": "subclass", "class": "hunter" } } ],
+      "stamina": { "max": 100, "perSecond": 20 } },
+    { "id": "berserker", "parent": "warrior", "visual": "warrior", "showsWeapon": true, "tags": ["melee"], "basicAttack": "basic_strike", "abilities": ["cleave", "rage"],
+      "tree": [
+        { "id": "berserker_rage", "cost": 3, "effect": { "type": "ability", "ability": "rage" } },
+        { "id": "berserker_thirst", "cost": 3, "effect": { "type": "modifier", "stat": "damage", "kind": "multiply", "value": 0.1 } },
+        { "id": "berserker_scars", "cost": 2, "effect": { "type": "modifier", "stat": "max_health", "kind": "add", "value": 20 } } ],
+      "stamina": { "max": 100, "perSecond": 20 } },
+    { "id": "hunter", "parent": "archer", "visual": "archer", "showsWeapon": false, "tags": ["ranged"], "basicAttack": "arrow_shot", "abilities": ["aimed_shot", "hunter_breath"],
+      "tree": [
+        { "id": "hunter_breath", "cost": 3, "effect": { "type": "ability", "ability": "hunter_breath" } },
+        { "id": "hunter_hand", "cost": 3, "effect": { "type": "modifier", "stat": "damage", "kind": "multiply", "value": 0.1 } },
+        { "id": "hunter_stride", "cost": 2, "effect": { "type": "modifier", "stat": "max_health", "kind": "add", "value": 15 } } ],
       "stamina": { "max": 100, "perSecond": 20 } }
   ]
 }

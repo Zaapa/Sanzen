@@ -15,7 +15,7 @@ e ghiaccio lo congela per x secondi».
 |---|---|---|
 | Attacco del guerriero | `basic_strike`: arco di 100° a 1,8 m, ricarica 0,5 s, 20 di stamina; tenendo premuto un colpo ogni 0,6 s | `abilita.json`, `combat.heldAttackSeconds` (SNZ-221/234) |
 | Scudo e parata | tasto destro o grilletto sinistro: −70 % del danno da davanti (120°), 25 di stamina a colpo, parata perfetta nei primi 0,25 s | `classi.json` `guard` (SNZ-190) |
-| Aggancio | tenendo l'attacco il guerriero si aggancia al nemico davanti entro 7 m | `combat.lockOn*` (SNZ-267) |
+| Colpo voltato | colpendo il guerriero si volta verso il nemico più vicino davanti entro 3 m; la camera resta libera (l'aggancio di SNZ-267 è tolto) | `combat.strikeTurn*` (SNZ-356) |
 | Tiro con l'arco | tenendo l'attacco si mira e si tende (0,8 s per la carica piena, sotto 0,2 non tira); `arrow_shot` 25 di stamina, ricarica 0,3 s; la carica dà la velocità (26-80 m/s), non il danno | `combat.chargeSeconds`, `proiettili.json` (SNZ-163, SNZ-268) |
 | Stamina | 100, torna di 20 al secondo (non a scudo alzato); finita, gli attacchi partono più piano (×2) finché non torna piena | `classi.json` `stamina`, `combat.spentSlowdown` (SNZ-246) |
 | Nemici | cervello `chaser`: pattuglia, udito, allerta, inseguimento, rinuncia, rancore verso chi colpisce (`grudgeSeconds`), giro attorno al bersaglio, ritirata da feriti | `specie.json` `senses`, `tactics` (SNZ-21, SNZ-223, SNZ-239) |
@@ -172,7 +172,6 @@ All'atterraggio ogni nemico entro 8 m (senza muri in mezzo) è **provocato per 5
   come per `melee_arc` (lo strato `camera`).
 - Lo scatto lo interrompe (i colpi che restano non partono). Con lo scudo alzato, premere l'abilità lo abbassa e
   gira.
-- Con l'aggancio attivo (SNZ-267) l'aggancio resta; il turbine colpisce comunque tutto attorno.
 - Al livello 1: 2 colpi da 5 (4,5 arrotondato) = 10 per nemico; un goblin (30) ne vuole tre, ma tre goblin insieme
   prendono 10 ciascuno.
 
@@ -247,7 +246,7 @@ sotto il fiocco ci sono da 1 a 3 puntini.
 
 ## 7. L'HUD
 
-- **Due icone delle abilità** accanto alla barra della stamina, col simbolo del tasto (`ControlScheme.Glyph`: R e F,
+- **Due icone delle abilità** in una riga subito sopra la barra della vita e della stamina, allineata a sinistra con lei (SNZ-379), col simbolo del tasto (`ControlScheme.Glyph`: R e F,
   o LB+X e LB+Y). In ricarica: l'icona si scurisce dal basso e mostra i secondi che mancano. Non usabile (stamina
   finita, nessun compagno per il balzo con la regola di D2 spenta): grigia.
 - **Freccia incoccata**: l'icona ha il bordo acceso del suo colore (arancio o azzurro).
@@ -283,6 +282,10 @@ sotto il fiocco ci sono da 1 a 3 puntini.
   "cooldownSeconds": 12, "staminaCost": 40, "nocks": true,
   "effects": [ { "type": "damage", "scale": 0.8 }, { "type": "freeze", "seconds": 3 } ] }
 ```
+
+Nel gioco (SNZ-374) il balzo segue la sua clip `leap_guard`: `"liftSeconds": 0.2, "durationSeconds": 0.7, "pulses": [0.7]` (a terra
+finché la clip si stacca, 0,5 s di volo, l'arrivo quando tocca terra); gli effetti a cubetti li nominano `gestureEffect` (`abilita_turbine` sul
+turbine) e `landingEffect` (`abilita_onda` sul balzo).
 
 **`proiettili.json`** — `fire_arrow` e `frost_arrow`, uguali ad `arrow` tranne `visual`.
 

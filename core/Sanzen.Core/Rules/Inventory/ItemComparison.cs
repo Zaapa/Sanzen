@@ -28,7 +28,7 @@ public sealed record StatComparison(ComparedStat Stat, int Value, int? Worn)
 /// <summary>
 /// I valori di un oggetto confrontati con ciò che si indossa (SNZ-216), per la schermata della lavorazione: un'arma col danno del pezzo
 /// indossato nel suo posto, un'armatura con la difesa del pezzo nel suo posto (SNZ-209: l'elmo con l'elmo); una pozione dice la sua cura,
-/// che non si indossa. Un materiale niente. Ogni valore è col bonus del grado (SNZ-272): quello dell'oggetto, <paramref name="grade"/>, e quello del
+/// che non si indossa. Un materiale niente. Ogni valore è col bonus del grado (SNZ-272; la cura, SNZ-282): quello dell'oggetto, <paramref name="grade"/>, e quello del
 /// pezzo indossato.
 /// </summary>
 public static class ItemComparison
@@ -45,7 +45,7 @@ public static class ItemComparison
         {
             ItemKind.Weapon => [new StatComparison(ComparedStat.Damage, grades.Damage(item, grade), Worn(item.Slot ?? EquipmentSlot.Weapon, grades.Damage))],
             ItemKind.Armor => [new StatComparison(ComparedStat.Defense, grades.DamageReduction(item, grade), Worn(item.Slot ?? EquipmentSlot.Chest, grades.DamageReduction))],
-            ItemKind.Potion when item.Heal > 0 => [new StatComparison(ComparedStat.Heal, item.Heal, null)],
+            ItemKind.Potion when item.Heal > 0 => [new StatComparison(ComparedStat.Heal, grades.PotionHeal(item.Heal, grade), null)],
             _ => [],
         };
     }

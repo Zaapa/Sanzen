@@ -15,7 +15,7 @@ public static partial class ModuleBoundaries
 
     private static readonly HashSet<string> FunctionAreas = new(StringComparer.Ordinal)
     {
-        "Combat", "Ai", "Characters", "Crafting", "Economy", "Building", "World", "Dungeon", "Death", "Evolution", "Toasts",
+        "Combat", "Ai", "Characters", "Crafting", "Economy", "Building", "World", "Dungeon", "Death", "Evolution", "Toasts", "Dialogue", "Guild",
     };
 
     /// <summary>Controlla un file: <paramref name="relativePath"/> è relativo a <c>core/Sanzen.Core</c>.</summary>

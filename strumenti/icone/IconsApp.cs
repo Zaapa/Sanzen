@@ -8,7 +8,9 @@ namespace Sanzen.Icone;
 /// Il programma <c>strumenti/icone</c> (SNZ-199, ARCHITETTURA §7.4, «Le icone degli oggetti»): per ogni voce di
 /// <c>gioco/dati/oggetti.json</c> scrive <c>gioco/asset/icone/&lt;id&gt;.png</c>, solo se i pixel cambiano, e toglie le
 /// icone di oggetti che non ci sono più; poi mette tutte le icone su un foglio da guardare, su un fondo scuro e su
-/// uno medio. Una riga per oggetto; un oggetto senza modello è un avviso, un modello che non si legge un errore.
+/// uno medio. Una riga per oggetto; un oggetto senza modello è un avviso, un modello che non si legge un errore. Lo stesso per
+/// le icone delle abilità e degli stati (SNZ-303): ogni <c>icona_&lt;nome&gt;.bbmodel</c> dei modelli è
+/// <c>gioco/asset/icone/abilita/&lt;nome&gt;.png</c>, di una cella, e anche quella cartella è tutta del comando.
 /// </summary>
 public static class IconsApp
 {
@@ -74,18 +76,32 @@ public static class IconsApp
             }
 
             icons.Add(result.Value);
-            var path = Path.Combine(iconsFolder, ItemIcons.FileName(item.Id));
-            var same = ReadIfThere(path) is { } old && RgbaImage.FromPng(old) is { } before && before.SamePixels(result.Value);
-            if (!same)
-            {
-                File.WriteAllBytes(path, result.Value.ToPng());
-            }
+            var same = !WriteIfChanged(Path.Combine(iconsFolder, ItemIcons.FileName(item.Id)), result.Value);
 
             var model = item.Model is null ? "avviso: senza modello, icona di ripiego" : $"da {item.Model}.bbmodel";
             output.WriteLine($"{item.Id}: {item.CellsWide} × {item.CellsHigh}, {model}{(same ? string.Empty : ", scritta")}");
         }
 
-        RemoveOthers(iconsFolder, items, output);
+        RemoveOthers(iconsFolder, items.Select(item => ItemIcons.FileName(item.Id)), "l'oggetto non c'è più", output);
+        var abilities = AbilityModels(modelsFolder);
+        var abilityFolder = Path.Combine(gameFolder, ItemIcons.AbilityFolder);
+        Directory.CreateDirectory(abilityFolder);
+        foreach (var model in abilities)
+        {
+            var result = ItemIcons.RenderModel(model, 1, 1, name => ReadIfThere(Path.Combine(modelsFolder, name)));
+            if (!result.IsSuccess)
+            {
+                output.WriteLine($"{model}{ItemIcons.ModelExtension}: {string.Join("; ", result.Errors)}");
+                problems++;
+                continue;
+            }
+
+            icons.Add(result.Value);
+            var written = WriteIfChanged(Path.Combine(abilityFolder, ItemIcons.AbilityFileName(model)), result.Value);
+            output.WriteLine($"abilita/{ItemIcons.AbilityFileName(model)}: da {model}{ItemIcons.ModelExtension}{(written ? ", scritta" : string.Empty)}");
+        }
+
+        RemoveOthers(abilityFolder, abilities.Select(ItemIcons.AbilityFileName), "il modello icona_ non c'è più", output);
         Directory.CreateDirectory(sheetFolder);
         if (icons.Count > 0)
         {
@@ -93,21 +109,38 @@ public static class IconsApp
             output.WriteLine($"foglio: {Path.Combine(sheetFolder, SheetName)}");
         }
 
-        output.WriteLine($"icone: {items.Count} oggetti, {(problems == 0 ? "nessun problema" : $"problemi: {problems}")}");
+        output.WriteLine($"icone: {items.Count} oggetti, {abilities.Count} abilità e stati, {(problems == 0 ? "nessun problema" : $"problemi: {problems}")}");
         return problems == 0 ? 0 : Problems;
     }
 
-    // La cartella è tutta del comando: un'icona di un oggetto tolto se ne va, col suo .import.
-    private static void RemoveOthers(string iconsFolder, IReadOnlyList<ItemIconSource> items, TextWriter output)
+    /// <summary>I modelli delle icone delle abilità e degli stati: i <c>icona_*.bbmodel</c> della cartella, senza estensione, in ordine.</summary>
+    public static IReadOnlyList<string> AbilityModels(string modelsFolder) =>
+        [.. Directory.EnumerateFiles(modelsFolder, ItemIcons.AbilityPrefix + "*" + ItemIcons.ModelExtension)
+            .Select(Path.GetFileNameWithoutExtension).OfType<string>().Order(StringComparer.Ordinal)];
+
+    // Riscrive il PNG solo se i pixel cambiano; dice se l'ha scritto.
+    private static bool WriteIfChanged(string path, RgbaImage icon)
     {
-        var wanted = items.Select(item => ItemIcons.FileName(item.Id)).ToHashSet(StringComparer.Ordinal);
-        foreach (var path in Directory.EnumerateFiles(iconsFolder, "*.png").Order(StringComparer.Ordinal))
+        if (ReadIfThere(path) is { } old && RgbaImage.FromPng(old) is { } before && before.SamePixels(icon))
         {
-            if (!wanted.Contains(Path.GetFileName(path)))
+            return false;
+        }
+
+        File.WriteAllBytes(path, icon.ToPng());
+        return true;
+    }
+
+    // La cartella è tutta del comando: un'icona che non si vuole più se ne va, col suo .import.
+    private static void RemoveOthers(string folder, IEnumerable<string> wanted, string why, TextWriter output)
+    {
+        var keep = wanted.ToHashSet(StringComparer.Ordinal);
+        foreach (var path in Directory.EnumerateFiles(folder, "*.png").Order(StringComparer.Ordinal))
+        {
+            if (!keep.Contains(Path.GetFileName(path)))
             {
                 File.Delete(path);
                 File.Delete(path + ".import");
-                output.WriteLine($"{Path.GetFileName(path)}: tolta, l'oggetto non c'è più");
+                output.WriteLine($"{Path.GetFileName(path)}: tolta, {why}");
             }
         }
     }

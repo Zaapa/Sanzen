@@ -274,7 +274,9 @@ public partial class Main : Node3D
             simulation.Content,
             structure => Crafting?.Open(structure),
             plot => Building?.Open(plot),
-            Gathering);
+            Gathering,
+            talk: npc => Dialogue?.Open(npc) == true,
+            openQuests: () => QuestBoard?.Open());
         GD.Print($"[vestiti] {Wardrobe.Tints.Count} materiali tinti pronti in {Time.GetTicksMsec() - began} ms");
         Session.Relay = Simulation.Content.Parameters.Relay;
         if (ServerOptions.IsRequested(OS.GetCmdlineUserArgs()))
@@ -400,10 +402,15 @@ public partial class Main : Node3D
             _match?.DungeonMap?.Load(campaign);
         }
 
-        var progression = simulation.State.Progression;
         foreach (var character in campaign.Characters)
         {
-            progression.Track(character.CharacterId, SavedProgress(character));
+            TrackSaved(simulation, character);
+        }
+
+        if (!_remoteCharacter)
+        {
+            // I diari delle quest (SNZ-367) li tiene chi decide; un client sa il suo dall'ospite.
+            LoadQuests(simulation, campaign);
         }
 
         if (!_remoteCharacter && _match?.Items is { Stores: { } stores } hosted && _storesOf != campaign.CampaignId)
@@ -463,6 +470,8 @@ public partial class Main : Node3D
         });
         ShowCrafting(_carried);
         ShowBuilding(_carried);
+        ShowDialogue(local);
+        ShowQuests();
 
         // Sull'ospite: chi è già dentro sa che c'è anche il suo personaggio.
         _match?.AnnouncePresent();
@@ -632,6 +641,8 @@ public partial class Main : Node3D
         }
 
         var progression = Simulation.State.Progression;
+
+        // SNZ-367: il diario delle quest di ogni personaggio lo scrive chi lo tiene, chi decide; su un client la simulazione non ne ha.
         var current = Campaign with
         {
             Time = TimeNow(Campaign),
@@ -643,9 +654,11 @@ public partial class Main : Node3D
                         Experience = progression.ProgressOf(character.CharacterId).Experience,
                         JobExperience = progression.ProgressOf(character.CharacterId).JobExperience,
                         Classes = ClassBooks.ToSave(progression.ProgressOf(character.CharacterId).Book),
+                        Run = ClassBooks.ToSave(Simulation.State.Runs.Of(character.CharacterId)),
                     }
                     : character)
                 .Select(character => _carried is not null && character.CharacterId == _carriedBy ? _carried.WriteTo(character) with { Location = PlaceNow(character) } : character)
+                .Select(character => Simulation.State.Quests.JournalOf(character.CharacterId) is { } journal ? character with { Quests = QuestDiaries.ToSave(journal) } : character)
                 .ToList(),
             // I depositi (SNZ-216) li scrive chi li tiene, se sono quelli di questa partita.
             StructureStores = !_remoteCharacter && _storesOf == Campaign.CampaignId && _match?.Items?.Stores is { } stores ? StoredItems.ToSave(stores) : Campaign.StructureStores,
@@ -865,11 +878,19 @@ public partial class Main : Node3D
                 };
                 match.DungeonMap = new MatchDungeonMap(match, () => Campaign, campaign => CommitHosted(campaign, false));
                 // SNZ-345: lo sblocco dei nodi dell'albero della classe lo decide chi decide, sulla crescita della simulazione, e salva.
-                match.Classes = new MatchClasses(match, simulation.Content, simulation.State.Progression, () => _carried?.CharacterId, SaveCampaign);
+                match.Classes = new MatchClasses(match, GameEvents, simulation.Content, simulation.State.Progression, () => _carried?.CharacterId, SaveCampaign);
+                // SNZ-347: a fine run, «‹Classe›: +N punti» nel banner in alto, a chi gioca quel personaggio.
+                match.Classes.RunEnded += notice => ClassRunText.Show(testPlay.LevelNotice, notice);
+                // SNZ-367: la bacheca della gilda la decide chi decide, sui diari della simulazione, e salva; la settimana è quella del dungeon.
+                var quests = match.Quests = new MatchQuests(match, simulation, () => _carried?.CharacterId,
+                    id => Campaign?.Characters.FirstOrDefault(character => character.CharacterId == id)?.CharacterClass, () => DungeonFloorPlaces.Week, SaveCampaign);
+                GameEvents.QuestsCounted += quests.OnCounted;
+                testPlay.TreeExiting += () => GameEvents.QuestsCounted -= quests.OnCounted;
                 match.Items = new MatchItems(match, rules, () => _carried, SaveCampaign)
                 {
                     Crafting = new CraftingRules(simulation.Content.Recipes, rules, Guid.NewGuid, simulation.Events.Publish),
                     HandworkRules = new HandworkRules(simulation.Content.Parameters.Crafting),
+                    ItemDefs = simulation.Content.Items,
                     Stores = NewStores(simulation.Content),
                     Building = new BuildingRules(simulation.Content.Structures, rules),
                     BaseCamp = match.BaseCamp,
@@ -1045,8 +1066,10 @@ public partial class Main : Node3D
             Campaign = loaded.Value;
             foreach (var character in loaded.Value.Characters)
             {
-                Simulation.State.Progression.Track(character.CharacterId, SavedProgress(character));
+                TrackSaved(Simulation, character);
             }
+
+            LoadQuests(Simulation, loaded.Value);
         }
 
         var deaths = Simulation.State.Deaths;
@@ -1072,7 +1095,7 @@ public partial class Main : Node3D
         var progression = Simulation!.State.Progression;
         foreach (var character in campaign.Characters.Where(character => !progression.Characters.Contains(character.CharacterId)))
         {
-            progression.Track(character.CharacterId, SavedProgress(character));
+            TrackSaved(Simulation, character);
         }
 
         return save ? SaveCampaign() : Result<Campaign>.Success(campaign);
@@ -1084,9 +1107,28 @@ public partial class Main : Node3D
     /// </summary>
     private static CampaignStore Store(ContentDb content) => new(SaveLocation.OpenStorage(), content, line => GD.Print(line));
 
+    /// <summary>I diari delle quest salvati (SNZ-367, <c>characters[].quests</c>) nella simulazione di chi decide; chi non ha mai guardato la bacheca non ne ha.</summary>
+    private static void LoadQuests(Simulation simulation, Campaign campaign)
+    {
+        foreach (var character in campaign.Characters)
+        {
+            if (QuestDiaries.Of(character.Quests) is { } journal)
+            {
+                simulation.State.Quests.Load(character.CharacterId, journal);
+            }
+        }
+    }
+
     /// <summary>La crescita salvata del personaggio: livello, esperienze e, dalla SNZ-345, le classi coi punti e i nodi sbloccati.</summary>
     private static CharacterProgress SavedProgress(CampaignCharacter character) =>
         new(character.Level, character.Experience, character.JobExperience, ClassBooks.Of(character.Classes));
+
+    /// <summary>Il personaggio salvato entra nella simulazione con la sua crescita e, dalla SNZ-347, con la sua run aperta nel dungeon, se ne ha una.</summary>
+    private static void TrackSaved(Simulation simulation, CampaignCharacter character)
+    {
+        simulation.State.Progression.Track(character.CharacterId, SavedProgress(character));
+        simulation.State.Runs.Resume(character.CharacterId, ClassBooks.RunOf(character.Run));
+    }
 
     /// <summary>Dove l'ospite ha visto l'ultima volta il personaggio del peer, nella scena di prova.</summary>
     private CharacterLocation? LastSeen(int peer) =>

@@ -123,6 +123,9 @@ public partial class MatchSync : Node
     /// <summary>L'albero della classe (SNZ-345): lo sblocco di un nodo, che decide chi decide.</summary>
     public MatchClasses? Classes { get; set; }
 
+    /// <summary>La bacheca della gilda (SNZ-367): presa, consegna e diario, che decide chi decide.</summary>
+    public MatchQuests? Quests { get; set; }
+
     /// <summary>I nodi di risorse e i distruttibili (SNZ-34); li mette <c>Main</c> aprendo la scena. Senza, nessun nodo si raccoglie.</summary>
     public MatchGathering? Gathering { get; set; }
 
@@ -284,6 +287,7 @@ public partial class MatchSync : Node
         Deaths?.Open();
         Knockouts?.Open();
         Gathering?.Open();
+        Classes?.Open();
         if (Session is null || (!IsHost && !IsClient))
         {
             return;
@@ -323,6 +327,7 @@ public partial class MatchSync : Node
         Deaths?.Close();
         Knockouts?.Close();
         Gathering?.Close();
+        Classes?.Close();
         if (_listening)
         {
             _listening = false;
@@ -644,6 +649,20 @@ public partial class MatchSync : Node
         }
     }
 
+    /// <summary>Il giocatore di questo PC guarda la bacheca, prende un annuncio o consegna una quest (SNZ-367); decide l'ospite.</summary>
+    public void RequestQuest(QuestRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (_decides)
+        {
+            Quests?.Decide(HostPeer, request);
+        }
+        else if (IsClient && _hostInWorld)
+        {
+            RpcId(HostPeer, MethodName.AskQuest, request.ToBytes());
+        }
+    }
+
     /// <summary>Il giocatore di questo PC chiede di lavorare una ricetta (SNZ-27); decide l'ospite.</summary>
     public void RequestCraft(CraftRequest request)
     {
@@ -727,6 +746,22 @@ public partial class MatchSync : Node
         }
     }
 
+    /// <summary>
+    /// Lo stadio del calderone del giocatore di questo PC, per gli altri nello stesso luogo (SNZ-283): un numero, senza risposta, ma con
+    /// conferma: il colore del liquido resta fino allo stadio dopo.
+    /// </summary>
+    public void RequestHandworkStage(int stage)
+    {
+        if (_decides)
+        {
+            Items?.DecideStage(HostPeer, stage);
+        }
+        else if (IsClient && _hostInWorld)
+        {
+            RpcId(HostPeer, MethodName.ShowHandworkStage, stage);
+        }
+    }
+
     /// <summary>Sull'ospite: la risposta a una richiesta del lavoro a mano del client <paramref name="peer"/> (SNZ-275).</summary>
     public void SendHandworkAnswer(int peer, HandworkAnswer answer)
     {
@@ -739,6 +774,18 @@ public partial class MatchSync : Node
     {
         ArgumentNullException.ThrowIfNull(busy);
         Send(peer, MethodName.ShowHandworkBusy, busy.ToBytes());
+    }
+
+    /// <summary>
+    /// Sull'ospite: lo stadio del calderone del peer <paramref name="worker"/> che lavora a mano, col colore del liquido, al client
+    /// <paramref name="peer"/> nello stesso luogo (SNZ-283).
+    /// </summary>
+    public void SendHandworkStage(int peer, int worker, int stage, string color)
+    {
+        if (IsHost && IsInWorld(peer))
+        {
+            RpcId(peer, MethodName.SeeHandworkStage, worker, stage, color);
+        }
     }
 
     /// <summary>Sull'ospite: il gesto del peer <paramref name="worker"/> che lavora a mano, al client <paramref name="peer"/> nello stesso luogo (SNZ-275).</summary>
@@ -1004,6 +1051,27 @@ public partial class MatchSync : Node
     {
         ArgumentNullException.ThrowIfNull(answer);
         Send(peer, MethodName.ShowClassNodeAnswer, answer.ToBytes());
+    }
+
+    /// <summary>Sull'ospite: la run del suo personaggio è finita, coi punti della classe, al client <paramref name="peer"/> (SNZ-347).</summary>
+    public void SendClassRunNotice(int peer, ClassRunNotice notice)
+    {
+        ArgumentNullException.ThrowIfNull(notice);
+        Send(peer, MethodName.ShowClassRunNotice, notice.ToBytes());
+    }
+
+    /// <summary>Sull'ospite: la risposta a una presa o a una consegna, al client <paramref name="peer"/> (SNZ-367).</summary>
+    public void SendQuestAnswer(int peer, QuestAnswer answer)
+    {
+        ArgumentNullException.ThrowIfNull(answer);
+        Send(peer, MethodName.ShowQuestAnswer, answer.ToBytes());
+    }
+
+    /// <summary>Sull'ospite: il diario delle quest del personaggio del client <paramref name="peer"/>, solo a lui (SNZ-367).</summary>
+    public void SendQuestJournal(int peer, QuestJournalUpdate update)
+    {
+        ArgumentNullException.ThrowIfNull(update);
+        Send(peer, MethodName.ShowQuestJournal, update.ToBytes());
     }
 
     /// <summary>Sull'ospite: l'ora della partita, al client <paramref name="peer"/> (SNZ-23).</summary>
@@ -1465,6 +1533,43 @@ public partial class MatchSync : Node
         }
     }
 
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ShowClassRunNotice(byte[] data)
+    {
+        if (IsClient)
+        {
+            Classes?.Receive(ClassRunNotice.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void AskQuest(byte[] data)
+    {
+        var peer = Multiplayer.GetRemoteSenderId();
+        if (IsHost && Session!.IsInWorld(peer))
+        {
+            Quests?.Decide(peer, QuestRequest.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ShowQuestAnswer(byte[] data)
+    {
+        if (IsClient)
+        {
+            Quests?.Receive(QuestAnswer.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ShowQuestJournal(byte[] data)
+    {
+        if (IsClient)
+        {
+            Quests?.Receive(QuestJournalUpdate.FromBytes(data));
+        }
+    }
+
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     private void CraftRecipe(byte[] data)
     {
@@ -1526,6 +1631,16 @@ public partial class MatchSync : Node
         }
     }
 
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ShowHandworkStage(int stage)
+    {
+        var peer = Multiplayer.GetRemoteSenderId();
+        if (IsHost && Session!.IsInWorld(peer))
+        {
+            Items?.DecideStage(peer, stage);
+        }
+    }
+
     [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     private void AnswerHandwork(byte[] data)
     {
@@ -1550,6 +1665,15 @@ public partial class MatchSync : Node
         if (IsClient)
         {
             Items?.SeeGesture(worker, gesture, hit);
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void SeeHandworkStage(int worker, int stage, string color)
+    {
+        if (IsClient)
+        {
+            Items?.SeeStage(worker, stage, color);
         }
     }
 

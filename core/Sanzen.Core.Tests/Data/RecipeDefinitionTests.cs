@@ -214,12 +214,19 @@ public class RecipeDefinitionTests
         Assert.IsType<SequencePhaseDef>(handwork.Phases[^1]);
     }
 
+    // SNZ-284: per provare l'interfaccia del Laboratorio le pozioni hanno le tre fasi dell'alchimista (MINIGIOCO_ALCHIMISTA §6.1); i numeri
+    // finali li mette il game designer (SNZ-287).
     [Fact]
-    public void RealData_TheLaboratoryRecipesHaveNoHandwork()
+    public void RealData_TheLaboratoryRecipesGoFromTheMortarToTheCauldronToTheAlembic()
     {
         var content = RealContent();
 
-        Assert.All(content.Recipes.All.Where(recipe => recipe.StructureId != Forge), recipe => Assert.Null(recipe.Handwork));
+        Assert.All(content.Recipes.All.Where(recipe => recipe.StructureId != Forge), recipe =>
+        {
+            Assert.NotNull(recipe.Handwork);
+            Assert.Equal(["grind", "brew", "distill"], recipe.Handwork.Phases.Select(phase => phase.TypeName));
+            Assert.True(recipe.Handwork.StartsWithSaving && recipe.Handwork.Bottles);
+        });
     }
 
     [Fact]

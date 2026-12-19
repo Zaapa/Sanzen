@@ -107,6 +107,19 @@ public sealed class CharacterProgression
         _progress[characterId] = before with { Classes = ClassTrees.AddPoints(before.Book, characterClass, points) };
     }
 
+    /// <summary>
+    /// La run di un personaggio presente è finita (SNZ-347): i suoi punti vanno alla classe della run, e a nessun'altra. Di chi non è in partita, o
+    /// senza punti, niente.
+    /// </summary>
+    public void OnClassRunEnded(ClassRunEnded ended)
+    {
+        ArgumentNullException.ThrowIfNull(ended);
+        if (ended.Points > 0 && _progress.ContainsKey(ended.CharacterId))
+        {
+            AddClassPoints(ended.CharacterId, ended.Class, ended.Points);
+        }
+    }
+
     /// <summary>L'esperienza di <paramref name="kill"/> ai personaggi vicini; un <see cref="CharacterLeveledUp"/> per chi sale.</summary>
     public void OnEnemyKilled(EnemyKilled kill, ProgressionParameters parameters, Action<IDomainEvent> publish)
     {

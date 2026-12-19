@@ -38,7 +38,7 @@ internal static class ParametersReader
             var root = document.RootElement;
             if (root.ValueKind != JsonValueKind.Object)
             {
-                Report(string.Empty, ContentErrorCodes.InvalidShape, "{ \"time\": { … }, \"dungeon\": { … }, \"player\": { … }, \"combat\": { … }, \"progression\": { … }, \"inventory\": { … }, \"interaction\": { … }, \"relay\": { … }, \"face\": { … }, \"enemies\": { … }, \"noise\": { … }, \"death\": { … }, \"knockout\": { … }, \"toasts\": { … }, \"status\": { … }, \"aggiornamenti\": { … } }");
+                Report(string.Empty, ContentErrorCodes.InvalidShape, "{ \"time\": { … }, \"dungeon\": { … }, \"player\": { … }, \"combat\": { … }, \"progression\": { … }, \"inventory\": { … }, \"interaction\": { … }, \"relay\": { … }, \"face\": { … }, \"enemies\": { … }, \"noise\": { … }, \"death\": { … }, \"knockout\": { … }, \"toasts\": { … }, \"status\": { … }, \"guild\": { … }, \"classPoints\": { … }, \"aggiornamenti\": { … } }");
                 return null;
             }
 
@@ -128,23 +128,18 @@ internal static class ParametersReader
                     $"{parameters.Combat.SpentSlowdown.ToString(CultureInfo.InvariantCulture)} ∉ [1, {CombatParameters.MostSpentSlowdown.ToString(CultureInfo.InvariantCulture)}]");
             }
 
-            RequirePositive(parameters.Combat.LockOnRange, Path(nameof(GameParameters.Combat), nameof(CombatParameters.LockOnRange)), Report);
-            if (!(parameters.Combat.LockOnKeepRange >= parameters.Combat.LockOnRange && double.IsFinite(parameters.Combat.LockOnKeepRange)))
+            RequirePositive(parameters.Combat.StrikeTurnRange, Path(nameof(GameParameters.Combat), nameof(CombatParameters.StrikeTurnRange)), Report);
+            if (!(parameters.Combat.StrikeTurnArcDegrees is > 0 and <= 360))
             {
-                Report(Path(nameof(GameParameters.Combat), nameof(CombatParameters.LockOnKeepRange)), ContentErrorCodes.OutOfRange,
-                    $"{parameters.Combat.LockOnKeepRange.ToString(CultureInfo.InvariantCulture)} ∉ [lockOnRange, ∞)");
+                Report(Path(nameof(GameParameters.Combat), nameof(CombatParameters.StrikeTurnArcDegrees)), ContentErrorCodes.OutOfRange,
+                    $"{parameters.Combat.StrikeTurnArcDegrees.ToString(CultureInfo.InvariantCulture)} ∉ (0, 360]");
             }
 
-            if (!(parameters.Combat.LockOnArcDegrees is > 0 and <= 360))
+            RequirePositive(parameters.Combat.StrikeTurnDegreesPerSecond, Path(nameof(GameParameters.Combat), nameof(CombatParameters.StrikeTurnDegreesPerSecond)), Report);
+            if (!(parameters.Combat.StrikeTurnHoldSeconds is >= 0 and <= CombatParameters.MostHeldAttackSeconds))
             {
-                Report(Path(nameof(GameParameters.Combat), nameof(CombatParameters.LockOnArcDegrees)), ContentErrorCodes.OutOfRange,
-                    $"{parameters.Combat.LockOnArcDegrees.ToString(CultureInfo.InvariantCulture)} ∉ (0, 360]");
-            }
-
-            if (!(parameters.Combat.LockOnMaxDownDegrees is >= 0 and <= 60))
-            {
-                Report(Path(nameof(GameParameters.Combat), nameof(CombatParameters.LockOnMaxDownDegrees)), ContentErrorCodes.OutOfRange,
-                    $"{parameters.Combat.LockOnMaxDownDegrees.ToString(CultureInfo.InvariantCulture)} ∉ [0, 60]");
+                Report(Path(nameof(GameParameters.Combat), nameof(CombatParameters.StrikeTurnHoldSeconds)), ContentErrorCodes.OutOfRange,
+                    $"{parameters.Combat.StrikeTurnHoldSeconds.ToString(CultureInfo.InvariantCulture)} ∉ [0, {CombatParameters.MostHeldAttackSeconds.ToString(CultureInfo.InvariantCulture)}]");
             }
 
             void RequireWithin(double value, double most, string name)
@@ -174,8 +169,73 @@ internal static class ParametersReader
             CheckToasts(parameters.Toasts, Report);
             CheckCrafting(parameters.Crafting, Report);
             CheckStatus(parameters.Status, Report);
+            CheckGuild(parameters.Guild, Report);
+            CheckClassPoints(parameters.ClassPoints, Report);
             CheckUpdates(parameters.Updates, Report);
             return errors.Count > before ? null : parameters;
+        }
+    }
+
+    /// <summary>SNZ-347: i punti non scendono sotto 0, un punto vuole almeno un nemico, e chi muore tiene una parte da 0 a 1.</summary>
+    private static void CheckClassPoints(ClassPointsParameters points, Action<string, string, string> report)
+    {
+        string Field(string name) => Path(nameof(GameParameters.ClassPoints), name);
+
+        foreach (var (value, least, name) in new[]
+        {
+            (points.PerFloor, 0, nameof(ClassPointsParameters.PerFloor)),
+            (points.KillsPerPoint, 1, nameof(ClassPointsParameters.KillsPerPoint)),
+            (points.Boss, 0, nameof(ClassPointsParameters.Boss)),
+            (points.ExitBonus, 0, nameof(ClassPointsParameters.ExitBonus)),
+        })
+        {
+            if (value < least)
+            {
+                report(Field(name), ContentErrorCodes.OutOfRange, $"{value.ToString(CultureInfo.InvariantCulture)} ∉ [{least.ToString(CultureInfo.InvariantCulture)}, ∞)");
+            }
+        }
+
+        if (!(points.DeathShare >= 0 && points.DeathShare <= 1))
+        {
+            report(Field(nameof(ClassPointsParameters.DeathShare)), ContentErrorCodes.OutOfRange, $"{points.DeathShare.ToString(CultureInfo.InvariantCulture)} ∉ [0, 1]");
+        }
+    }
+
+    /// <summary>SNZ-364: la bacheca ha almeno un annuncio normale e si prende almeno una quest; i premi non scendono.</summary>
+    private static void CheckGuild(GuildParameters guild, Action<string, string, string> report)
+    {
+        string Field(string name) => Path(nameof(GameParameters.Guild), name);
+
+        foreach (var (value, least, name) in new[]
+        {
+            (guild.BoardNotices, 1, nameof(GuildParameters.BoardNotices)),
+            (guild.BoardBounties, 0, nameof(GuildParameters.BoardBounties)),
+            (guild.BoardContracts, 0, nameof(GuildParameters.BoardContracts)),
+            (guild.ActivePerPlayer, 1, nameof(GuildParameters.ActivePerPlayer)),
+        })
+        {
+            if (value < least)
+            {
+                report(Field(name), ContentErrorCodes.OutOfRange, $"{value.ToString(CultureInfo.InvariantCulture)} ∉ [{least.ToString(CultureInfo.InvariantCulture)}, ∞)");
+            }
+        }
+
+        foreach (var (value, least, name) in new[]
+        {
+            (guild.CoinsPerDifficultyLevel, 0.0, nameof(GuildParameters.CoinsPerDifficultyLevel)),
+            (guild.DeliverPriceShare, 1.0, nameof(GuildParameters.DeliverPriceShare)),
+        })
+        {
+            if (!(value >= least && double.IsFinite(value)))
+            {
+                report(Field(name), ContentErrorCodes.OutOfRange, $"{value.ToString(CultureInfo.InvariantCulture)} ∉ [{least.ToString(CultureInfo.InvariantCulture)}, ∞)");
+            }
+        }
+
+        // SNZ-367: che l'oggetto ci sia lo dice QuestBandCheck, coi dati; qui che sia scritto.
+        if (string.IsNullOrWhiteSpace(guild.CoinItem))
+        {
+            report(Field(nameof(GuildParameters.CoinItem)), ContentErrorCodes.InvalidValue, "vuoto: serve l'ID di un oggetto");
         }
     }
 
@@ -484,6 +544,7 @@ internal static class ParametersReader
                 $"{brew.StirTurnsPerSecond[0].ToString(CultureInfo.InvariantCulture)} ≤ 0: la mescolata giusta comincia sopra 0");
         }
 
+        RequirePositive(brew.StirSmoothSeconds, Field(Brew, nameof(HandworkBrewParameters.StirSmoothSeconds)), report);
         Share(brew.HeatShare, Field(Brew, nameof(HandworkBrewParameters.HeatShare)), open: false);
         if (brew.Colors.Count != BrewPhaseDef.MostStages || !brew.Colors.All(Daylight.IsColor))
         {

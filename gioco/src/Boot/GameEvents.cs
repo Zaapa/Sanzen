@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Sanzen.Core.Events;
 
 namespace Sanzen.Boot;
@@ -53,10 +54,27 @@ public sealed class GameEvents
 
     internal void Raise(PlayerRescued rescued) => PlayerRescued?.Invoke(rescued);
 
+    /// <summary>La run di un personaggio nel dungeon è finita, coi punti della sua classe (SNZ-347): lo vede solo chi decide.</summary>
+    public event Action<ClassRunEnded>? ClassRunEnded;
+
+    internal void Raise(ClassRunEnded ended) => ClassRunEnded?.Invoke(ended);
+
     /// <summary>È cominciato un giorno nuovo (SNZ-42: i corpi vecchi spariscono).</summary>
     public event Action<DayStarted>? DayStarted;
 
     internal void Raise(DayStarted started) => DayStarted?.Invoke(started);
+
+    /// <summary>
+    /// Il conto delle quest può essere salito per chi era nel piano (SNZ-367): un'uccisione, un piano raggiunto o il boss vinto, dopo che le regole
+    /// l'hanno contato (BACHECA_QUEST §1, D3). Lo vede solo chi decide, che manda il diario nuovo a chi è suo.
+    /// </summary>
+    public event Action<IReadOnlyList<Guid>>? QuestsCounted;
+
+    internal void Raise(EnemyKilledOnFloor kill) => QuestsCounted?.Invoke(kill.Present);
+
+    internal void Raise(FloorReached reached) => QuestsCounted?.Invoke(reached.Present);
+
+    internal void Raise(BossDefeated defeated) => QuestsCounted?.Invoke(defeated.Present);
 
     internal void Raise(CharacterLeveledUp leveledUp) => CharacterLeveledUp?.Invoke(leveledUp);
 

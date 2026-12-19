@@ -1,0 +1,111 @@
+{
+  "entries": [
+    {
+      "id": "blacksmith",
+      "openings": [
+        { "node": "night", "when": [ { "type": "time_of_day", "from": 20, "to": 6 } ] },
+        { "node": "greeting" }
+      ],
+      "nodes": [
+        {
+          "id": "greeting",
+          "choices": [
+            { "id": "shop", "effects": [ { "type": "open_shop" } ] },
+            { "id": "colleague", "next": "colleague", "when": [ { "type": "job", "job": "blacksmith" } ] },
+            { "id": "forge", "next": "forge" },
+            { "id": "bye" }
+          ]
+        },
+        {
+          "id": "colleague",
+          "choices": [
+            { "id": "back", "next": "greeting" },
+            { "id": "bye" }
+          ]
+        },
+        {
+          "id": "forge",
+          "choices": [
+            { "id": "back", "next": "greeting" },
+            { "id": "bye" }
+          ]
+        },
+        {
+          "id": "night",
+          "choices": [
+            { "id": "shop", "effects": [ { "type": "open_shop" } ] },
+            { "id": "bye" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "herbalist",
+      "openings": [
+        { "node": "night", "when": [ { "type": "time_of_day", "from": 21, "to": 7 } ] },
+        { "node": "greeting" }
+      ],
+      "nodes": [
+        {
+          "id": "greeting",
+          "choices": [
+            { "id": "shop", "effects": [ { "type": "open_shop" } ] },
+            { "id": "colleague", "next": "colleague", "when": [ { "type": "job", "job": "alchemist" } ] },
+            { "id": "herbs", "next": "herbs" },
+            { "id": "bye" }
+          ]
+        },
+        {
+          "id": "colleague",
+          "choices": [
+            { "id": "back", "next": "greeting" },
+            { "id": "bye" }
+          ]
+        },
+        {
+          "id": "herbs",
+          "choices": [
+            { "id": "back", "next": "greeting" },
+            { "id": "bye" }
+          ]
+        },
+        {
+          "id": "night",
+          "choices": [
+            { "id": "bye" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "guild_clerk",
+      "atMarker": true,
+      "openings": [
+        { "node": "ready", "when": [ { "type": "quest_ready" } ] },
+        { "node": "greeting" }
+      ],
+      "nodes": [
+        {
+          "id": "ready",
+          "turnInNext": "thanks",
+          "choices": [
+            { "id": "bye" }
+          ]
+        },
+        {
+          "id": "greeting",
+          "choices": [
+            { "id": "bye" }
+          ]
+        },
+        {
+          "id": "thanks",
+          "choices": [
+            { "id": "more", "next": "ready", "when": [ { "type": "quest_ready" } ] },
+            { "id": "bye" }
+          ]
+        }
+      ]
+    }
+  ]
+}

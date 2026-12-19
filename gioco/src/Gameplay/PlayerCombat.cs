@@ -180,15 +180,12 @@ public partial class PlayerCombat : Node
     public int Strikes { get; private set; }
 
     /// <summary>
-    /// Vero finché si tiene premuto l'attacco di una classe che colpisce da vicino (SNZ-267): chi la tiene si aggancia al nemico davanti
-    /// (<see cref="LockOnKeeper"/>). Resta vero alzando lo scudo e scattando; non da KO, da morti, con una schermata aperta e per chi tira.
+    /// Verso quale nemico ci si volta colpendo da vicino (SNZ-356): lo dà la scena del luogo, coi suoi nemici; senza, si colpisce sempre dove si guarda.
+    /// Con un nemico davanti, fermata da uno scudo o da uno scatto, la sequenza dei colpi tenuti riprende da sola (SNZ-267).
     /// </summary>
-    public bool WantsLockOn { get; private set; }
+    public StrikeTurner? Turner { get; set; }
 
-    /// <summary>Vero finché c'è un nemico agganciato (lo dice <see cref="LockOnKeeper"/>): fermata da uno scudo o da uno scatto, la sequenza dei colpi tenuti riprende da sola.</summary>
-    public bool IsLockedOn { get; set; }
-
-    // Lo scudo o lo scatto hanno fermato la sequenza mentre si era agganciati e il tasto è ancora tenuto (SNZ-267).
+    // Lo scudo o lo scatto hanno fermato la sequenza col tasto ancora tenuto (SNZ-267): riprende da sola appena c'è un nemico davanti.
     private bool _resumes;
 
     /// <summary>Vero finché tenendo premuto l'attacco i colpi proseguono da soli (SNZ-221).</summary>
@@ -223,13 +220,11 @@ public partial class PlayerCombat : Node
         if (_weapon is null || GetTree().Paused)
         {
             _held?.Stop();
-            WantsLockOn = false;
             return;
         }
 
         var shoots = Shoots;
         var holds = Input.IsActionPressed(AttackAction);
-        WantsLockOn = holds && !shoots && _class?.BasicAttack is not null && !IsHelpless && !UiHasFocus;
         IsAiming = !IsHelpless && !UiHasFocus && shoots && holds && GetViewport().GetCamera3D() is World.ThirdPersonCamera { CanAim: true };
         if (shoots && _bow is null)
         {
@@ -291,13 +286,13 @@ public partial class PlayerCombat : Node
             {
                 _resumes = false;
             }
-            else if (wasOn && !_held.IsOn && !free && IsLockedOn)
+            else if (wasOn && !_held.IsOn && !free)
             {
-                _resumes = true; // fermata da uno scudo o da uno scatto, agganciati
+                _resumes = true; // fermata da uno scudo o da uno scatto: riprende quando c'è un nemico davanti
             }
-            else if (_resumes && free && IsLockedOn)
+            else if (_resumes && free && HasFoeAhead())
             {
-                // Finita la parata o lo scatto, col tasto ancora tenuto e il nemico agganciato, la sequenza riprende da sola (SNZ-267).
+                // Finita la parata o lo scatto, col tasto ancora tenuto e un nemico davanti, la sequenza riprende da sola (SNZ-267).
                 // Se il colpo non è pronto (la ricarica, la stamina finita) si riprova a ogni passo, finché parte o si rilascia.
                 var before = Strikes;
                 PressAttack();
@@ -472,10 +467,10 @@ public partial class PlayerCombat : Node
         {
             _held?.Stop();
             AbilityUses++;
-            ShowGesture(ability);
+            ShowGesture(ability, leap is { } landing ? new Vector3(landing.Landing.X, landing.Landing.Y, landing.Landing.Z) : null);
             if (leap is { } plan && Caster.LeapOf(ability) is { } flight)
             {
-                GetParent<PlayerController>().Leap(new Vector3(plan.Landing.X, plan.Landing.Y, plan.Landing.Z), flight.DurationSeconds, flight.Targeting.ArcHeight);
+                GetParent<PlayerController>().Leap(new Vector3(plan.Landing.X, plan.Landing.Y, plan.Landing.Z), flight.LiftSeconds, flight.FlightSeconds, flight.Targeting.ArcHeight);
             }
         }
         else if (use is { IsSuccess: false } refused)
@@ -508,15 +503,22 @@ public partial class PlayerCombat : Node
     // La freccia in cocca prende l'aspetto di quella che partirà.
     private void ShowNocked() => _bow?.Nocked = NockedLook();
 
-    // Il gesto dell'abilità, se i dati gliene danno uno (SNZ-299): le armi escono e parte la sua animazione, o il colpo di sempre per chi non la ha.
-    private void ShowGesture(AbilityId ability)
+    // Il gesto dell'abilità, se i dati gliene danno uno (SNZ-299): le armi escono e parte la sua animazione, o il colpo di sempre per chi non la ha. Con
+    // lui i suoi effetti (SNZ-374), e quello dell'arrivo del balzo in landing.
+    private void ShowGesture(AbilityId ability, Vector3? landing)
     {
         if (Caster.GestureOf(ability) is { } gesture)
         {
             _weapon?.Strike();
             GetParent<PlayerController>().Animator.PlayAttack(gesture);
         }
+
+        Sanzen.World.AbilityLooks.Of(this)?.Show(GetParent<PlayerController>(), ability, landing);
     }
+
+    // Se c'è un nemico verso cui voltarsi colpendo, davanti allo sguardo (SNZ-356).
+    private bool HasFoeAhead() =>
+        Turner is { } turner && GetViewport().GetCamera3D() is World.ThirdPersonCamera camera && turner.Toward(GetParent<PlayerController>().GlobalPosition, camera.LookYaw) is not null;
 
     // Il tasto premuto: un colpo, e se lo si tiene la sequenza prosegue (SNZ-221).
     private void PressAttack()
@@ -546,7 +548,7 @@ public partial class PlayerCombat : Node
         }
 
         var player = GetParent<PlayerController>();
-        var use = _class?.BasicAttack is { } basicAttack && player.FaceAim() is { } aim ? _authority?.Use(Caster, basicAttack, aim) : null;
+        var use = _class?.BasicAttack is { } basicAttack && player.FaceStrike(Caster.TargetingOf(basicAttack)?.Shape == TargetShape.MeleeArc ? Turner : null) is { } aim ? _authority?.Use(Caster, basicAttack, aim) : null;
         if (use is { IsSuccess: true })
         {
             player.Strike();
@@ -602,7 +604,7 @@ public partial class PlayerCombat : Node
 
             _nock.Shot(shot); // un tiro solo (D3): poi l'arco torna normale
             ShowNocked();
-            _weapon?.Strike();
+            _weapon?.Shot(); // l'arco resta in mano (SNZ-358)
             _bow.Loose((float)draw);
         }
     }

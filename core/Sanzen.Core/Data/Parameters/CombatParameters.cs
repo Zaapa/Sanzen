@@ -27,16 +27,18 @@ namespace Sanzen.Core.Data.Parameters;
 /// Quanto più piano si attacca con la stamina finita (SNZ-246, <see cref="Rules.Combat.StaminaPool"/>): la ricarica dell'attacco, il ritmo dei colpi
 /// tenuti e la carica del tiro durano tante volte tanto. In [1, <see cref="MostSpentSlowdown"/>].
 /// </param>
-/// <param name="LockOnRange">
-/// Fin dove, in metri, chi tiene premuto l'attacco di mischia si aggancia al nemico davanti (SNZ-267, <see cref="Rules.Combat.LockOn"/>): maggiore di 0.
+/// <param name="StrikeTurnRange">
+/// Fin dove, in metri, chi colpisce da vicino si volta verso il nemico quando colpisce (SNZ-356, <see cref="Rules.Combat.StrikeTurn"/>): maggiore di 0.
 /// </param>
-/// <param name="LockOnKeepRange">Fin dove l'aggancio tiene, in metri: oltre si scioglie. Almeno <paramref name="LockOnRange"/>.</param>
-/// <param name="LockOnArcDegrees">Quanto è largo, in gradi, il davanti in cui si cerca il nemico da agganciare: in (0, 360].</param>
-/// <param name="LockOnMaxDownDegrees">Quanto, al più, la camera agganciata guarda in basso, in gradi: in [0, 60]. Così il nemico è inquadrato all'altezza del busto e l'orizzonte resta in vista.</param>
+/// <param name="StrikeTurnArcDegrees">Quanto è largo, in gradi, il davanti attorno allo sguardo in cui si cerca il nemico verso cui voltarsi: in (0, 360].</param>
+/// <param name="StrikeTurnDegreesPerSecond">A che velocità il corpo si volta verso il nemico, in gradi al secondo: maggiore di 0. Si vede e basta.</param>
+/// <param name="StrikeTurnHoldSeconds">
+/// Per quanti secondi dopo il colpo il corpo resta voltato verso il nemico, poi torna a guardare dove guarda la camera: in [0, <see cref="MostHeldAttackSeconds"/>].
+/// </param>
 public sealed record CombatParameters(
     double RemoteReachTolerance, double SheatheAfterSeconds, double DrawSeconds, double DrawGripShare, double DrawClearShare, double HitStopSeconds, double HeavyHitStopSeconds, double HitCameraDegrees,
     double AimingPace, double ChargeSeconds, double LeastCharge, double HeldAttackSeconds, double HeldAttackWindowSeconds, double SpentSlowdown,
-    double LockOnRange, double LockOnKeepRange, double LockOnArcDegrees, double LockOnMaxDownDegrees)
+    double StrikeTurnRange, double StrikeTurnArcDegrees, double StrikeTurnDegreesPerSecond, double StrikeTurnHoldSeconds)
 {
     /// <summary>Oltre, tenere premuto non sembrerebbe più una sequenza.</summary>
     public const double MostHeldAttackSeconds = 2;

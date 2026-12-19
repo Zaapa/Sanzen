@@ -234,12 +234,12 @@ public class GameParametersTests
     [InlineData("\"heldAttackWindowSeconds\": 0.2", "\"heldAttackWindowSeconds\": 0.8", "combat.heldAttackWindowSeconds", ContentErrorCodes.OutOfRange)]
     [InlineData("\"spentSlowdown\": 3.0", "\"spentSlowdown\": 0.5", "combat.spentSlowdown", ContentErrorCodes.OutOfRange)]
     [InlineData("\"spentSlowdown\": 3.0", "\"spentSlowdown\": 6", "combat.spentSlowdown", ContentErrorCodes.OutOfRange)]
-    [InlineData("\"lockOnRange\": 7.0", "\"lockOnRange\": 0", "combat.lockOnRange", ContentErrorCodes.OutOfRange)]
-    [InlineData("\"lockOnKeepRange\": 10.0", "\"lockOnKeepRange\": 6.0", "combat.lockOnKeepRange", ContentErrorCodes.OutOfRange)]
-    [InlineData("\"lockOnArcDegrees\": 120.0", "\"lockOnArcDegrees\": 0", "combat.lockOnArcDegrees", ContentErrorCodes.OutOfRange)]
-    [InlineData("\"lockOnArcDegrees\": 120.0", "\"lockOnArcDegrees\": 400", "combat.lockOnArcDegrees", ContentErrorCodes.OutOfRange)]
-    [InlineData("\"lockOnMaxDownDegrees\": 4.0", "\"lockOnMaxDownDegrees\": -1", "combat.lockOnMaxDownDegrees", ContentErrorCodes.OutOfRange)]
-    [InlineData("\"lockOnMaxDownDegrees\": 4.0", "\"lockOnMaxDownDegrees\": 61", "combat.lockOnMaxDownDegrees", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"strikeTurnRange\": 3.0", "\"strikeTurnRange\": 0", "combat.strikeTurnRange", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"strikeTurnArcDegrees\": 140.0", "\"strikeTurnArcDegrees\": 0", "combat.strikeTurnArcDegrees", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"strikeTurnArcDegrees\": 140.0", "\"strikeTurnArcDegrees\": 400", "combat.strikeTurnArcDegrees", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"strikeTurnDegreesPerSecond\": 720.0", "\"strikeTurnDegreesPerSecond\": 0", "combat.strikeTurnDegreesPerSecond", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"strikeTurnHoldSeconds\": 0.7", "\"strikeTurnHoldSeconds\": -0.1", "combat.strikeTurnHoldSeconds", ContentErrorCodes.OutOfRange)]
+    [InlineData("\"strikeTurnHoldSeconds\": 0.7", "\"strikeTurnHoldSeconds\": 3", "combat.strikeTurnHoldSeconds", ContentErrorCodes.OutOfRange)]
     [InlineData("\"lowHealthShare\": 0.25", "\"lowHealthShare\": 25", "face.lowHealthShare", ContentErrorCodes.OutOfRange)]
     [InlineData("[\"neutral\", \"ajar\", \"open\"]", "[\"open\"]", "face.talkMouths", ContentErrorCodes.InvalidValue)]
     [InlineData("\"walkShare\": 0.5", "\"walkShare\": 0", "enemies.walkShare", ContentErrorCodes.OutOfRange)]
@@ -424,6 +424,7 @@ public class GameParametersTests
         Assert.Equal([0.50, 0.70], brew.Bands.Medium);
         Assert.Equal([0.70, 0.90], brew.Bands.High);
         Assert.Equal([0.8, 1.4], brew.StirTurnsPerSecond);
+        Assert.Equal(0.75, brew.StirSmoothSeconds);
         Assert.Equal(3, brew.Colors.Count);
         var distill = handwork.Distill;
         Assert.Equal([2.0, 4.0], distill.HeadSeconds);
@@ -447,6 +448,7 @@ public class GameParametersTests
     [InlineData("\"medium\": [0.50, 0.70]", "\"medium\": [0.70, 0.50]", "crafting.handwork.brew.bands.medium")]
     [InlineData("\"high\": [0.70, 0.90]", "\"high\": [0.70, 1.10]", "crafting.handwork.brew.bands.high")]
     [InlineData("\"stirTurnsPerSecond\": [0.8, 1.4]", "\"stirTurnsPerSecond\": [0, 1.4]", "crafting.handwork.brew.stirTurnsPerSecond")]
+    [InlineData("\"stirSmoothSeconds\": 0.65", "\"stirSmoothSeconds\": 0", "crafting.handwork.brew.stirSmoothSeconds")]
     [InlineData("\"heatShare\": 0.5", "\"heatShare\": 1.5", "crafting.handwork.brew.heatShare")]
     [InlineData("\"stageSeconds\": 14.0", "\"stageSeconds\": -1", "crafting.handwork.brew.stageSeconds")]
     [InlineData("\"headSeconds\": [2.0, 4.0]", "\"headSeconds\": [4.0, 2.0]", "crafting.handwork.distill.headSeconds")]
@@ -749,6 +751,62 @@ public class GameParametersTests
     [InlineData("\"maxTotalBytes\": 3000000000", "\"maxTotalBytes\": 0", "aggiornamenti.maxTotalBytes")]
     [InlineData("\"freeSpaceFactor\": 3", "\"freeSpaceFactor\": 0", "aggiornamenti.freeSpaceFactor")]
     public void Load_UpdateLimitNotValid_IsAnErrorNamingItsPath(string valid, string wrong, string field)
+    {
+        var text = TestParameters.Valid.Replace(valid, wrong, StringComparison.Ordinal);
+        Assert.NotEqual(TestParameters.Valid, text);
+
+        var error = Assert.Single(LoadErrors(text));
+
+        Assert.Equal((Parameters, field, ContentErrorCodes.OutOfRange), (error.File, error.Field, error.Code));
+    }
+
+    // SNZ-364: la bacheca della gilda, personale (D1 di SNZ-359): i numeri sono per giocatore.
+    [Fact]
+    public void Load_ReadsTheGuildBoard()
+    {
+        Assert.Equal(new GuildParameters(4, 1, 1, 3, 0.25, 1.5, "coin"), LoadParameters(TestParameters.Valid).Guild);
+
+        var real = ContentLoader.Load(new DirectoryContentSource(RepositoryPaths.GameData));
+        Assert.True(real.IsSuccess, string.Join("\n", real.Errors));
+        Assert.Equal(new GuildParameters(4, 1, 1, 3, 0.25, 1.5, "coin"), real.Value.Parameters.Guild);
+    }
+
+    [Theory]
+    [InlineData("\"boardNotices\": 4", "\"boardNotices\": 0", "guild.boardNotices")]
+    [InlineData("\"boardBounties\": 1", "\"boardBounties\": -1", "guild.boardBounties")]
+    [InlineData("\"boardContracts\": 1", "\"boardContracts\": -1", "guild.boardContracts")]
+    [InlineData("\"activePerPlayer\": 3", "\"activePerPlayer\": 0", "guild.activePerPlayer")]
+    [InlineData("\"coinsPerDifficultyLevel\": 0.25", "\"coinsPerDifficultyLevel\": -0.1", "guild.coinsPerDifficultyLevel")]
+    [InlineData("\"deliverPriceShare\": 1.5", "\"deliverPriceShare\": 0.9", "guild.deliverPriceShare")]
+    public void Load_GuildParameterNotValid_IsAnErrorNamingItsPath(string valid, string wrong, string field)
+    {
+        var text = TestParameters.Valid.Replace(valid, wrong, StringComparison.Ordinal);
+        Assert.NotEqual(TestParameters.Valid, text);
+
+        var error = Assert.Single(LoadErrors(text));
+
+        Assert.Equal((Parameters, field, ContentErrorCodes.OutOfRange), (error.File, error.Field, error.Code));
+    }
+
+    // SNZ-347: i punti di classe a fine run, con la regola approvata dalla persona (SNZ-346, commenti 2682 e 2688).
+    [Fact]
+    public void Load_ReadsTheClassPoints()
+    {
+        Assert.Equal(new ClassPointsParameters(1, 10, 5, 2, 0.5), LoadParameters(TestParameters.Valid).ClassPoints);
+
+        var real = ContentLoader.Load(new DirectoryContentSource(RepositoryPaths.GameData));
+        Assert.True(real.IsSuccess, string.Join("\n", real.Errors));
+        Assert.Equal(new ClassPointsParameters(1, 10, 5, 2, 0.5), real.Value.Parameters.ClassPoints);
+    }
+
+    [Theory]
+    [InlineData("\"perFloor\": 1", "\"perFloor\": -1", "classPoints.perFloor")]
+    [InlineData("\"killsPerPoint\": 10", "\"killsPerPoint\": 0", "classPoints.killsPerPoint")]
+    [InlineData("\"boss\": 5", "\"boss\": -5", "classPoints.boss")]
+    [InlineData("\"exitBonus\": 2", "\"exitBonus\": -2", "classPoints.exitBonus")]
+    [InlineData("\"deathShare\": 0.5", "\"deathShare\": 1.5", "classPoints.deathShare")]
+    [InlineData("\"deathShare\": 0.5", "\"deathShare\": -0.1", "classPoints.deathShare")]
+    public void Load_ClassPointsParameterNotValid_IsAnErrorNamingItsPath(string valid, string wrong, string field)
     {
         var text = TestParameters.Valid.Replace(valid, wrong, StringComparison.Ordinal);
         Assert.NotEqual(TestParameters.Valid, text);

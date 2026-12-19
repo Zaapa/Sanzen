@@ -279,7 +279,7 @@ public sealed class CharacterCreationTests
         var choices = CharacterChoices.From(ContentLoader.Load(new DirectoryContentSource(RepositoryPaths.GameData)).Value);
 
         Assert.Single(choices.Races);
-        Assert.Equal(2, choices.Classes.Count);
+        Assert.Equal(["warrior", "archer"], choices.Classes.Select(choice => choice.Id));
         Assert.Equal(["blacksmith", "alchemist"], choices.Jobs.Select(choice => choice.Id));
     }
 

@@ -1,14 +1,16 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://src/Gameplay/CharacterAnimator.cs" id="1_animator"]
 [ext_resource type="PackedScene" path="res://asset/modelli/base_animazioni.bbmodel" id="2_animations"]
 [ext_resource type="PackedScene" path="res://asset/modelli/base_fucina.bbmodel" id="3_forge"]
+[ext_resource type="PackedScene" path="res://asset/modelli/base_laboratorio.bbmodel" id="4_laboratory"]
 
 [node name="CharacterAnimator" type="Node"]
 script = ExtResource("1_animator")
 BodyPath = NodePath("../Body")
 Animations = ExtResource("2_animations")
 ForgeAnimations = ExtResource("3_forge")
+LaboratoryAnimations = ExtResource("4_laboratory")
 TurnFromSpeed = 2.5
 TurnFullSpeed = 3.5
 TurnSeconds = 0.08

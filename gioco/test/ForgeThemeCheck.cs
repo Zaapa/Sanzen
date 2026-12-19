@@ -21,11 +21,12 @@ namespace Sanzen.Tests;
 /// base è 1920×1080 con canvas_items ed expand, i quattro caratteri hanno la loro OFL, le scene di scenes/ui e scenes/boot non
 /// ritoccano colori né misure dei caratteri, e il tema veste anche OptionButton, CheckBox, schede e campi di testo coi cinque
 /// stati e il focus color brace. Poi, dalla scena principale coi dati veri, ogni schermata di oggi (menu e sotto-schermate,
-/// opzioni, ospita e unisciti, continua, menu in partita, HUD coi segni e l'invito, inventario, fucina (SNZ-216), caricamento, errori dei dati):
+/// opzioni, ospita e unisciti, continua, menu in partita, HUD coi segni e l'invito, inventario, fucina (SNZ-216), bacheca e bancone della gilda
+/// col diario dell'HUD (SNZ-368), caricamento, errori dei dati):
 /// nessun testo sotto 24 px a 1080p, niente fuori dallo schermo a 1280×720, 1920×1080 e 2560×1440, e col controller il focus
 /// si muove e si vede color brace. Con una cartella, salva le catture a 1920×1080 (<see cref="UiPicture"/>).
 /// </summary>
-public static class ForgeThemeCheck
+public static partial class ForgeThemeCheck
 {
     public const string ThemePath = "res://scenes/ui/forgia/tema.tres";
 
@@ -87,7 +88,7 @@ public static class ForgeThemeCheck
             failures.AddRange(await ErrorsScreen(host, shots));
             failures.AddRange(await ToastsScreen(host, shots));
             failures.AddRange(await Screens(host, mainScene, shots));
-            failures.AddRange(await AbilityHudCheck.Run(host, mainScene, (root, name) => shots.Take(root, name)));
+            failures.AddRange(await AbilityHudCheck.Run(host, mainScene, (root, name, output) => shots.Take(root, name, output: output)));
         }
         finally
         {
@@ -435,6 +436,23 @@ public static class ForgeThemeCheck
             await Frames(host, 2);
         }
 
+        // SNZ-308: la finestra del dialogo, col fabbro.
+        if (main.Dialogue is not { } dialogue || !dialogue.Open("blacksmith"))
+        {
+            failures.Add("forgia: la scena non ha la finestra del dialogo, o il fabbro non parla");
+        }
+        else
+        {
+            await Frames(host, 3);
+            failures.AddRange(await Look(host, shots, main, dialogue, "dialogo", "il dialogo"));
+            failures.AddRange(await ControllerFocusIsEmber(host, null, dialogue, "il dialogo"));
+            dialogue.Close();
+            await Frames(host, 2);
+        }
+
+        // SNZ-368: la bacheca della gilda, il bancone della segretaria e il diario piccolo dell'HUD.
+        failures.AddRange(await QuestBoard(host, shots, main, play));
+
         main.OpenGameMenu();
         await Frames(host, 2);
         if (main.GameMenu is not { } menu)
@@ -650,6 +668,41 @@ public static class ForgeThemeCheck
             }
         }
 
+        // SNZ-284, il Laboratorio: il mortaio, il calderone mescolato, l'alambicco con le gocce limpide e la boccetta che si riempie, l'esito
+        // con le boccette, «Smetti» prima del versamento.
+        var potion = new Sanzen.Core.Data.Ids.RecipeId("greater_healing_potion");
+        var notice = numbers.NoticeSeconds;
+        (int Phase, double Seconds, string Name, string What, HandworkGaugeKind Gauge)[] laboratory =
+        [
+            (0, -0.4, "laboratorio-avviso-mortaio", "l'avviso del mortaio", HandworkGaugeKind.Ring),
+            (0, 3.05, "laboratorio-mortaio", "il mortaio", HandworkGaugeKind.Ring),
+            (1, -0.4, "laboratorio-avviso-calderone", "l'avviso del calderone", HandworkGaugeKind.Brew),
+            (1, 4.0, "laboratorio-calderone", "il calderone", HandworkGaugeKind.Brew),
+            (2, 0.9, "laboratorio-alambicco-torbide", "l'alambicco con le gocce torbide", HandworkGaugeKind.Distill),
+            (2, numbers.Distill.HeadSeconds[1] + 0.5, "laboratorio-alambicco-limpide", "l'alambicco con le gocce limpide", HandworkGaugeKind.Distill),
+            (2, numbers.Distill.HeadSeconds[1] + numbers.Distill.HeartSeconds + notice + 0.5, "laboratorio-boccetta", "la boccetta che si riempie", HandworkGaugeKind.Distill),
+        ];
+        foreach (var (phase, seconds, name, what, gauge) in laboratory)
+        {
+            handwork.ShowSample(potion, phase, seconds, 0, wellPlayed: true);
+            failures.AddRange(await Look(host, shots, main, handwork, name, what));
+            if (!handwork.Gauge.IsVisibleInTree() || handwork.Gauge.Kind != gauge || handwork.HintLabel.Text.Length == 0 || handwork.TitleLabel.Text.Length == 0)
+            {
+                failures.Add($"forgia: nel Laboratorio, {what} con l'indicatore {handwork.Gauge.Kind} e non {gauge}, «{handwork.TitleLabel.Text}», «{handwork.HintLabel.Text}»");
+            }
+        }
+
+        handwork.ShowSample(potion, 0, 1.0, 0, wellPlayed: true);
+        handwork.ShowSampleStop();
+        failures.AddRange(await Look(host, shots, main, handwork, "laboratorio-smetti", "la conferma di «Smetti» al mortaio"));
+        handwork.ShowSampleResult(Sanzen.Core.Data.Definitions.ItemGrade.Masterwork, 96, 30, 1);
+        failures.AddRange(await Look(host, shots, main, handwork, "laboratorio-esito", "l'esito della pozione"));
+        if (!handwork.ResultLines.Any(line => line.Text.Contains("2 boccette", StringComparison.Ordinal)))
+        {
+            failures.Add($"forgia: l'esito della pozione non dice le due boccette ({string.Join(" | ", handwork.ResultLines.Select(line => line.Text))})");
+        }
+
+        handwork.ShowSample(helmet, 3, 0.35, 0);
         handwork.ShowSampleStop();
         failures.AddRange(await Look(host, shots, main, handwork, "lavoro-smetti", "la conferma di «Smetti»", "11-rivetti-occhi-1-pronto"));
         failures.AddRange(await ControllerFocusIsEmber(host, handwork.StopButton, handwork, "la conferma di «Smetti»"));
@@ -821,7 +874,8 @@ public static class ForgeThemeCheck
     // Le catture, se c'è una cartella: il mondo 3D non si disegna, al suo posto una sfumatura.
     private sealed class Shots(Node host, string? folder)
     {
-        public async Task Take(Node root, string name, string? view = null)
+        // output: la misura dello schermo della cattura; il disegno è sempre a 1920×1080 (lo schermo di base, canvas_items) e si riduce a quella misura.
+        public async Task Take(Node root, string name, string? view = null, Vector2I? output = null)
         {
             if (folder is null)
             {
@@ -842,7 +896,13 @@ public static class ForgeThemeCheck
 
             picture.Paint(root);
             var path = Path.Combine(folder, $"{name}.png");
-            var error = picture.ToImage().SavePng(path);
+            var image = picture.ToImage();
+            if (output is { } screen && screen != Base)
+            {
+                image.Resize(screen.X, screen.Y, Image.Interpolation.Lanczos);
+            }
+
+            var error = image.SavePng(path);
             GD.Print($"[test-interfaccia] cattura {path}: {error}");
         }
     }

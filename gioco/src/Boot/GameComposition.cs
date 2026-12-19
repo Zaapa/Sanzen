@@ -1,13 +1,17 @@
 using System;
 using Sanzen.Core.Common;
+using Sanzen.Core.Data.Definitions.Dialogue;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Data.Loading;
 using Sanzen.Core.Data.Registries;
 using Sanzen.Core.Events;
+using Sanzen.Core.Levels;
+using Sanzen.Core.Rules.Dialogue;
 using Sanzen.Core.Sim;
 using Sanzen.Gameplay;
 using Sanzen.Gameplay.Gathering;
 using Sanzen.Gameplay.Interactions;
+using Sanzen.UI;
 
 namespace Sanzen.Boot;
 
@@ -48,6 +52,13 @@ public static class GameComposition
             builder.Subscribe<PlayerDowned>(gameEvents.Raise);
             builder.Subscribe<PlayerRescued>(gameEvents.Raise);
             builder.Subscribe<DayStarted>(gameEvents.Raise);
+
+            // SNZ-347: dopo i punti dati alla classe della run (in CreateStandard), così chi salva e chi lo dice trova già i punti nuovi.
+            builder.Subscribe<ClassRunEnded>(gameEvents.Raise);
+            // SNZ-367: dopo il conto delle quest (in CreateStandard), così chi manda il diario trova già i conti nuovi.
+            builder.Subscribe<EnemyKilledOnFloor>(gameEvents.Raise);
+            builder.Subscribe<FloorReached>(gameEvents.Raise);
+            builder.Subscribe<BossDefeated>(gameEvents.Raise);
         }
 
         return Result<Simulation>.Success(builder.Build());
@@ -60,17 +71,38 @@ public static class GameComposition
     /// <param name="openStructure">Apre la schermata della lavorazione su una struttura (SNZ-27); senza, la struttura invita e non apre niente.</param>
     /// <param name="openPlot">Apre la schermata della costruzione su un lotto (SNZ-26); senza, il lotto invita e non apre niente.</param>
     /// <param name="gathering">I nodi di risorse e i distruttibili di questo PC (SNZ-34); senza, un elenco suo, che nessuno decide.</param>
-    public static InteractionCatalog Interactions(ContentDb content, Action<StructureId>? openStructure = null, Action<string>? openPlot = null, GatheringBoard? gathering = null)
+    /// <param name="talk">Apre il dialogo di un NPC (SNZ-308) e dice se l'ha aperto; senza, parlarci non apre niente.</param>
+    /// <param name="openQuests">Apre la schermata della bacheca della gilda (SNZ-368); senza, la bacheca invita e non apre niente. Il bancone apre il
+    /// dialogo della segretaria con <paramref name="talk"/>.</param>
+    public static InteractionCatalog Interactions(ContentDb content, Action<StructureId>? openStructure = null, Action<string>? openPlot = null, GatheringBoard? gathering = null, Func<string, bool>? talk = null,
+        Action? openQuests = null)
     {
         var catalog = new InteractionCatalog((float)content.Parameters.Interaction.Reach)
-            .Register(new MerchantInteraction(content))
+            .Register(new MerchantInteraction(content, talk))
             .Register(new StructureInteraction(content, openStructure ?? (_ => { })))
-            .Register(new PlotInteraction(openPlot ?? (_ => { })));
+            .Register(new PlotInteraction(openPlot ?? (_ => { })))
+            .Register(GuildInteraction.Board(() => openQuests?.Invoke()))
+            .Register(GuildInteraction.Desk(talk ?? (_ => false)));
         foreach (var interaction in GatheringInteraction.All(content, gathering ?? new GatheringBoard()))
         {
             catalog.Register(interaction);
         }
 
         return catalog;
+    }
+
+    /// <summary>
+    /// I dialoghi degli NPC (SNZ-308): le regole, con chi giudica ogni condizione dei dati, e qui, e solo qui, il gestore di ogni effetto
+    /// sul PC di chi parla.
+    /// </summary>
+    /// <param name="content">I dati del gioco.</param>
+    /// <param name="openShop">Apre il negozio dell'NPC (finché non c'è, un segnaposto).</param>
+    public static (DialogueRules Rules, DialogueEffects Effects) Dialogues(ContentDb content, Action<DialogueId> openShop)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        ArgumentNullException.ThrowIfNull(openShop);
+        var effects = new DialogueEffects()
+            .Register(OpenShopEffectDef.Name, (npc, _) => openShop(npc));
+        return (new DialogueRules(content.Dialogues, DialogueConditions.Standard()), effects);
     }
 }

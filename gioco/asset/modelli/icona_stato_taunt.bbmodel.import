@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://b8ck26t42443"
+path="res://.godot/imported/icona_stato_taunt.bbmodel-3a0703b6ce3fb6739eca1c72636f7e55.scn"
+
+[deps]
+
+source_file="res://asset/modelli/icona_stato_taunt.bbmodel"
+dest_files=["res://.godot/imported/icona_stato_taunt.bbmodel-3a0703b6ce3fb6739eca1c72636f7e55.scn"]
+
+[params]
+

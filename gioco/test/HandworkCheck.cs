@@ -44,7 +44,7 @@ namespace Sanzen.Tests;
 /// mantice e la colata c'è l'avviso, la vista va sul crogiolo, e un clic per la fiamma tenuto giù oltre la fine del mantice non versa:
 /// la colata parte solo con una pressione nuova. All'inizio di ogni fase c'è l'avviso, e Lavora e i segni premuti subito non contano.
 /// </summary>
-public static class HandworkCheck
+public static partial class HandworkCheck
 {
     private const string CampaignName = "Prova SNZ-276";
     private const string Where = "lavoro a mano";
@@ -116,19 +116,20 @@ public static class HandworkCheck
                 return failures;
             }
 
-            failures.AddRange(Stations(level, handwork));
+            failures.AddRange(Stations(level, handwork, Forge, ForgeStations, ForgeRounds, 2));
             play.Player.PutBack(structure + new Vector3(0f, 0.1f, 1f));
             await Frames(host, 3);
             screen.Open(Forge);
             await Frames(host, 2);
 
-            // «Lavora a mano» accanto a «Lavora», acceso per l'elmo che coi minerali si fa.
+            // «Lavora a mano» accanto a «Forgia», acceso per l'elmo che coi minerali si fa.
             screen.Select(HelmetRecipe);
             await Frames(host, 1);
             var button = screen.HandworkButton;
-            if (!button.Visible || button.Disabled || button.GetParent() != screen.CraftButton.GetParent() || button.Text != "Lavora a mano")
+            // SNZ-284 (MINIGIOCO_FABBRO §2): il clic alla Fucina dice «Forgia».
+            if (!button.Visible || button.Disabled || button.GetParent() != screen.CraftButton.GetParent() || button.Text != "Lavora a mano" || screen.CraftButton.Text != "Forgia")
             {
-                failures.Add($"{Where}: per l'elmo «{button.Text}» si vede {button.Visible}, spento {button.Disabled}, accanto a «Lavora» {button.GetParent() == screen.CraftButton.GetParent()}");
+                failures.Add($"{Where}: per l'elmo «{screen.CraftButton.Text}» e «{button.Text}», che si vede {button.Visible}, spento {button.Disabled}, accanto {button.GetParent() == screen.CraftButton.GetParent()}");
             }
 
             screen.Close();
@@ -603,7 +604,14 @@ public static class HandworkCheck
 
         public event Action<StructureId>? WorkChanged;
 
+        public event Action<int, int, string>? StageSeen;
+
+        // La struttura del lavoro: la Fucina, o (SNZ-284) il Laboratorio.
+        public StructureId At { get; set; } = Forge;
+
         public void Change(StructureId structure) => WorkChanged?.Invoke(structure);
+
+        public void Stage(int peer, int stage, string color) => StageSeen?.Invoke(peer, stage, color);
 
         public void Gesture(int peer, HandworkGesture gesture) => GestureSeen?.Invoke(peer, gesture, HandworkHit.Perfect);
 
@@ -625,25 +633,34 @@ public static class HandworkCheck
         {
         }
 
-        public HandworkTurn? WorkAt(StructureId structure) => structure == Forge ? Turn : null;
+        public void ShowStage(int stage)
+        {
+        }
+
+        public HandworkTurn? WorkAt(StructureId structure) => structure == At ? Turn : null;
     }
 
-    // Le postazioni di ogni Fucina del luogo: davanti al pezzo, dal lato da cui si lavora, qualunque sia il giro dell'edificio.
-    private static List<string> Stations(LevelPlace level, HandworkScreen handwork)
+    // Le postazioni della Fucina e i giri fra loro (dal segno della struttura al mantice, poi incudine, vasca, mola; e incudine, banco).
+    private static readonly HandworkStation[] ForgeStations = [HandworkStation.Forge, HandworkStation.Anvil, HandworkStation.Tub, HandworkStation.Grindstone, HandworkStation.Bench];
+    private static readonly HandworkStation[][] ForgeRounds = [[HandworkStation.Forge, HandworkStation.Anvil, HandworkStation.Tub, HandworkStation.Grindstone], [HandworkStation.Anvil, HandworkStation.Bench]];
+
+    // Le postazioni di ogni struttura del luogo (la Fucina, dalla SNZ-284 anche il Laboratorio): davanti al pezzo, dal lato da cui si lavora,
+    // qualunque sia il giro dell'edificio; e le strade fra loro, nell'ordine dei giri (il primo dal segno della struttura), fuori da ciò che ferma.
+    private static List<string> Stations(LevelPlace level, HandworkScreen handwork, StructureId kind, HandworkStation[] stations, HandworkStation[][] rounds, int least)
     {
         var failures = new List<string>();
-        var markers = level.Plan.Markers.Where(marker => marker.Kind == LevelMarkerKind.Structure && marker.Id == Forge.Value).ToList();
-        if (markers.Count < 2)
+        var markers = level.Plan.Markers.Where(marker => marker.Kind == LevelMarkerKind.Structure && marker.Id == kind.Value).ToList();
+        if (markers.Count < least)
         {
-            failures.Add($"{Where}: costruita su due lotti, nel luogo ci sono {markers.Count} Fucine");
+            failures.Add($"{Where}: costruita su {least} lotti, nel luogo ci sono {markers.Count} strutture {kind}");
         }
 
         foreach (var marker in markers)
         {
             var structure = level.ToGlobal(new Vector3(marker.X + 0.5f, marker.Layer - 1f, marker.Z + 0.5f));
-            foreach (var station in Enum.GetValues<HandworkStation>())
+            foreach (var station in stations)
             {
-                var where = $"{Where}, Fucina in ({marker.X}; {marker.Z}), postazione {station}";
+                var where = $"{Where}, {kind} in ({marker.X}; {marker.Z}), postazione {station}";
                 if (handwork.StationAt(level, structure, station) is not { } found)
                 {
                     failures.Add($"{where}: non c'è");
@@ -653,9 +670,15 @@ public static class HandworkCheck
                 var piece = found.Piece;
                 var placed = LevelPlace.TransformOf(piece);
                 var name = piece.Piece.Id.Value;
-                var target = placed * (handwork.PieceTargets.TryGetValue(name, out var aim) ? aim : Vector3.Zero);
+                // Un pezzo tondo (SNZ-284) si lavora dal lato dell'edificio: il punto non gira col pezzo.
+                var round = handwork.FrontlessPieces.Split(',').Contains(name);
+                var target = (round ? new Transform3D(Basis.Identity.Scaled(Vector3.One * piece.Scale), placed.Origin) : placed)
+                    * (handwork.PieceTargets.TryGetValue(name, out var aim) ? aim : Vector3.Zero);
                 var stand = level.ToLocal(found.At);
-                var own = PieceLook.Of(piece.Piece)?.Mesh is { } mesh ? (placed * mesh.GetAabb()).Grow(0.05f) : new Aabb(placed.Origin, Vector3.Zero);
+                // Un pezzo fatto da un modello (SNZ-284: il calderone) non ha la mesh: è suo ciò che ferma attorno alla sua origine.
+                var own = PieceLook.Of(piece.Piece)?.Mesh is { } mesh
+                    ? (placed * mesh.GetAabb()).Grow(0.05f)
+                    : new Aabb(placed.Origin - new Vector3(0.05f, 0f, 0.05f), new Vector3(0.1f, 2f, 0.1f));
 
                 // Non dentro qualcosa che ferma (un muro, un altro pezzo, il pezzo stesso), dalla caviglia alla testa.
                 foreach (var box in level.Plan.Boxes.Where(box => box.Walk))
@@ -690,15 +713,15 @@ public static class HandworkCheck
             }
         }
 
-        // Le strade fra le postazioni, nell'ordine dei giri (dal segno della struttura al mantice, poi incudine, vasca, mola; e incudine, banco).
+        // Le strade fra le postazioni, nell'ordine dei giri.
         foreach (var marker in markers)
         {
             var structure = level.ToGlobal(new Vector3(marker.X + 0.5f, marker.Layer - 1f, marker.Z + 0.5f));
-            HandworkStation[][] rounds = [[HandworkStation.Forge, HandworkStation.Anvil, HandworkStation.Tub, HandworkStation.Grindstone], [HandworkStation.Anvil, HandworkStation.Bench]];
             foreach (var round in rounds)
             {
-                var at = round[0] == HandworkStation.Forge ? structure + new Vector3(0f, 0f, 1f) : handwork.StationAt(level, structure, round[0])!.Value.At;
-                for (var leg = round[0] == HandworkStation.Forge ? 0 : 1; leg < round.Length; leg++)
+                var first = round == rounds[0];
+                var at = first ? structure + new Vector3(0f, 0f, 1f) : handwork.StationAt(level, structure, round[0])!.Value.At;
+                for (var leg = first ? 0 : 1; leg < round.Length; leg++)
                 {
                     var to = handwork.StationAt(level, structure, round[leg])!.Value.At;
                     var path = handwork.PathBetween(level, at, to);
@@ -708,7 +731,7 @@ public static class HandworkCheck
                         {
                             if (Inside(level, path[point - 1].Lerp(path[point], step / 40f)) is { } box)
                             {
-                                failures.Add($"{Where}, Fucina in ({marker.X}; {marker.Z}): la strada verso {round[leg]} passa dentro ciò che ferma {box}");
+                                failures.Add($"{Where}, {kind} in ({marker.X}; {marker.Z}): la strada verso {round[leg]} passa dentro ciò che ferma {box}");
                                 step = 41;
                                 point = path.Length;
                             }

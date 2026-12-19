@@ -107,6 +107,8 @@ public sealed record HandworkGrindParameters(double BeatSeconds, double Perfect,
 /// <param name="HeatLossPerSecond">Quanto scende da solo, al secondo; maggiore di 0.</param>
 /// <param name="Bands">Le fasce di calore degli stadi.</param>
 /// <param name="StirTurnsPerSecond">La mescolata giusta, [da, a] giri al secondo, con 0 &lt; da &lt; a.</param>
+/// <param name="StirSmoothSeconds">In quanti secondi, più o meno, la velocità della mescolata segue i giri (SNZ-284): un giro mouse a mouse
+/// o un tasto alla volta diventano una velocità che non salta; maggiore di 0.</param>
 /// <param name="HeatShare">Quanto pesa nel punteggio il tempo col calore nella fascia (il resto è la mescolata); in [0, 1].</param>
 /// <param name="Colors">I colori del liquido degli stadi per una pozione senza <c>brewColors</c>, <c>#rrggbb</c>, uno per stadio fino a
 /// <see cref="BrewPhaseDef.MostStages"/>.</param>
@@ -117,6 +119,7 @@ public sealed record HandworkBrewParameters(
     double HeatLossPerSecond,
     HandworkBrewBands Bands,
     IReadOnlyList<double> StirTurnsPerSecond,
+    double StirSmoothSeconds,
     double HeatShare,
     IReadOnlyList<string> Colors,
     int Weight);

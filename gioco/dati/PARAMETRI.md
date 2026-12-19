@@ -36,10 +36,10 @@ percorso (`sezione.campo`).
 | `combat.heldAttackSeconds` | Il ritmo dei colpi tenendo premuto l'attacco di mischia: quanto dopo un colpo parte il prossimo. Sotto la ricarica dell'attacco base (`cooldownSeconds` in `abilita.json`) aspetta la ricarica; sopra i `ComboSeconds` delle animazioni (1 s) la fila ricomincia dal primo colpo | secondi | > 0, al più 2 | 0.6 | SNZ-221 (l'attacco tenuto) |
 | `combat.spentSlowdown` | Quanto più piano si attacca con la stamina finita (la persona, 17/12: «Più piano, non fermo»): la ricarica dell'attacco, il ritmo dei colpi tenuti, la carica del tiro e l'alzata dello scudo (`guard.raiseSeconds`) durano tante volte tanto, finché la stamina non è tornata piena. Col 2: un colpo tenuto ogni 1,2 s invece di 0,6, una freccia ogni 0,6 s invece di 0,3 | volte | da 1 a 5 | 2.0 | SNZ-246 (la stamina degli attacchi) |
 | `combat.heldAttackWindowSeconds` | La finestra: per quanto, da quando il colpo dopo è dovuto, lo si richiede se le regole non lo lasciano partire (la ricarica, chi barcolla); passata, la sequenza si ferma e si ripreme | secondi | da 0 a `heldAttackSeconds` | 0.25 | SNZ-221 |
-| `combat.lockOnRange` | Fin dove si aggancia il guerriero (chi colpisce da vicino) tenendo premuto l'attacco: il nemico vivo più vicino davanti, entro questa distanza dai piedi ai piedi; la camera lo segue e il personaggio si gira verso di lui | metri | > 0 | 7.0 | SNZ-267 (l'aggancio) |
-| `combat.lockOnKeepRange` | Fin dove l'aggancio tiene: oltre si scioglie, e col tasto ancora tenuto non si riaggancia (si rilascia e si ripreme) | metri | almeno `lockOnRange` | 10.0 | SNZ-267 |
-| `combat.lockOnArcDegrees` | Quanto è largo il «davanti» in cui si cerca il nemico da agganciare, attorno allo sguardo; agganciato, lo si tiene anche se passa alle spalle | gradi | in (0, 360] | 120.0 | SNZ-267 |
-| `combat.lockOnMaxDownDegrees` | Quanto, al più, la camera agganciata guarda in basso: il nemico è inquadrato all'altezza del busto e l'orizzonte resta in vista | gradi | in [0, 60] | 4.0 | SNZ-267 |
+| `combat.strikeTurnRange` | Fin dove si volta verso il nemico chi colpisce da vicino: a ogni colpo il corpo si volta verso il nemico vivo più vicino davanti, entro questa distanza dai piedi ai piedi, e il colpo va verso di lui; senza nemici colpisce dove guarda. La camera non si muove | metri | > 0 | 3.0 | SNZ-356 (al posto dell'aggancio di SNZ-267) |
+| `combat.strikeTurnArcDegrees` | Quanto è largo il «davanti», attorno allo sguardo, in cui si cerca il nemico verso cui voltarsi | gradi | in (0, 360] | 140.0 | SNZ-356 |
+| `combat.strikeTurnDegreesPerSecond` | A che velocità il corpo si volta verso il nemico: in fretta ma senza scatti | gradi al secondo | > 0 | 720.0 | SNZ-356 |
+| `combat.strikeTurnHoldSeconds` | Per quanto, dopo il colpo, il corpo resta voltato verso il nemico prima di tornare a guardare dove guarda la camera; più del ritmo dei colpi tenuti, così tenendo premuto resta verso il nemico | secondi | in [0, 2] | 0.7 | SNZ-356 |
 | `progression.shareRadius` | Distanza entro la quale un personaggio, nello stesso luogo, riceve l'esperienza di un nemico ucciso | metri | numero > 0 | 15.0 | T-014 (esperienza e livello) |
 | `progression.experiencePerKill` | Esperienza di base di un nemico ucciso: oggi vale per ogni nemico (vedi sotto) | punti esperienza | intero > 0 | 25 | T-014 |
 | `progression.levelThresholds` | Esperienza **totale** per raggiungere il livello 2, 3, 4…; il livello massimo è il numero delle soglie più 1 | punti esperienza | almeno una; interi > 0, ognuno maggiore del precedente | 100, 250, 450, 700, 1000, 1350, 1750, 2200, 2700 (livello massimo 10) | T-014 |
@@ -100,6 +100,7 @@ percorso (`sezione.campo`).
 | `crafting.handwork.brew.heatLossPerSecond` | Quanto scende da solo il termometro | parte della scala al secondo | numero > 0 | 0.12 | SNZ-281 (MINIGIOCO_ALCHIMISTA §3, §6.3) |
 | `crafting.handwork.brew.bands` | Le fasce di calore degli stadi: `low` dolce, `medium` vivo, `high` forte | parte della scala | tre [da, a] dentro [0, 1], da < a | low [0.30, 0.50], medium [0.50, 0.70], high [0.70, 0.90] | SNZ-281 (MINIGIOCO_ALCHIMISTA §3, §6.3) |
 | `crafting.handwork.brew.stirTurnsPerSecond` | La mescolata giusta | giri al secondo | [da, a], 0 < da < a | [0.8, 1.4] | SNZ-281 (MINIGIOCO_ALCHIMISTA §3, §6.3) |
+| `crafting.handwork.brew.stirSmoothSeconds` | In quanti secondi, più o meno, la velocità della mescolata segue i giri del mouse, della levetta o dei tasti | secondi | > 0 | 0.75 | SNZ-284 (MINIGIOCO_ALCHIMISTA §2, §8) |
 | `crafting.handwork.brew.heatShare` | Quanto pesa nel punteggio del calderone il tempo col calore nella fascia (il resto è la mescolata) | parte | numero in [0, 1] | 0.5 | SNZ-281 (MINIGIOCO_ALCHIMISTA §3, §6.3) |
 | `crafting.handwork.brew.colors` | I colori del liquido degli stadi per una pozione senza `brewColors` | colore | 3 × `#rrggbb`, uno per stadio | ["#5a8a3a", "#a0702e", "#c8402e"] | SNZ-281 (MINIGIOCO_ALCHIMISTA §3, §6.3) |
 | `crafting.handwork.brew.weight` | Il peso del calderone nel punteggio del lavoro | peso | intero > 0 | 2 | SNZ-281 (MINIGIOCO_ALCHIMISTA §3, §6.3) |
@@ -167,6 +168,18 @@ percorso (`sezione.campo`).
 | `status.bossFreezeSeconds` | Per quanto si ferma il boss all'ultima carica del gelo | secondi | numero > 0 | 1.0 | SNZ-298 |
 | `status.bossTemperedSeconds` | Per quanto il boss resta temprato dopo: il ghiaccio gli dà solo le cariche del gelo, senza fermarlo | secondi | numero > 0 | 15.0 | SNZ-298 |
 | `status.bossTauntShare` | La parte della provocazione che vale su un boss | parte | da 0 (escluso) a 1 | 0.5 | SNZ-298 |
+| `guild.boardNotices` | Gli annunci normali (`notice` in `quest.json`) sulla bacheca di ogni giocatore: la bacheca è personale (D1 di SNZ-359) | annunci | intero ≥ 1 | 4 | SNZ-364 (i dati), SNZ-366 (le regole della bacheca) |
+| `guild.boardBounties` | Le taglie della settimana (`bounty`) sulla bacheca di ogni giocatore | annunci | intero ≥ 0 | 1 | SNZ-364 |
+| `guild.boardContracts` | I contratti della settimana (`contract`) sulla bacheca di ogni giocatore | annunci | intero ≥ 0 | 1 | SNZ-364 |
+| `guild.activePerPlayer` | Quante quest prese e non consegnate può avere un giocatore insieme | quest | intero ≥ 1 | 3 | SNZ-364 |
+| `guild.coinsPerDifficultyLevel` | Quanto cresce il premio in monete per ogni livello di difficoltà del dungeon oltre il primo (0.25 = +25%) | parte | numero ≥ 0 | 0.25 | SNZ-364 |
+| `guild.coinItem` | L'oggetto di `oggetti.json` in cui il bancone paga le monete del premio; la validazione all'avvio controlla che ci sia (se `quest.json` ha annunci) | ID | un oggetto dei dati | `coin` | SNZ-367 |
+| `guild.deliverPriceShare` | Una quest di raccolta paga almeno questa volta il prezzo di vendita degli oggetti che chiede; si controlla quando gli oggetti avranno un prezzo (ND-14) | volte | numero ≥ 1 | 1.5 | SNZ-364 |
+| `classPoints.perFloor` | I punti di classe per ogni piano nuovo raggiunto nella run, scendendo dalla scala al piano dopo | punti | intero ≥ 0 | 1 | SNZ-347 (regola approvata in SNZ-346, ALBERI_CLASSE §3) |
+| `classPoints.killsPerPoint` | Ogni quanti nemici abbattuti nella run (da chi gioca o dai compagni entro `progression.shareRadius`) si ha un punto, per difetto | nemici | intero ≥ 1 | 10 | SNZ-347 |
+| `classPoints.boss` | I punti del boss vinto nella run | punti | intero ≥ 0 | 5 | SNZ-347 |
+| `classPoints.exitBonus` | I punti in più a chi esce vivo dal dungeon, solo se la run ha già dato punti | punti | intero ≥ 0 | 2 | SNZ-347 |
+| `classPoints.deathShare` | La parte dei punti della run che resta a chi muore (anche divorato dal reset), per difetto e senza il bonus d'uscita (D-96) | parte | da 0 a 1 | 0.5 | SNZ-347 |
 
 Un parametro nuovo lo porta la card che lo usa: un campo nel record della sua sezione
 (`core/Sanzen.Core/Data/Parameters/`), il valore qui sopra e una riga in questa tabella, con unità,

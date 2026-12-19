@@ -46,8 +46,8 @@ public class ContentLoaderTests
         // ARCHITETTURA §8.1, tutti salvo parametri.json.
         string[] expected =
         [
-            "abilita.json", "azioni_faccia.json", "biomi.json", "bottino_piani.json", "classi.json", "espressioni.json", "job.json", "mercanti.json", "occhi.json", "oggetti.json",
-            "pezzi.json", "proiettili.json", "raccolta.json", "razze.json", "ricette.json", "specie.json", "strutture.json", "tinte.json", "tipologie_stanze.json", "vestiti.json",
+            "abilita.json", "azioni_faccia.json", "biomi.json", "bottino_piani.json", "classi.json", "dialoghi.json", "espressioni.json", "job.json", "mercanti.json", "occhi.json", "oggetti.json",
+            "pezzi.json", "proiettili.json", "quest.json", "raccolta.json", "razze.json", "ricette.json", "specie.json", "strutture.json", "tinte.json", "tipologie_stanze.json", "vestiti.json",
         ];
 
         Assert.Equal(expected, ContentCatalog.Standard.Files.Select(file => file.FileName).Order(StringComparer.Ordinal));

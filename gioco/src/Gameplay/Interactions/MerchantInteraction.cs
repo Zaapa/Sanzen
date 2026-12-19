@@ -34,12 +34,15 @@ public sealed class MerchantInteraction : IInteraction
     private const string MerchantsFile = "mercanti.json";
 
     private readonly ContentDb _content;
+    private readonly Func<string, bool>? _talk;
 
     /// <param name="content">I dati, coi mercanti.</param>
-    public MerchantInteraction(ContentDb content)
+    /// <param name="talk">Apre il dialogo del mercante (SNZ-308) e dice se l'ha aperto; senza, o se non l'apre, parlarci non apre niente.</param>
+    public MerchantInteraction(ContentDb content, Func<string, bool>? talk = null)
     {
         ArgumentNullException.ThrowIfNull(content);
         _content = content;
+        _talk = talk;
     }
 
     public LevelMarkerKind Marker => LevelMarkerKind.Merchant;
@@ -74,7 +77,7 @@ public sealed class MerchantInteraction : IInteraction
         var spot = InteractionSpot.At(
             marker,
             () => TextTemplate.Fill(TranslationServer.Translate(TalkKey).ToString(), new Dictionary<string, string> { ["name"] = TranslationServer.Translate(nameKey).ToString() }),
-            () => GD.Print($"[interazioni] si parla con il mercante {id}"));
+            () => GD.Print(_talk?.Invoke(id) == true ? $"[interazioni] si parla con il mercante {id}: dialogo aperto" : $"[interazioni] si parla con il mercante {id}"));
         var figure = GameScenes.Instantiate<Node3D>(Scene);
         var body = GameScenes.Instantiate<Node3D>(model);
         figure.GetNode<Node3D>(BodyNode).AddChild(body);

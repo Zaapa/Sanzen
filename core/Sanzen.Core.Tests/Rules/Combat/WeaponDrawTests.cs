@@ -7,7 +7,7 @@ namespace Sanzen.Core.Tests.Rules.Combat;
 public class WeaponDrawTests
 {
     private const double Step = 1.0 / 60.0;
-    private static readonly CombatParameters Parameters = new(0.5, SheatheAfterSeconds: 8, DrawSeconds: 0.3, DrawGripShare: 0.5, DrawClearShare: 0.6, HitStopSeconds: 0, HeavyHitStopSeconds: 0, HitCameraDegrees: 0, AimingPace: 0.6, ChargeSeconds: 0.8, LeastCharge: 0.2, HeldAttackSeconds: 0.6, HeldAttackWindowSeconds: 0.25, SpentSlowdown: 2, LockOnRange: 7, LockOnKeepRange: 10, LockOnArcDegrees: 120, LockOnMaxDownDegrees: 4);
+    private static readonly CombatParameters Parameters = new(0.5, SheatheAfterSeconds: 8, DrawSeconds: 0.3, DrawGripShare: 0.5, DrawClearShare: 0.6, HitStopSeconds: 0, HeavyHitStopSeconds: 0, HitCameraDegrees: 0, AimingPace: 0.6, ChargeSeconds: 0.8, LeastCharge: 0.2, HeldAttackSeconds: 0.6, HeldAttackWindowSeconds: 0.25, SpentSlowdown: 2, StrikeTurnRange: 3, StrikeTurnArcDegrees: 140, StrikeTurnDegreesPerSecond: 720, StrikeTurnHoldSeconds: 0.7);
 
     private static WeaponDraw Sword() => new(Parameters, strikesWithIt: true);
 
@@ -111,6 +111,28 @@ public class WeaponDrawTests
         bow.Strike();
         Assert.False(bow.IsDrawn);
         Wait(bow, 1);
+        Assert.False(bow.IsDrawn);
+    }
+
+    // SNZ-358: l'arco è l'arma con cui si tira. Il tiro non lo ripone: tirato mirando (che lo estrae col comando) resta in mano finché non si
+    // ripreme il tasto; tirato senza averlo estratto, si ripone come la spada, 8 s dopo l'ultimo colpo.
+    [Fact]
+    public void TheBow_AfterAShot_StaysInHand()
+    {
+        var bow = new WeaponDraw(Parameters, strikesWithIt: false);
+        bow.Toggle();
+        bow.Shot();
+        Assert.True(bow.IsDrawn);
+        Wait(bow, 60);
+        Assert.True(bow.IsDrawn);
+        bow.Toggle();
+        Assert.False(bow.IsDrawn);
+
+        bow.Shot();
+        Assert.True(bow.IsDrawn);
+        Wait(bow, 7.9);
+        Assert.True(bow.IsDrawn);
+        Wait(bow, 0.2);
         Assert.False(bow.IsDrawn);
     }
 

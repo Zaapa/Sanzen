@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://d3bfvvmh61l6c"
+path="res://.godot/imported/mod_ghiaccio_scaglie.bbmodel-4d303c75a89e973f34197eca4ec1aaa4.scn"
+
+[deps]
+
+source_file="res://asset/modelli/mod_ghiaccio_scaglie.bbmodel"
+dest_files=["res://.godot/imported/mod_ghiaccio_scaglie.bbmodel-4d303c75a89e973f34197eca4ec1aaa4.scn"]
+
+[params]
+
