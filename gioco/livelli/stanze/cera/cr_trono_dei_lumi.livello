@@ -300,8 +300,7 @@ grotta_soffitto 44 6 32 0
 grotta_soffitto 44 6 36 180
 grotta_soffitto 44 6 40 0
 grotta_soffitto 44 6 44 180
-cera_mucchio 24 0 3.1 0 scala 2.2
-sedia 24 0 2.85 180 scala 2.6
+trono_cera 24 0 2 180
 candelabro_cera 20.5 0 2.45 0 scala 1.6 luce 1.4 8 gruppo buio
 candelabro_cera 27.5 0 2.45 0 scala 1.6 luce 1.4 8 gruppo buio
 cera_colata_parete_alta 19 0 2 180
@@ -444,6 +443,27 @@ candela 31.92 0.3 46.45 0
 candela 32.54 0.3 46.14 90
 candela 31.9 0.3 45.97 270
 candela 32.51 0.3 45.99 180
+cancello_arena_aperto 24 0 51 0
+cera_stalattiti_lunghe 3.5 10 18 90
+cera_stalattiti_lunghe 3.5 10 38 180
+cera_stalattiti_lunghe 44.5 10 18 180
+cera_stalattiti_lunghe 44.5 10 38 270
+cera_stalattiti_lunghe 8 10 12 270
+cera_stalattiti_lunghe 40 10 12 90
+cera_stalattiti_lunghe 8 10 44 180
+cera_stalattiti_lunghe 40 10 44 180
+cera_stalattiti 19.5 10 5.5 180
+cera_stalattiti 28.5 10 5.5 0
+cera_stalattiti 21 10 13 180
+cera_stalattiti 27 10 15.5 90
+cera_stalattiti 21 10 41 270
+cera_stalattiti 27 10 44.5 90
+cera_stalattiti_corte 22.5 10 7 270
+cera_stalattiti_corte 25.5 10 7.5 0
+cera_stalattiti_corte 26 10 11 90
+cera_stalattiti_corte 22 10 16.5 0
+cera_stalattiti_corte 26 10 39.5 270
+cera_stalattiti_corte 22 10 46 90
 
 marcatori
 uscita sud 23 1 51
