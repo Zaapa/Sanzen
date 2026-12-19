@@ -297,7 +297,7 @@ public partial class LevelTrial : Node
             AddEntranceExit(plan, level, number);
             if (!IsClient)
             {
-                _ = Populate(plan, shown);
+                _ = Populate(plan, shown, number);
             }
         }
     }
@@ -359,9 +359,9 @@ public partial class LevelTrial : Node
         old.QueueFree();
     }
 
-    // Chi decide: i nemici ai punti nemico, con la specie che il piano dice, e le pile del bottino, per tutti. Dopo che i corpi del piano
-    // sono nel mondo, perché chi nasce trovi il pavimento.
-    private async System.Threading.Tasks.Task Populate(LevelPlan plan, Node3D shown)
+    // Chi decide: i nemici ai punti nemico, con la specie che il piano dice, quanti ne dicono il piano e i giocatori collegati (SNZ-22), e le
+    // pile del bottino, per tutti. Dopo che i corpi del piano sono nel mondo, perché chi nasce trovi il pavimento.
+    private async System.Threading.Tasks.Task Populate(LevelPlan plan, Node3D shown, int floor)
     {
         for (var frame = 0; frame < SettleFrames; frame++)
         {
@@ -378,10 +378,11 @@ public partial class LevelTrial : Node
         foreach (var marker in plan.Markers)
         {
             var at = shown.Position + new Vector3(marker.X + 0.5f, marker.Layer - 1f, marker.Z + 0.5f);
-            if (marker.Kind == LevelMarkerKind.Enemy && marker.Id is { } species && Place.Enemies.SpawnAt(new SpeciesId(species), at, 0f) is { } enemy)
+            if (marker.Kind == LevelMarkerKind.Enemy && marker.Id is { } species)
             {
-                _spawned.Add(enemy);
-                enemies++;
+                var born = Place.Enemies.SpawnPoint(new SpeciesId(species), at, 0f, floor);
+                _spawned.AddRange(born);
+                enemies += born.Count;
             }
             else if (marker.Kind == LevelMarkerKind.Loot && marker.Id is { } item && match is not null)
             {
@@ -394,7 +395,7 @@ public partial class LevelTrial : Node
             }
         }
 
-        GD.Print($"[piani] {plan.Level.Name}: {enemies} nemici e {piles} pile di bottino");
+        GD.Print($"[piani] {plan.Level.Name}: {enemies} nemici e {piles} pile di bottino, con {Place.Enemies.PlayersNow} giocatori collegati");
     }
 
     // Chi decide toglie ciò che aveva fatto nascere nel luogo di prima: i luoghi da provare stanno tutti nello stesso posto.

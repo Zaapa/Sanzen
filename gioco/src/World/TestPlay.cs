@@ -561,6 +561,9 @@ public partial class TestPlay : Node3D
         pack.WalkSpeed = Player.Parameters?.MoveSpeed ?? 0;
         pack.PlaceAt = at => _places?.NameAt(at) ?? play.LocationId;
         pack.FillPlayers = FillFighters;
+
+        // SNZ-22: i giocatori collegati adesso, che dicono vita e numero dei nemici che nascono; da soli, o su un client che non decide, 1.
+        pack.Players = () => Match is { IsHost: true, Session: { } session } ? session.ConnectedPlayers : 1;
         pack.Spawn = (detail, at, yaw) => Match is { } match && match.SpawnEntity(Enemy.Kind, match.FloorUnder(at), yaw, false, detail) is var id and > 0
             && match.Entities.TryGetValue(id, out var born) ? born as Enemy : null;
         pack.Fall = (dead, loot) => Match?.Deaths?.EnemyFell(dead.Combatant.Id, dead.Species.Id, dead.Stage.Id, dead.GlobalPosition, dead.GlobalRotation.Y, loot);
