@@ -116,4 +116,42 @@ public class ClassKitTests
         Assert.Equal(0, given.Value);
         Assert.Empty(equipment.Worn);
     }
+
+    // SNZ-412: il kit gratuito non crea pezzi senza limite. Chi ha già il pezzo di base nello zaino lo indossa; uno nuovo nasce solo se non lo possiede.
+    [Fact]
+    public void TheBaseKitInTheBag_IsWorn_InsteadOfNewPieces()
+    {
+        var rules = NewRules();
+        var inventory = NewInventory();
+        var equipment = new CharacterEquipment();
+        rules.GiveClassKit(inventory, equipment, Warrior);
+        var (sword, armor) = (equipment.Weapon!.ItemInstanceId, equipment[EquipmentSlot.Chest]!.ItemInstanceId);
+        rules.Unequip(equipment, EquipmentSlot.Weapon, inventory);
+        rules.Unequip(equipment, EquipmentSlot.Chest, inventory);
+
+        var given = rules.GiveClassKit(inventory, equipment, Warrior);
+
+        Assert.Equal(2, given.Value);
+        Assert.Equal((sword, armor), (equipment.Weapon!.ItemInstanceId, equipment[EquipmentSlot.Chest]!.ItemInstanceId));
+        Assert.All(inventory.Slots, Assert.Null);
+    }
+
+    [Fact]
+    public void LeavingAndEnteringAgain_OrChangingClassBackAndForth_DoesNotMultiplyTheBasePieces()
+    {
+        var rules = NewRules();
+        var inventory = NewInventory();
+        var equipment = new CharacterEquipment();
+
+        foreach (var characterClass in new[] { Warrior, Archer, Warrior, Archer, Warrior })
+        {
+            Assert.True(rules.GiveClassKit(inventory, equipment, characterClass).IsSuccess);
+            rules.Unequip(equipment, EquipmentSlot.Weapon, inventory);
+            Assert.True(rules.GiveClassKit(inventory, equipment, characterClass).IsSuccess);
+        }
+
+        var owned = inventory.Slots.OfType<ItemPile>().Concat(equipment.Worn.Select(worn => worn.Pile)).Select(pile => pile.ItemId).ToList();
+        Assert.Equal((1, 1, 1), (owned.Count(id => id == Sword), owned.Count(id => id == Bow), owned.Count(id => id == Armor)));
+        Assert.Equal(Sword, equipment.Weapon!.ItemId);
+    }
 }
