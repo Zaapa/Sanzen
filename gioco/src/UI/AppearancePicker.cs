@@ -170,9 +170,6 @@ public partial class AppearancePicker : VBoxContainer
         Choose(_wardrobe is null ? null : Appearances.Starting(_wardrobe.Content));
     }
 
-    /// <summary>Il personaggio ha addosso i pezzi di questa classe (SNZ-5).</summary>
-    public void ShowClass(string characterClass) => _wardrobe?.Outfits.Wear(Body, characterClass);
-
     /// <summary>Le voci di una scelta, nell'ordine dei dati: campioni per le tinte, pulsanti col nome per il resto.</summary>
     public IReadOnlyList<Button> OptionsOf(AppearanceSlot slot) => _rows.TryGetValue(slot, out var row) ? [.. row.Options.Select(option => option.Button)] : [];
 

@@ -106,8 +106,8 @@ Un modello è un file **`.bbmodel`** con la sua texture **PNG** accanto, tutti e
 3. Al primo avvio compila il C#: pulsante **Build** (il martello) in alto a destra.
 4. Premi **F5** (*Esegui progetto*): si apre il **menu principale** (T-007). «Nuova partita» chiede prima
    il **nome della partita** (con un nome proposto) e poi apre la **creazione del personaggio** (T-013, SNZ-195) a tutto schermo:
-   il nome del personaggio e le schede Razza e classe, Corpo e viso, Capelli, Vestiti (LB e RB, o Q ed E, cambiano scheda), coi
-   riquadri di razze, classi e job dei registri di `gioco/dati/` e i colori in campioni; «Indietro» torna al nome della partita; «Crea» salva la partita (che poi compare in «Continua» e
+   il nome del personaggio e le schede Razza e job, Corpo e viso, Capelli, Vestiti (LB e RB, o Q ed E, cambiano scheda), coi
+   riquadri di razze e job dei registri di `gioco/dati/` e i colori in campioni (la classe non si sceglie: la run la prende all'altare, SNZ-352); «Indietro» torna al nome della partita; «Crea» salva la partita (che poi compare in «Continua» e
    in «Ospita») e porta al **campo base** (SNZ-24), di giorno, in terza persona da sopra la spalla. Vicino ai lotti si legge «Lotto libero»;
    dal portone in fondo alla strada, con **E**, si va in città, e dal suo passaggio a sud si torna. Ognuno viaggia per conto suo.
    La **scena di prova** (`gioco/scenes/world/test_play.tscn`), di cui parlano i punti qui sotto, si apre per le partite nuove coi comandi di prova

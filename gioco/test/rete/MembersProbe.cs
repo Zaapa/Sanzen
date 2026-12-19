@@ -70,6 +70,8 @@ public partial class MembersProbe : Node
     private bool _finished;
     private Main? _main;
 
+    private static readonly Func<Vector3, bool> KitEverywhere = _ => true;
+
     private TestPlay? Play => _main is { } main && main.World.GetChildCount() > 0 ? main.World.GetChild(0) as TestPlay : null;
 
     public override async void _Ready()
@@ -133,6 +135,13 @@ public partial class MembersProbe : Node
 
     public override void _Process(double delta)
     {
+        if (Play is { } play && play.ClassKitAt != KitEverywhere)
+        {
+            // SNZ-352: la partita comincia al campo base, dove fuori dal dungeon nessuno ha addosso la classe; la prova guarda i pezzi della
+            // classe e le armi degli altri, quindi la dà ovunque.
+            play.ClassKitAt = KitEverywhere;
+        }
+
         if (!_finished && Time.GetTicksMsec() > _deadlineMsec)
         {
             Log("tempo scaduto");
@@ -490,7 +499,7 @@ public partial class MembersProbe : Node
 
         screen.CharacterNameEdit.Text = name;
         screen.CharacterNameEdit.EmitSignal(LineEdit.SignalName.TextChanged, name);
-        screen.ClassButtons[^1].ButtonPressed = true;
+        screen.StartingClass = screen.Choices.Classes[^1].Id; // SNZ-352: non si sceglie più a schermo, la dà la prova
         if (name == AldoName)
         {
             foreach (var slot in AppearanceSlots.All)

@@ -18,12 +18,13 @@ namespace Sanzen.Tests;
 /// <summary>
 /// Livello 2 di T-013 e SNZ-195, dalla scena principale coi dati veri e la cartella di prova (<c>--saves-dir</c>):
 /// «Nuova partita» apre prima il salvataggio col nome proposto, poi la schermata del personaggio a tutto schermo con le schede
-/// (LB e RB, Q ed E); «Indietro» torna di un passo e annullare non scrive niente; razze, classi e job sono riquadri coi nomi e
-/// le descrizioni dei registri, tradotti; «Crea» è disattivato col nome vuoto e si attiva
-/// scrivendolo con la tastiera; «Crea» salva la partita col personaggio (razza, classe e job come ID) e
+/// (LB e RB, Q ed E); «Indietro» torna di un passo e annullare non scrive niente; razze e job sono riquadri coi nomi e
+/// le descrizioni dei registri, tradotti, e la classe non si sceglie (SNZ-352: niente riquadri né titolo, la scheda è «Razza e job», sotto il job
+/// «non si cambia più»); «Crea» è disattivato col nome vuoto e si attiva
+/// scrivendolo con la tastiera; «Crea» salva la partita col personaggio (razza, la classe di partenza e il job come ID) e
 /// porta alla scena di prova, una volta sola; la partita compare in «Continua».
-/// Poi una classe di prova, aggiunta a <c>classi.json</c> in una cartella dati di prova coi suoi testi,
-/// compare nella schermata senza toccare il codice.
+/// Poi una classe di prova, messa per prima in <c>classi.json</c> in una cartella dati di prova, diventa la classe di partenza senza toccare il
+/// codice, e la schermata continua a non offrire classi.
 /// </summary>
 public static class CharacterCreationCheck
 {
@@ -268,25 +269,36 @@ public static class CharacterCreationCheck
         save.NextButton.GrabFocus();
         Press(menu, "ui_accept");
 
-        // Gli elenchi sono quelli dei registri, nell'ordine dei file, tradotti, con le descrizioni; delle classi solo quelle base, senza classe madre
-        // (SNZ-346: le sottoclassi si prendono coi punti di classe, non alla creazione).
+        // Gli elenchi sono quelli dei registri, nell'ordine dei file, tradotti, con le descrizioni.
         var choices = screen.Choices;
         var content = main.Simulation!.Content;
         if (!choices.Races.Select(choice => choice.Id).SequenceEqual(content.Races.All.Select(race => race.Id.Value))
-            || !choices.Classes.Select(choice => choice.Id).SequenceEqual(content.Classes.All.Where(definition => definition.Parent is null).Select(definition => definition.Id.Value))
             || !choices.Jobs.Select(choice => choice.Id).SequenceEqual(content.Jobs.All.Select(job => job.Id.Value)))
         {
             failures.Add("creazione: le voci della schermata non sono quelle dei registri, nell'ordine dei file");
         }
 
-        if (screen.RaceButtons.Count != 1 || !screen.RaceButtons[0].ButtonPressed || screen.RaceButtons.Concat(screen.ClassButtons).Concat(screen.JobButtons).Any(button => button is not ChoiceCard))
+        if (screen.RaceButtons.Count != 1 || !screen.RaceButtons[0].ButtonPressed || screen.RaceButtons.Concat(screen.JobButtons).Any(button => button is not ChoiceCard))
         {
             failures.Add($"creazione: la razza della MVP non è una sola e già scelta ({screen.RaceButtons.Count})");
         }
 
-        if (screen.ClassButtons.Count != 2 || screen.JobButtons.Count != 2)
+        if (screen.JobButtons.Count != 2)
         {
-            failures.Add($"creazione: attese 2 classi e 2 job, sono {screen.ClassButtons.Count} e {screen.JobButtons.Count}");
+            failures.Add($"creazione: attesi 2 job, sono {screen.JobButtons.Count}");
+        }
+
+        // SNZ-352 (la persona, 19/12/2026): la classe non si sceglie più alla creazione, né coi riquadri né coi titoli; sotto il job resta che non si cambia.
+        failures.AddRange(NoClassIsOffered(screen));
+        var jobTitle = screen.GetNode<Label>("Margin/Rows/Columns/Form/Tabs/Lineage/List/JobTitle");
+        if (jobTitle.Atr(jobTitle.Text) != "Job (non si cambia più)")
+        {
+            failures.Add($"creazione: sopra i job c'è «{jobTitle.Atr(jobTitle.Text)}»");
+        }
+
+        if (screen.Tabs.GetTabTitle((int)CreationTab.Lineage) is var lineage && screen.Tabs.Atr(lineage) != "Razza e job")
+        {
+            failures.Add($"creazione: la prima scheda si chiama «{screen.Tabs.Atr(lineage)}»");
         }
 
         failures.AddRange(ShownTexts(screen, "it", "Fabbro", "Alchimista"));
@@ -325,16 +337,14 @@ public static class CharacterCreationCheck
             failures.Add("creazione: con caratteri invisibili in coda al nome «Crea» si disattiva");
         }
 
-        // La seconda classe e il secondo job, col controller (conferma sul pulsante).
-        var chosenClass = screen.Choices.Classes[^1].Id;
+        // Il secondo job, col controller (conferma sul pulsante). La classe è quella di partenza: la prima classe base del file (SNZ-352).
+        var startingClass = screen.Choices.StartingClass ?? string.Empty;
         var chosenJob = screen.Choices.Jobs[^1].Id;
-        screen.ClassButtons[^1].GrabFocus();
-        Press(menu, "ui_accept");
         screen.JobButtons[^1].GrabFocus();
         Press(menu, "ui_accept");
-        if (!screen.ClassButtons[^1].ButtonPressed || screen.ClassButtons[0].ButtonPressed || !screen.JobButtons[^1].ButtonPressed)
+        if (screen.JobButtons[0].ButtonPressed || !screen.JobButtons[^1].ButtonPressed)
         {
-            failures.Add("creazione: la conferma non sceglie la classe e il job, uno solo per elenco");
+            failures.Add("creazione: la conferma non sceglie il job, uno solo");
         }
 
         // «Crea», due volte nello stesso fotogramma: una partita sola e una sola scena di prova.
@@ -365,7 +375,7 @@ public static class CharacterCreationCheck
                 var character = campaign.Characters[0];
                 if (character.Name != CharacterName
                     || character.Race != content.Races.All[0].Id
-                    || character.CharacterClass != new ClassId(chosenClass)
+                    || character.CharacterClass != new ClassId(startingClass)
                     || character.Job != new JobId(chosenJob)
                     || character.MemberId != settings.MemberId
                     || campaign.Members.All(member => member.MemberId != settings.MemberId))
@@ -374,11 +384,12 @@ public static class CharacterCreationCheck
                 }
             }
 
-            // Nel file razza, classe e job sono ID.
+            // Nel file razza, classe e job sono ID; la classe è quella di partenza, senza punti (SNZ-352).
             var json = JsonNode.Parse(File.ReadAllText(Path.Combine(SaveLocation.ResolveRoot(), CampaignStore.PathOf(campaign.CampaignId))))!;
             var saved = json["characters"]![0]!;
             if (saved["race"]?.GetValue<string>() != content.Races.All[0].Id.Value
-                || saved["characterClass"]?.GetValue<string>() != chosenClass
+                || saved["characterClass"]?.GetValue<string>() != startingClass
+                || saved["classes"] is JsonArray { Count: > 0 }
                 || saved["job"]?.GetValue<string>() != chosenJob)
             {
                 failures.Add($"creazione: nel file il personaggio non ha razza, classe e job come ID: {saved.ToJsonString()}");
@@ -425,27 +436,13 @@ public static class CharacterCreationCheck
         return failures;
     }
 
-    // RNF-06: una classe di prova in classi.json (in una cartella dati di prova, con i suoi testi) compare
-    // nella schermata al suo posto, senza toccare il codice né i dati veri del gioco.
+    // RNF-06 e SNZ-352: una classe di prova messa per prima in classi.json (in una cartella dati di prova) diventa la classe di partenza, senza
+    // toccare il codice né i dati veri del gioco; la schermata continua a non offrire classi.
     private static async Task<List<string>> ATestClassAppearsWithoutTouchingTheCode(Node host, PackedScene mainScene)
     {
         var failures = new List<string>();
         var classes = JsonNode.Parse(FileAccess.GetFileAsString($"{DataDirectory}/classi.json"))!.AsObject();
-        var entries = classes["entries"]!.AsArray();
-        entries.Insert(1, new JsonObject { ["id"] = TestClass });
-        // SNZ-346: alla creazione solo le classi base; le sottoclassi (con «parent») no.
-        var expected = entries.Where(entry => entry!["parent"] is null).Select(entry => entry!["id"]!.GetValue<string>()).ToList();
-
-        var texts = new List<Translation>();
-        foreach (var (language, name, description) in new[] { ("it", "Mago di prova", "Lancia incantesimi di prova."), ("en", "Test mage", "Casts test spells.") })
-        {
-            var translation = new Translation { Locale = language };
-            translation.AddMessage($"class.{TestClass}.name", name);
-            translation.AddMessage($"class.{TestClass}.desc", description);
-            TranslationServer.AddTranslation(translation);
-            texts.Add(translation);
-        }
-
+        classes["entries"]!.AsArray().Insert(0, new JsonObject { ["id"] = TestClass });
         var main = mainScene.Instantiate<Main>();
         main.ContentSource = MemoryContentSource.FromDirectory(DataDirectory, new Dictionary<string, string> { ["classi.json"] = classes.ToJsonString() });
         host.AddChild(main);
@@ -458,39 +455,38 @@ public static class CharacterCreationCheck
                 return failures;
             }
 
-            Localization.SetLanguage("it", persist: false);
             menu.NewGameButton.GrabFocus();
             Press(menu, "ui_accept");
             menu.NewGameScreen.NextButton.EmitSignal(BaseButton.SignalName.Pressed);
             var screen = menu.CharacterCreation;
-            var shown = screen.Choices.Classes.Select(choice => choice.Id).ToList();
-            if (!shown.SequenceEqual(expected) || screen.ClassButtons.Count != expected.Count)
+            if (screen.Choices.StartingClass != TestClass || screen.StartingClass != TestClass)
             {
-                failures.Add($"creazione: con la classe di prova le classi sono {string.Join(", ", shown)}, attese {string.Join(", ", expected)}");
+                failures.Add($"creazione: con la classe di prova per prima la classe di partenza è {screen.Choices.StartingClass} (la schermata crea con {screen.StartingClass})");
             }
-            else
-            {
-                var card = (ChoiceCard)screen.ClassButtons[1];
-                var (name, description) = (card.NameLabel, card.DescriptionLabel);
-                if (name.Atr(name.Text) != "Mago di prova" || description.Atr(description.Text) != "Lancia incantesimi di prova.")
-                {
-                    failures.Add($"creazione: la classe di prova si vede come «{name.Atr(name.Text)}» / «{description.Atr(description.Text)}»");
-                }
-            }
+
+            failures.AddRange(NoClassIsOffered(screen));
         }
         finally
         {
             Stop(host, main);
-            foreach (var translation in texts)
-            {
-                TranslationServer.RemoveTranslation(translation);
-            }
         }
 
         return failures;
     }
 
-    // Ogni razza, classe e job mostra nel suo riquadro un nome e una descrizione tradotti (non le chiavi), una riga nei testi.
+    // SNZ-352: nella scheda della razza e del job nessun riquadro e nessun titolo della classe.
+    private static List<string> NoClassIsOffered(CharacterCreationScreen screen)
+    {
+        var lineage = screen.TabList(CreationTab.Lineage);
+        var cards = lineage.FindChildren("*", string.Empty, true, false).OfType<ChoiceCard>().Count();
+        var expected = screen.RaceButtons.Count + screen.JobButtons.Count;
+        var titles = lineage.FindChildren("*", nameof(Label), true, false).Cast<Label>().Where(label => label.Text == "menu.create.class").Count();
+        return cards == expected && lineage.FindChild("Classes", true, false) is null && titles == 0
+            ? []
+            : [$"creazione: la scelta della classe c'è ancora ({cards} riquadri, attesi {expected} di razze e job; titoli della classe: {titles})"];
+    }
+
+    // Ogni razza e job mostra nel suo riquadro un nome e una descrizione tradotti (non le chiavi), una riga nei testi.
     private static List<string> ShownTexts(CharacterCreationScreen screen, string language, string firstJob, string secondJob)
     {
         var failures = new List<string>();
@@ -500,7 +496,7 @@ public static class CharacterCreationCheck
             failures.Add($"creazione: in {language} i job sono {string.Join(", ", jobNames)}");
         }
 
-        foreach (var card in screen.ClassButtons.Concat(screen.JobButtons).Concat(screen.RaceButtons).OfType<ChoiceCard>())
+        foreach (var card in screen.JobButtons.Concat(screen.RaceButtons).OfType<ChoiceCard>())
         {
             var (name, description) = (card.NameLabel, card.DescriptionLabel);
             var nameText = name.Atr(name.Text);

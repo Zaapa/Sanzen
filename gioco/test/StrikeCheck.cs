@@ -63,6 +63,9 @@ public sealed class StrikeCheck
             new NewCharacter(Guid.NewGuid(), new CampaignMember(main.Session.MemberId, "Prova"), "Prova", content.Races.All[0].Id, warrior.Id, content.Jobs.All[0].Id, new CharacterLocation("test_play", 0f, 0f, 0f))).Value;
         store.Save(campaign, DateTimeOffset.Now);
         main.ContinueCampaign(campaign.CampaignId);
+
+        // SNZ-352: la spada si ha addosso solo dove la classe vale; la partita comincia al campo base, e qui la prova la dà ovunque.
+        main.World.GetChild<TestPlay>(0).ClassKitAt = _ => true;
         for (var frame = 0; frame < 10; frame++)
         {
             await host.ToSignal(host.GetTree(), SceneTree.SignalName.PhysicsFrame);

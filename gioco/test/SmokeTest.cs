@@ -173,7 +173,9 @@ public partial class SmokeTest : Node
         "camera" => await CameraCheck.Run(this, scene),
         "segni" => await MarksCheck.Run(this, scene),
         "campioni" => await StyleSamplesCheck.Run(this, GD.Load<PackedScene>(TestPlayScene)),
-        _ => [$"--solo: nessuna prova si chiama «{name}» (ci sono: lavoro-a-mano, laboratorio-a-mano, inventario, tiro, colpo-voltato, punti-di-classe, {AbilityLooksCheck.SoloName}, balzo, {QuestBoardCheck.SoloName}, {ClassTreeScreenCheck.SoloName}, {ClassOutfitCheck.HeldSoloName}, {RestRoomCheck.SoloName}, combattimento, grande-cassa, manichino, creazione, fucina, camera, segni, campioni)"],
+        ClassOutfitCheck.SoloName => await ClassOutfitCheck.Run(this, scene), // SNZ-352: le classi addosso, e senza armi fuori dal dungeon
+        "colpi" => await StrikeCheck.Run(this, scene), // SNZ-352: la spada dove la classe vale
+        _ => [$"--solo: nessuna prova si chiama «{name}» (ci sono: lavoro-a-mano, laboratorio-a-mano, inventario, tiro, colpo-voltato, punti-di-classe, {AbilityLooksCheck.SoloName}, balzo, {QuestBoardCheck.SoloName}, {ClassTreeScreenCheck.SoloName}, {ClassOutfitCheck.HeldSoloName}, {RestRoomCheck.SoloName}, combattimento, grande-cassa, manichino, creazione, fucina, camera, segni, campioni, {ClassOutfitCheck.SoloName}, colpi)"],
     };
 
     /// <summary>

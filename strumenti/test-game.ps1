@@ -3,7 +3,7 @@
 # dell'esito. I salvataggi delle prove vanno in build/prove-salvataggi (--saves-dir, T-008).
 # Ospita e Unisciti (T-009) si provano sul loopback: l'ospite su -PortaRete, il client dalla porta
 # seguente, e la porta dopo ancora resta senza nessuno (default 47472: 47472-47474; mai la 27450 del gioco).
-# Con -Solo <nome> solo quella prova (SNZ-338: lavoro-a-mano; SNZ-284: laboratorio-a-mano; SNZ-358: tiro; SNZ-356: colpo-voltato; SNZ-347: punti-di-classe; SNZ-374: effetti-abilita, balzo; SNZ-368: bacheca; SNZ-351: albero; SNZ-392: armi-in-mano; SNZ-383: combattimento; SNZ-171: estrazione; SNZ-408: creazione, fucina, camera, segni, campioni).
+# Con -Solo <nome> solo quella prova (SNZ-352: classi; SNZ-338: lavoro-a-mano; SNZ-284: laboratorio-a-mano; SNZ-358: tiro; SNZ-356: colpo-voltato; SNZ-347: punti-di-classe; SNZ-374: effetti-abilita, balzo; SNZ-368: bacheca; SNZ-351: albero; SNZ-392: armi-in-mano; SNZ-383: combattimento; SNZ-171: estrazione; SNZ-408: creazione, fucina, camera, segni, campioni).
 # Log: build/log/test-game*.log
 param([int] $PortaRete = 47472, [string] $Solo = '')
 . "$PSScriptRoot/comune.ps1"

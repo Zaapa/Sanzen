@@ -15,9 +15,11 @@ namespace Sanzen.UI;
 /// <summary>
 /// La schermata del personaggio (T-013, RF-10, RF-11; a tutto schermo con le schede da SNZ-195), il secondo passo di «Nuova
 /// partita» dopo il salvataggio (<see cref="NewGameScreen"/>, che le dà <see cref="CampaignName"/>). Il nome del personaggio sta
-/// sopra le schede di <see cref="CreationTabs"/>: razza e classe, corpo e viso, capelli, vestiti; accanto, il personaggio grande
-/// che cambia subito (<see cref="AppearancePicker"/>). Razze, classi e job sono riquadri (<see cref="ChoiceCard"/>) col nome e la
-/// descrizione dai registri, nell'ordine dei file; all'apertura è scelta la prima voce di ogni elenco. LB e RB del controller (Q
+/// sopra le schede di <see cref="CreationTabs"/>: razza e job, corpo e viso, capelli, vestiti; accanto, il personaggio grande
+/// che cambia subito (<see cref="AppearancePicker"/>), coi vestiti di base e senza i pezzi di una classe. Razze e job sono riquadri
+/// (<see cref="ChoiceCard"/>) col nome e la descrizione dai registri, nell'ordine dei file; all'apertura è scelta la prima voce di ogni elenco.
+/// La classe non si sceglie (SNZ-352, la persona 19/12/2026): il personaggio nasce con quella di partenza (<see cref="StartingClass"/>), e la
+/// classe della run si sceglie all'altare (SNZ-350). LB e RB del controller (Q
 /// ed E della tastiera, quando non si scrive il nome) cambiano scheda, e il focus va alla prima voce della scheda.
 /// «Crea» è attivo solo quando lo dice <see cref="NewGame.CanCreate"/>, e manda l'intenzione <see cref="CreateRequested"/>: la
 /// partita la crea chi ospita il menu. Nodo sottile: nessun elenco e nessuna regola qui.
@@ -40,7 +42,6 @@ public partial class CharacterCreationScreen : PanelContainer, IMenuScreen
     private static readonly StringName NextTabAction = "menu_tab_next";
 
     private readonly List<(CharacterChoice Choice, Button Button)> _races = [];
-    private readonly List<(CharacterChoice Choice, Button Button)> _classes = [];
     private readonly List<(CharacterChoice Choice, Button Button)> _jobs = [];
     private CharacterChoices _choices = new([], [], []);
     private bool _forJoinedGame;
@@ -90,8 +91,6 @@ public partial class CharacterCreationScreen : PanelContainer, IMenuScreen
 
     public HFlowContainer RaceList => GetNode<HFlowContainer>("Margin/Rows/Columns/Form/Tabs/Lineage/List/Races");
 
-    public HFlowContainer ClassList => GetNode<HFlowContainer>("Margin/Rows/Columns/Form/Tabs/Lineage/List/Classes");
-
     public HFlowContainer JobList => GetNode<HFlowContainer>("Margin/Rows/Columns/Form/Tabs/Lineage/List/Jobs");
 
     /// <summary>L'aspetto, col personaggio grande (SNZ-121).</summary>
@@ -112,14 +111,18 @@ public partial class CharacterCreationScreen : PanelContainer, IMenuScreen
     /// <summary>I riquadri delle razze, nell'ordine del registro.</summary>
     public IReadOnlyList<Button> RaceButtons => [.. _races.Select(option => option.Button)];
 
-    /// <summary>I riquadri delle classi, nell'ordine del registro.</summary>
-    public IReadOnlyList<Button> ClassButtons => [.. _classes.Select(option => option.Button)];
-
     /// <summary>I riquadri dei job, nell'ordine del registro.</summary>
     public IReadOnlyList<Button> JobButtons => [.. _jobs.Select(option => option.Button)];
 
     /// <summary>Le voci offerte, come le ha date <see cref="ShowChoices"/>.</summary>
     public CharacterChoices Choices => _choices;
+
+    /// <summary>
+    /// La classe con cui nasce il personaggio (SNZ-352): non si sceglie e non si vede, è quella di partenza dei dati
+    /// (<see cref="CharacterChoices.StartingClass"/>), che <see cref="ShowChoices"/> rimette. Le prove a più processi ne mettono un'altra, finché
+    /// la classe della run non si sceglie all'altare (SNZ-350); chi ospita accetta solo una classe base.
+    /// </summary>
+    public string? StartingClass { get; set; }
 
     public override void _EnterTree() => Localization.LanguageChanged += RefreshTexts;
 
@@ -218,8 +221,8 @@ public partial class CharacterCreationScreen : PanelContainer, IMenuScreen
         }
 
         _choices = choices;
+        StartingClass = choices.StartingClass;
         Fill(RaceList, _races, choices.Races);
-        Fill(ClassList, _classes, choices.Classes, Look.ShowClass);
         Fill(JobList, _jobs, choices.Jobs);
         RefreshCreate();
     }
@@ -228,7 +231,7 @@ public partial class CharacterCreationScreen : PanelContainer, IMenuScreen
     public void Restart()
     {
         CharacterNameEdit.Text = string.Empty;
-        foreach (var options in new[] { _races, _classes, _jobs })
+        foreach (var options in new[] { _races, _jobs })
         {
             if (options.Count > 0)
             {
@@ -272,7 +275,7 @@ public partial class CharacterCreationScreen : PanelContainer, IMenuScreen
 
     private static Control? FirstIn(Node root) => Focusable(root).FirstOrDefault();
 
-    private void Fill(HFlowContainer list, List<(CharacterChoice Choice, Button Button)> options, IReadOnlyList<CharacterChoice> choices, Action<string>? chosen = null)
+    private void Fill(HFlowContainer list, List<(CharacterChoice Choice, Button Button)> options, IReadOnlyList<CharacterChoice> choices)
     {
         foreach (var child in list.GetChildren())
         {
@@ -291,16 +294,6 @@ public partial class CharacterCreationScreen : PanelContainer, IMenuScreen
             card.SetTexts(choice.NameKey, choice.DescriptionKey);
             card.FocusEntered += () => Detail.Text = choice.DescriptionKey ?? string.Empty;
             card.MouseEntered += () => Detail.Text = choice.DescriptionKey ?? string.Empty;
-            if (chosen is not null)
-            {
-                card.Toggled += pressed =>
-                {
-                    if (pressed)
-                    {
-                        chosen(choice.Id);
-                    }
-                };
-            }
 
             options.Add((choice, card));
         }
@@ -405,7 +398,7 @@ public partial class CharacterCreationScreen : PanelContainer, IMenuScreen
     private void RequestCreate()
     {
         var race = Selected(_races);
-        var characterClass = Selected(_classes);
+        var characterClass = StartingClass;
         var job = Selected(_jobs);
         if (CreateButton.Disabled || race is null || characterClass is null || job is null)
         {

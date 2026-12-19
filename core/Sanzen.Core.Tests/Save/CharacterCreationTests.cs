@@ -157,6 +157,41 @@ public sealed class CharacterCreationTests
         Assert.False(CharacterChoices.From(Load(data)).IsComplete);
     }
 
+    [Theory]
+    [InlineData("""{ "entries": [ { "id": "warrior" }, { "id": "archer" } ] }""", "warrior")]
+    [InlineData("""{ "entries": [ { "id": "archer" }, { "id": "warrior" } ] }""", "archer")]
+    public void TheStartingClassIsTheFirstBaseClassOfTheFile(string classes, string expected)
+    {
+        // SNZ-352: alla creazione la classe non si sceglie più; il personaggio nasce con la prima classe base, e la classe della run la sceglie all'altare.
+        using var data = CreationData();
+        data.Write("classi.json", classes);
+
+        Assert.Equal(expected, CharacterChoices.From(Load(data)).StartingClass);
+    }
+
+    [Fact]
+    public void WithoutAClassThereIsNoStartingClass()
+    {
+        using var data = CreationData();
+        data.Write("classi.json", """{ "entries": [] }""");
+
+        Assert.Null(CharacterChoices.From(Load(data)).StartingClass);
+    }
+
+    [Fact]
+    public void ASubclassIsRefusedAtTheCreation()
+    {
+        // SNZ-352, RF-141: si nasce con una classe base; una sottoclasse (con la classe madre, SNZ-346) non si prende creando il personaggio, neanche da un client.
+        using var data = CreationData();
+        data.Write("classi.json", """{ "entries": [ { "id": "warrior" }, { "id": "berserker", "parent": "warrior" } ] }""");
+
+        var result = CharacterCreation.Add(Empty(), Load(data), Request(SampleCampaigns.MemberId, "Aiko", "berserker", "blacksmith"));
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal(SaveErrorCodes.CharacterChoiceUnknown, result.Errors[0].Code);
+        Assert.Contains("characterClass", result.Errors[0].Detail, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void RacesClassesAndJobsHaveADescriptionKey()
     {
@@ -281,6 +316,7 @@ public sealed class CharacterCreationTests
         Assert.Single(choices.Races);
         Assert.Equal(["warrior", "archer"], choices.Classes.Select(choice => choice.Id));
         Assert.Equal(["blacksmith", "alchemist"], choices.Jobs.Select(choice => choice.Id));
+        Assert.Equal("warrior", choices.StartingClass);
     }
 
     [Fact]

@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Godot;
 using Sanzen.Boot;
+using Sanzen.Core.Common;
 using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Data.Loading;
@@ -19,8 +20,9 @@ namespace Sanzen.Tests;
 
 /// <summary>
 /// Livello 2 delle classi addosso (SNZ-5), coi dati e i modelli veri: ogni classe dà i pezzi della sua scena, coi colori loro; cambiandola
-/// non ne resta nessuno, e una che non c'è non ne dà; una nuova si aggiunge coi soli dati. Poi l'anteprima della creazione, che li contiene
-/// tutti, la partita creata e riaperta, la preparazione del luogo, il colpo con la spada in mano e il velo della schivata. E i pezzi di ciò che si
+/// non ne resta nessuno, e una che non c'è non ne dà; una nuova si aggiunge coi soli dati. Poi l'anteprima della creazione, senza classe
+/// (SNZ-352), la partita creata con la classe di partenza, senza armi al campo base e in città e con la classe nel piano 1 del dungeon, e
+/// riaperta; la preparazione del luogo, e, dove la classe vale, per ogni classe base il colpo con la spada in mano e il velo della schivata. E i pezzi di ciò che si
 /// indossa (SNZ-209): sui loro socket accanto a quelli della classe, coi colori loro, senza ripetere un pezzo che la classe ha già lì.
 /// </summary>
 public sealed class ClassOutfitCheck
@@ -40,6 +42,9 @@ public sealed class ClassOutfitCheck
 
     /// <summary>Il nome con cui la prova delle armi in mano (SNZ-392) si lancia da sola: <c>strumenti/test-game -Solo armi-in-mano</c>.</summary>
     public const string HeldSoloName = "armi-in-mano";
+
+    /// <summary>Il nome con cui la prova intera si lancia da sola (SNZ-352): <c>strumenti/test-game -Solo classi</c>.</summary>
+    public const string SoloName = "classi";
 
     /// <summary>Solo la prova delle armi in mano (SNZ-392), che non apre partite.</summary>
     public static async Task<List<string>> RunHeld(Node host, PackedScene mainScene)
@@ -81,10 +86,11 @@ public sealed class ClassOutfitCheck
             check.ANewClassNeedsOnlyData();
             check.TheWornPiecesAreSeen();
             check.TheHeldWeaponIsSeen();
-            await check.ThePreviewShowsTheClass();
+            await check.ThePreviewHasNoClass();
+            await check.TheNewCharacterIsUnarmedOutsideTheDungeon();
             foreach (var definition in check.Content.Classes.All.Where(each => each.Parent is null))
             {
-                await check.TheCharacterWearsIt_CreatedAndReopened(definition);
+                await check.TheWeaponComesOutWhereTheClassCounts(definition);
             }
         }
         finally
@@ -159,57 +165,34 @@ public sealed class ClassOutfitCheck
         body.Free();
     }
 
-    private async Task ThePreviewShowsTheClass()
+    // SNZ-352 (la persona, 19/12/2026): alla creazione la classe non si sceglie, e l'anteprima mostra il personaggio coi vestiti di base, senza armi
+    // né armatura di classe, anche dopo «A caso».
+    private async Task ThePreviewHasNoClass()
     {
         var screen = _main.Menu!.CharacterCreation;
         _main.Menu.NewGameButton.EmitSignal(BaseButton.SignalName.Pressed);
         _main.Menu.NewGameScreen.NextButton.EmitSignal(BaseButton.SignalName.Pressed);
         await Frames(2);
         var body = screen.Look.Body;
-        Expect(body.Outfit?.Class == Content.Classes.All[0].Id, $"la creazione si apre con {Content.Classes.All[0].Id} scelto e addosso {body.Outfit?.Class}");
-        var turned = body.Rotation;
-        var viewport = body.GetViewport();
-        var (camera, frame) = (viewport.GetCamera3D(), new Rect2(Vector2.Zero, viewport.GetVisibleRect().Size));
-        for (var index = screen.ClassButtons.Count - 1; index >= 0; index--)
-        {
-            screen.ClassButtons[index].ButtonPressed = true;
-            await Frames(1);
-            var id = Content.Classes.All[index].Id;
-            Expect(body.Outfit?.Class == id && Pieces(body).Count > 0, $"scelto {id}, nell'anteprima si vede {body.Outfit?.Class}");
-            screen.Look.RandomButton.EmitSignal(BaseButton.SignalName.Pressed);
-            Expect(body.Outfit?.Class == id, $"«A caso» cambia la classe: {body.Outfit?.Class}");
-            var seen = new Rect2(frame.GetCenter(), Vector2.Zero);
-            for (var angle = 0; angle < 16; angle++)
-            {
-                body.Rotation = new Vector3(0f, angle * Mathf.Tau / 16f, 0f);
-                foreach (var mesh in (body.Outfit?.Shapes ?? []).OfType<MeshInstance3D>())
-                {
-                    foreach (var vertex in mesh.Mesh.SurfaceGetArrays(0)[(int)Mesh.ArrayType.Vertex].AsVector3Array())
-                    {
-                        seen = seen.Expand(camera.UnprojectPosition(mesh.GlobalTransform * vertex));
-                    }
-                }
-            }
-
-            GD.Print($"[test-game] anteprima di {id}: i pezzi stanno in {seen} su {frame.Size}");
-            Expect(frame.Encloses(seen), $"girando {id} nell'anteprima i suoi pezzi escono dal riquadro: {seen} in {frame.Size}");
-        }
-
-        body.Rotation = turned;
+        Expect(body.Outfit is null && Mounts(body).Count == 0 && Clothes(body).Count >= 4, $"la creazione si apre con addosso i pezzi di {body.Outfit?.Class} ({Mounts(body).Count} armi)");
+        screen.Look.RandomButton.EmitSignal(BaseButton.SignalName.Pressed);
+        await Frames(1);
+        Expect(body.Outfit is null && Mounts(body).Count == 0, $"«A caso» mette addosso i pezzi di {body.Outfit?.Class}");
         screen.BackButton.EmitSignal(BaseButton.SignalName.Pressed);
         _main.Menu.NewGameScreen.BackButton.EmitSignal(BaseButton.SignalName.Pressed);
         await Frames(2);
     }
 
-    private async Task TheCharacterWearsIt_CreatedAndReopened(ClassDef definition)
+    // SNZ-352: il personaggio nuovo nasce con la classe di partenza, ma fuori dal dungeon (campo base, città) non ha armi né pezzi della classe;
+    // nel piano 1, dal portale dell'altare, li ha, con le armi riposte. Poi, dove la classe vale, la spada esce in combattimento, per ogni classe base.
+    private async Task TheNewCharacterIsUnarmedOutsideTheDungeon()
     {
         var menu = _main.Menu!;
         menu.NewGameButton.EmitSignal(BaseButton.SignalName.Pressed);
         var screen = menu.CharacterCreation;
-        Write(menu.NewGameScreen.NameEdit, $"{CampaignName} {definition.Id}");
+        Write(menu.NewGameScreen.NameEdit, CampaignName);
         menu.NewGameScreen.NextButton.EmitSignal(BaseButton.SignalName.Pressed);
         Write(screen.CharacterNameEdit, "Aiko");
-        screen.ClassButtons[Content.Classes.All.ToList().IndexOf(definition)].ButtonPressed = true;
         screen.CreateButton.EmitSignal(BaseButton.SignalName.Pressed);
 
         // Sotto «Caricamento…» si disegnano i pezzi di ogni classe, pieni e mentre sfumano: in rete compaiono con chi entra.
@@ -220,8 +203,78 @@ public sealed class ClassOutfitCheck
             Expect(shapes.Any(shape => shape.Transparency > 0f) && shapes.Any(shape => shape.Transparency <= 0f && shape.MaterialOverlay is not null), $"aprendo la partita non si preparano i pezzi di {other.Id}");
         }
 
+        var starting = Content.Classes.Get(new ClassId(CharacterChoices.From(Content).StartingClass!));
+        Expect(_main.Campaign?.Characters.Single().CharacterClass == starting.Id, $"il personaggio nuovo non ha la classe di partenza {starting.Id}: {_main.Campaign?.Characters.Single().CharacterClass}");
+        if (Play.Places is not { } places || Play.GetNodeOrNull<LevelTrial>("LevelTrial") is not { Floors.Floors: { } floors } trial)
+        {
+            Expect(false, "la partita nuova non ha i luoghi o i piani del dungeon");
+            await BackToTheMenu();
+            return;
+        }
+
+        var atCamp = await Until(() => places.Current?.Level.Kind == Sanzen.Core.Levels.LevelKind.BaseCamp && places.Level is { Visible: true }, 900);
+        await PhysicsFrames(3);
+        Expect(atCamp, $"la partita nuova non comincia al campo base: in {places.Current?.Name}");
+        IsUnarmed("al campo base");
+
+        var town = trial.Floors!.Biome!.ExitTo!;
+        var altar = places.Map.AltarOf(town)!.Value;
+        var altarPoint = places.Map.PointOf(altar.Place, altar.At);
+        Play.Player.PutBack(new Vector3(altarPoint.X, altarPoint.Y, altarPoint.Z));
+        var inTown = await Until(() => places.Current?.Name == town && places.Level is { Visible: true }, 900);
+        await PhysicsFrames(3);
+        Expect(inTown, $"il personaggio non arriva in {town}: in {places.Current?.Name}");
+        IsUnarmed($"in {town}");
+
+        if (places.Invite?.Spots.FirstOrDefault(spot => spot.Marker?.Kind == Sanzen.Core.Levels.LevelMarkerKind.Portal) is not { } portal)
+        {
+            Expect(false, $"in {town} davanti all'altare non c'è il portale");
+            await BackToTheMenu();
+            return;
+        }
+
+        portal.Use();
+        var first = floors.PlaceOf(1);
+        var arrived = await Until(() => trial.Level?.Plan.Level.Name == first && trial.Arrival is { } at && Play.Player.GlobalPosition.DistanceTo(at) < 3f, 900);
+        await PhysicsFrames(3);
+        Expect(arrived, $"dal portale il personaggio non arriva nel piano {first}");
+        IsWorn(starting, $"nel piano {first} del dungeon");
+        await BackToTheMenu();
+
+        // Riaperta la partita, la classe è ancora quella di partenza, addosso solo dove vale.
+        menu = _main.Menu!;
+        menu.ContinueButton.EmitSignal(BaseButton.SignalName.Pressed);
+        await Frames(2);
+        var row = menu.ContinueScreen.RowTexts.ToList().FindIndex(text => text.Contains(CampaignName, StringComparison.Ordinal));
+        menu.ContinueScreen.CampaignButtons[row].EmitSignal(BaseButton.SignalName.Pressed);
         await Frames(10);
-        IsWorn(definition, "appena creato");
+        await PhysicsFrames(3);
+        var here = Play.ClassKitAt?.Invoke(PlayerBody.GlobalPosition) ?? true;
+        Expect(_main.Campaign?.Characters.Single().CharacterClass == starting.Id && (PlayerBody.Outfit?.Class == starting.Id) == here,
+            $"riaperta la partita il personaggio è {_main.Campaign?.Characters.Single().CharacterClass}, con addosso {PlayerBody.Outfit?.Class} dove la classe {(here ? "vale" : "non vale")}");
+        await BackToTheMenu();
+    }
+
+    // Con ogni classe base, come la darà l'altare (SNZ-350): finché l'altare non c'è, la partita si crea già con quella. Dove la classe vale (qui la dà
+    // la prova, al campo base) i pezzi, la sfumatura e la spada che esce in combattimento; tolta la prova, al campo base di nuovo niente.
+    private async Task TheWeaponComesOutWhereTheClassCounts(ClassDef definition)
+    {
+        var member = new CampaignMember(_main.Session.MemberId, "Prova");
+        var choices = CharacterChoices.From(Content);
+        var character = new NewCharacter(Guid.NewGuid(), member, "Aiko", new RaceId(choices.Races[0].Id), definition.Id, new JobId(choices.Jobs[0].Id), new CharacterLocation("test_play", 0f, 0f, 0f));
+        var created = NewGame.Create(new CampaignStore(SaveLocation.OpenStorage(), Content), Content, Guid.NewGuid(), $"{CampaignName} {definition.Id}", character, GameVersion.Current, DateTimeOffset.Now);
+        if (!created.IsSuccess)
+        {
+            Expect(false, $"la partita con {definition.Id} non si crea: {created.Errors[0]}");
+            return;
+        }
+
+        _main.EnterCampaign(created.Value, character.CharacterId);
+        await Frames(10);
+        var kitAt = Play.ClassKitAt;
+        Play.ClassKitAt = _ => true;
+        await PhysicsFrames(3);
+        IsWorn(definition, "dove la classe vale");
         if (PlayerBody.Outfit is { } outfit)
         {
             BodyFade.Show(PlayerBody, 0.5f);
@@ -234,18 +287,38 @@ public sealed class ClassOutfitCheck
         animator.IsArmed = false;
         animator.PlayAttack();
         Expect(animator.Motion!.Hit == "attack_draw" == definition.ShowsWeapon, $"{definition.Id}, senza un'arma indossata, colpisce con «{animator.Motion.Hit}»");
-
         await Frames(60);
         await TheWeaponComesOutInAFight(definition);
+        Play.ClassKitAt = kitAt;
+        await PhysicsFrames(3);
+        if (Play.Places?.Current?.Level.Kind == Sanzen.Core.Levels.LevelKind.BaseCamp)
+        {
+            IsUnarmed($"con {definition.Id}, tolta la prova, al campo base");
+        }
+
         await BackToTheMenu();
-        menu = _main.Menu!;
-        menu.ContinueButton.EmitSignal(BaseButton.SignalName.Pressed);
-        await Frames(2);
-        var row = menu.ContinueScreen.RowTexts.ToList().FindIndex(text => text.Contains($"{CampaignName} {definition.Id}", StringComparison.Ordinal));
-        menu.ContinueScreen.CampaignButtons[row].EmitSignal(BaseButton.SignalName.Pressed);
-        await Frames(10);
-        IsWorn(definition, "riaperto il salvataggio");
-        await BackToTheMenu();
+    }
+
+    private async Task PhysicsFrames(int count)
+    {
+        for (var frame = 0; frame < count; frame++)
+        {
+            await _host.ToSignal(_host.GetTree(), SceneTree.SignalName.PhysicsFrame);
+        }
+    }
+
+    private void IsUnarmed(string where) =>
+        Expect(PlayerBody.Outfit is null && Mounts(PlayerBody).Count == 0 && Pieces(PlayerBody).Count == 0,
+            $"{where} il personaggio ha addosso i pezzi di {PlayerBody.Outfit?.Class}: {Mounts(PlayerBody).Count} armi, {string.Join(", ", Pieces(PlayerBody))}");
+
+    private async Task<bool> Until(Func<bool> condition, int frames)
+    {
+        for (var frame = 0; frame < frames && !condition(); frame++)
+        {
+            await Frames(1);
+        }
+
+        return condition();
     }
 
     // Le armi riposte, coi comandi e i colpi veri: si passa il tempo a mano, e ogni volta le armi sono tutte da una parte.
