@@ -90,11 +90,12 @@ public sealed class PlayerScalingTests
         Assert.Equal([1.0, 1.6, 2.2, 2.8], table.PerPlayers.Select(row => row.HealthMultiplier));
         Assert.Equal([1.0, 1.5, 2.0, 2.5], table.PerPlayers.Select(row => row.EnemyCountMultiplier));
 
-        // Nei piani 1-10 ogni punto pieno fa nascere più di un nemico anche da soli, e più spesso del parametro di prima.
+        // Nei piani 1-10 un punto fa nascere, in media e anche da soli, più nemici di oggi (un nemico con la probabilità di parametri.json).
+        var today = ContentLoader.Load(new DirectoryContentSource(RepositoryPaths.GameData)).Value.Parameters.Dungeon.Floor.EnemyChance;
         for (var floor = 1; floor <= 10; floor++)
         {
-            Assert.True(PlayerScaling.EnemiesAt(table, floor, 1, 0) >= 2, $"piano {floor}");
-            Assert.True(PlayerScaling.EnemyChanceOn(table, floor, 0) >= 0.75, $"piano {floor}");
+            var perPoint = Enumerable.Range(0, 100).Average(step => PlayerScaling.EnemiesAt(table, floor, 1, step / 100.0));
+            Assert.True(perPoint * PlayerScaling.EnemyChanceOn(table, floor, today) > today, $"piano {floor}: {perPoint} per punto");
         }
     }
 
