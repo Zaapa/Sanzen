@@ -219,14 +219,18 @@ def riservate_bottino(p, b, tipi):
 def vesti_bottino(s, p, b, tipi, tema, selvaggia=False):
     """Le zone di bottino (SNZ-226): in fondo a un vicolo cieco un baule contro la roccia, col punto davanti; altrove un mucchio di sassi
     sotto il punto (e in Cera un mucchio di cera accanto). Sono arredi: il bottino lo mette il piano nel punto, se è pieno. In una stanza
-    selvaggia (SNZ-242) niente baule: il bottino sta su un mucchio di sassi anche in fondo al vicolo."""
+    selvaggia (SNZ-242) niente baule: il bottino sta su un mucchio di sassi anche in fondo al vicolo.
+    Ritorna le celle dei bauli messi: ognuno vuole il suo marcatore baule (SNZ-261), che la stanza scrive dopo gli altri."""
+    bauli = []
     for (i, k), tipo in zip(b, tipi):
         posto_baule = forziere(p, (i, k))[0] if tipo == 'fondo' and not selvaggia else None
         if posto_baule:
             s.copia('baule', posto_baule)
+            bauli.append((math.floor(posto_baule[0]), math.floor(posto_baule[2])))
         s.copia('grotta_sassi', (i + 0.5, 0, k + 0.5, 90 * ((i + k) % 4)))
         if tema == 'cera' and not posto_baule:
             s.copia('cera_mucchio', (i + 0.5 + (0.9 if (i + k) % 2 else -0.9), 0, k + 0.5, 90 * (k % 4)))
+    return bauli
 
 
 def quarto_buio(p, rng):
@@ -399,7 +403,7 @@ def stanza(gruppo, nome, ruolo, tipo, p, tema, seme, nemici=0, bottino=1, distru
     rng = random.Random(seme * 7 + (variante or 0) * 1009)
     luci_max = 7 if tipo == 'arena' else 3 if tipo == 'piccola' else 4 if tipo == 'media' else 5
     luci = arreda(s, p, tratti, tema, rng, alto, luci_max, riservate_bottino(p, b, tipi), natura.get('selvaggia', False), natura.get('carattere'))
-    vesti_bottino(s, p, b, tipi, tema, natura.get('selvaggia', False))
+    bauli = vesti_bottino(s, p, b, tipi, tema, natura.get('selvaggia', False))
     if getattr(p, 'nido', None):
         vesti_nido(s, p, rng, alto, tratti)
     # Il marcatore luce: un chiarore debole accanto al primo vano, dove si entra; il resto resta alla luce d'ambiente.
@@ -422,6 +426,8 @@ def stanza(gruppo, nome, ruolo, tipo, p, tema, seme, nemici=0, bottino=1, distru
     for voce, celle in (('nemico', n), ('bottino', b), ('distruttibile', d)):
         for i, k in celle:
             s.marca(voce, i, 0, k)
+    for i, k in bauli:
+        s.marca('baule', i, 0, k)     # SNZ-261: un marcatore baule per ogni pezzo baule, nella sua cella
     s.scrivi()
     print(f'   lato {lato} m, {len(luci)} luci (al più {peggio} entro 20 m), {len(n)} nemici, {len(b)} bottino ({", ".join(tipi)}), {len(d)} distruttibili')
     return {'exits': len(p.uscite)}
@@ -512,7 +518,7 @@ def segreta(gruppo, nome, tema, modo, seme):
     rng_a = random.Random(seme * 7)
     riservate = riservate_bottino(p, b, tipi) | attorno
     luci = arreda(s, p, tratti, tema, rng_a, alto, 3, riservate)
-    vesti_bottino(s, p, b, tipi, tema)
+    bauli = vesti_bottino(s, p, b, tipi, tema)
 
     # Il passaggio nascosto.
     if p.tenda:
@@ -540,6 +546,8 @@ def segreta(gruppo, nome, tema, modo, seme):
     for voce, celle in (('bottino', b), ('distruttibile', esca + d)):
         for i, k in celle:
             s.marca(voce, i, 0, k)
+    for i, k in bauli:
+        s.marca('baule', i, 0, k)     # SNZ-261
     s.scrivi()
     print(f'   lato {lato} m, {len(luci)} luci (al più {peggio} entro 20 m), {len(b)} bottino ({", ".join(tipi)}), fenditura {sorted(p.porta)}')
 
