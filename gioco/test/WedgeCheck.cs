@@ -64,13 +64,30 @@ public sealed class WedgeCheck
     // SNZ-363: le vie della città, provate una per una (strumenti/test-incastri, la parte «vie-citta»).
     private const string TownWays = "vie di citta";
 
-    // Il percorso dalla piazza del mercato al molo del pescatore, giù per la scala a zigzag sul contrafforte: i punti da raggiungere
-    // camminando, uno dopo l'altro (x, quota dei piedi, z), come li scrive prova/genera_citta_babilonese_livello.py.
-    private static readonly Vector3[] ToTheDock =
+    // I percorsi della città (SNZ-363): dal mercato al molo, giù per la scala a zigzag sul contrafforte, e dal mercato alle porte
+    // della gilda, della biblioteca, della taverna e dell'alchimista; i punti da raggiungere camminando, uno dopo l'altro (x, quota dei piedi, z),
+    // come li scrive prova/genera_citta_babilonese_livello.py.
+    private static readonly (string Name, Vector3[] Points)[] TownPaths =
     [
-        new(58.5f, 16f, 98.5f), new(58.5f, 16f, 102f), new(69.5f, 12f, 102f), new(69.5f, 12f, 105.5f), new(57.5f, 8f, 105.5f),
-        new(57.5f, 8f, 108.5f), new(69.5f, 4f, 108.5f), new(69.5f, 4f, 111.5f), new(57.5f, 0f, 111.5f), new(57.5f, 0f, 116f),
-        new(75.5f, 0f, 124.5f), new(79f, 0f, 127.5f), new(83.5f, 0f, 131f), new(83.5f, 0f, 134f),
+        ("percorso al molo", [
+            new(57.5f, 16f, 89.5f), new(57.5f, 16f, 92f), new(69.5f, 12f, 92f), new(69.5f, 12f, 95.5f), new(57.5f, 8f, 95.5f),
+            new(57.5f, 8f, 98.5f), new(69.5f, 4f, 98.5f), new(69.5f, 4f, 101.5f), new(57.5f, 0f, 101.5f), new(57.5f, 0f, 106f),
+            new(75.5f, 0f, 106.5f), new(79f, 0f, 107.5f), new(83.5f, 0f, 109f), new(83.5f, 0f, 112f),
+        ]),
+        ("percorso alla gilda", [
+            new(44.5f, 16f, 82.5f), new(33.5f, 16f, 82.5f), new(33.5f, 16f, 88.5f), new(22.5f, 20f, 88.5f), new(22.5f, 20f, 85.5f),
+            new(22.5f, 20f, 72f), new(18.5f, 20f, 72f),
+        ]),
+        ("percorso alla biblioteca", [
+            new(62.5f, 16f, 78.5f), new(75f, 16f, 78.5f), new(75f, 16f, 86.5f), new(72.5f, 16f, 88.5f), new(83.5f, 20f, 88.5f),
+            new(83.5f, 20f, 85.5f), new(77.5f, 20f, 85.5f), new(77.5f, 20f, 67.5f), new(86.5f, 20f, 67.5f),
+        ]),
+        ("percorso alla taverna", [
+            new(46.5f, 16f, 84.5f), new(46.5f, 16f, 83f), new(46.5f, 23f, 67f), new(49.5f, 23f, 64f), new(49.5f, 23f, 56f), new(47.6f, 23f, 56f),
+        ]),
+        ("percorso all'alchimista", [
+            new(46.5f, 16f, 84.5f), new(46.5f, 16f, 83f), new(46.5f, 23f, 67f), new(49.5f, 23f, 64f), new(49.5f, 23f, 55.5f), new(56.6f, 23f, 55.5f),
+        ]),
     ];
 
     private WedgeCheck(Node host, TestPlay play, List<string> failures)
@@ -429,9 +446,9 @@ public sealed class WedgeCheck
     private void TheBridgesAreCrossed(LevelPlace place)
     {
         var (tries, stuck) = (0, new List<string>());
-        foreach (var bridge in place.Plan.Pieces.Where(piece => piece.Piece.Id.Value == "bab_ponte" && piece.Degrees == 0f))
+        foreach (var bridge in place.Plan.Pieces.Where(piece => piece.Piece.Id.Value is "bab_ponte" or "bab_ponte_largo" && piece.Degrees == 0f))
         {
-            var (deck, lane) = (bridge.Y + 3f, bridge.Z + 0.5f);
+            var (deck, lane) = (bridge.Y + 3f, bridge.Z + (bridge.Piece.Id.Value == "bab_ponte_largo" ? 1.5f : 0.5f));
             foreach (var (from, to) in new[] { (bridge.X - 1.5f, bridge.X + 5.5f), (bridge.X + 5.5f, bridge.X - 1.5f) })
             {
                 tries++;
@@ -474,7 +491,8 @@ public sealed class WedgeCheck
             }
 
             var (high, feet) = (sides[0].Side, sides[0].Floor!.Value);
-            var beyond = middle - (across * high * 1.2f);
+            // Di là si arriva oltre il bordo della cella (il muretto ne sta nel mezzo): 1,7 m dal suo asse, 1,2 dal bordo.
+            var beyond = middle - (across * high * 1.7f);
             if (!HasRoom(feet) || !HasRoom(new Vector3(beyond.X, feet.Y + 0.2f, beyond.Z)) || Furnished(beyond - place.GlobalPosition, wall.Y))
             {
                 continue;
@@ -519,30 +537,33 @@ public sealed class WedgeCheck
     // Dalla piazza al molo a piedi: ogni punto del percorso si raggiunge dal precedente, senza cadere e senza incastrarsi.
     private void TheDockIsReached(LevelPlace place)
     {
-        var stuck = new List<string>();
-        Place(place.GlobalPosition + ToTheDock[0], 0f, 2);
-        for (var leg = 1; leg < ToTheDock.Length && stuck.Count == 0; leg++)
+        foreach (var (name, points) in TownPaths)
         {
-            var target = place.GlobalPosition + ToTheDock[leg];
-            var step = 0;
-            for (; step < 600 && new Vector2(_player.GlobalPosition.X - target.X, _player.GlobalPosition.Z - target.Z).Length() > 0.35f; step++)
+            var stuck = new List<string>();
+            Place(place.GlobalPosition + points[0], 0f, 2);
+            for (var leg = 1; leg < points.Length && stuck.Count == 0; leg++)
             {
-                var way = new Vector2(target.X - _player.GlobalPosition.X, target.Z - _player.GlobalPosition.Z);
-                _player.Rotation = new Vector3(0f, Mathf.DegToRad(HeadingOf(way)), 0f);
-                _camera.SetLook(_player.Rotation.Y, 0f);
-                Input.ActionPress("move_up");
-                Step();
+                var target = place.GlobalPosition + points[leg];
+                var step = 0;
+                for (; step < 600 && new Vector2(_player.GlobalPosition.X - target.X, _player.GlobalPosition.Z - target.Z).Length() > 0.35f; step++)
+                {
+                    var way = new Vector2(target.X - _player.GlobalPosition.X, target.Z - _player.GlobalPosition.Z);
+                    _player.Rotation = new Vector3(0f, Mathf.DegToRad(HeadingOf(way)), 0f);
+                    _camera.SetLook(_player.Rotation.Y, 0f);
+                    Input.ActionPress("move_up");
+                    Step();
+                }
+
+                Release();
+                if (step >= 600 || _player.GlobalPosition.Y < target.Y - 0.6f)
+                {
+                    stuck.Add($"verso il punto {leg} ({points[leg]}) fermo in {_player.GlobalPosition - place.GlobalPosition}{Near(place, _player.GlobalPosition)}");
+                }
             }
 
-            Release();
-            if (step >= 600 || _player.GlobalPosition.Y < target.Y - 0.6f)
-            {
-                stuck.Add($"verso il punto {leg} ({ToTheDock[leg]}) fermo in {_player.GlobalPosition - place.GlobalPosition}{Near(place, _player.GlobalPosition)}");
-            }
+            _tries += points.Length;
+            Ways(name, points.Length - 1, stuck);
         }
-
-        _tries += ToTheDock.Length;
-        Ways("percorso al molo", ToTheDock.Length - 1, stuck);
     }
 
     private void Ways(string what, int tries, List<string> stuck)

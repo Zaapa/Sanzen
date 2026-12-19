@@ -88,16 +88,16 @@ public static class TownCheck
         using var clock = new PhysicsShapeQueryParameters3D
         {
             Shape = box,
-            Transform = new Transform3D(Basis.Identity, corner + new Vector3(36f, 17.55f, 90f)),
+            Transform = new Transform3D(Basis.Identity, corner + new Vector3(36f, 17.55f, 82f)),
             CollisionMask = uint.MaxValue,
         };
         var inClock = space.IntersectShape(clock, 8);
         if (inClock.Count > 0)
         {
-            failures.Add($"città: nello spazio dell'orologio (x 34-38, z 88-92) c'è qualcosa che ferma ({inClock.Count} corpi)");
+            failures.Add($"città: nello spazio dell'orologio (x 34-38, z 80-84) c'è qualcosa che ferma ({inClock.Count} corpi)");
         }
 
-        if (plan.Pieces.Any(placed => placed.Y >= 9.95f && placed.X > 34f && placed.X < 38f && placed.Z > 88f && placed.Z < 92f && placed.Piece.BlocksWalk))
+        if (plan.Pieces.Any(placed => placed.Y >= 9.95f && placed.X > 34f && placed.X < 38f && placed.Z > 80f && placed.Z < 84f && placed.Piece.BlocksWalk))
         {
             failures.Add("città: nello spazio dell'orologio c'è un pezzo che ferma");
         }
@@ -106,9 +106,9 @@ public static class TownCheck
         await PutPlayer(host, play, trial.Arrival!.Value);
         await PhysicsFrames(host, PhysicsFramesPerSecond);
         var at = play.Player.GlobalPosition - corner;
-        if (Math.Abs(at.Y) > 0.1f || new Vector2(at.X - 79.5f, at.Z - 127.5f).Length() > 0.2f)
+        if (Math.Abs(at.Y) > 0.1f || new Vector2(at.X - 79.5f, at.Z - 107.5f).Length() > 0.2f)
         {
-            failures.Add($"città: chi arriva non sta in piedi al punto d'inizio 79 1 127, in fondo valle ({at})");
+            failures.Add($"città: chi arriva non sta in piedi al punto d'inizio 79 1 107, in fondo valle ({at})");
         }
 
         // Dalla grotta dell'altare, correndo verso nord, ci si ferma contro il portale (SNZ-363: in fondo alla grotta, a z 28,7).
@@ -131,7 +131,7 @@ public static class TownCheck
         var ways = new (string Name, Vector2 Way)[] { ("ovest", new(-1f, 0f)), ("nord-ovest", new(-1f, -1f)), ("sud-ovest", new(-1f, 1f)) };
         var gaits = new (string Name, bool Run, bool Crouch)[] { ("camminando", false, false), ("correndo", true, false), ("scivolando", true, true) };
         var tries = 0;
-        foreach (var z in new[] { 126.4f, 127f, 127.6f })
+        foreach (var z in new[] { 104.4f, 105f, 105.6f })
         {
             foreach (var (wayName, way) in ways)
             {
@@ -382,7 +382,7 @@ public static class TownCheck
         try
         {
             // Sulla strada del mercato, all'aperto: i due mercanti portati a 2 m, uno davanti e uno a destra di chi guarda.
-            var at = corner + new Vector3(47.5f, 16f, 90.5f);
+            var at = corner + new Vector3(49.5f, 16f, 84.5f);
             await PutPlayer(host, play, at);
             var forward = -play.Camera.GlobalBasis.Z;
             forward.Y = 0f;

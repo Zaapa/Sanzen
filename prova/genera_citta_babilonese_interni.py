@@ -82,6 +82,8 @@ def gilda():
     for x in (11.5, 17.5):
         a.append(f'bab_scaffale {x:g} 0 1.5 180')
     a.append('bab_pergamene 14.5 0.875 3.5 0')
+    a.append('// La segretaria (SNZ-369) dietro il bancone di mezzo, 0,8 m dietro il suo asse, rivolta verso la porta; respira con idle.')
+    a.append('bab_segretaria 14.5 0 2.7 180')
     a.append('bab_cassa 21.6 0 1.6 10')
     a.append('// La bacheca degli annunci accanto al bancone, sul muro a nord (lo spazio per gli annunci davanti, libero).')
     a.append('bab_bacheca 7.5 0 1 180')

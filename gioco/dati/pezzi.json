@@ -315,6 +315,7 @@
     { "id": "bab_sedia", "model": "amb_bab_sedia", "boxes": [[-0.2812, 0, -0.2812, 0.2812, 1.1875, 0.3438]], "blocksCamera": false, "visibleTo": 30 },
     { "id": "bab_sgabello", "model": "amb_bab_sgabello", "boxes": [[-0.2188, 0, -0.2188, 0.2188, 0.5, 0.2188]], "blocksCamera": false, "visibleTo": 30 },
     { "id": "bab_panca", "model": "amb_bab_panca", "boxes": [[-0.4375, 0, -0.2188, 1.4375, 0.5625, 0.2188]], "blocksCamera": false, "visibleTo": 30 },
+    { "id": "bab_segretaria", "visual": "guild_secretary", "boxes": [[-0.3, 0, -0.3, 0.3, 1.7, 0.3]], "blocksCamera": false },
     { "id": "bab_bancone", "model": "amb_bab_bancone", "boxes": [[-0.5312, 0, -0.375, 2.5312, 0.875, 0.375]], "blocksCamera": false, "visibleTo": 30 },
     { "id": "bab_bancone_legno", "model": "amb_bab_bancone_legno", "boxes": [[-0.5312, 0, -0.375, 2.5312, 0.875, 0.375]], "blocksCamera": false, "visibleTo": 30 },
     { "id": "bab_scaffale", "model": "amb_bab_scaffale", "boxes": [[-0.5, 0, 0.0625, 1.5, 2.375, 0.5]], "visibleTo": 30 },

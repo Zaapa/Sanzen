@@ -30,22 +30,23 @@ import os
 QUI = os.path.dirname(os.path.abspath(__file__))
 USCITA = os.path.join(QUI, '..', 'gioco', 'livelli', 'citta', 'citta.livello')
 
-LARGO, STRATI, PROFONDO = 96, 32, 150
+LARGO, STRATI, PROFONDO = 96, 32, 128
 CIELO = STRATI - 1                 # la cella più alta: i livelli hanno al più 32 strati
-FIUME = (132, 145)                 # le righe del fiume: largo 14 m, chiude la valle e non si attraversa
-RIVA = (146, 149)                  # l'altra riva, bassa, con le palme
-GALLERIA = (126, 127)              # la galleria verso il campo base, scavata nello sperone ovest, al fondo valle
+FIUME = (110, 123)                 # le righe del fiume: largo 14 m, chiude la valle e non si attraversa
+RIVA = (124, 127)                  # l'altra riva, bassa, con le palme
+GALLERIA = (104, 105)              # la galleria verso il campo base, scavata nello sperone ovest, al fondo valle
 GALLERIA_ALTA = 4
-MOLO = (82, 132, 84, 135)          # le tavole del molo sull'acqua bassa: x0, z0, x1, z1
+MOLO = (82, 110, 84, 113)          # le tavole del molo sull'acqua bassa: x0, z0, x1, z1
 
 # Le piazze: nome, i rettangoli (x0, z0, x1, z1, compresi), la quota (dove si cammina, in metri), fin dove si scava la roccia
 # sopra (None: fino al cielo; la roccia che resta sopra è la volta), come stanno su dove sono a sbalzo ('archi' o 'mensole').
+MERCATO = (30, 62, 75, 90)
 # Le quote (SNZ-363, dopo le catture del 19/12): la città alta sul fondo valle, sotto i 31 m del luogo (32 strati al più).
 Q_MERCATO, Q_LATI, Q_TAVERNA, Q_ALTARE = 16, 20, 23, 27
 PIAZZE = [
-    ('mercato', [(30, 62, 75, 100)], Q_MERCATO, Q_MERCATO + 6, 'archi'),
-    ('ovest', [(2, 66, 24, 96), (2, 97, 21, 99)], Q_LATI, Q_LATI + 8, 'mensole'),
-    ('est', [(76, 62, 93, 96), (84, 97, 93, 99)], Q_LATI, Q_LATI + 8, 'mensole'),
+    ('mercato', [(30, 62, 75, 90)], Q_MERCATO, Q_MERCATO + 6, 'archi'),
+    ('ovest', [(2, 56, 24, 86), (2, 87, 24, 89)], Q_LATI, Q_LATI + 8, 'mensole'),
+    ('est', [(76, 52, 93, 86), (82, 87, 93, 89)], Q_LATI, Q_LATI + 8, 'mensole'),
     ('taverna', [(26, 44, 74, 68)], Q_TAVERNA, None, 'archi'),
     ('altare', [(40, 28, 64, 43)], Q_ALTARE, None, 'mensole'),
 ]
@@ -54,40 +55,44 @@ PIAZZE = [
 # porta nel muro a sud. A 180 il portico guarda a sud; la gilda a 90 ha la porta a est.
 EDIFICI = [
     ('citta_fabbro', 31, 62, 180, Q_MERCATO), ('citta_bottega', 61, 62, 180, Q_MERCATO),
-    ('citta_taverna', 26, 46, 180, Q_TAVERNA), ('citta_alchimista', 58, 46, 180, Q_TAVERNA),
-    ('citta_gilda', 3, 66, 90, Q_LATI),
-    ('citta_biblioteca', 80, 62, 0, Q_LATI), ('citta_erborista', 80, 79, 180, Q_LATI),
+    # Taverna e alchimista con l'entrata verso il ruscello, una davanti all'altra, col ponte in mezzo (z 54-57).
+    ('citta_taverna', 31, 46, 270, Q_TAVERNA), ('citta_alchimista', 58, 49, 90, Q_TAVERNA),
+    ('citta_gilda', 3, 56, 90, Q_LATI),
+    ('citta_biblioteca', 80, 52, 0, Q_LATI), ('citta_erborista', 80, 69, 180, Q_LATI),
 ]
 MISURE = {'citta_taverna': (21, 16), 'citta_gilda': (29, 14), 'citta_biblioteca': (14, 14)}
 
 RUSCELLO = (52, 53)                # le colonne del ruscello
-PONTE_X = 51                       # i ponti ad arco (bab_ponte) dalla colonna 51 alla 55: i piloni sulle strade
-PONTI = [(36, Q_ALTARE), (64, Q_TAVERNA), (80, Q_MERCATO), (92, Q_MERCATO)]   # prima riga del ponte, quota
+PONTE_X = 51                       # i ponti ad arco larghi 4 m (bab_ponte_largo) dalla colonna 51 alla 55: i piloni sulle strade
+PONTE_LARGO = 4
+PONTI = [(36, Q_ALTARE), (54, Q_TAVERNA), (78, Q_MERCATO), (85, Q_MERCATO)]   # prima riga del ponte, quota
 SORGENTE = 30                      # la riga in cui nasce il ruscello, nella grotta dell'altare
-CADUTE = [(44, Q_ALTARE, Q_TAVERNA), (69, Q_TAVERNA, Q_MERCATO), (101, Q_MERCATO, 0)]  # la riga in cui il ruscello cade, da che quota a che quota
-PASSAGGIO = (122, 123)             # le righe in cui il ruscello al fondo valle si passa sulle pietre (bab_passaggio)
+CADUTE = [(44, Q_ALTARE, Q_TAVERNA), (69, Q_TAVERNA, Q_MERCATO), (91, Q_MERCATO, 0)]  # la riga in cui il ruscello cade, da che quota a che quota
+PASSAGGIO = (100, 101)             # le righe in cui il ruscello al fondo valle si passa sulle pietre (bab_passaggio)
 
 # Le scale: (x0, z0, verso, quota di partenza, gradini). bab_gradini: 3 celle di largo, 2 di passo, 1 m di salita. Il verso è
 # dove sale: 'n' (giro 0), 'o' (giro 90), 'e' (giro 270). (x0, z0) è la cella più a nord-ovest del gradino più basso.
 SCALE = [
     # Dal fondo valle al mercato, la scala a zigzag sul contrafforte di roccia sotto il mercato: quattro rampe di 4 m che
     # cambiano verso sui pianerottoli, ognuna 3 m più dentro della precedente, col vuoto davanti (ZIGZAG).
-    (60, 110, 'e', 0, 4), (66, 107, 'o', 4, 4), (60, 104, 'e', 8, 4), (66, 101, 'o', 12, 4),
-    (28, 97, 'o', Q_MERCATO, 4),   # dal mercato alla piazza della gilda, a ovest
-    (76, 97, 'e', Q_MERCATO, 4),   # dal mercato alla piazza della biblioteca, a est
+    (60, 100, 'e', 0, 4), (66, 97, 'o', 4, 4), (60, 94, 'e', 8, 4), (66, 91, 'o', 12, 4),
+    # Le scale dal mercato alle piazze dei lati partono dentro il mercato: il primo gradino sul suo pieno, non su un pilastro a sé
+    # (sopra un pilastro alto il gioco mette la guardia che non lascia salire: la scala della gilda di windows-citta-4).
+    (31, 87, 'o', Q_MERCATO, 4),   # dal mercato alla piazza della gilda, a ovest
+    (74, 87, 'e', Q_MERCATO, 4),   # dal mercato alla piazza della biblioteca, a est
     (45, 81, 'n', Q_MERCATO, 7),   # dal mercato alla piazza della taverna
     (47, 50, 'n', Q_TAVERNA, 4),   # dalla piazza della taverna all'altare
 ]
 # La scala a zigzag: i pianerottoli (x0, z0, x1, z1, quota), sulla roccia del contrafforte; sotto le rampe la roccia piena.
-ZIGZAG = [(68, 107, 71, 113, 4), (56, 104, 59, 109, 8), (68, 101, 71, 106, 12), (56, 101, 59, 103, 16)]
-OROLOGIO = (34, 88, 38, 92)        # lo spazio dell'orologio (SNZ-135): x0, z0, x1, z1 esclusi; qui non va niente
+ZIGZAG = [(68, 97, 71, 103, 4), (56, 94, 59, 99, 8), (68, 91, 71, 96, 12), (56, 91, 59, 93, 16)]
+OROLOGIO = (34, 80, 38, 84)        # lo spazio dell'orologio (SNZ-135): x0, z0, x1, z1 esclusi; qui non va niente
 
 # I giardini: x0, z0, x1, z1 (compresi), quota. Prato, siepe sul bordo, piante alte agli angoli e dentro, fiori mescolati.
 GIARDINI = [
-    (64, 80, 74, 84, Q_MERCATO), (66, 88, 72, 98, Q_MERCATO), (33, 93, 41, 99, Q_MERCATO),
-    (2, 95, 13, 99, Q_LATI), (17, 92, 23, 95, Q_LATI),
-    (76, 62, 79, 73, Q_LATI), (89, 97, 93, 99, Q_LATI),
-    (26, 62, 44, 68, Q_TAVERNA), (58, 62, 70, 68, Q_TAVERNA),
+    (64, 80, 72, 84, Q_MERCATO), (66, 86, 71, 90, Q_MERCATO), (35, 86, 41, 90, Q_MERCATO),
+    (2, 85, 13, 89, Q_LATI),
+    (76, 52, 79, 63, Q_LATI), (89, 87, 93, 89, Q_LATI),
+    (26, 46, 29, 66, Q_TAVERNA), (58, 64, 70, 68, Q_TAVERNA),
     (40, 38, 46, 42, Q_ALTARE), (58, 38, 64, 42, Q_ALTARE),
 ]
 
@@ -169,7 +174,7 @@ def ruscello_in(x, z, q):
     if x not in RUSCELLO:
         return False
     if q == 0:
-        return 101 <= z < FIUME[0] and not PASSAGGIO[0] <= z <= PASSAGGIO[1]
+        return CADUTE[-1][0] <= z < FIUME[0] and not PASSAGGIO[0] <= z <= PASSAGGIO[1]
     if not piazza_di(x, z, q):
         return False
     if q == Q_ALTARE and z < SORGENTE:
@@ -180,7 +185,7 @@ def ruscello_in(x, z, q):
 
 
 def in_ponte(x, z, q):
-    return PONTE_X <= x <= PONTE_X + 4 and any(z0 <= z < z0 + 2 and qq == q for z0, qq in PONTI)
+    return PONTE_X <= x <= PONTE_X + 4 and any(z0 <= z < z0 + PONTE_LARGO and qq == q for z0, qq in PONTI)
 
 
 def roccia():
@@ -218,7 +223,7 @@ def roccia():
                 for s in range(0, q + 1):
                     pieno.add((x, s, z))
     for _, _, base, _, cel, _ in GRADINI:
-        if base < Q_MERCATO and cel[0][1] > 100:
+        if base < Q_MERCATO and cel[0][1] > MERCATO[3]:
             for x, z in cel:
                 for s in range(0, base + 1):
                     pieno.add((x, s, z))
@@ -300,7 +305,8 @@ def celle():
         for r in rett:
             for x in range(r[0] - 1, r[2] + 2):
                 for z in range(r[1] - 1, r[3] + 2):
-                    if dentro(x, z, r) or not (0 <= x < LARGO and 0 <= z < PROFONDO) or any(w <= q + 3 for w in cime.get((x, z), ())) or (x, z) in SU_SCALA:
+                    if dentro(x, z, r) or not (0 <= x < LARGO and 0 <= z < PROFONDO) or any(w <= q + 3 for w in cime.get((x, z), ())) or (x, z) in SU_SCALA \
+                            or x in RUSCELLO:
                         continue
                     pieni = [s for s in range(STRATI) if c.get((x, s, z)) in PIENI]
                     if not pieni or min(pieni) > q or c.get((x, q + 1, z)) in PIENI and c.get((x, q + 2, z)) in PIENI:
@@ -396,8 +402,7 @@ def vesti(c):
 
 FASCIA = {(0, -1): '5', (-1, 0): '6', (0, 1): '7', (1, 0): '8'}
 CORDOLO = {(0, -1): 'a', (-1, 0): 'b', (0, 1): 'c', (1, 0): 'd'}
-MERCATO = (30, 62, 75, 100)
-MOSAICI = [(46, 30, 58, 41, Q_ALTARE), (44, 87, 62, 97, Q_MERCATO)]   # il mosaico blu dell'altare e del mercato, con la fascia sul bordo
+MOSAICI = []                       # niente mosaici blu a terra (la persona, 19/12): restano sulle facciate e sui fregi
 
 
 def pavimenta(fuori):
@@ -500,7 +505,7 @@ def acqua():
     x = RUSCELLO[1] + 0.5
     righe = ['// Il ruscello: un bab_ruscello per riga, che scorre verso sud (giro 180), sotto la strada; dal bordo di ogni piazza',
              '// cade sulla piazza di sotto (bab_cascata, una sull\'altra), dal mercato fino al fondo valle e al fiume.',
-             f'cascata_stretta 52.5 {Q_ALTARE} {SORGENTE - 1} 0  // segnaposto: la sorgente che scende dalla roccia in fondo all\'altare']
+             f'cascata_stretta 52.5 {Q_ALTARE} {SORGENTE - 1} 180  // segnaposto: la sorgente che scende dalla roccia in fondo all\'altare']
     cadute = {riga for riga, _, _ in CADUTE}
     for z in range(SORGENTE, FIUME[0]):
         for q in (Q_ALTARE, Q_TAVERNA, Q_MERCATO, 0):
@@ -517,9 +522,9 @@ def acqua():
             for xr in RUSCELLO:
                 if ruscello_in(xr, z, q):
                     righe.append(f'limite {xr + 0.5:g} {q - 0.5 if q else 0:g} {z + 0.5:g} 0')
-    righe.append('// I ponti ad arco: un bab_ponte largo 2 m, coi parapetti solo ai lati, il piano alla quota della piazza.')
+    righe.append('// I ponti ad arco: un bab_ponte_largo, largo 4 m, coi parapetti solo ai lati, il piano alla quota della piazza.')
     for z0, q in PONTI:
-        righe.append(f'bab_ponte {PONTE_X + 0.5:g} {q - 3} {z0 + 0.5:g} 0')
+        righe.append(f'bab_ponte_largo {PONTE_X + 0.5:g} {q - 3} {z0 + 0.5:g} 0')
     return righe
 
 
@@ -551,19 +556,19 @@ def imbocco(c):
 
 def strutture(c):
     r = ['// La gilda, scavata nello sperone ovest: il portale blu davanti alla porta, a est; il dojo sulla piazza.',
-         'bab_portale 17.5 20 82.5 90',
+         'bab_portale 17.5 20 72.5 90',
          '// Il dojo: i manichini, le rastrelliere contro il parapetto, il tappeto per i duelli.']
-    for z in (71.5, 74.5, 77.5):
+    for z in (61.5, 64.5, 67.5):
         r.append(f'manichino_allenamento 20.5 20 {z:g} 270')
-    for z in (84.5, 87.5):
+    for z in (57.5, 59.5):                # in fondo al dojo: la via dalla scala alla porta della gilda resta libera
         r.append(f'bab_rastrelliera 24.25 20 {z:g} 90')
-    r.append('bab_tappeto 19 20 84 0')
+    r.append('bab_tappeto 19 20 74 0')
     r.append('// La biblioteca, scavata nello sperone est: il portale blu davanti alla porta, a sud.')
-    r.append('bab_portale 85.5 20 76.5 0')
+    r.append('bab_portale 85.5 20 66.5 0')
     r.append('// L\'altare in fondo alla grotta: il portale del dungeon contro la roccia, i bracieri grandi, le colonne, le steli,')
     r.append('// i cristalli, l\'altare coi cuscini e i candelabri.')
     r.append('portale 60 27 28.7 180')
-    for x, z in ((56, 31), (56, 38)):
+    for x, z in ((60, 31), (60, 41)):
         r.append(f'bab_braciere_grande {x:g} 27 {z:g} 0')
     for x in (41.5, 63.5):
         for z in (30.5, 34.5, 38.5):
@@ -576,20 +581,20 @@ def strutture(c):
     r.append('// La galleria verso il campo base: il portale blu all\'imbocco, nello sperone ovest.')
     r.append(f'bab_portale {imbocco(c) + 0.5:g} 0 {GALLERIA[0] - 0.5:g} 270')
     r.append('// I bracieri ai capi delle scale.')
-    for x, y, z in ((59.5, 0, 113.5), (44.5, 23, 67.5), (48.5, 23, 67.5), (46.5, 27, 42.5), (50.5, 27, 42.5)):
+    for x, y, z in ((59.5, 0, 103.5), (44.5, 23, 67.5), (48.5, 23, 67.5), (46.5, 27, 42.5), (50.5, 27, 42.5)):
         r.append(f'bab_braciere {x:g} {y:g} {z:g} 0')
     r.append('// Il mercato: le tende, i barili, le anfore, la fontana grande, le panchine.')
-    for x, z in ((47.5, 95.5), (57.5, 95.5)):
+    for x, z in ((47.5, 86.5), (62.5, 88.5)):
         r.append(f'bab_tenda_righe {x:g} 16 {z:g} 0')
     r.append('bab_tenda 39.5 16 84.5 0')
-    for x, z in ((43, 96.3), (56, 97.3), (38.5, 85.5)):
+    for x, z in ((42, 86.3), (56, 88.3), (38.5, 85.5)):
         r.append(f'barile {x:g} 16 {z:g} 0')
-    for x, z in ((49.6, 97.4), (60.4, 96.4), (43.5, 80.5)):
+    for x, z in ((49.6, 88.4), (63.4, 85.4), (43.5, 80.5)):
         r.append(f'bab_anfora {x:g} 16 {z:g} 0')
     r.append('bab_fontana 58.5 16 86.5 0')
-    for pezzo, x, y, z, giro in (('bab_panchina_schienale', 38.5, 16, 98.5, 0), ('bab_panchina', 61.5, 16, 91.5, 0),
-                                 ('bab_panchina', 36.5, 23, 66.5, 0), ('bab_panchina', 89.5, 20, 95.5, 0),
-                                 ('bab_panchina', 76.5, 0, 129.5, 0)):
+    for pezzo, x, y, z, giro in (('bab_panchina_schienale', 44.5, 16, 88.5, 0), ('bab_panchina', 61.5, 16, 83.5, 0),
+                                 ('bab_panchina', 36.5, 23, 67.5, 0), ('bab_panchina', 89.5, 20, 85.5, 0),
+                                 ('bab_panchina', 74.5, 0, 108.5, 0)):
         r.append(f'{pezzo} {x:g} {y:g} {z:g} {giro}')
     return r
 
@@ -618,9 +623,9 @@ def fiume_righe():
     for x in range(MOLO[0], MOLO[2] + 1):
         for z in range(MOLO[1], MOLO[3] + 1):
             r.append(f'bab_molo {x + 0.5:g} -1 {z + 0.5:g} {(x + z) % 2 * 180}')
-    r += ['bab_bancone_legno 88.5 0 130.5 90', 'bab_tenda 88.5 0 130.5 90', 'bab_casse_pesce 88.5 0.875 129.5 80',
-          'bab_casse_pesce 90.4 0 128.6 0', 'bab_cassa 90.4 0 130.4 15', 'bab_botte 90.5 0 127.3 0',
-          'bab_rete_mucchio 81.4 0 130.8 0', 'bab_rete_mucchio 85.6 0 130.6 200']
+    r += ['bab_bancone_legno 88.5 0 108.5 90', 'bab_tenda 88.5 0 108.5 90', 'bab_casse_pesce 88.5 0.875 107.5 80',
+          'bab_casse_pesce 90.4 0 106.6 0', 'bab_cassa 90.4 0 108.4 15', 'bab_botte 90.5 0 105.3 0',
+          'bab_rete_mucchio 81.4 0 108.8 0', 'bab_rete_mucchio 85.6 0 108.6 200']
     r.append('// Oltre il fiume le montagne lontane e la riva bassa con le palme.')
     for i, x in enumerate(range(0, LARGO + 1, 19)):
         r.append(f'crinale_{"ab"[i % 2]} {x} 0 {PROFONDO - 1} 0')
@@ -694,6 +699,8 @@ def verde_che_ricade(cime, fuori):
         for x0, z0, x1, z1 in rett:
             for x in range(x0, x1 + 1):
                 z = z1 + 1
+                if edificio_in(x, z):
+                    continue               # sotto c'è il tetto di una bottega (il fabbro): il verde passerebbe dentro
                 if x % 2 or fuori.get((x, q - 1, z1)) not in ('O', 'S') or (x, z) in SU_SCALA or cammina(cime, x, z, q):
                     continue
                 if (x, q - 1, z) in fuori or (x, q, z) in fuori:
@@ -706,6 +713,8 @@ def verde_che_ricade(cime, fuori):
         if q != Q_TAVERNA:
             continue
         w, d = MISURE.get(nome, (14, 16))
+        if giro in (90, 270):
+            w, d = d, w
         tetto = q + 6
         for x in range(x0 + 1, x0 + w - 1):
             for z in range(z0 + 1, z0 + d - 2):
@@ -714,8 +723,6 @@ def verde_che_ricade(cime, fuori):
                     r.append(f'{ALTE[kk % 4]} {x + 0.5:g} {tetto:g} {z + 0.5:g} {kk % 360}')
                 elif kk % 3 == 0:
                     r.append(f'{FIORI[kk % 7]} {x + 0.5:g} {tetto:g} {z + 0.5:g} {kk % 360}')
-        for x in range(x0, x0 + w, 2):
-            r.append(f'{("bab_ricadente_fiori", "bab_cascata_verde")[x // 2 % 2]} {x + 0.5:g} {tetto:g} {z0 + d - 0.5:g} 180')
     return r
 
 
@@ -785,7 +792,7 @@ def testo():
     righe.append('')
     righe.append('marcatori')
     righe.append(f'uscita ovest 0 1 {GALLERIA[0]}  // la galleria nello sperone ovest, in fondo valle: il passaggio verso il campo base')
-    righe.append('inizio 79 1 127  // in fondo valle, verso il molo')
+    righe.append('inizio 79 1 107  // in fondo valle, verso il molo')
     righe.append(f'portale 60 {Q_ALTARE + 1} 31  // davanti al portale del dungeon, in fondo all\'altare')
     righe.append(f'// lo spazio dell\'orologio (SNZ-135): x {OROLOGIO[0]}-{OROLOGIO[2]}, z {OROLOGIO[1]}-{OROLOGIO[3]}, sul mercato; qui non va niente')
     return '\n'.join(righe) + '\n'
