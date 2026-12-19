@@ -149,7 +149,8 @@ public sealed class CameraCheck
     }
 
     // SNZ-105: ciò che si vedrà più avanti si disegna subito, sotto «Caricamento…», con delle copie. Il corpo del
-    // giocatore non si tocca: che dopo sfumi e torni pieno lo guarda TheBodyFadesWithWhatItWears.
+    // giocatore non si tocca: che dopo sfumi e torni pieno lo guarda TheBodyFadesWithWhatItWears. Davanti alla camera stanno le forme che si vedono: le
+    // copie di riserva degli effetti delle abilità (SNZ-374, AbilityLooks) restano nascoste, e non si disegnano.
     private async Task TheScenePreparesUnderTheLoadingScreen()
     {
         var mesh = _player.GetNode<GeometryInstance3D>("Body/Model/Skeleton3D/Mesh");
@@ -157,7 +158,7 @@ public sealed class CameraCheck
         var shapes = samples?.FindChildren("*", nameof(GeometryInstance3D), true, false).OfType<GeometryInstance3D>().ToList() ?? [];
         Expect(_main.Loading.Covers && _main.Loading.GetNode<Label>("Text").Size.X > 0f, "aprendo la partita non c'è la schermata di caricamento");
         Expect(shapes.Any(shape => shape.Transparency is > 0f and < 1f) && shapes.Any(shape => shape.Name.ToString().StartsWith(Wardrobe.NodePrefix, StringComparison.Ordinal) && shape.Transparency is > 0f and < 1f) && shapes.Select(shape => shape.MaterialOverlay).OfType<Material>().Distinct().Count() == 2 && shapes.OfType<Label3D>().Any(label => label.Text.Length > 0) && shapes.OfType<CubeSwarm>().Count(swarm => swarm.Multimesh.VisibleInstanceCount == 1) == 6
-            && samples!.IsVisibleInTree() && shapes.All(shape => _camera.IsPositionInFrustum(shape.GlobalPosition)),
+            && samples!.IsVisibleInTree() && shapes.Where(shape => shape.IsVisibleInTree()).All(shape => _camera.IsPositionInFrustum(shape.GlobalPosition)),
             $"la scena non si prepara con un corpo che sfuma, uno colpito, uno che ha schivato, una pila a terra, la polvere, le scie e la paglia davanti alla camera ({shapes.Count} forme)");
         for (var frame = 0; frame < 8; frame++)
         {

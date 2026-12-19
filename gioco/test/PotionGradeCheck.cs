@@ -20,7 +20,8 @@ namespace Sanzen.Tests;
 /// Livello 2 di SNZ-282, dentro la prova della schermata dell'inventario (da soli: decide questo PC con le regole dell'ospite). Una pozione
 /// che cura, Comune e Fine, e una pozione con un effetto a tempo, Capolavoro: i dettagli della Fine dicono il grado nel nome e la cura del
 /// grado, quelli del Capolavoro l'effetto con la forza e la durata del grado; ferito, il rombo delle scorciatoie beve la Fine, la più
-/// forte, e la Comune resta. I numeri li danno <c>inventory.grades</c> e i dati delle pozioni.
+/// forte, e la Comune resta. I numeri li danno <c>inventory.grades</c> e i dati delle pozioni. Dalla SNZ-383 la pozione si beve in un tempo e cura
+/// un po' per volta: la vita si guarda passati il bere e la cura.
 /// </summary>
 public static class PotionGradeCheck
 {
@@ -78,6 +79,12 @@ public static class PotionGradeCheck
         var slot = Enum.GetValues<QuickSlot>().Cast<QuickSlot?>().FirstOrDefault(candidate => quick.ItemAt(candidate!.Value) == healer.Id);
         drinker.Health.Lose(drinker.Health.Current - 1);
         var drunk = slot is { } chosen ? combat.UseQuick(chosen) : null;
+        await Frames(host, 1);
+
+        // SNZ-383: la pozione si beve in un tempo e la cura arriva poi un po' per volta: passano il bere e la cura, e nient'altro.
+        var timing = content.Parameters.Combat;
+        drinker.Statuses.Tick(timing.DrinkSeconds + timing.PotionHealSeconds);
+        drinker.Mending.Tick(timing.DrinkSeconds + timing.PotionHealSeconds, drinker);
         await Frames(host, 1);
         var expected = Math.Min(drinker.Health.Max, 1 + grades.PotionHeal(healer.Heal, ItemGrade.Fine));
         var left = inventory.Slots.OfType<ItemPile>().Where(pile => pile.ItemId == healer.Id).Select(pile => $"{ItemGrades.Name(pile.Grade)}×{pile.Quantity}").ToList();
