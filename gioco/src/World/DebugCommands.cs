@@ -51,6 +51,7 @@ public partial class DebugCommands : Node
     public const string FloorKey = "debug.console.done.floor";
     public const string BossKey = "debug.console.done.boss";
     public const string EnemyKey = "debug.console.done.enemy";
+    public const string BossMoveKey = "debug.console.done.boss_move";
     public const string GiveKey = "debug.console.done.give";
     public const string ClockKey = "debug.console.done.clock";
     public const string DayKey = "debug.console.done.day";
@@ -83,6 +84,7 @@ public partial class DebugCommands : Node
         new(new("piano", "debug.console.about.floor", [new("debug.console.arg.floor", CommandArgumentKind.Count)]), (commands, peer, line) => commands.Floor(line)),
         new(new("boss", "debug.console.about.boss", []), (commands, peer, line) => commands.Boss(line)),
         new(new("nemico", "debug.console.about.enemy", [new("debug.console.arg.species", CommandArgumentKind.Species), new("debug.console.arg.count", CommandArgumentKind.Count, Optional: true)]), (commands, peer, line) => commands.Enemy(peer, line)),
+        new(new("mossa", "debug.console.about.boss_move", [new("debug.console.arg.move", CommandArgumentKind.Count)]), (commands, peer, line) => commands.BossMove(peer, line)),
         new(new("dai", "debug.console.about.give", [new("debug.console.arg.item", CommandArgumentKind.Item), new("debug.console.arg.count", CommandArgumentKind.Count, Optional: true), new("debug.console.arg.grade", CommandArgumentKind.Grade, Optional: true)]), (commands, peer, line) => commands.Give(peer, line)),
         new(new("ora", "debug.console.about.clock", [new("debug.console.arg.clock", CommandArgumentKind.Clock)]), (commands, peer, line) => commands.Clock(line)),
         new(new("giorno", "debug.console.about.day", [new("debug.console.arg.day", CommandArgumentKind.Day)]), (commands, peer, line) => commands.Day(line)),
@@ -101,6 +103,9 @@ public partial class DebugCommands : Node
     private MatchSync? Match => Place.GetNodeOrNull<MatchSync>("Match");
 
     private bool IsClient => Match is { IsClient: true };
+
+    // SNZ-394: «mossa» chiesta senza un boss qui: vale per il primo boss che nasce con «nemico», da subito (0: nessuna).
+    private int _bossMove;
 
     // «bacheca» chiesta: il diario che arriva si scrive nella console.
     private bool _boardAsked;
@@ -279,8 +284,38 @@ public partial class DebugCommands : Node
         }
 
         var species = line.Text(0);
+        var before = Place.Enemies.Enemies.ToHashSet();
         var born = Place.Enemies.SpawnSpecies(new SpeciesId(species), line.Number(1, otherwise: 1), where.At, where.Yaw, EnemiesAhead, EnemiesApart);
+        foreach (var enemy in Place.Enemies.Enemies)
+        {
+            if (_bossMove > 0 && !before.Contains(enemy) && enemy.Boss is { } fighter && fighter.Force(_bossMove - 1))
+            {
+                _bossMove = 0; // la mossa chiesta prima: nello stesso passo in cui nasce, prima che scelga da sé
+            }
+        }
+
         return born > 0 ? Done(EnemyKey, ("count", Number(born)), ("species", species)) : Failed(CannotKey, ("value", species));
+    }
+
+    // SNZ-394: da adesso il boss più vicino a chi l'ha chiesta fa solo la mossa col suo numero nei dati (da 1), quando vuole attaccare.
+    private DebugCommandOutcome BossMove(int peer, ParsedCommand line)
+    {
+        var number = line.Number(0);
+        var boss = Where(peer) is { } where
+            ? Place.Enemies.Enemies.Where(enemy => enemy.Boss is not null && !enemy.IsDying).OrderBy(enemy => enemy.GlobalPosition.DistanceSquaredTo(where.At)).FirstOrDefault()
+            : null;
+        if (boss is null && number is >= 1 and <= BossDef.MostMoves)
+        {
+            _bossMove = number; // nessun boss qui: vale per il prossimo che nasce
+            return Done(BossMoveKey, ("move", Number(number)));
+        }
+
+        if (boss?.Boss is not { } fighter || !fighter.Force(number - 1))
+        {
+            return Failed(CannotKey, ("value", Number(number)));
+        }
+
+        return Done(BossMoveKey, ("move", fighter.Boss.Moves[number - 1].Kind.ToString()));
     }
 
     private DebugCommandOutcome Give(int peer, ParsedCommand line)

@@ -838,6 +838,7 @@ debug.console.about.go,"porta nel luogo, nella stanza o nell'edificio; in gruppo
 debug.console.about.floor,"porta all'ingresso del piano del dungeon; in gruppo porta tutti","takes you to the entrance of the dungeon floor; in a group it takes everyone"
 debug.console.about.boss,"porta nella sala del boss dell'ultimo piano, davanti a lui; in gruppo porta tutti","takes you into the boss room of the last floor, in front of him; in a group it takes everyone"
 debug.console.about.enemy,fa nascere nemici della specie davanti a te,spawns enemies of the species in front of you
+debug.console.about.boss_move,"da adesso il boss più vicino fa solo la mossa col suo numero (da 1), quando attacca; senza boss, il prossimo che nasce","from now on the nearest boss makes only the move with its number (from 1), when he attacks; without a boss, the next one spawned"
 debug.console.about.give,"mette oggetti nel tuo inventario, del grado che dici (common, good, fine, masterwork; se non lo dici, common)","puts items in your inventory, of the grade you say (common, good, fine, masterwork; common if you do not say)"
 debug.console.about.clock,porta l'ora del giorno,sets the time of day
 debug.console.about.day,porta il giorno della partita,sets the day of the game
@@ -849,6 +850,7 @@ debug.console.about.turn_in,consegna una quest al bancone e ritira il premio; de
 debug.console.arg.place,luogo,place
 debug.console.arg.floor,piano,floor
 debug.console.arg.species,specie,species
+debug.console.arg.move,mossa,move
 debug.console.arg.item,oggetto,item
 debug.console.arg.count,quanti,how many
 debug.console.arg.grade,grado,grade
@@ -859,6 +861,7 @@ debug.console.done.go,Si va in {place},Going to {place}
 debug.console.done.floor,Si va al piano {floor},Going to floor {floor}
 debug.console.done.boss,Si va dal boss del piano {floor},Going to the boss of floor {floor}
 debug.console.done.enemy,Nemici: {count} × {species},Enemies: {count} × {species}
+debug.console.done.boss_move,Il boss fa solo: {move},The boss makes only: {move}
 debug.console.done.give,Nell'inventario: {count} × {item},In the inventory: {count} × {item}
 debug.console.done.clock,Ora: {time},Time: {time}
 debug.console.done.day,Giorno: {day},Day: {day}

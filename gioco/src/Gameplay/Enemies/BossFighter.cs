@@ -24,6 +24,9 @@ namespace Sanzen.Gameplay.Enemies;
 /// <para><b>Su ogni PC</b> il gesto arriva nel byte dei gesti del nemico (<see cref="Show"/>): le due animazioni insieme, quella del modello e quella
 /// della luce (<c>Lantern</c>, che cambia il colore, senza mescolare), l'anello che si allarga, e il buio: le luci attorno a lui si spengono e
 /// l'ambiente si fa nero, e restano i suoi occhi, che fanno luce da sé. Così tutti vedono le stesse mosse, gli stessi colori e lo stesso buio.</para>
+/// <para>Dalla SNZ-394 il buio è nero per davvero: sopra il mondo il velo (<see cref="BossVeil"/>) lascia solo i suoi occhi, per almeno 3 s, col
+/// lampo breve prima dell'attacco; quando lo dicono le regole (<see cref="BossDarkness"/>), contando dal gesto che arriva. Chi entra mentre è buio
+/// lo vede subito (<see cref="Join"/>). L'Editto chiama di più con più giocatori, e mai più di quanti ne vuole vivi insieme (<see cref="BossMoves.Summoned"/>).</para>
 /// </summary>
 public partial class BossFighter : Node
 {
@@ -75,6 +78,8 @@ public partial class BossFighter : Node
     private readonly HashSet<Guid> _burnt = [];
     private readonly List<CoreVector3> _free = [];
     private readonly List<CoreVector3> _players = [];
+    private readonly List<Enemy> _summoned = [];
+    private int _forced = -1;
 
     // Su ogni PC.
     private BossShow _shown;
@@ -82,7 +87,8 @@ public partial class BossFighter : Node
     private double _showLength;
     private bool _ringShown;
     private bool _isDark;
-    private bool _lightsOutShown;
+    private bool _lightsOff;
+    private BossVeil? _veil;
     private readonly List<Light3D> _darkened = [];
     private Godot.Environment? _environment;
     private float _ambient;
@@ -123,6 +129,31 @@ public partial class BossFighter : Node
     /// <summary>Su ogni PC: quante luci ha spento il buio.</summary>
     public int Darkened => _darkened.Count;
 
+    /// <summary>Su ogni PC: come si vede adesso la sala (SNZ-394).</summary>
+    public BossShade Shade { get; private set; }
+
+    /// <summary>Su ogni PC: il velo nero, se il buio l'ha già messo.</summary>
+    public BossVeil? Veil => _veil;
+
+    /// <summary>Su chi decide: quanti di quelli chiamati dall'Editto sono vivi.</summary>
+    public int SummonedAlive => AliveSummoned();
+
+    /// <summary>
+    /// Su chi decide, per la console di prova (SNZ-394): da adesso le sue mosse sono solo quella col numero <paramref name="move"/> in
+    /// <see cref="BossDef.Moves"/>, quando il cervello vuole attaccare; dopo il buio, che non segue il buio, la prima mossa con la riaccensione. Falso
+    /// se il numero non c'è.
+    /// </summary>
+    public bool Force(int move)
+    {
+        if (move < 0 || move >= _boss.Moves.Count)
+        {
+            return false;
+        }
+
+        _forced = move;
+        return true;
+    }
+
     /// <summary>Su ogni PC: se il gesto mostrato tiene ancora la sua animazione, e il nemico non torna a stare fermo o a camminare.</summary>
     public bool HoldsClip => _isDark || (_showClock >= 0 && _showClock < _showLength);
 
@@ -155,7 +186,7 @@ public partial class BossFighter : Node
         }
 
         var distance = Flat(targetAt - _enemy.GlobalPosition);
-        var move = BossMoves.Choose(_boss, distance, roll, _last, allies);
+        var move = _forced >= 0 ? _forced : BossMoves.Choose(_boss, distance, roll, _last, Math.Max(allies, AliveSummoned()));
         if (move < 0)
         {
             return false;
@@ -279,7 +310,7 @@ public partial class BossFighter : Node
                 _burnt.Clear();
                 break;
             case BossMoveKind.Edict:
-                Summon(move.Summon!, perception.Allies.Count);
+                Summon(move.Summon!, perception.Players.Count, Math.Max(perception.Allies.Count, AliveSummoned()));
                 break;
             case BossMoveKind.Darkness:
                 Vanish(perception, roll);
@@ -326,10 +357,11 @@ public partial class BossFighter : Node
         return hit.Count == 0 ? 0f : Mathf.Max(0f, at.Y - hit["position"].AsVector3().Y);
     }
 
-    // L'Editto: i suoi, ai punti editto della sala più vicini a lui, o attorno a lui; mai oltre quanti ne vuole vivi insieme.
-    private void Summon(BossSummonDef summon, int allies)
+    // L'Editto: i suoi, ai punti editto della sala più vicini a lui, o attorno a lui; più giocatori, più goblin; mai oltre quanti ne vuole vivi insieme.
+    private void Summon(BossSummonDef summon, int players, int allies)
     {
-        if (_enemy.Pack is not { } pack || allies >= summon.MostAllies)
+        var count = BossMoves.Summoned(summon, players, allies);
+        if (_enemy.Pack is not { } pack || count <= 0)
         {
             return;
         }
@@ -344,13 +376,13 @@ public partial class BossFighter : Node
         }
 
         spots.Sort((a, b) => a.DistanceSquaredTo(_enemy.GlobalPosition).CompareTo(b.DistanceSquaredTo(_enemy.GlobalPosition)));
-        var count = Math.Min(summon.Count, summon.MostAllies - allies);
         for (var index = 0; index < count; index++)
         {
             var at = spots.Count > 0 ? spots[index % spots.Count]
                 : _enemy.GlobalPosition + (Vector3.Forward.Rotated(Vector3.Up, _enemy.GlobalRotation.Y + (Mathf.Tau * index / count)) * AroundMetres);
-            if (pack.SpawnAt(summon.SpeciesId, at, _enemy.GlobalRotation.Y) is not null)
+            if (pack.SpawnAt(summon.SpeciesId, at, _enemy.GlobalRotation.Y) is { } called)
             {
+                _summoned.Add(called);
                 Done = (Done.Burnt, Done.Summoned + 1);
             }
         }
@@ -373,9 +405,16 @@ public partial class BossFighter : Node
         }
 
         var targetAt = PlaceOf(perception, _target) ?? _targetAt;
-        var after = BossMoves.Choose(_boss, Flat(targetAt - _enemy.GlobalPosition), roll(), BossMoveKind.Darkness, perception.Allies.Count, afterDark: true);
-        _next = after >= 0 ? after : FirstRelit();
+        var after = BossMoves.Choose(_boss, Flat(targetAt - _enemy.GlobalPosition), roll(), BossMoveKind.Darkness, Math.Max(perception.Allies.Count, AliveSummoned()), afterDark: true);
+        _next = _forced < 0 && after >= 0 ? after : _forced >= 0 && _boss.Moves[_forced].Relight is not null ? _forced : FirstRelit();
         _targetAt = targetAt;
+    }
+
+    // Quelli dell'Editto ancora vivi: chi è morto o se n'è andato non conta più.
+    private int AliveSummoned()
+    {
+        _summoned.RemoveAll(one => !IsInstanceValid(one) || !one.IsInsideTree() || one.IsDying || one.Combatant.Health.IsDead);
+        return _summoned.Count;
     }
 
     private int FirstRelit()
@@ -471,7 +510,7 @@ public partial class BossFighter : Node
             return;
         }
 
-        (_shown, _showClock, _ringShown, _lightsOutShown) = (show, 0, false, false);
+        (_shown, _showClock, _ringShown) = (show, 0, false);
         if (!_engaged)
         {
             _engaged = true;
@@ -500,6 +539,23 @@ public partial class BossFighter : Node
         }
     }
 
+    /// <summary>
+    /// Su ogni PC, quando il boss compare qui a scontro in corso (chi entra dopo, SNZ-394): se il gesto <paramref name="packed"/> è il buio, è già
+    /// buio anche qui, subito, fino alla riaccensione che dice chi decide.
+    /// </summary>
+    public void Join(byte packed)
+    {
+        var show = BossShow.Unpack(_boss, packed);
+        if (show.Kind != BossShowKind.Move || _boss.Moves[show.Move] is not { Dark: not null } move || _enemy.Combatant.Health.IsDead)
+        {
+            return;
+        }
+
+        Show(packed);
+        _showClock = move.AtSeconds;
+        Darken(move.Dark!);
+    }
+
     public override void _PhysicsProcess(double delta)
     {
         if (_showClock < 0)
@@ -519,15 +575,14 @@ public partial class BossFighter : Node
                 FireRingLook.Start(GameScenes.Instantiate<FireRingLook>(RingScene), _enemy.GetParent<Node>(), FromCore(centre), ring);
             }
 
-            if (move.Dark is not null && !_lightsOutShown && _showClock >= move.AtSeconds)
+            if (move.Dark is { } dark)
             {
-                _lightsOutShown = true;
-                Darken(move.Dark);
+                ShowShade(dark, BossDarkness.During(move, _showClock));
             }
         }
-        else if (_shown.Kind == BossShowKind.Relight && _isDark && _showClock >= DarkOf().LitSeconds)
+        else if (_shown.Kind == BossShowKind.Relight && _isDark)
         {
-            Relight();
+            ShowShade(DarkOf(), BossDarkness.Relighting(DarkOf(), _showClock));
         }
 
         if (_showClock >= _showLength && !_isDark)
@@ -545,11 +600,72 @@ public partial class BossFighter : Node
         _phase = Phase.Idle;
     }
 
-    // Il buio: si spengono le luci attorno a lui, tranne quelle dei corpi (la sua lanterna la spegne la sua animazione), e l'ambiente si fa nero.
+    // Come si vede la sala, dalle regole: il nero col velo e le luci spente, il lampo con le luci accese per un attimo, o la luce di nuovo.
+    private void ShowShade(BossDarkDef dark, BossShade shade)
+    {
+        if (shade == Shade && (shade != BossShade.Black || _isDark))
+        {
+            return;
+        }
+
+        switch (shade)
+        {
+            case BossShade.Black when !_isDark:
+                Darken(dark);
+                break;
+            case BossShade.Black:
+                LightsOff(dark);
+                CoverWith(true, dark);
+                Shade = BossShade.Black;
+                break;
+            case BossShade.Flash:
+                LightsOn();
+                CoverWith(false, dark);
+                Shade = BossShade.Flash;
+                break;
+            default:
+                Relight();
+                break;
+        }
+    }
+
+    // Il buio: il velo nero su tutto, tranne i suoi occhi; sotto, le luci attorno a lui si spengono e l'ambiente si fa nero.
     private void Darken(BossDarkDef dark)
     {
         Relight();
         _isDark = true;
+        Shade = BossShade.Black;
+        LightsOff(dark);
+        CoverWith(true, dark);
+    }
+
+    // Il velo, messo la prima volta che serve: sotto l'interfaccia, sopra il mondo.
+    private void CoverWith(bool covering, BossDarkDef dark)
+    {
+        if (_veil is null && !covering)
+        {
+            return;
+        }
+
+        if (_veil is null)
+        {
+            var layer = GameScenes.Instantiate<CanvasLayer>(BossVeil.ScenePath);
+            AddChild(layer);
+            _veil = layer.GetNode<BossVeil>("Veil");
+        }
+
+        _veil.Cover(covering, _enemy, dark.Eyes);
+    }
+
+    // Si spengono le luci attorno a lui, tranne quelle dei corpi (la sua lanterna la spegne la sua animazione), e l'ambiente si fa nero.
+    private void LightsOff(BossDarkDef dark)
+    {
+        if (_lightsOff)
+        {
+            return;
+        }
+
+        _lightsOff = true;
         // Le luci del gruppo «buio» della sala (SNZ-353), se ce ne sono attorno; senza, ogni luce entro la portata che non stia su un corpo.
         var reach = (float)dark.ReachMetres;
         var grouped = _enemy.GetTree().GetNodesInGroup(Sanzen.World.LevelPlace.LightGroup(Core.Levels.BossPoints.DarkGroup))
@@ -574,6 +690,19 @@ public partial class BossFighter : Node
 
     private void Relight()
     {
+        LightsOn();
+        if (_veil is not null && IsInstanceValid(_veil))
+        {
+            _veil.Cover(false, _enemy, null);
+        }
+
+        _isDark = false;
+        Shade = BossShade.Lit;
+    }
+
+    private void LightsOn()
+    {
+        _lightsOff = false;
         foreach (var light in _darkened)
         {
             if (IsInstanceValid(light))
@@ -588,8 +717,6 @@ public partial class BossFighter : Node
             environment.AmbientLightEnergy = _ambient;
             _environment = null;
         }
-
-        _isDark = false;
     }
 
     private static bool OnABody(Node light)
