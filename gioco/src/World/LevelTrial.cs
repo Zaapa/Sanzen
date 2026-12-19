@@ -139,6 +139,8 @@ public partial class LevelTrial : Node
         if (Match is { } match)
         {
             match.PassageAsked = Decide;
+            match.ExtractionAsked = DecideExtraction;
+            AskExtraction = place => match.RequestExtraction(place);
         }
 
         Callable.From(ArriveIfAsked).CallDeferred();
@@ -148,7 +150,10 @@ public partial class LevelTrial : Node
     /// Apre il luogo <paramref name="name"/> e ci porta il personaggio. Se non c'è, dice quali ci sono e non fa
     /// nient'altro: il messaggio è il valore restituito, che è <c>null</c> se il luogo si è aperto.
     /// </summary>
-    public string? Go(string name)
+    public string? Go(string name) => Go(name, IsFloorOpen);
+
+    // Dal dungeon (SNZ-404) l'ospite porta solo chi è nel dungeon: chi si è estratto resta in città.
+    private string? Go(string name, bool fromFloor)
     {
         var levels = Place.Levels ?? throw new InvalidOperationException("La scena di prova non ha i luoghi.");
         if (!Exists(name))
@@ -163,7 +168,7 @@ public partial class LevelTrial : Node
         void Open()
         {
             Show(name);
-            Place.GetNodeOrNull<MatchSync>("Match")?.Gather(name, Arrival!.Value);
+            Place.GetNodeOrNull<MatchSync>("Match")?.Gather(name, Arrival!.Value, fromFloor);
         }
 
         UnderLoading(name, Open);
@@ -210,23 +215,25 @@ public partial class LevelTrial : Node
     /// Dal portale della città si entra nel dungeon (ND-01, D-86): chi decide va al piano 1 e, in gruppo, ci porta tutti, come la discesa. Il
     /// messaggio se non si può, se no <c>null</c>.
     /// </summary>
-    public string? EnterDungeon() => Floors?.Floors is { } floors ? Go(floors.PlaceOf(1)) : "[luogo] i dati non hanno un dungeon";
+    public string? EnterDungeon() => Floors?.Floors is { } floors ? Go(floors.PlaceOf(1), fromFloor: false) : "[luogo] i dati non hanno un dungeon";
+
+    // Se il luogo aperto è un piano del dungeon.
+    private bool IsFloorOpen => Floors?.FloorOf(Level?.Plan.Level.Name ?? string.Empty) is not null;
 
     /// <summary>
     /// Dal dungeon si torna davanti al portale dell'altare della città <c>exitTo</c> del bioma (ND-01, D-86): dall'ingresso del piano 1, dall'uscita
     /// dopo il boss e dall'estrazione (SNZ-171). Lo fa chi decide, sotto «Caricamento…» col nome della città: il piano se ne va, il personaggio è
-    /// nella città vera (<see cref="GamePlaces"/>), e in gruppo l'ospite ci porta tutti, ognuno al suo posto accanto al portale. Falso se non si
-    /// può: su un client, o senza la città o il suo portale.
+    /// nella città vera (<see cref="GamePlaces"/>), e in gruppo l'ospite ci porta tutti quelli del dungeon, ognuno al suo posto accanto al portale
+    /// (chi si è estratto da solo, SNZ-404, è già in città e resta dov'è). Falso se non si può: su un client, o senza la città o il suo portale.
     /// </summary>
     public bool BackToAltar()
     {
-        if (IsClient || Floors?.Biome?.ExitTo is not { } town || Place.Places is not { } places || places.Map.AltarOf(town) is not { } altar)
+        if (IsClient || Place.Places is not { } places || AltarFront() is not { } altar)
         {
             return false;
         }
 
-        var point = places.Map.PointOf(altar.Place, altar.At);
-        var at = new Vector3(point.X, point.Y, point.Z);
+        var at = altar.At;
         places.Open(altar.Place, () =>
         {
             places.Prepare(at);
@@ -234,10 +241,22 @@ public partial class LevelTrial : Node
             Place.Player.PutBack(at);
             Arrival = at;
             places.Follow();
-            GD.Print($"[luogo] dal dungeon all'altare di {altar.Place}, in {altar.At.X} {altar.At.Y} {altar.At.Z} dall'angolo");
-            Place.GetNodeOrNull<MatchSync>("Match")?.Gather(altar.Place, at);
+            GD.Print($"[luogo] dal dungeon all'altare di {altar.Place}, in {altar.Corner.X} {altar.Corner.Y} {altar.Corner.Z} dall'angolo");
+            Place.GetNodeOrNull<MatchSync>("Match")?.Gather(altar.Place, at, fromTrialPlaces: true);
         });
         return true;
+    }
+
+    // Davanti al portale dell'altare della città exitTo del bioma: il luogo, il punto nel mondo e quello dall'angolo del luogo; null senza.
+    private (string Place, Vector3 At, System.Numerics.Vector3 Corner)? AltarFront()
+    {
+        if (Floors?.Biome?.ExitTo is not { } town || Place.Places is not { } places || places.Map.AltarOf(town) is not { } altar)
+        {
+            return null;
+        }
+
+        var point = places.Map.PointOf(altar.Place, altar.At);
+        return (altar.Place, new Vector3(point.X, point.Y, point.Z), altar.At);
     }
 
     // Il piano aperto lascia il posto alla città (ND-01): il suo pavimento resta ancora un poco, come fra due piani, per chi in gruppo non è
@@ -673,6 +692,7 @@ public partial class LevelTrial : Node
     {
         _descents.Clear();
         _exits.Clear();
+        _extractions.Clear();
         _descend = null;
         _passing = false;
     }
@@ -738,6 +758,12 @@ public partial class LevelTrial : Node
         if (match.PositionOf(peer) is not { } at)
         {
             return "non si sa dov'è";
+        }
+
+        // SNZ-404: chi si è estratto rientra quando il gruppo è uscito; se no il piano di chi è ancora dentro si chiuderebbe.
+        if (passage == Passage.Portal && IsFloorOpen && match.Present.Any(other => other.Peer != peer && match.PositionOf(other.Peer) is { } there && Covers(there.X)))
+        {
+            return "il gruppo è ancora nel dungeon";
         }
 
         var centers = passage switch

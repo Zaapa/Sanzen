@@ -1027,6 +1027,20 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
   anche sul server dedicato, dove l'ospite non ha un personaggio. La prova è `test-server -Solo passaggi`, anche con due richieste di fila al
   portale e con un client che non arriva mai.
 
+  **L'estrazione chiesta da un client** (SNZ-404, `protocolVersion` 50). Al punto `estrazione` della stanza di riposo (SNZ-171) un client ha
+  l'invito e la conferma come chi decide; poi chiede all'ospite con la RPC `AskExtraction`, affidabile, col nome del piano (`ExtractionAsk.Read`:
+  da 1 a 128 caratteri, senza spazi ai bordi né caratteri di controllo; un altro nome non si legge), subito dopo la sua posizione di adesso.
+  L'ospite (`LevelTrial.DecideExtraction`) guarda che sia il piano aperto, che nessun passaggio sia in corso (`IsGathering`), che chi chiede
+  sia vivo, non KO, a portata del punto (`interaction.reach`) e nella stanza di riposo (`Shelters.Contains`), dall'ultima posizione buona;
+  poi pubblica `FloorExtracted` per il suo personaggio e porta **solo lui** davanti al portale dell'altare della città (`MatchSync.SendAlone`:
+  lo stesso `GatherAt` del gruppo, a un solo peer), con ciò che ha addosso. Gli altri restano nel piano. Da lì, dal dungeon, l'ospite porta
+  solo chi è nel dungeon (`Gather` con `fromTrialPlaces`: la discesa, l'uscita, la console da un piano), e il portale della città, chiesto da
+  chi si è estratto, aspetta che il gruppo sia uscito (`il gruppo è ancora nel dungeon`): l'ospite ha un piano aperto alla volta. Vale anche
+  sul server dedicato, che ha il posto del punto anche senza l'invito. L'ospite che gioca si estrae ancora col gruppo (`BackToAltar`): per
+  restare in città da solo col piano vivo per gli altri, l'ospite dovrebbe tenere aperto un piano in cui il suo personaggio non c'è. Una
+  richiesta scartata lascia una riga nel registro dell'ospite (`[riposo] l'estrazione chiesta … non si fa: …`). La prova è
+  `test-server -Solo estrazione`.
+
   **Costruire sui lotti** (SNZ-26, `protocolVersion` 27). Su un lotto libero del campo base E apre `UI/BuildScreen` (`Main.Building`,
   `scenes/ui/build_screen.tscn`, dall'invito «Lotto libero: costruisci» di `PlotInteraction`, che segue sul lotto il punto più vicino al
   personaggio): le strutture di `strutture.json` non ancora costruite, nell'ordine del file (`BuildingRules.Choices`), col costo, quanto se
