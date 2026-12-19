@@ -75,7 +75,7 @@ public static class NetProtocol
     /// quella dei passaggi del dungeon chiesti da un client (SNZ-400: la RPC <c>AskPassage</c>, col numero di <see cref="Passage"/>), 49;
     /// quella dell'estrazione chiesta da un client (SNZ-404: la RPC <c>AskExtraction</c>, col nome del piano, <see cref="ExtractionAsk"/>), 50;
     /// quella della classe della run scelta all'altare (SNZ-350: <see cref="RunClassRequest"/>, 45, <see cref="RunClassAnswer"/>, 46, e le RPC che li
-    /// portano), 51.
+    /// portano; con la SNZ-409, prima che la 51 uscisse, la chiamata all'altare del gruppo: <see cref="AltarCallUpdate"/>, 47, e la RPC che lo porta), 51.
     /// </summary>
     public const int Version = 51;
 

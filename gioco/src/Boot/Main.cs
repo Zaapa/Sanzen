@@ -185,6 +185,11 @@ public partial class Main : Node3D
     /// <summary>La scelta della classe della run all'altare (SNZ-350), del personaggio di questo PC; <c>null</c> senza personaggio.</summary>
     public RunClassScreen? RunClass => World.GetChildCount() > 0 ? World.GetChild(0).GetNodeOrNull<RunClassScreen>("RunClassScreen") : null;
 
+    private const string AltarWaitName = "AltarWait";
+
+    /// <summary>La scritta della chiamata all'altare, «in attesa di…» (SNZ-409), se la partita c'è: visibile mentre il gruppo sceglie la classe.</summary>
+    public Label? AltarWait => World.GetChildCount() > 0 ? World.GetChild(0).GetNodeOrNull<Label>(AltarWaitName) : null;
+
     /// <summary>Il lavoro a mano (SNZ-276), che «Lavora a mano» della lavorazione comincia; <c>null</c> senza personaggio.</summary>
     public HandworkScreen? Handwork => World.GetChildCount() > 0 ? World.GetChild(0).GetNodeOrNull<HandworkScreen>("HandworkScreen") : null;
 

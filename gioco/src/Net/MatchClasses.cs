@@ -43,6 +43,11 @@ public sealed class MatchClasses(MatchSync match, GameEvents events, ContentDb c
     private const string RunTag = "[Sanzen] fine della run:";
     private const string RunClassTag = "[Sanzen] classe della run:";
 
+    private const string CallTag = "[Sanzen] chiamata all'altare:";
+
+    private readonly AltarCall _call = new();
+    private Action? _enter;
+    private int _announcedSeconds = -1;
     private bool _isOpen;
 
     /// <summary>Il codice del no a chi non ha un personaggio in partita.</summary>
@@ -59,6 +64,14 @@ public sealed class MatchClasses(MatchSync match, GameEvents events, ContentDb c
 
     /// <summary>La risposta di chi decide alla classe della run chiesta da questo PC (SNZ-350): col codice <c>null</c> il personaggio la prende.</summary>
     public event Action<RunClassAnswer>? RunClassAnswered;
+
+    /// <summary>
+    /// La chiamata all'altare è cambiata (SNZ-409), su ogni PC: chi si aspetta ancora e i secondi al tempo massimo; senza nessuno, è chiusa.
+    /// </summary>
+    public event Action<AltarCallUpdate>? AltarCallChanged;
+
+    /// <summary>Chi decide: se la chiamata all'altare è aperta, cioè il portale è stato usato e il gruppo sceglie ancora la classe.</summary>
+    public bool IsAltarCallOpen => _call.IsOpen;
 
     /// <summary>Chi decide: se il personaggio è nel dungeon, o in una run aperta (SNZ-350); lì la classe non cambia. Senza, mai.</summary>
     public Func<Guid, bool>? InDungeon { get; set; }
@@ -183,6 +196,11 @@ public sealed class MatchClasses(MatchSync match, GameEvents events, ContentDb c
         if (code is null)
         {
             GD.Print($"{RunClassTag} il personaggio {id:D} del peer {peer} sceglie la classe {request.Class}");
+            if (_call.Confirm(id))
+            {
+                GD.Print($"{CallTag} il personaggio {id:D} ha scelto; ne mancano {_call.Waiting.Count}");
+                AnnounceCall();
+            }
         }
         else
         {
@@ -190,6 +208,101 @@ public sealed class MatchClasses(MatchSync match, GameEvents events, ContentDb c
         }
 
         AnswerRunClass(peer, new RunClassAnswer(request.Class, code));
+    }
+
+    /// <summary>
+    /// Chi decide: il peer <paramref name="caller"/>, che ha già scelto la sua classe, usa il portale della città (SNZ-409). Da soli, o se nel gruppo
+    /// non c'è nessun altro, <paramref name="enter"/> porta subito nel dungeon; se no si apre la chiamata all'altare: ogni altro personaggio presente
+    /// sceglie la sua classe, e <paramref name="enter"/> parte quando tutti hanno confermato o passato <c>dungeon.altarWaitSeconds</c>
+    /// (<see cref="Step"/>). Con una chiamata già aperta non fa niente.
+    /// </summary>
+    public void CallToAltar(int caller, Action enter)
+    {
+        ArgumentNullException.ThrowIfNull(enter);
+        if (!match.IsHost)
+        {
+            enter();
+            return;
+        }
+
+        if (_call.IsOpen)
+        {
+            return;
+        }
+
+        var members = match.Present.Select(present => present.CharacterId).ToList();
+        if (!_call.Open(members, CharacterOf(caller), Now, content.Parameters.Dungeon.AltarWaitSeconds))
+        {
+            enter();
+            return;
+        }
+
+        _enter = enter;
+        GD.Print($"{CallTag} il peer {caller} ha usato il portale; si aspetta la classe di {_call.Waiting.Count} personaggi, al più {content.Parameters.Dungeon.AltarWaitSeconds} s");
+        AnnounceCall();
+    }
+
+    /// <summary>
+    /// Chi decide, a ogni passo: chi è uscito dalla partita non si aspetta più, i secondi che mancano vanno a tutti, e quando tutti hanno scelto, o il
+    /// tempo è finito, la chiamata si chiude e la discesa parte; chi non ha scelto entra con la classe che ha.
+    /// </summary>
+    public void Step()
+    {
+        if (!_call.IsOpen)
+        {
+            return;
+        }
+
+        // A ogni passo di fisica, mentre la chiamata è aperta: cicli senza LINQ né allocazioni (§9.2).
+        var now = Now;
+        var changed = false;
+        var waiting = _call.Waiting;
+        var present = match.Present;
+        for (var i = waiting.Count - 1; i >= 0; i--)
+        {
+            var id = waiting[i];
+            var here = false;
+            for (var j = 0; j < present.Count && !here; j++)
+            {
+                here = present[j].CharacterId == id;
+            }
+
+            if (!here)
+            {
+                changed |= _call.Drop(id);
+            }
+        }
+
+        if (_call.IsDue(now))
+        {
+            var late = _call.Waiting.Count;
+            var enter = _enter;
+            (_enter, _announcedSeconds) = (null, -1);
+            _call.Close();
+            GD.Print(late == 0
+                ? $"{CallTag} tutti hanno scelto la classe: la discesa parte"
+                : $"{CallTag} tempo finito, {late} personaggi entrano con la classe proposta: la discesa parte");
+            Announce(AltarCallUpdate.Closed);
+            enter?.Invoke();
+            return;
+        }
+
+        if (changed || _call.SecondsLeft(now) != _announcedSeconds)
+        {
+            AnnounceCall();
+        }
+    }
+
+    /// <summary>Sul client: la chiamata all'altare dall'ospite; illeggibile, si scarta.</summary>
+    public void Receive(AltarCallUpdate? update)
+    {
+        if (update is null)
+        {
+            match.LogRefusal(MatchSync.HostPeer, $"{CallTag} stato illeggibile dall'ospite: scartato");
+            return;
+        }
+
+        AltarCallChanged?.Invoke(update);
     }
 
     /// <summary>Sul client: la risposta dell'ospite alla classe della run; illeggibile, si scarta.</summary>
@@ -314,6 +427,21 @@ public sealed class MatchClasses(MatchSync match, GameEvents events, ContentDb c
         }
 
         return null;
+    }
+
+    private static double Now => Time.GetTicksMsec() / 1000.0;
+
+    private void AnnounceCall()
+    {
+        _announcedSeconds = _call.SecondsLeft(Now);
+        Announce(new AltarCallUpdate([.. _call.Waiting], _announcedSeconds));
+    }
+
+    // A questo PC subito, e ai client per RPC.
+    private void Announce(AltarCallUpdate update)
+    {
+        AltarCallChanged?.Invoke(update);
+        match.SendAltarCall(update);
     }
 
     private void AnswerRunClass(int peer, RunClassAnswer answer)

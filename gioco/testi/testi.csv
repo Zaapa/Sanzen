@@ -1062,6 +1062,8 @@ run_class.no_abilities,nessuna ancora,none yet
 run_class.confirm,Entra nel dungeon,Enter the dungeon
 run_class.waiting,Un momento…,One moment…
 run_class.cancel,Annulla,Cancel
+run_class.call_waiting,In attesa della classe di: {names} ({seconds} s),Waiting for the class of: {names} ({seconds} s)
+run_class.call_you,Il gruppo aspetta la tua classe ({seconds} s),The group is waiting for your class ({seconds} s)
 run_class.hint,"Scegli la classe e premi Entra (Invio o A); chi non ha un'arma adatta riceve quella di base · Esc o B: resta","Pick the class and press Enter (Enter or A); without a suitable weapon you get the basic one · Esc or B: stay"
 error.run_class_unknown,Questa classe non c'è,This class does not exist
 error.run_class_locked,Classe non ancora sbloccata,Class not unlocked yet

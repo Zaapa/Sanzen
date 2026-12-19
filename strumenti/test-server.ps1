@@ -42,6 +42,8 @@
 #                piu' dove il server la porta: aldo torna al piano 1 con la console, e l'uscita il server prima la scarta e, passato il tetto
 #                relay.gatherSeconds, la usa lo stesso. SNZ-350: portati al piano 1 dalla console ricevono l'arma di base della classe;
 #                all'altare bruna sceglie la classe corpo a corpo, aldo dal portale quella a distanza, e nel piano 1 ognuno ha la sua arma.
+#                SNZ-409: bruna sceglie prima la classe a distanza; al portale di aldo il server apre la chiamata all'altare, aldo vede
+#                "in attesa di" bruna, a bruna si apre la scelta e prende quella corpo a corpo; solo allora il server porta tutti.
 #                Poi Ctrl+Break al server.
 #   -Solo estrazione  l'estrazione chiesta da un client (SNZ-404): relay e server come sopra; aldo va al piano 1 con la console e bruna
 #                arriva col gruppo; da lontano il server non estrae aldo, poi aldo cammina fino al punto d'estrazione della stanza di
@@ -500,9 +502,15 @@ if ($Solo -ne '') {
         $uscite = @(Select-String -LiteralPath (Join-Path $script:Log $server.Log) -SimpleMatch 'usa il passaggio Exit').Count
         $attesa = [bool](Select-String -LiteralPath (Join-Path $script:Log $server.Log) -Pattern 'il passaggio Exit chiesto dal peer \d+ non si usa: un altro passaggio' -Quiet)
         $script:controlli += [pscustomobject]@{ Ok = $uscite -eq 2 -and $attesa; Testo = "con un portato che non arriva, l'uscita prima scartata ($attesa) e poi usata: $uscite volte (2 attese)" }
-        # SNZ-350: all'altare bruna e aldo scelgono la classe della run, e decide il server: due classi diverse.
-        $scelte = @(Select-String -LiteralPath (Join-Path $script:Log $server.Log) -Pattern 'classe della run: il personaggio [0-9a-f-]+ del peer \d+ sceglie la classe (\w+)' | ForEach-Object { $_.Matches[0].Groups[1].Value })
+        # SNZ-350: all'altare bruna e aldo scelgono la classe della run, e decide il server. SNZ-409: bruna sceglie due volte, prima e alla
+        # chiamata all'altare; l'ultima scelta di ognuno, due classi diverse.
+        $ultime = @{}
+        Select-String -LiteralPath (Join-Path $script:Log $server.Log) -Pattern 'classe della run: il personaggio [0-9a-f-]+ del peer (\d+) sceglie la classe (\w+)' | ForEach-Object { $ultime[$_.Matches[0].Groups[1].Value] = $_.Matches[0].Groups[2].Value }
+        $scelte = @($ultime.Values)
         $script:controlli += [pscustomobject]@{ Ok = $scelte.Count -eq 2 -and @($scelte | Select-Object -Unique).Count -eq 2; Testo = "il server decide la classe della run di bruna e aldo: $($scelte -join ', ') (2 classi diverse attese)" }
+        # SNZ-409: il portale apre la chiamata all'altare, che aspetta bruna; la discesa parte quando ha scelto.
+        $chiamata = (Test-Riga $server "chiamata all'altare: il peer") -and (Test-Riga $server "chiamata all'altare: tutti hanno scelto la classe: la discesa parte")
+        $script:controlli += [pscustomobject]@{ Ok = $chiamata; Testo = "il server apre la chiamata all'altare e porta il gruppo quando tutti hanno scelto: $chiamata" }
     }
     if ($Solo -eq 'estrazione') {
         # SNZ-404: il server ha estratto aldo una volta sola, dopo aver scartato la richiesta da lontano.

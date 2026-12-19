@@ -3245,6 +3245,12 @@ tutti (`AnnouncePresent`). Col sì ogni PC dà al suo personaggio la classe (`Ca
 sull'ospite `MatchCombat`) e l'equipaggiamento di base (`ItemRules.GiveClassKit`), e lo riporta come sempre; chi entra nel dungeon portato dal gruppo, senza
 un'arma adatta, riceve lo stesso l'equipaggiamento di base (`TestPlay.DungeonEntered`). L'equipaggiamento per classe salvato alla gilda (commento 2813 della
 card) è rimandato: l'arma resta al personaggio, e una che la classe nuova non porta torna nello zaino.
+**In gruppo (SNZ-409)** il portale non porta subito tutti: chi decide apre la **chiamata all'altare** (`Rules/Characters/AltarCall`, da
+`MatchClasses.CallToAltar`, chiamata da `LevelTrial.Decide` per un client e da `GamePlaces` per l'ospite che gioca). Chi ha usato il portale ha già scelto;
+ogni altro personaggio presente si aspetta finché la sua `RunClassRequest` non ha il sì, al più per `dungeon.altarWaitSeconds`, e chi esce dalla partita non si
+aspetta più. Lo stato va a tutti con `AltarCallUpdate` (47, nella `protocolVersion` 51, che non era ancora uscita): a chi è aspettato si apre da sé la scelta,
+e tutti vedono in alto «in attesa di…» coi nomi e i secondi. Quando tutti hanno scelto, o il tempo è finito, la discesa parte (`MatchClasses.Step`): chi non
+ha scelto entra con la classe che ha, quella proposta, e l'equipaggiamento di base come sempre (`TestPlay.DungeonEntered`). Da soli si entra subito.
 
 **La versione 21 (SNZ-347, ND-04)** aggiunge a ogni personaggio la sua run aperta nel dungeon, `run: { class, floors, kills, boss }` o `null`
 (`Save/CampaignClassRun`, D-90, RF-138): la classe con cui la run si fa e che cosa ha dato finora; la migrazione dalla 20 la mette `null`. Una classe che i

@@ -21,6 +21,9 @@ namespace Sanzen.Tests.Net;
 /// <para>SNZ-350: tutti e due nascono con la classe di partenza e senza armi; portati al piano 1 dalla console ricevono l'arma di base della classe.
 /// All'altare bruna sceglie di nuovo la sua classe (corpo a corpo) e aldo, col portale, la scelta della classe: un'altra, a distanza, e «Entra». Decide
 /// il server; nel piano 1 ognuno ha la sua classe con l'arma di base adatta, e vede l'altro con la sua.</para>
+/// <para>SNZ-409: all'altare bruna sceglie prima la classe a distanza, che diventa la sua proposta. Quando aldo usa il portale il server non porta
+/// subito il gruppo: apre la chiamata all'altare, aldo vede «in attesa di» bruna e resta in città, e a bruna si apre da sé la scelta, dove dopo un poco
+/// sceglie l'altra classe, corpo a corpo. Solo allora il server porta tutti al piano 1, ognuno con la sua classe.</para>
 /// </summary>
 public partial class ServerProbe
 {
@@ -58,8 +61,9 @@ public partial class ServerProbe
             await Follows("aldo-piano-1-console", () => trial.Level?.Plan.Level.Name == one, $"nel piano {one}, dalla console");
             await CheckArmed("portata al piano 1 dalla console");
             await Follows("aldo-altare", () => Play.Places?.Current?.Name == city && trial.Shown is null, $"all'altare di {city}");
-            await ChooseRunClass(Melee());
+            await ChooseRunClass(Ranged());
             Step("bruna-classe");
+            await ChooseAtTheCall(trial, one, Ranged(), Melee());
             await Follows("aldo-piano-1", () => trial.Level?.Plan.Level.Name == one, $"nel piano {one}, dal portale");
             await RunClassesInFloor(Melee(), Ranged());
             await Follows("aldo-piano-2", () => trial.Level?.Plan.Level.Name == two, $"nel piano {two}, dalla discesa");
@@ -141,6 +145,12 @@ public partial class ServerProbe
         var accepted = await WaitUntil(() => !screen.Visible, PassageWaitSec);
         Match.RequestPassage(Passage.Portal);
         Check(accepted && Play.Play.Carried!.CharacterClass.Id == Ranged().Id, $"il server accetta la classe {Ranged().Id.Value}: la scelta si chiude e aldo gioca da {Play.Play.Carried!.CharacterClass.Id.Value}");
+
+        // SNZ-409: il server aspetta che bruna scelga; intanto aldo resta in città e vede chi si aspetta.
+        var awaited = _options.Require("other-character");
+        var waiting = await WaitUntil(() => _main.AltarWait is { Visible: true } label && label.Text.Contains(awaited, StringComparison.Ordinal), PassageWaitSec);
+        Check(waiting && Play.Places.Current?.Name == city,
+            $"il server aspetta la classe di {awaited}: aldo in {Play.Places.Current?.Name}, a schermo «{_main.AltarWait?.Text}»");
         onOne = await WaitUntil(() => OnFloor(trial, one) && Play.Places.Current is null, PassageWaitSec);
         Check(onOne, $"dal portale il server porta al piano {one}: in {trial.Level?.Plan.Level.Name} a {At(Play.Player.GlobalPosition)}");
         Step("aldo-piano-1");
@@ -224,6 +234,27 @@ public partial class ServerProbe
         Match.Classes.RunClassAnswered -= OnAnswer;
         Check(answered && answer!.Code is null && Play!.Play!.Carried!.CharacterClass.Id == wanted.Id,
             $"{_role} sceglie la classe {wanted.Id.Value} e il server dice {(answer is null ? "niente" : answer.Code ?? "sì")}");
+    }
+
+    // SNZ-409: aldo ha usato il portale. A bruna si apre da sé la scelta, con la sua ultima classe proposta; finché non sceglie il gruppo resta in
+    // città. Poi sceglie l'altra classe, e il server porta tutti.
+    private async Task ChooseAtTheCall(LevelTrial trial, string one, Sanzen.Core.Data.Definitions.ClassDef last, Sanzen.Core.Data.Definitions.ClassDef wanted)
+    {
+        var screen = _main.RunClass;
+        var opened = await WaitUntil(() => screen is { Visible: true }, PassageWaitSec);
+        Check(opened && screen!.Proposed == last.Id && _main.AltarWait is { Visible: true },
+            $"aldo usa il portale e a {_role} si apre la scelta della classe: proposta {screen?.Proposed?.Value} (attesa {last.Id.Value}), a schermo «{_main.AltarWait?.Text}»");
+        if (!opened || screen!.PickButtonOf(wanted.Id) is not { } pick)
+        {
+            return;
+        }
+
+        await Delay(2);
+        Check(trial.Level?.Plan.Level.Name != one, $"finché {_role} non sceglie il server non porta il gruppo: in {trial.Level?.Plan.Level.Name ?? Play!.Places?.Current?.Name}");
+        pick.ButtonPressed = true;
+        screen.ConfirmButton.EmitSignal(BaseButton.SignalName.Pressed);
+        var accepted = await WaitUntil(() => !screen.Visible, PassageWaitSec);
+        Check(accepted && Play!.Play!.Carried!.CharacterClass.Id == wanted.Id, $"{_role} sceglie {wanted.Id.Value} alla chiamata: gioca da {Play!.Play!.Carried!.CharacterClass.Id.Value}");
     }
 
     // Nel piano 1: questo client gioca con la sua classe e ha l'arma di base adatta; l'altro, come lo dice il server, con la sua.
