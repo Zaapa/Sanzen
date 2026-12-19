@@ -102,7 +102,6 @@ menu.create.title,Crea il personaggio,Create your character
 menu.create.campaign_name,Nome della partita,Name of the game
 menu.create.character_name,Nome del personaggio (da 1 a {max} caratteri),Name of the character (1 to {max} characters)
 menu.create.race,Razza,Race
-menu.create.class,Classe (non si cambia più),Class (it cannot be changed later)
 menu.create.job,Job (non si cambia più),Job (it cannot be changed later)
 menu.create.create,Crea,Create
 menu.create.leave,Esci dalla partita,Leave the game
@@ -120,7 +119,7 @@ menu.create.shoes,Scarpe,Shoes
 menu.create.shoes_dye,Colore scarpe,Shoe colour
 menu.create.random,A caso,Random
 menu.create.turn,Gira,Turn
-menu.create.tab_lineage,Razza e classe,Race and class
+menu.create.tab_lineage,Razza e job,Race and job
 menu.create.tab_body,Corpo e viso,Body and face
 menu.create.tab_hair,Capelli,Hair
 menu.create.tab_clothes,Vestiti,Clothes

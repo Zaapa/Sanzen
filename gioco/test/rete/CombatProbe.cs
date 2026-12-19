@@ -1317,8 +1317,8 @@ public partial class CombatProbe : Node
 
             // Una classe che colpisce in mischia (SNZ-20: il tiro lo provano ShotCheck e test-membri); senza l'arma in mano (SNZ-5) se c'è, così
             // si vedono i pugni. Carla invece ce l'ha: un colpo la estrae.
-            var classes = _main.Simulation!.Content.Classes.All.ToList();
-            screen.ClassButtons[classes.IndexOf(name == Carla ? WithWeapon : name == Enea ? Shooter : BareHanded)].ButtonPressed = true;
+            // SNZ-352: la classe non si sceglie più a schermo; finché non c'è l'altare (SNZ-350) la prova la dà alla schermata.
+            screen.StartingClass = (name == Carla ? WithWeapon : name == Enea ? Shooter : BareHanded).Id.Value;
             screen.CreateButton.EmitSignal(BaseButton.SignalName.Pressed);
         }
 

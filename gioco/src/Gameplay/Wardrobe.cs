@@ -37,6 +37,10 @@ public sealed class Wardrobe
     private readonly Dictionary<DyeId, ModelTint> _tints = [];
     private readonly Dictionary<EyesId, FacePoses> _faces = [];
 
+    // SNZ-352: i corpi che giocano in un luogo, con la loro classe; FollowPlaces dà o toglie i pezzi secondo dove sono.
+    private readonly Dictionary<ModularRig, string?> _placed = [];
+    private readonly List<ModularRig> _gone = [];
+
     public Wardrobe(ContentDb content)
     {
         ArgumentNullException.ThrowIfNull(content);
@@ -87,6 +91,62 @@ public sealed class Wardrobe
 
     /// <summary>I materiali tinti di tutti i personaggi.</summary>
     public TintCache Tints { get; } = new();
+
+    /// <summary>
+    /// Se in un punto del mondo un personaggio ha addosso la sua classe (SNZ-352, <c>PlaceUse.UsesClassKit</c>): nel dungeon e nei luoghi di prova
+    /// sì, in città, negli edifici e al campo base no. La mette la scena che gioca; senza, la classe si porta ovunque, come prima.
+    /// </summary>
+    public Func<Vector3, bool>? ClassKitAt { get; set; }
+
+    /// <summary>
+    /// Dà a <paramref name="body"/>, un personaggio che gioca in un luogo, i pezzi di <paramref name="characterClass"/> se lì la classe vale
+    /// (<see cref="ClassKitAt"/>), e nessuno se no (SNZ-352, la persona 19/12/2026: fuori dal dungeon niente armi); da qui in poi
+    /// <see cref="FollowPlaces"/> li dà e li toglie quando il personaggio passa da un luogo all'altro. Si può richiamare a ogni annuncio.
+    /// </summary>
+    public void WearInPlace(ModularRig body, string? characterClass)
+    {
+        ArgumentNullException.ThrowIfNull(body);
+        _placed[body] = characterClass;
+        WearHere(body, characterClass);
+    }
+
+    /// <summary>
+    /// A ogni passo (SNZ-352): chi è entrato nel dungeon prende i pezzi della sua classe, e chi ne è uscito li lascia, con l'aspetto dell'arma
+    /// che indossa (SNZ-392). Se nessuno ha cambiato luogo non fa niente; i corpi liberati si dimenticano.
+    /// </summary>
+    public void FollowPlaces()
+    {
+        foreach (var (body, characterClass) in _placed)
+        {
+            if (!GodotObject.IsInstanceValid(body))
+            {
+                _gone.Add(body);
+            }
+            else if (body.IsInsideTree())
+            {
+                WearHere(body, characterClass);
+            }
+        }
+
+        foreach (var body in _gone)
+        {
+            _placed.Remove(body);
+        }
+
+        _gone.Clear();
+    }
+
+    private void WearHere(ModularRig body, string? characterClass)
+    {
+        var worn = body.IsInsideTree() && ClassKitAt is { } kitAt && !kitAt(body.GlobalPosition) ? null : characterClass;
+        var before = body.Outfit;
+        Outfits.Wear(body, worn);
+        if (body.Outfit != before)
+        {
+            // L'arma indossata dà di nuovo il suo aspetto a quella della classe: i pezzi si rimettono quando la classe cambia.
+            Pieces.Show(body, body.WornItems);
+        }
+    }
 
     /// <summary>
     /// I materiali tinti delle facce (SNZ-147). Non si preparano tutti: pelle, capelli, occhi e forma insieme sono centinaia, e uno è

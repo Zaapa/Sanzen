@@ -290,7 +290,7 @@ public partial class ServerProbe : Node
             screen.CharacterNameEdit.EmitSignal(LineEdit.SignalName.TextChanged, name);
             var classes = _main.Simulation!.Content.Classes.All.ToList();
             var melee = classes.First(definition => CombatCheck.IsMelee(_main.Simulation.Content, definition));
-            screen.ClassButtons[classes.IndexOf(melee)].ButtonPressed = true;
+            screen.StartingClass = melee.Id.Value; // SNZ-352: non si sceglie più a schermo, la dà la prova
             screen.CreateButton.EmitSignal(BaseButton.SignalName.Pressed);
         }
 

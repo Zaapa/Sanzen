@@ -471,11 +471,17 @@ public partial class Main : Node3D
         var start = local.Location;
         var body = testPlay.Player.GetNode<ModularRig>("Body");
         Wardrobe?.Dress(body, local.Appearance);
-        Wardrobe?.Outfits.Wear(body, local.CharacterClass.Value);
         if (_match is not { IsClient: true, IsPlaced: true })
         {
             // Su un client, da quando l'ospite ha detto dove comincia, lo mette lui: col gruppo in un luogo di prova non è il punto salvato (SNZ-130).
             testPlay.Player.GlobalPosition = PointOf(start);
+        }
+
+        if (Wardrobe is { } wardrobe)
+        {
+            // SNZ-352: la classe addosso, con le armi, solo dove vale; fuori dal dungeon il personaggio non ha armi.
+            wardrobe.ClassKitAt = testPlay.ClassKitAt;
+            wardrobe.WearInPlace(body, local.CharacterClass.Value);
         }
 
         testPlay.Places?.Follow();

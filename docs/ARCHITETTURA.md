@@ -1727,8 +1727,12 @@ se no lo riscrive.
 **Le classi addosso** (SNZ-5). Una classe non cambia il corpo né i vestiti: ci mette sopra dei pezzi. Quali sono lo dice la scena del suo
 `visual` (`warrior.tscn`, `archer.tscn`): i `Modules` della radice `ModularRig`, e le scene istanziate nei `BoneAttachment3D` sotto
 `Model/Skeleton3D`, cioè le armi e ciò che pende dal corpo. `ClassOutfits` (`gioco/src/Gameplay/`, lo tiene `Wardrobe.Outfits`) apre tutte le scene all'avvio e monta
-quei pezzi sul personaggio di questo PC (`Main.BindLocal`), sulle pedine degli altri (`MatchSync`, dalla classe in `PresentCharacters`, §6.5) e
-sull'anteprima della creazione. Nessun nome di pezzo sta nel codice. I pezzi tengono i colori loro, senza copie di materiali né texture; sfumano col
+quei pezzi sul personaggio di questo PC (`Main.BindLocal`) e sulle pedine degli altri (`MatchSync`, dalla classe in `PresentCharacters`, §6.5).
+**Solo dove la classe vale** (SNZ-352, la persona 19/12/2026: «al di fuori dei dungeon non abbiamo armi»): `Wardrobe.WearInPlace` li dà a quei corpi
+se nel loro punto vale `PlaceUse.UsesClassKit` (nel dungeon e nei luoghi di prova, la stessa regola delle abilità di SNZ-384), e
+`Wardrobe.FollowPlaces`, a ogni passo di `TestPlay`, li dà e li toglie quando passano da un luogo all'altro; in città, negli edifici e al campo base
+nessuno ha armi né pezzi della classe. L'anteprima della creazione non ne ha: la classe non si sceglie, il personaggio nasce con la prima classe
+base del file (`CharacterChoices.StartingClass`), e la classe della run si sceglie all'altare (SNZ-350). Nessun nome di pezzo sta nel codice. I pezzi tengono i colori loro, senza copie di materiali né texture; sfumano col
 corpo e prendono il velo della schivata. Una classe che non c'è, anche arrivata dalla rete, non dà nessun pezzo e nessun errore.
 `"showsWeapon": true` in `classi.json` dice che la classe **colpisce con la sua arma**: allora il colpo è quello con l'arma, mai un pugno, anche senza un'arma
 indossata. L'arciere l'ha `false` finché il suo attacco è un colpo da vicino: colpisce a mani nude, con l'arco sulla schiena. Quando avrà il suo

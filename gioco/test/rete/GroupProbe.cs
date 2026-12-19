@@ -466,7 +466,8 @@ public partial class GroupProbe : Node
             if (_role == Second)
             {
                 // SNZ-347: due classi nello stesso gruppo; secondo gioca con l'altra.
-                screen.ClassButtons[1].ButtonPressed = true;
+                // SNZ-352: la classe non si sceglie più a schermo; finché non c'è l'altare (SNZ-350) la prova la dà alla schermata.
+                screen.StartingClass = screen.Choices.Classes[1].Id;
             }
 
             screen.CreateButton.EmitSignal(BaseButton.SignalName.Pressed);

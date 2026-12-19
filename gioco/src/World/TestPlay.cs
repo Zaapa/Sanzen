@@ -198,6 +198,7 @@ public partial class TestPlay : Node3D
     public override void _Ready()
     {
         _places = Places;
+        ClassKitAt = PlacedClassKit;
         DebugCommandsEnabled = DebugCommandsOverride ?? HasDebugCommands;
         AddChild(new EnemyPack { Name = EnemyPack.NodeName });
 
@@ -275,11 +276,23 @@ public partial class TestPlay : Node3D
     {
         Enemies.IsDeciding = !IsClient;
         ReportPlace();
+        if (Match?.Wardrobe is { } wardrobe)
+        {
+            // SNZ-352: fuori dal dungeon nessuno ha addosso le armi e i pezzi della classe; chi passa da un luogo all'altro li prende o li lascia.
+            wardrobe.ClassKitAt = ClassKitAt;
+            wardrobe.FollowPlaces();
+        }
+
         Play?.Simulation.Tick(new SimTick(++_tick, delta));
     }
 
     public override void _ExitTree()
     {
+        if (Match?.Wardrobe is { } wardrobe && wardrobe.ClassKitAt == ClassKitAt)
+        {
+            wardrobe.ClassKitAt = null;
+        }
+
         if (Play is { } play)
         {
             play.Events.EnemyKilled -= OnEnemyKilled;
@@ -520,6 +533,19 @@ public partial class TestPlay : Node3D
 
     // SNZ-384: le abilità e i posti rapidi delle pozioni solo dove la classe vale (Sanzen.Core, PlaceUse.UsesClassKit).
     private bool ClassKitHere() => PlaceUse.UsesClassKit(PlaceKindHere());
+
+    /// <summary>
+    /// Se in un punto del mondo un personaggio ha addosso la sua classe, con le armi (SNZ-352): dove valgono le abilità della classe
+    /// (<see cref="PlaceUse.UsesClassKit"/>), cioè nel dungeon e nei luoghi di prova. Lo legge <see cref="Wardrobe.FollowPlaces"/> a ogni passo, per
+    /// il personaggio di questo PC e per le pedine degli altri. Le prove lo cambiano per giocare con la classe fuori dal dungeon.
+    /// </summary>
+    public Func<Vector3, bool>? ClassKitAt { get; set; }
+
+    /// <summary>Il tipo del luogo in un punto del mondo, come <see cref="PlaceKindHere"/>; <c>null</c> nella scena di prova.</summary>
+    public LevelKind? PlaceKindAt(Vector3 point) =>
+        _places?.Map.At(point.X)?.Level.Kind ?? (LevelTrial.Covers(point.X) ? GetNodeOrNull<LevelTrial>(TrialPath)?.Level?.Plan.Level.Kind : null);
+
+    private bool PlacedClassKit(Vector3 point) => PlaceUse.UsesClassKit(PlaceKindAt(point));
 
     private static readonly NodePath TrialPath = "LevelTrial";
 

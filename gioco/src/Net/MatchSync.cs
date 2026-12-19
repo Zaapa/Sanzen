@@ -1368,7 +1368,7 @@ public partial class MatchSync : Node
         {
             var body = _avatars[peer].GetNode<ModularRig>("Body");
             Wardrobe?.Dress(body, character.Appearance);
-            Wardrobe?.Outfits.Wear(body, character.CharacterClass);
+            Wardrobe?.WearInPlace(body, character.CharacterClass); // SNZ-352: la classe addosso solo dove vale, fuori dal dungeon niente armi
             Wardrobe?.Pieces.Show(body, character.Worn); // SNZ-209: ciò che indossa, come lo dice l'ospite
         }
     }
