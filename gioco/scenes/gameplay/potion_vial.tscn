@@ -1,0 +1,10 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://asset/modelli/amb_pozione_cura.bbmodel" id="1_pozione"]
+
+[node name="PotionVial" type="Node3D"]
+
+[node name="Model" parent="." instance=ExtResource("1_pozione")]
+position = Vector3(0, -0.094, 0.1375)
+rotation = Vector3(-1.5708, 0, 0)
+scale = Vector3(0.4, 0.4, 0.4)

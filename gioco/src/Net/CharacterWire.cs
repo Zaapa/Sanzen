@@ -24,8 +24,6 @@ public static class CharacterWire
         character.Race.Value,
         character.CharacterClass.Value,
         character.Job.Value,
-        character.Level,
-        character.Experience,
         [.. character.Inventory.Select(placed => new NetPlacedItem(placed.X ?? 0, placed.Y ?? 0, ToNet(placed.Item)!))],
         [.. character.Equipment.Worn.Select(worn => new NetWornItem(EquipmentSlots.Name(worn.Slot), ToNet(worn.Stack)!))],
         character.Appearance,
@@ -51,8 +49,6 @@ public static class CharacterWire
         CampaignEquipment.Of(character.Equipment.Where(worn => EquipmentSlots.Parse(worn.Slot) is not null)
             .Select(worn => (EquipmentSlots.Parse(worn.Slot)!.Value, FromNet(worn.Item)!))),
         location,
-        character.Level,
-        character.Experience,
         character.Appearance,
         character.JobExperience,
         ClassBooks.ToSave(character.Classes) ?? []);

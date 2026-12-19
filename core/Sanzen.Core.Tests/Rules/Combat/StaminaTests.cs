@@ -29,7 +29,7 @@ public sealed class StaminaTests
         Assert.Equal(50, Pool.Current);
         Assert.False(Pool.IsSpent);
         Assert.Same(Pool, _player.Guard!.Pool);
-        Assert.Null(PlayerCombatants.Create(Id(3), Plain, 1, EquipmentBonus.None, Content.Parameters).Stamina);
+        Assert.Null(PlayerCombatants.Create(Id(3), Plain, EquipmentBonus.None, Content.Parameters).Stamina);
     }
 
     [Fact]

@@ -137,21 +137,18 @@ internal static class CombatTestContent
 
     public static Simulation NewSimulation() => SimulationBuilder.CreateStandard(Content).Build();
 
-    /// <summary>Un personaggio di livello <paramref name="level"/> della classe di prova, con spada e armatura se richieste.</summary>
-    public static Combatant Player(Guid id, int level = 1, bool armed = false) =>
-        PlayerCombatants.Create(id, Warrior, level, armed ? new EquipmentBonus(6, 2) : EquipmentBonus.None, Content.Parameters);
+    /// <summary>Un personaggio della classe di prova, con spada e armatura se richieste.</summary>
+    public static Combatant Player(Guid id, bool armed = false) =>
+        PlayerCombatants.Create(id, Warrior, armed ? new EquipmentBonus(6, 2) : EquipmentBonus.None, Content.Parameters);
 
-    /// <summary>Un nemico di prova: 30 di vita, 4 di danno, 1 di riduzione, 25 di esperienza.</summary>
+    /// <summary>Un nemico di prova: 30 di vita, 4 di danno, 1 di riduzione.</summary>
     public static Combatant Enemy(Guid id, int maxHealth = 30) =>
         new(id, CombatTeam.Enemies, new Sanzen.Core.Rules.Stats.Stats(new Dictionary<StatId, double>
         {
             [StatId.MaxHealth] = maxHealth,
             [StatId.Damage] = 4,
             [StatId.DamageReduction] = 1,
-        }))
-        {
-            ExperienceReward = 25,
-        };
+        }));
 
     public static Guid Id(int number) => new($"00000000-0000-0000-0000-{number:D12}");
 

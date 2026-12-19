@@ -240,7 +240,7 @@ public partial class Enemy : CharacterBody3D, IShownGestures, IShownMark
         var enemy = GameScenes.Instantiate<Enemy>(Scene);
         (enemy._simulation, enemy._events, enemy._parameters, enemy._gone) = (simulation, events, simulation.Content.Parameters.Enemies, gone);
         (enemy.Species, enemy.Stage, enemy.Brain, enemy.IsDeciding) = (species, stage, brain, isDeciding);
-        enemy.Combatant = EnemyCombatants.Create(id, species, stage, simulation.Content.Parameters.Progression, healthMultiplier);
+        enemy.Combatant = EnemyCombatants.Create(id, species, stage, healthMultiplier);
         enemy.Tactics = stage.Tactics;
         var look = GameScenes.Instantiate<Node3D>($"res://scenes/visual/{stage.Visual}.tscn");
         look.Name = "Visual";
@@ -372,9 +372,16 @@ public partial class Enemy : CharacterBody3D, IShownGestures, IShownMark
 
         if (Boss is { } fighter)
         {
-            // Il boss (SNZ-40): barcollando o congelato la sua mossa si ferma, non si toglie; rallentato va più piano.
+            // Il boss (SNZ-40): barcollando o congelato la sua mossa si ferma, non si toglie; rallentato va più piano. Se il gruppo è tutto KO lo
+            // scontro è perso: non comincia altre mosse, e finita quella in corso torna calmo (SNZ-399).
+            var lost = _pack?.IsLost(this) == true;
+            if (lost)
+            {
+                fighter.Calm();
+            }
+
             var paused = Combatant.IsStaggered || Combatant.Statuses.IsFrozen;
-            if (!paused && intent.Attack is { } prey && fighter.IsReady)
+            if (!paused && !lost && intent.Attack is { } prey && fighter.IsReady)
             {
                 fighter.Begin(prey, PlaceOf(perception, prey) ?? GlobalPosition, perception.Allies.Count, Roll());
             }
@@ -578,10 +585,13 @@ public partial class Enemy : CharacterBody3D, IShownGestures, IShownMark
         if (Gestures != _shownGestures)
         {
             _shownGestures = Gestures;
-            AttacksShown++;
             if (Boss is { } boss)
             {
-                boss.Show(Gestures); // quale gesto lo dice il byte stesso (SNZ-40)
+                boss.Show(Gestures); // quale gesto lo dice il byte stesso (SNZ-40); il byte calmo non è un gesto (SNZ-399)
+                if (!BossShow.IsEngaged(Gestures))
+                {
+                    return;
+                }
             }
             else
             {
@@ -589,6 +599,7 @@ public partial class Enemy : CharacterBody3D, IShownGestures, IShownMark
                 Play(AttackClip);
             }
 
+            AttacksShown++;
             _pack?.ShowAttack(this);
             return;
         }

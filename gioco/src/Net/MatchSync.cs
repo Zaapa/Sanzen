@@ -204,6 +204,12 @@ public partial class MatchSync : Node
     /// </summary>
     public bool TryGetLastPosition(int peer, out Vector3 position) => _lastPositions.TryGetValue(peer, out position);
 
+    /// <summary>
+    /// Sull'ospite (SNZ-400): l'ultimo <see cref="Gather"/> non è ancora finito, cioè qualcuno dei portati non ha ancora detto di essere al suo
+    /// posto. Chi esce dalla partita non conta più.
+    /// </summary>
+    public bool IsGathering => _summons.Count > 0;
+
     /// <summary>Sull'ospite: se il client <paramref name="peer"/> tiene in mano la mappa del dungeon, nell'ultimo stato accettato (SNZ-243).</summary>
     public bool ReadsMap(int peer) => _moves.TryGetValue(peer, out var authority) && authority.LastGood.IsReadingMap;
 
@@ -1039,7 +1045,7 @@ public partial class MatchSync : Node
         Send(peer, MethodName.ShowAbility, used.ToBytes());
     }
 
-    /// <summary>Sull'ospite: il livello del suo personaggio, al client <paramref name="peer"/>.</summary>
+    /// <summary>Sull'ospite: la crescita del suo personaggio, al client <paramref name="peer"/>.</summary>
     public void SendProgress(int peer, ProgressUpdate update)
     {
         ArgumentNullException.ThrowIfNull(update);
@@ -1117,6 +1123,28 @@ public partial class MatchSync : Node
         }
 
         RpcId(HostPeer, MethodName.AskDebugCommand, request.ToBytes());
+        return true;
+    }
+
+    /// <summary>
+    /// Sull'ospite (SNZ-400): un client chiede di usare un passaggio del dungeon, il portale della città, una discesa o un'uscita. Lo mette chi
+    /// tiene i passaggi, che guarda se il personaggio di chi chiede è lì e poi lo usa per tutti; senza, nessuna richiesta passa.
+    /// </summary>
+    public Action<int, Passage>? PassageAsked { get; set; }
+
+    /// <summary>
+    /// Sul client (SNZ-400): il personaggio usa un passaggio del dungeon, e decide l'ospite, che porta tutti. Prima parte la posizione di adesso,
+    /// quella da cui il giocatore l'ha usato: l'ospite guarda la portata da lì. Falso se non c'è a chi chiederlo.
+    /// </summary>
+    public bool RequestPassage(Passage passage)
+    {
+        if (!IsClient || !_hostInWorld)
+        {
+            return false;
+        }
+
+        SendOwnState();
+        RpcId(HostPeer, MethodName.AskPassage, (int)passage);
         return true;
     }
 
@@ -1896,6 +1924,16 @@ public partial class MatchSync : Node
         if (IsHost && Session!.IsInWorld(peer))
         {
             DebugCommandAsked?.Invoke(peer, DebugCommandRequest.FromBytes(data));
+        }
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void AskPassage(int passage)
+    {
+        var peer = Multiplayer.GetRemoteSenderId();
+        if (IsHost && Session!.IsInWorld(peer) && Passages.Read(passage) is { } asked)
+        {
+            PassageAsked?.Invoke(peer, asked);
         }
     }
 

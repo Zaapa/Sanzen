@@ -120,7 +120,7 @@ public static class FallCheck
         Expect(play.Play.Carried.Equipment.Weapon?.ItemId == weapon && play.Play.Carried.Inventory.Slots.Select(pile => pile?.ItemId).SequenceEqual(piles),
             "dopo il ritorno non ha quello che portava");
         var progress = main.Simulation.State.Progression.ProgressOf(characterId);
-        Expect((progress.Level, progress.Experience) == (2, 130), $"dopo il ritorno livello {progress.Level} ed esperienza {progress.Experience} sono cambiati");
+        Expect(progress.JobExperience == 130, $"dopo il ritorno l'esperienza del job {progress.JobExperience} è cambiata");
         var saved = store.Load(campaign.CampaignId);
         Expect(saved.IsSuccess && saved.Value.Characters.Single().Inventory.Sum(stack => stack.Item.Quantity) == 17
             && saved.Value.Characters.Single().Location.LocationId == main.BedOf(characterId).LocationId, "la partita salvata non dice il ritorno e le cose di prima");
@@ -185,8 +185,7 @@ public static class FallCheck
         var carried = created.Characters[0] with
         {
             Inventory = [new PlacedStack(0, 0, new ItemStack(Guid.NewGuid(), Potion, 2)), new PlacedStack(2, 0, new ItemStack(Guid.NewGuid(), Coin, 15))],
-            Level = 2,
-            Experience = 130,
+            JobExperience = 130,
         };
         var campaign = created with { Characters = [carried] };
         store.Save(campaign, DateTimeOffset.Now);

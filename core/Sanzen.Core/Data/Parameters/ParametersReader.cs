@@ -149,6 +149,30 @@ internal static class ParametersReader
                     $"{parameters.Combat.StrikeTurnHoldSeconds.ToString(CultureInfo.InvariantCulture)} ∉ [0, {CombatParameters.MostHeldAttackSeconds.ToString(CultureInfo.InvariantCulture)}]");
             }
 
+            // SNZ-383: il bere e la cura un po' per volta.
+            var combat = parameters.Combat;
+            if (!(combat.DrinkSeconds is > 0 and <= CombatParameters.MostDrinkSeconds))
+            {
+                Report(Path(nameof(GameParameters.Combat), nameof(CombatParameters.DrinkSeconds)), ContentErrorCodes.OutOfRange,
+                    $"{combat.DrinkSeconds.ToString(CultureInfo.InvariantCulture)} ∉ (0, {CombatParameters.MostDrinkSeconds.ToString(CultureInfo.InvariantCulture)}]");
+            }
+
+            if (!(combat.DrinkPace is > 0 and <= 1))
+            {
+                Report(Path(nameof(GameParameters.Combat), nameof(CombatParameters.DrinkPace)), ContentErrorCodes.OutOfRange, $"{combat.DrinkPace.ToString(CultureInfo.InvariantCulture)} ∉ (0, 1]");
+            }
+
+            if (!(combat.PotionHealSeconds is > 0 and <= CombatParameters.MostPotionHealSeconds))
+            {
+                Report(Path(nameof(GameParameters.Combat), nameof(CombatParameters.PotionHealSeconds)), ContentErrorCodes.OutOfRange,
+                    $"{combat.PotionHealSeconds.ToString(CultureInfo.InvariantCulture)} ∉ (0, {CombatParameters.MostPotionHealSeconds.ToString(CultureInfo.InvariantCulture)}]");
+            }
+            else if (!(combat.PotionHealTickSeconds > 0 && combat.PotionHealTickSeconds <= combat.PotionHealSeconds))
+            {
+                Report(Path(nameof(GameParameters.Combat), nameof(CombatParameters.PotionHealTickSeconds)), ContentErrorCodes.OutOfRange,
+                    $"{combat.PotionHealTickSeconds.ToString(CultureInfo.InvariantCulture)} ∉ (0, potionHealSeconds]");
+            }
+
             void RequireWithin(double value, double most, string name)
             {
                 if (!(value >= 0 && value <= most))
@@ -706,40 +730,14 @@ internal static class ParametersReader
         }
     }
 
-    /// <summary>T-014: raggio e esperienza per nemico maggiori di 0, soglie crescenti e maggiori di 0, aumenti per livello non negativi.</summary>
+    /// <summary>T-014: il raggio maggiore di 0 (SNZ-348: soglie ed esperienza non ci sono più).</summary>
     private static void CheckProgression(ProgressionParameters progression, Action<string, string, string> report)
     {
-        string Field(string name) => Path(nameof(GameParameters.Progression), name);
-
         if (!double.IsFinite(progression.ShareRadius) || progression.ShareRadius <= 0)
         {
-            report(Field(nameof(ProgressionParameters.ShareRadius)), ContentErrorCodes.OutOfRange, $"{progression.ShareRadius.ToString(CultureInfo.InvariantCulture)} ∉ (0, ∞)");
+            report(Path(nameof(GameParameters.Progression), nameof(ProgressionParameters.ShareRadius)), ContentErrorCodes.OutOfRange,
+                $"{progression.ShareRadius.ToString(CultureInfo.InvariantCulture)} ∉ (0, ∞)");
         }
-
-        RequirePositive(progression.ExperiencePerKill, Field(nameof(ProgressionParameters.ExperiencePerKill)), report);
-
-        var thresholds = Field(nameof(ProgressionParameters.LevelThresholds));
-        if (progression.LevelThresholds.Count == 0)
-        {
-            report(thresholds, ContentErrorCodes.OutOfRange, "[] : serve almeno la soglia del livello 2");
-        }
-
-        var previous = 0;
-        for (var index = 0; index < progression.LevelThresholds.Count; index++)
-        {
-            var threshold = progression.LevelThresholds[index];
-            if (threshold <= previous)
-            {
-                var bound = (previous + 1).ToString(CultureInfo.InvariantCulture);
-                report($"{thresholds}[{index.ToString(CultureInfo.InvariantCulture)}]", ContentErrorCodes.OutOfRange,
-                    $"{threshold.ToString(CultureInfo.InvariantCulture)} ∉ [{bound}, ∞): ogni soglia supera la precedente");
-            }
-
-            previous = Math.Max(previous, threshold);
-        }
-
-        RequireNotNegative(progression.MaxHealthPerLevel, Field(nameof(ProgressionParameters.MaxHealthPerLevel)), report);
-        RequireNotNegative(progression.DamagePerLevel, Field(nameof(ProgressionParameters.DamagePerLevel)), report);
     }
 
     /// <summary>R-3: l'indirizzo vuoto o un IPv4 (non 0.0.0.0), le porte da 1 a 65535 e diverse, i tempi maggiori di 0.</summary>

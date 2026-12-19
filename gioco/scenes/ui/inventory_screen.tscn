@@ -40,16 +40,6 @@ theme_override_constants/separation = 10
 layout_mode = 2
 theme_override_constants/h_separation = 22
 
-[node name="Level" type="Label" parent="Panel/Box/Stats"]
-layout_mode = 2
-auto_translate_mode = 2
-theme_type_variation = &"ValueLabel"
-
-[node name="Experience" type="Label" parent="Panel/Box/Stats"]
-layout_mode = 2
-auto_translate_mode = 2
-theme_type_variation = &"SmallLabel"
-
 [node name="JobExperience" type="Label" parent="Panel/Box/Stats"]
 layout_mode = 2
 auto_translate_mode = 2

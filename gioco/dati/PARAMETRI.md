@@ -44,11 +44,7 @@ percorso (`sezione.campo`).
 | `combat.strikeTurnDegreesPerSecond` | A che velocità il corpo si volta verso il nemico: in fretta ma senza scatti | gradi al secondo | > 0 | 720.0 | SNZ-356 |
 | `combat.strikeTurnHoldSeconds` | Per quanto, dopo il colpo, il corpo resta voltato verso il nemico prima di tornare a guardare dove guarda la camera; più del ritmo dei colpi tenuti, così tenendo premuto resta verso il nemico | secondi | in [0, 2] | 0.7 | SNZ-356 |
 | `combat.abilitySlots` | Quanti posti delle abilità ha la run: la configurazione della classe alla gilda ci mette le abilità sbloccate. Nei dati finché la persona non conferma la proposta E1 di SNZ-381 | posti | in [1, 4], i comandi R F T G (LB+X Y A B) | 4 | SNZ-351 |
-| `progression.shareRadius` | Distanza entro la quale un personaggio, nello stesso luogo, riceve l'esperienza di un nemico ucciso | metri | numero > 0 | 15.0 | T-014 (esperienza e livello) |
-| `progression.experiencePerKill` | Esperienza di base di un nemico ucciso: oggi vale per ogni nemico (vedi sotto) | punti esperienza | intero > 0 | 25 | T-014 |
-| `progression.levelThresholds` | Esperienza **totale** per raggiungere il livello 2, 3, 4…; il livello massimo è il numero delle soglie più 1 | punti esperienza | almeno una; interi > 0, ognuno maggiore del precedente | 100, 250, 450, 700, 1000, 1350, 1750, 2200, 2700 (livello massimo 10) | T-014 |
-| `progression.maxHealthPerLevel` | Vita massima in più per ogni livello oltre il primo | punti vita | intero ≥ 0 | 10 | T-014 |
-| `progression.damagePerLevel` | Danno in più per ogni livello oltre il primo | punti danno | intero ≥ 0 | 2 | T-014 (lo userà il danno, T-018) |
+| `progression.shareRadius` | Distanza entro la quale un personaggio, nello stesso luogo, conta nella sua run un nemico ucciso | metri | numero > 0 | 15.0 | T-014; SNZ-347 (la run); SNZ-348 tolse soglie ed esperienza |
 | `inventory.slots` | Posti dell'inventario di un personaggio | posti | intero > 0 | 12 | T-015 (inventario) |
 | `inventory.maxStack` | Quanti oggetti uguali e impilabili (materiali, pozioni) stanno in un posto | oggetti | intero > 0 | 20 | T-015 (inventario) |
 | `inventory.giveDistance` | Entro quale distanza si dà un oggetto a un compagno | metri del mondo | numero > 0 | 3.0 | T-015 (dare a un compagno vicino) |
@@ -200,17 +196,14 @@ nebbia stanno in `gioco/dati/grafica.json`, che non cambia le regole e non entra
 **La luce del giorno non sta qui** (SNZ-23, `docs/ARCHITETTURA.md` §7.6): come cambiano con l'ora il sole, il cielo (coi colori, le stelle e le nuvole dipinte, SNZ-271) e la luce
 d'ambiente sta in `gioco/dati/luce.json`, anche lui fuori dall'impronta dei dati.
 
-### La crescita del personaggio (`progression`, T-014)
+### La crescita del personaggio (`progression`, T-014, SNZ-348)
 
-**Valori provvisori, da rivedere col Game designer**: li ha messi T-014 perché la salita di livello si
-possa provare. Un nemico ucciso dà `experiencePerKill` a **ogni** personaggio nello stesso luogo entro
-`shareRadius` dal punto dell'uccisione; l'esperienza si somma e, superata una soglia, il livello sale
-(anche di più livelli insieme, se l'esperienza basta) e compare l'avviso «Livello N». Il livello non
-scende mai, nemmeno se le soglie si alzano dopo: un personaggio salvato tiene il suo.
-
-`experiencePerKill` è il valore **di base**, uguale per ogni nemico, finché i nemici non esistono:
-quando le specie avranno la loro esperienza nella definizione (T-021, `specie.json`), la darà la
-definizione e questo parametro si toglierà, perché un numero sta in un posto solo (sotto).
+Dalla SNZ-348 (ND-05, D-90) il personaggio **non ha più esperienza né livello**: tutta la crescita è per i
+punti di classe (`classPoints`, SNZ-347) da spendere nell'albero della classe (`classi.json`). Un nemico
+ucciso non dà niente a nessuno; conta nella run di chi è nello stesso luogo entro `shareRadius` dal punto
+dell'uccisione. Le soglie di esperienza (`levelThresholds`), l'esperienza per nemico (`experiencePerKill`)
+e gli aumenti per livello (`maxHealthPerLevel`, `damagePerLevel`) non ci sono più. Nei salvataggi di prima
+ogni livello oltre il primo è diventato 1 punto della classe del personaggio (D-96).
 
 ## Un numero sta in un posto solo
 
@@ -365,8 +358,8 @@ Quale azione fa quale faccia, e per quanti secondi, è in `azioni_faccia.json`.
 **Valori provvisori, da rivedere col Game designer.** Le statistiche di chi combatte sono
 `max_health`, `damage` e `damage_reduction`; quella finale è `(base + Σ add) × (1 + Σ multiply)` sui
 modificatori di tutte le fonti. Per il personaggio la base è `player.maxHealth` e `player.damage`, e le fonti
-sono la classe (`modifiers` in `classi.json`, oggi vuoti), il livello (`progression.maxHealthPerLevel` e
-`damagePerLevel`) e l'equipaggiamento (`damage` dell'arma, `damageReduction` dell'armatura). Un colpo vale
+sono la classe (`modifiers` in `classi.json`, oggi vuoti), i potenziamenti sbloccati nell'albero della classe
+della run (SNZ-345; il livello non c'è più, SNZ-348) e l'equipaggiamento (`damage` dell'arma, `damageReduction` dell'armatura). Un colpo vale
 il danno di chi colpisce per lo `scale` dell'effetto, arrotondato, meno la riduzione di chi lo subisce, mai
 sotto zero; i colpi non feriscono i compagni (D-37).
 
@@ -386,5 +379,4 @@ Le abilità stanno in `abilita.json`: `targeting` (`shape` `self`, o `melee_arc`
 | `oggetti.json` | `healing_potion` | `heal` 30: la cura della pozione, applicata con l'effetto `heal` |
 
 Il nemico di prova della scena di prova non è nei dati: i suoi valori (vita 30, danno 8, l'animazione della
-morte di 0,4 secondi) stanno in `scenes/world/test_dummy.tscn`, e l'esperienza che dà è
-`progression.experiencePerKill`. I nemici veri sono le specie di `specie.json` (T-021).
+morte di 0,4 secondi) stanno in `scenes/world/test_dummy.tscn`; non dà esperienza (SNZ-348). I nemici veri sono le specie di `specie.json` (T-021).

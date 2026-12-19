@@ -37,6 +37,6 @@ public sealed class TimeUpdateTests
         Assert.Null(TimeUpdate.FromBytes(null));
         Assert.Null(TimeUpdate.FromBytes([]));
         Assert.Null(TimeUpdate.FromBytes([TimeUpdate.TypeId]));
-        Assert.Null(TimeUpdate.FromBytes(new ProgressUpdate(Guid.NewGuid(), 1, 0).ToBytes()));
+        Assert.Null(TimeUpdate.FromBytes(new ProgressUpdate(Guid.NewGuid()).ToBytes()));
     }
 }

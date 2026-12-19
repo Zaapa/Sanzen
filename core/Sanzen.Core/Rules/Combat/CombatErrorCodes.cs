@@ -15,6 +15,9 @@ public static class CombatErrorCodes
     /// <summary>Chi vuole usare l'abilità è congelato (SNZ-298, <see cref="CombatStatuses.IsFrozen"/>): non si muove e non attacca.</summary>
     public const string Frozen = "combat_caster_frozen";
 
+    /// <summary>Chi vuole usare l'abilità, o bere ancora, sta bevendo una pozione (SNZ-383, <see cref="CombatStatuses.IsDrinking"/>).</summary>
+    public const string Drinking = "combat_caster_drinking";
+
     /// <summary>L'abilità si sta ancora ricaricando.</summary>
     public const string AbilityNotReady = "ability_not_ready";
 

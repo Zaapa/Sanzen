@@ -87,15 +87,14 @@ public sealed class MemberCharactersTests
     }
 
     [Fact]
-    public void AReport_UpdatesInventoryAndEquipment_ButNotLevelNorExperience_OfTheMembersOwnCharacter()
+    public void AReport_UpdatesInventoryAndEquipment_ButNotTheJobExperience_OfTheMembersOwnCharacter()
     {
         var campaign = TwoMembers();
         var own = MemberCharacters.Of(campaign, SampleCampaigns.MemberId)!;
         var sword = own.Inventory[0].Item;
         var reported = own with
         {
-            Level = 4,
-            Experience = 410,
+            JobExperience = 410,
             Inventory = [own.Inventory[1]],
             Equipment = new CampaignEquipment(Weapon: sword),
             Location = new CharacterLocation("altrove", 99f, 0f, 99f),
@@ -106,8 +105,8 @@ public sealed class MemberCharactersTests
         Assert.True(result.IsSuccess, string.Join("; ", result.Errors));
         var saved = MemberCharacters.Of(result.Value, SampleCampaigns.MemberId)!;
 
-        // SNZ-92: un rapporto che alza il livello non vale, lo tiene l'ospite.
-        Assert.Equal((own.Level, own.Experience), (saved.Level, saved.Experience));
+        // SNZ-92: un rapporto che alza la crescita non vale, la tiene l'ospite.
+        Assert.Equal(own.JobExperience, saved.JobExperience);
         Assert.Equal(reported.Inventory, saved.Inventory);
         Assert.Equal(sword, saved.Equipment.Weapon);
 
@@ -122,7 +121,7 @@ public sealed class MemberCharactersTests
         var campaign = TwoMembers();
         var others = MemberCharacters.Of(campaign, OtherMember)!;
 
-        var result = MemberCharacters.Report(campaign, SaveTestContent.Load(), SampleCampaigns.MemberId, others with { Level = 9, MemberId = SampleCampaigns.MemberId });
+        var result = MemberCharacters.Report(campaign, SaveTestContent.Load(), SampleCampaigns.MemberId, others with { JobExperience = 9, MemberId = SampleCampaigns.MemberId });
 
         Assert.False(result.IsSuccess);
         Assert.Equal(SaveErrorCodes.CharacterNotYours, result.Errors[0].Code);
@@ -237,8 +236,7 @@ public sealed class MemberCharactersTests
             MemberId = OtherMember,
             Name = "Bruno",
             Inventory = [],
-            Level = 2,
-            Experience = 120,
+            JobExperience = 120,
         };
         return one with
         {

@@ -29,7 +29,7 @@ public sealed class AbilitySlots
     /// Le abilità dei posti della classe (SNZ-297, <c>abilities</c> di <c>classi.json</c>), in ordine di posto: le usano i comandi <c>ability_1</c> e
     /// <c>ability_2</c>, e senza stamina sufficiente non partono (<see cref="AbilityService"/>). Vuoto per chi non ne ha.
     /// </summary>
-    /// <remarks>Un posto vuoto (SNZ-351: la configurazione della classe può lasciarne) non c'è in questo elenco, e i posti dopo scalano: il posto vero lo dice <see cref="InSlot"/>.</remarks>
+    /// <remarks>Un posto vuoto (SNZ-351: la configurazione della classe può lasciarne; SNZ-348: un'abilità non ancora sbloccata) non c'è in questo elenco, e i posti dopo scalano: il posto vero lo dice <see cref="InSlot"/>.</remarks>
     public IReadOnlyList<AbilityId> Slotted => [.. _slots.OfType<AbilityId>()];
 
     /// <summary>L'abilità del posto <paramref name="index"/> (da 0), o <c>null</c> se il posto non c'è o è vuoto.</summary>
@@ -49,7 +49,7 @@ public sealed class AbilitySlots
 
     /// <summary>
     /// Mette <paramref name="ability"/> nel posto <paramref name="index"/> (da 0), e la impara: i posti prima restano vuoti se non hanno già
-    /// un'abilità (SNZ-351: la configurazione della classe può lasciare vuoto un posto prima di uno pieno). Se è già lì non cambia niente.
+    /// un'abilità (SNZ-351: la configurazione della classe può lasciare vuoto un posto prima di uno pieno; SNZ-348: la prima abilità della classe può non essere sbloccata quando la seconda lo è). Se è già lì non cambia niente.
     /// </summary>
     public void SlotAt(int index, AbilityId ability)
     {

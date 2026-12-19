@@ -165,7 +165,10 @@ public partial class SmokeTest : Node
         ClassTreeScreenCheck.SoloName => await ClassTreeScreenCheck.Run(this, scene),
         ClassOutfitCheck.HeldSoloName => await ClassOutfitCheck.RunHeld(this, scene),
         RestRoomCheck.SoloName => await RestRoomCheck.Run(this, scene),
-        _ => [$"--solo: nessuna prova si chiama «{name}» (ci sono: lavoro-a-mano, laboratorio-a-mano, inventario, tiro, colpo-voltato, punti-di-classe, {AbilityLooksCheck.SoloName}, balzo, {QuestBoardCheck.SoloName}, {ClassTreeScreenCheck.SoloName}, {ClassOutfitCheck.HeldSoloName}, {RestRoomCheck.SoloName})"],
+        "combattimento" => await CombatCheck.Run(this, scene), // SNZ-383: la pozione bevuta in un tempo
+        "grande-cassa" => await GroupChestCheck.Run(this, scene),
+        "manichino" => await TrainingDummyCheck.Run(this, scene),
+        _ => [$"--solo: nessuna prova si chiama «{name}» (ci sono: lavoro-a-mano, laboratorio-a-mano, inventario, tiro, colpo-voltato, punti-di-classe, {AbilityLooksCheck.SoloName}, balzo, {QuestBoardCheck.SoloName}, {ClassTreeScreenCheck.SoloName}, {ClassOutfitCheck.HeldSoloName}, {RestRoomCheck.SoloName}, combattimento, grande-cassa, manichino)"],
     };
 
     /// <summary>

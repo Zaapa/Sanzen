@@ -49,6 +49,9 @@ public sealed class Combatant
     /// <summary>Gli stati (SNZ-298): provocato, in fiamme, congelato, temprato, rallentato, il gelo, protetto.</summary>
     public CombatStatuses Statuses { get; }
 
+    /// <summary>La cura delle pozioni che arriva un po' per volta (SNZ-383).</summary>
+    public PotionMending Mending { get; } = new();
+
     /// <summary>Di un nemico, il rango del suo stadio (SNZ-298): un boss prende gli stati a modo suo. Gli altri sono <see cref="StageRank.Normal"/>.</summary>
     public StageRank Rank
     {
@@ -62,12 +65,6 @@ public sealed class Combatant
         get => Statuses.Resist;
         init => Statuses.Resist = value ?? StatusResistDef.None;
     }
-
-    /// <summary>
-    /// L'esperienza che dà a chi è vicino quando muore (solo i nemici): la mette chi crea il nemico, oggi il
-    /// gioco per il nemico di prova e domani la definizione della specie (T-021).
-    /// </summary>
-    public int ExperienceReward { get; init; }
 
     /// <summary>Di un nemico, la sua specie (SNZ-21); <c>null</c> per chi non è un nemico.</summary>
     public SpeciesId? Species { get; init; }
@@ -291,6 +288,17 @@ public sealed class Combatant
         }
 
         Statuses.Tick(deltaSeconds, this);
+
+        // SNZ-383: da KO o da morti il bere finisce e la cura in arrivo si perde; se no arriva un po' per volta.
+        if (Health.IsDead || Health.IsDown)
+        {
+            Statuses.EndDrink();
+            Mending.Stop();
+        }
+        else
+        {
+            Mending.Tick(deltaSeconds, this);
+        }
 
         // L'abilità a colpi (SNZ-299) va avanti finché si sta in piedi, vivi e non congelati.
         if (Health.IsDead || Health.IsDown || Statuses.IsFrozen)

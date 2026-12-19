@@ -10,9 +10,9 @@ namespace Sanzen.Core.Rules.Characters;
 /// La configurazione della classe (SNZ-351, la persona il 19/12/2026): alla gilda, le abilità sbloccate di una classe si mettono nei posti
 /// della run, quanti ne dice <c>combat.abilitySlots</c>. La scelta è per classe e sta nel libro del personaggio
 /// (<see cref="ClassStanding.Slots"/>), quindi si salva con lui; senza scelta i posti sono le abilità della classe in ordine, come prima.
-/// <para>Sbloccate sono le abilità della classe (<c>abilities</c> di <c>classi.json</c>) e quelle dei nodi sbloccati del suo albero
-/// (<see cref="AbilityNodeEffectDef"/>). Quando un'abilità della classe aspetterà il suo nodo (SNZ-348, ND-05) cambia solo
-/// <see cref="IsAvailable"/>.</para>
+/// <para>Sbloccate sono le abilità della classe (<c>abilities</c> di <c>classi.json</c>) senza un nodo che le sblocca, e quelle dei nodi
+/// sbloccati del suo albero (<see cref="AbilityNodeEffectDef"/>): dalla SNZ-348 (ND-05) un'abilità della classe col suo nodo aspetta il nodo
+/// (<see cref="ClassTrees.IsAbilityUnlocked"/>), anche nei posti senza scelta.</para>
 /// Nessuna regola guarda gli ID di classi o abilità (E-1).
 /// </summary>
 public static class ClassLoadouts
@@ -46,7 +46,7 @@ public static class ClassLoadouts
         {
             if (characterClass.Abilities[index] == ability)
             {
-                return true;
+                return ClassTrees.IsAbilityUnlocked(book, characterClass, ability);
             }
         }
 
@@ -65,7 +65,7 @@ public static class ClassLoadouts
     /// <summary>
     /// L'abilità del posto <paramref name="slot"/> (da 0) di <paramref name="characterClass"/>, o <c>null</c> se è vuoto. Con una scelta, quella
     /// del posto, se è ancora sbloccata e non sta già in un posto prima (un salvataggio con dati vecchi); senza, l'abilità della classe di quel
-    /// posto. Si chiede a ogni passo: non alloca niente.
+    /// posto, se è sbloccata (SNZ-348). Si chiede a ogni passo: non alloca niente.
     /// </summary>
     public static AbilityId? InSlot(ClassBook book, ClassDef characterClass, int slot)
     {
@@ -78,7 +78,7 @@ public static class ClassLoadouts
 
         if (book.Of(characterClass.Id).Slots is not { } chosen)
         {
-            return slot < characterClass.Abilities.Count ? characterClass.Abilities[slot] : null;
+            return slot < characterClass.Abilities.Count && ClassTrees.IsAbilityUnlocked(book, characterClass, characterClass.Abilities[slot]) ? characterClass.Abilities[slot] : null;
         }
 
         if (slot >= chosen.Count || chosen[slot] is not { } ability || !IsAvailable(book, characterClass, ability))

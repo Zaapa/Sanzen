@@ -10,9 +10,9 @@ public static class TestParameters
 
     public static string Valid => With();
 
-    /// <summary>La sezione <c>progression</c> dei test (T-014): raggio 10, 30 per nemico, soglie 100, 250, 450.</summary>
+    /// <summary>La sezione <c>progression</c> dei test (T-014): raggio 10 (SNZ-348: soglie ed esperienza non ci sono più).</summary>
     public const string Progression = """
-        "progression": { "shareRadius": 10.0, "experiencePerKill": 30, "levelThresholds": [100, 250, 450], "maxHealthPerLevel": 12, "damagePerLevel": 3 }
+        "progression": { "shareRadius": 10.0 }
         """;
 
     public static string With(int dayLengthRealMinutes = 20, int resetGameMinutes = 600, int maxHealth = 100, string progression = Progression, int damage = 5, int morningHour = 7) => $$"""
@@ -20,7 +20,7 @@ public static class TestParameters
           "time": { "dayLengthRealMinutes": {{dayLengthRealMinutes}}, "morningHour": {{morningHour}} },
           "dungeon": { "resetGameMinutes": {{resetGameMinutes}}, "returnProtectionSeconds": 4.0, "floor": { "rooms": 8, "mainPathMin": 4, "mainPathMax": 6, "deviationsMin": 1, "deviationsMax": 3, "secretZones": 1, "fightStreak": 2, "enemyChance": 0.6, "lootChance": 0.3, "breakableChance": 0.5, "themeBlend": [20, 40, 60, 80] }, "rest": { "healthSharePerSecond": 0.1, "cooldownRate": 2.0, "confirmSeconds": 3.0 } },
           "player": { "maxHealth": {{maxHealth}}, "damage": {{damage}} },
-          "combat": { "remoteReachTolerance": 0.75, "sheatheAfterSeconds": 6.0, "drawSeconds": 0.25, "drawGripShare": 0.4, "drawClearShare": 0.6, "hitStopSeconds": 0.04, "heavyHitStopSeconds": 0.06, "hitCameraDegrees": 1.0, "aimingPace": 0.5, "chargeSeconds": 1.0, "leastCharge": 0.25, "heldAttackSeconds": 0.7, "heldAttackWindowSeconds": 0.2, "spentSlowdown": 3.0, "strikeTurnRange": 3.0, "strikeTurnArcDegrees": 140.0, "strikeTurnDegreesPerSecond": 720.0, "strikeTurnHoldSeconds": 0.7, "abilitySlots": 4 },
+          "combat": { "remoteReachTolerance": 0.75, "sheatheAfterSeconds": 6.0, "drawSeconds": 0.25, "drawGripShare": 0.4, "drawClearShare": 0.6, "hitStopSeconds": 0.04, "heavyHitStopSeconds": 0.06, "hitCameraDegrees": 1.0, "aimingPace": 0.5, "chargeSeconds": 1.0, "leastCharge": 0.25, "heldAttackSeconds": 0.7, "heldAttackWindowSeconds": 0.2, "spentSlowdown": 3.0, "strikeTurnRange": 3.0, "strikeTurnArcDegrees": 140.0, "strikeTurnDegreesPerSecond": 720.0, "strikeTurnHoldSeconds": 0.7, "abilitySlots": 4, "drinkSeconds": 1.0, "drinkPace": 0.5, "potionHealSeconds": 4.0, "potionHealTickSeconds": 0.5 },
           {{progression}},
           "inventory": { "width": 4, "height": 3, "giveDistance": 2.5, "pickUpDistance": 1.5, "grades": { "weaponDamage": [0, 1, 2, 4], "armorDamageReduction": [0, 1, 2, 3], "potionPower": [1.0, 1.2, 1.4, 1.6], "potionDuration": [1.0, 1.25, 1.5, 2.0] } },
           "interaction": { "reach": 2.0, "workReach": 4.0 },

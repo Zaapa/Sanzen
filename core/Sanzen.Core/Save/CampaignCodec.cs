@@ -40,8 +40,8 @@ public static class CampaignCodec
 
     /// <summary>
     /// La partita dal testo: <see cref="SaveErrorCodes.SaveNewerVersion"/> se viene da un gioco più
-    /// recente, <see cref="SaveErrorCodes.SaveUnreadable"/> se è danneggiata, se ha un giorno o un'ora che non esistono, se un personaggio ha un livello
-    /// sotto 1 o un'esperienza negativa, se cita un ID che i registri non hanno, se ha una pila con quantità
+    /// recente, <see cref="SaveErrorCodes.SaveUnreadable"/> se è danneggiata, se ha un giorno o un'ora che non esistono, se un personaggio ha
+    /// un'esperienza del job negativa, se cita un ID che i registri non hanno, se ha una pila con quantità
     /// non maggiore di 0 (o maggiore di 1 per un oggetto che non si impila), o se indossa più di un oggetto o
     /// uno che non si indossa (un errore per caso, che nomina il suo campo). Un pezzo indossato fuori dal suo posto non è un errore (SNZ-209):
     /// va nel suo, o nella griglia. Un aspetto che non si può portare non è
@@ -57,7 +57,7 @@ public static class CampaignCodec
     public static Result<Campaign> Read(string text, ContentDb content, Action<string>? log = null)
     {
         ArgumentNullException.ThrowIfNull(content);
-        var read = VersionedJson.Read<Campaign>(text, CampaignMigrations.Chain, SaveErrorCodes.SaveUnreadable, SaveErrorCodes.SaveNewerVersion, DropBrokenAppearanceText);
+        var read = VersionedJson.Read<Campaign>(text, CampaignMigrations.For(content), SaveErrorCodes.SaveUnreadable, SaveErrorCodes.SaveNewerVersion, DropBrokenAppearanceText);
         if (!read.IsSuccess)
         {
             return read;
@@ -158,17 +158,6 @@ public static class CampaignCodec
         {
             var character = characters[index];
             var field = $"characters[{index}]";
-
-            // T-014: un livello sotto 1 o un'esperienza negativa non li scrive il gioco: il file è danneggiato.
-            if (character.Level < 1)
-            {
-                unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{field}.level: {character.Level.ToString(CultureInfo.InvariantCulture)} ∉ [1, ∞)"));
-            }
-
-            if (character.Experience < 0)
-            {
-                unknown.Add(new Error(SaveErrorCodes.SaveUnreadable, $"{field}.experience: {character.Experience.ToString(CultureInfo.InvariantCulture)} ∉ [0, ∞)"));
-            }
 
             if (character.JobExperience < 0)
             {

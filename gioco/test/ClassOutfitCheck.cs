@@ -82,7 +82,7 @@ public sealed class ClassOutfitCheck
             check.TheWornPiecesAreSeen();
             check.TheHeldWeaponIsSeen();
             await check.ThePreviewShowsTheClass();
-            foreach (var definition in check.Content.Classes.All)
+            foreach (var definition in check.Content.Classes.All.Where(each => each.Parent is null))
             {
                 await check.TheCharacterWearsIt_CreatedAndReopened(definition);
             }

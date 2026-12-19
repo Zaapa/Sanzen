@@ -48,6 +48,8 @@ public partial class CharacterAnimator : Node
     private bool _isGuarding;
     private bool _isHoldingMap;
     private MapScroll? _scroll;
+    private bool _isDrinking;
+    private Node3D? _vial;
     private WornOutfit? _outfit;
     private bool _isLow;
     private float _walkSpeed;
@@ -294,6 +296,54 @@ public partial class CharacterAnimator : Node
             if (Motion is null)
             {
                 _scroll?.Follow(value ? CharacterMotion.MapHold : null, 0f);
+            }
+        }
+    }
+
+    /// <summary>La fialetta che si porta alla bocca bevendo (SNZ-383): il modello della pozione, con la sua posa nella mano.</summary>
+    [Export]
+    public PackedScene? PotionVial { get; set; }
+
+    /// <summary>L'osso della mano che tiene la fialetta.</summary>
+    [Export]
+    public string PotionBone { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Vero mentre beve una pozione (SNZ-383, <see cref="Sanzen.Core.Rules.Combat.CombatStatuses.IsDrinking"/>): busto e braccia fanno la clip
+    /// <see cref="CharacterMotion.PotionDrink"/>, le gambe restano quelle del passo, e la fialetta (<see cref="PotionVial"/>) compare nella mano finché
+    /// beve. Lo dice il personaggio di questo PC per sé, e per gli altri gli stati detti dall'ospite.
+    /// </summary>
+    public bool IsDrinking
+    {
+        get => _isDrinking;
+        set
+        {
+            if (value == _isDrinking)
+            {
+                return;
+            }
+
+            _isDrinking = value;
+            if (value && _vial is null && PotionVial is not null && _skeleton is not null)
+            {
+                var mount = new BoneAttachment3D { Name = "AttachPotion", BoneName = PotionBone };
+                _skeleton.AddChild(mount);
+                _vial = PotionVial.Instantiate<Node3D>();
+                mount.AddChild(_vial);
+            }
+
+            if (_vial is not null)
+            {
+                _vial.Visible = value;
+            }
+
+            if (value)
+            {
+                Motion?.PlayForge(CharacterMotion.PotionDrink);
+            }
+            else
+            {
+                Motion?.StopForge();
             }
         }
     }

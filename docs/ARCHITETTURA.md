@@ -438,10 +438,10 @@ nell'ordine d'arrivo: vince la prima richiesta, la seconda riceve un rifiuto sil
 
 **L'abilità chiesta da un client** (SNZ-92, già T-068; `protocolVersion` 6). La
 richiesta è una RPC affidabile con l'ID dell'abilità, un numero progressivo e la direzione della mira
-(imbardata e inclinazione, in radianti, numeri finiti). L'ospite controlla che l'abilità sia di quella classe e di
-quel livello, la ricarica e che il personaggio sia vivo; parte dall'**ultima posizione buona** della pedina, non
+(imbardata e inclinazione, in radianti, numeri finiti). L'ospite controlla che l'abilità sia di quella classe e
+sbloccata (SNZ-348), la ricarica e che il personaggio sia vivo; parte dall'**ultima posizione buona** della pedina, non
 da una posizione scritta nella richiesta; trova i bersagli, applica gli effetti e lo dice a tutti. Il client mostra
-subito il gesto e la ricarica, e aspetta l'ospite per vita, morti ed esperienza; un rifiuto gli rimette la
+subito il gesto e la ricarica, e aspetta l'ospite per vita e morti; un rifiuto gli rimette la
 ricarica com'era. Il client vede i nemici in ritardo: per chi non è l'ospite la portata **della mischia** è
 allungata di `combat.remoteReachTolerance` metri. Nessun'altra compensazione del ritardo.
 
@@ -456,7 +456,7 @@ Com'è fatto (`gioco/src/Net/MatchCombat`, uno per PC; le RPC sono di `MatchSync
   soli, senza scrivere la posizione nella richiesta.
 - **Ritorno**: `AbilityRefusal` (10: il numero e il motivo, per il registro; 0 se non si legge), solo a chi ha chiesto;
   `HealthUpdate` (11: la vita di un combattente, la sua massima (SNZ-94, `protocolVersion` 7) e chi l'ha colpito se è un
-  colpo, e dalla SNZ-190 che cosa ha fatto lo scudo, `Guard`), a tutti a ogni cambio e tutte a chi entra; `ProgressUpdate` (12: livello ed esperienza), a ognuno i suoi; `AbilityUsed` (13: chi ha usato che cosa, e dalla SNZ-20
+  colpo, e dalla SNZ-190 che cosa ha fatto lo scudo, `Guard`), a tutti a ogni cambio e tutte a chi entra; `ProgressUpdate` (12: la crescita, dalla SNZ-348 senza livello né esperienza), a ognuno i suoi; `AbilityUsed` (13: chi ha usato che cosa, e dalla SNZ-20
   la mira e la carica con cui l'ospite l'ha decisa), agli altri client, solo per mostrare il gesto e il proiettile (§7.6 «I proiettili»).
 - **Gli stati** (SNZ-298, `protocolVersion` 38): li decide l'ospite (`CombatStatuses`, sul combattente). `StatusUpdate` (32, ospite → client, RPC
   `ShowStatus`) dice i secondi che restano a ognuno, le cariche del gelo e chi protegge, a tutti quando uno è messo, rinnovato, finito o tolto
@@ -1013,6 +1013,17 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
   `SessionSeat.DebugCommands`) e li ha anche lui (`DebugCommandPolicy`), la esegue per lui e risponde (`DebugCommandOutcome`, 23: la chiave
   del testo e i valori; RPC `TellDebugOutcome`); se no, risponde di no. «vai» apre il luogo con `LevelTrial` e porta tutti (`Gather`; il
   client lo costruisce con `LevelTrial.Follow`), «dai» passa da `MatchItems.DecideGift`, «ora» e «giorno» da `GameCalendar.MoveTo`.
+
+  **I passaggi del dungeon chiesti da un client** (SNZ-400, `protocolVersion` 49, dopo il 48 delle classi senza livello). Il portale della città, la
+  discesa al piano dopo e l'uscita verso l'altare (dall'ingresso del piano 1 e dopo il boss) invitano su ogni PC. Chi decide li usa da sé e
+  porta tutti (`LevelTrial.EnterDungeon`, la discesa, `LevelTrial.BackToAltar`, poi `Gather`); un client li chiede all'ospite con la RPC
+  `AskPassage`, affidabile, col numero di `Passage` (1 portale, 2 discesa, 3 uscita; un altro numero non si legge), subito dopo la sua
+  posizione di adesso, come un'abilità. L'ospite (`LevelTrial.Decide`) guarda che chi chiede sia vivo, non KO, e a portata (`interaction.reach`,
+  nello spazio, `InteractionChoice.IsInReach`) di un passaggio di quel tipo, dall'ultima posizione buona: i portali delle città costruite
+  (`GamePlaces.PortalCenters`), le discese e le uscite del piano aperto; poi lo usa come se l'avesse usato il suo personaggio. Finché il luogo
+  dopo non è aperto e tutti i portati non sono arrivati al loro posto (`MatchSync.IsGathering`), un'altra richiesta si scarta; una scartata lascia una riga nel registro dell'ospite (`[luogo] il passaggio … non si usa: …`) e al
+  client nessuna risposta. Così si entra nel dungeon anche sul server dedicato, dove l'ospite non ha un personaggio. La prova è
+  `test-server -Solo passaggi`, anche con due richieste di fila al portale.
 
   **Costruire sui lotti** (SNZ-26, `protocolVersion` 27). Su un lotto libero del campo base E apre `UI/BuildScreen` (`Main.Building`,
   `scenes/ui/build_screen.tscn`, dall'invito «Lotto libero: costruisci» di `PlotInteraction`, che segue sul lotto il punto più vicino al
@@ -2239,6 +2250,7 @@ centro della cella, `visibleTo` entro 1000 m. Per ognuno:
 | `ramp` | La collisione di una scala, `[x0, y0, z0, x1, y1, z1]`: un cuneo pieno che sale da `y0` (lato `z1`) a `y1` (lato `z0`), cioè verso nord a 0 gradi, e gira col pezzo. Va da sola o con `boxes` | nessuna |
 | `seeThrough` | Ci si vede attraverso, come una vetrata. Ciò che ferma lo dicono `blocksWalk` e `blocksCamera`; questo dice al controllo che non nasconde: va bene nel muro di un edificio, non sul bordo di un luogo né in un dungeon | no |
 | `breakable` | Si rompe: il controllo dei luoghi non lo conta | no |
+| `closed` | Di una grata aperta, il pezzo della stessa grata chiusa (SNZ-399): posata nel vano della chiusura della sala del boss, allo scontro il gioco nasconde la copia e ci mette questo pezzo, con le sue scatole, e a scontro finito torna l'aperta | il pezzo non cambia |
 | `turns` | Una cella senza un giro scritto si gira a caso, col seme | no |
 | `descent` | È la discesa al piano più in basso (SNZ-38): un pozzo senza pavimento, con la sua `ramp` che scende sotto `y = 0` (il file è rifiutato senza). Il controllo dei luoghi non lo conta come buco: le celle che le sue scatole e la sua scala coprono hanno pavimento a quota 0 e al fondo della rampa, sotto lo 0 non cerca fessure nelle loro colonne, e per quella rampa non conta la pendenza massima né il pianerottolo in fondo. Larghezza della scala, soffitto e marcatori valgono come sempre, e un buco senza il pezzo resta `open_edge`. `LevelTrialCheck` fa scendere il personaggio dal marcatore `portale` fino in fondo (per questo l'architrave sul pianerottolo, `grotta_discesa` boxes, parte 0,5 m più in là: la testa di chi scende a 45° non lo urta) | no |
 | `castsShadow` | Se fa ombra: no per terreno, soffitti e ciò che è sparso | sì |
@@ -2647,7 +2659,10 @@ col nome del bioma; l'unico è `room_graph` (`RoomGraphComposer`).
     `"rank": "boss"` e il blocco `boss` di `specie.json`), sul punto `boss` della stanza o, senza, sul suo primo punto `nemico` libero
     (la sala del primo dungeon è `stanze/cera/cr_trono_dei_lumi`, SNZ-353). Gli altri punti della sala (`BossPoints`): `rinforzo` (uno o
     più, da dove arrivano i goblin dell'Editto, i più vicini al boss; senza, attorno a lui); `chiusura` (il vano che la grata sbarra alla
-    prima mossa del boss e riapre quando cade, su ogni PC, `BossGrate`; senza, la soglia); `portale_vittoria` (dove si apre il portale
+    prima mossa del boss e riapre quando cade o quando tutto il gruppo nel suo luogo è KO, su ogni PC, `BossGrate`; senza, la soglia. Dalla
+    SNZ-399 la grata sono i due modelli: l'aperta è la copia posata nel vano di un pezzo col campo `closed` (`BossGrates`), la chiusa il pezzo
+    di `closed`, con le sue scatole; un vano senza quella copia ha le sbarre provvisorie. Lo stato lo decide chi decide e viaggia nel byte dei
+    gesti del boss: `BossShow.Calm` (lo 0) è nessuno scontro, un gesto ha un numero da 1 a 31; chi entra dopo lo legge subito); `portale_vittoria` (dove si apre il portale
     quando muore; senza, dove era comparso); `soglia_boss` lo scrive il montaggio, all'uscita della stanza usata (il comando «boss» della
     console porta lì). Il Buio spegne le luci del gruppo `buio` entro `dark.reachMetres` dal boss; se la sala non ne ha, ogni luce entro
     quella portata che non stia su un corpo. Ucciso il boss, il portale porta tutti a `biomi.json` `exitTo` (oggi `citta`), come
@@ -2656,7 +2671,7 @@ col nome del bioma; l'unico è `room_graph` (`RoomGraphComposer`).
   Il piano lo controlla `LevelCheck` come ogni luogo al chiuso (la prova di livello 1 `FloorAssemblyTests`: soffitti, muri, corridoi e la
   discesa raggiungibile dall'ingresso). In gioco lo apre `LevelTrial` (il comando «piano N» della console di prova, e la discesa), sotto
   la schermata «Piano N» (`dungeon.floor.title`); chi decide fa nascere i nemici e le pile del bottino per tutti e toglie quelli del piano
-  di prima; dalla discesa (`interaction.descend`) porta al piano dopo, in gruppo con tutti. **Rimedio provvisorio, fino a T-035** (i piani
+  di prima; dalla discesa (`interaction.descend`) porta al piano dopo, in gruppo con tutti (un client la chiede all'ospite, SNZ-400, §6). **Rimedio provvisorio, fino a T-035** (i piani
   come luoghi di `PlaceMap`, ognuno al suo posto): un piano si apre all'altro angolo dei luoghi da provare (−3000 m invece di −2000 m, e
   viceversa), e il luogo di prima resta, nascosto, ancora 10 s, perché in gruppo l'ospite giudica i passi di chi non è ancora arrivato sul
   pavimento di prima e, se sparisse subito, lo darebbe nel vuoto. Un luogo che resta ancora sull'angolo da riusare (tre aperture in 10 s)
@@ -2999,7 +3014,7 @@ Come sono fatti (SNZ-96):
 | `grafica.json` | I tre livelli di grafica e le misure di ombre e distanze (SNZ-96, §7.6). Non è una regola: non entra in `contentHash`. Un errore ferma l'avvio come negli altri file |
 | `luce.json` | La luce dei luoghi all'aperto a ogni ora (SNZ-23, §7.6). Come `grafica.json`: fuori da `contentHash`, e un errore ferma l'avvio |
 | `oggetti.json` | Definizioni degli oggetti: id, tipo (arma, armatura, pozione, risorsa, prodotto), misura nella griglia dell'inventario (`width` × `height`, da 1, non più grande della griglia; dalla SNZ-198), quanti in una pila (`maxStack`, da 1; armi e armature 1), valori, il modello da cui nasce l'icona (`model`, SNZ-199, §7.4); l'icona ha la misura `width` × `height`. Dalla SNZ-209 armi e armature dicono il loro posto dell'equipaggiamento (`slot`, obbligatorio: `head`, `neck`, `chest`, `legs`, `hands`, `feet`, `weapon`, `offhand`; un'arma solo `weapon` o `offhand`, un'armatura mai `weapon`) e i pezzi che si vedono addosso (`wear`, facoltativo: `socket` del corpo base e `model`, coi suoi colori, accanto ai pezzi della classe; uno uguale a quello che la classe ha già su quel socket non si ripete). Dalla SNZ-254 `deposit` (facoltativo): `true` o `false` se va da solo nella grande cassa del gruppo all'arrivo, al posto di ciò che dice il suo tipo (§7.5 «La grande cassa del gruppo»). Dalla SNZ-392 `held` (facoltativo, solo di un'arma): la scena `scenes/visual/<held>.tscn` che prende il posto dell'arma della classe, in mano e riposta, coi nomi dei nodi della scena della classe (un arco ha `Wood` e `String`), anche agli altri giocatori; e `modifiers` (facoltativo, armi e armature): i modificatori della fonte dell'equipaggiamento, come quelli di una classe (`stat`, `kind`, `value`), il tratto di un pezzo unico |
-| `classi.json`, `razze.json`, `job.json` | Classi con abilità, razza MVP, job con struttura. Dalla SNZ-345 ogni classe ha l'albero, `tree` (D-90, RF-139): nodi `{ id, cost, requires?, effect }`, con `id` unico nella classe, `cost` in punti di quella classe (da 1), `requires` gli `id` di altri nodi dello stesso albero, ed `effect` di tipo `ability` (`ability`, da `abilita.json`), `modifier` (`stat`, `kind`, `value`, come i modificatori della classe: vale solo nelle run con quella classe, fonte `class_tree`) o `subclass` (`class`, un'altra classe di `classi.json`). Una sottoclasse nomina la madre con `parent` (che esiste, non è lei e non ci torna: `cycle`), e i potenziamenti sbloccati nell'albero della madre, e delle madri di lei, valgono anche nelle sue run (D5 di SNZ-346); testi `class.<classe>.node.<nodo>.name` e `.desc`. La validazione dice prerequisiti che non esistono, cicli (`cycle`) e costi non positivi, col nodo nel dettaglio. Il contenuto vero lo scrive il game designer; finché ND-05 e ND-07 non li usano, gli effetti `ability` e `subclass` si sbloccano e basta |
+| `classi.json`, `razze.json`, `job.json` | Classi con abilità, razza MVP, job con struttura. Dalla SNZ-345 ogni classe ha l'albero, `tree` (D-90, RF-139): nodi `{ id, cost, requires?, effect }`, con `id` unico nella classe, `cost` in punti di quella classe (da 1), `requires` gli `id` di altri nodi dello stesso albero, ed `effect` di tipo `ability` (`ability`, da `abilita.json`), `modifier` (`stat`, `kind`, `value`, come i modificatori della classe: vale solo nelle run con quella classe, fonte `class_tree`) o `subclass` (`class`, un'altra classe di `classi.json`). Una sottoclasse nomina la madre con `parent` (che esiste, non è lei e non ci torna: `cycle`), e i potenziamenti sbloccati nell'albero della madre, e delle madri di lei, valgono anche nelle sue run (D5 di SNZ-346); testi `class.<classe>.node.<nodo>.name` e `.desc`. La validazione dice prerequisiti che non esistono, cicli (`cycle`) e costi non positivi, col nodo nel dettaglio. Il contenuto vero lo scrive il game designer. Dalla SNZ-348 un'abilità dei posti che un nodo `ability` sblocca si usa solo col nodo sbloccato; finché ND-07 non lo usa, l'effetto `subclass` si sblocca e basta |
 | `vestiti.json`, `tinte.json` | L'aspetto del personaggio (SNZ-121, §7.4): vestiti, capelli e barbe (`id`, `part`, `model` o `null`, `dye` di partenza) e tinte (`id`, `use`, i quattro `tones`) |
 | `occhi.json`, `espressioni.json` | La faccia (SNZ-147, §7.4): le forme degli occhi (`id`, `model`, testo `eyes.<id>.name`) e le espressioni (`id`, le pose `brows`, `eyes` e `mouth`, `blinks`). I colori degli occhi sono in `tinte.json` con `use` `eyes`; lì anche `brows` sui capelli e `mouth` sulla pelle |
 | `azioni_faccia.json` | Che faccia fa chi compie un'azione (SNZ-152, §7.4): `id` dell'azione, `priority`, `faces` (in fila, `expression` e `seconds`) |
@@ -3052,7 +3067,7 @@ Campaign
   time: { gameDay: int, minuteOfDay: int, totalGameMinutes: long }        (SNZ-23)
   members:    [ { memberId, displayName } ]
   characters: [ { characterId, memberId, name, race, characterClass, job,
-                  level, experience, coins, jobExperience,
+                  coins, jobExperience,                                      (level ed experience fino alla versione 22: SNZ-348, v23)
                   classes: [ { class, points, unlocked: [ { node, cost } ], slots: [abilityId|null] | null } ] (SNZ-345; slots SNZ-351, v22),
                   appearance: { skin, hair, hairDye, top, topDye, bottom, bottomDye, shoes, shoesDye, eyes, eyesDye, beard },
                   inventory: [ { x, y, item: ItemStack } ] (la griglia, SNZ-198),
@@ -3230,6 +3245,18 @@ in un colpo (`MatchItems.DecideQuestTurnIn`): toglie quelli di una raccolta e me
 premio; ciò che non entra va a terra. La settimana è `DungeonFloorPlaces.Week`, la stessa del dungeon (fissa finché SNZ-41 non la dà dal reset);
 il livello di difficoltà, finché non c'è (RF-116), è il primo. Dalla console di prova: «bacheca», «prendi ‹annuncio›», «consegna ‹annuncio›». La
 prova di rete è `test-bacheca`.
+**La versione 23 (SNZ-348, ND-05)** toglie a ogni personaggio `level` ed `experience` (D-90: tutta la crescita è per i punti di classe). La migrazione
+dalla 22 (`Save/Migrations/CampaignV22ToV23`, D-96, PA-37 b; dopo la 22 della SNZ-351) dà alla classe del personaggio (`characterClass`) 1 punto per ogni livello oltre il primo,
+accanto a quelli che aveva in `classes`; un livello sotto 1 rende la partita illeggibile, come prima. Le abilità che il personaggio aveva restano
+sbloccate: prima le aveva tutte dal livello 1, quindi i nodi dell'albero della sua classe che sbloccano un'abilità dei suoi posti entrano in `unlocked`,
+col costo dei dati come pagato e senza togliere punti. Quei nodi li sa solo chi conosce i dati: la lettura usa la catena di
+`CampaignMigrations.For(content)`; `CampaignMigrations.Chain`, senza dati, non sblocca nodi. In memoria il `CharacterProgress` non ha più livello né
+esperienza (l'esperienza del job e le classi); `Progression`, `LevelBonus`, l'evento `CharacterLeveledUp`, la fonte `level` delle statistiche e
+`Combatant.ExperienceReward` non ci sono più, ed `EnemyKilled` non porta esperienza. Le statistiche del personaggio vengono dalla classe della run, dai
+potenziamenti del suo albero e dall'equipaggiamento (`Sim/PlayerCombatants`). Un'abilità dei posti della classe che un nodo del suo albero sblocca (effetto
+`ability`) è sbloccata solo col nodo (`ClassTrees.IsAbilityUnlocked`): senza, la configurazione della classe non la offre e il posto senza scelta
+resta vuoto (`ClassLoadouts.IsAvailable` e `InSlot`, SNZ-351); quella senza nodo, la prima, c'è da subito. In rete `NetCharacter` e `ProgressUpdate` non portano più livello ed esperienza (`protocolVersion` 48, dopo la 47 della pozione di SNZ-383). Nei parametri
+`progression` ha solo `shareRadius`.
 **La versione 3 (T-015)** aggiunge `equipment: { weapon, armor }` (due `ItemStack|null`; la
 migrazione dalla 2 li mette a `null`) e la lettura rifiuta una pila con `quantity` ≤ 0, una pila da più
 di uno di un oggetto che non si impila, e nell'equipaggiamento una pila che non sia un oggetto solo del

@@ -73,8 +73,8 @@ public sealed class PlayerScalingTests
         var species = content.Species.All.First(one => one.Stages.Count > 0);
         var stage = species.Stages[0];
 
-        var alone = EnemyCombatants.Create(Guid.NewGuid(), species, stage, content.Parameters.Progression, PlayerScaling.HealthMultiplier(content.Difficulty, 1));
-        var inFour = EnemyCombatants.Create(Guid.NewGuid(), species, stage, content.Parameters.Progression, PlayerScaling.HealthMultiplier(content.Difficulty, 4));
+        var alone = EnemyCombatants.Create(Guid.NewGuid(), species, stage, PlayerScaling.HealthMultiplier(content.Difficulty, 1));
+        var inFour = EnemyCombatants.Create(Guid.NewGuid(), species, stage, PlayerScaling.HealthMultiplier(content.Difficulty, 4));
 
         Assert.Equal(stage.BaseStats.MaxHealth, alone.Health.Max);
         Assert.Equal((int)Math.Round(stage.BaseStats.MaxHealth * 2.8, MidpointRounding.AwayFromZero), inFour.Health.Max);

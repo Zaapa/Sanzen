@@ -170,7 +170,7 @@ SOLO_VISTA = '"blocksWalk": false, "blocksCamera": false, "castsShadow": false'
 RIGHE = {
     'amb_trono_cera': '"blocksCamera": false',
     'amb_cancello_arena': '"blocksCamera": false',
-    'amb_cancello_arena_aperto': '"blocksWalk": false, "blocksCamera": false',
+    'amb_cancello_arena_aperto': '"blocksWalk": false, "blocksCamera": false, "closed": "cancello_arena"',  # la chiusa che il gioco ci mette allo scontro (SNZ-399)
     'amb_cera_stalattiti_corte': SOLO_VISTA,
     'amb_cera_stalattiti': SOLO_VISTA,
     'amb_cera_stalattiti_lunghe': SOLO_VISTA,

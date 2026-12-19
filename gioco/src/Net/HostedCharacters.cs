@@ -18,7 +18,7 @@ namespace Sanzen.Net;
 /// tiene chi compone il gioco, e la salva. Chi salva cosa e quando:
 /// <list type="bullet">
 /// <item>la creazione del personaggio di un membro nuovo si salva subito;</item>
-/// <item>il rapporto del client (inventario ed equipaggiamento: il livello e l'esperienza li dà l'ospite, SNZ-92) si tiene e si salva subito, così
+/// <item>il rapporto del client (inventario ed equipaggiamento: la crescita la dà l'ospite, SNZ-92) si tiene e si salva subito, così
 /// un'uscita improvvisa dell'ospite non lo perde;</item>
 /// <item>l'uscita (o la caduta) di un membro salva il suo personaggio dove l'ospite l'ha visto l'ultima volta:
 /// da lì ricomincia quando rientra (D-42);</item>
@@ -77,7 +77,7 @@ public sealed class HostedCharacters(
         var arrived = MemberCharacters.Arrive(campaign, seat.MemberId, places);
         commit(arrived, false);
         var character = MemberCharacters.Of(arrived, seat.MemberId)!;
-        GD.Print($"{Tag} il membro {MemberTag.Of(seat.MemberId)} ritrova il personaggio {character.CharacterId:D} ({character.Name}, livello {character.Level}), in {Describe(character.Location)}");
+        GD.Print($"{Tag} il membro {MemberTag.Of(seat.MemberId)} ritrova il personaggio {character.CharacterId:D} ({character.Name}), in {Describe(character.Location)}");
         _ledgers[seat.MemberId] = new InventoryLedger(_rules);
         return Offer(character);
     }
@@ -227,7 +227,7 @@ public sealed class HostedCharacters(
         var left = MemberCharacters.Leave(campaign, seat.MemberId, respawnAt?.Invoke(before.CharacterId) ?? lastSeen(seat.PeerId));
         var saved = commit(left, true);
         var where = MemberCharacters.Of(left, seat.MemberId)!.Location;
-        GD.Print($"{Tag} il membro {MemberTag.Of(seat.MemberId)} è uscito: personaggio {before.CharacterId:D} salvato in {Describe(where)}, livello {before.Level}, esperienza {before.Experience}{(saved.IsSuccess ? string.Empty : $", NON salvato ({saved.Errors[0]})")}");
+        GD.Print($"{Tag} il membro {MemberTag.Of(seat.MemberId)} è uscito: personaggio {before.CharacterId:D} salvato in {Describe(where)}{(saved.IsSuccess ? string.Empty : $", NON salvato ({saved.Errors[0]})")}");
     }
 
     public void Close(IReadOnlyList<SessionSeat> present)

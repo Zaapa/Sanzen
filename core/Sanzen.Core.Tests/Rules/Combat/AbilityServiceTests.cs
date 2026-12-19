@@ -37,7 +37,7 @@ public class AbilityServiceTests
         Assert.True(loaded.IsSuccess, string.Join("\n", loaded.Errors));
         var simulation = SimulationBuilder.CreateStandard(loaded.Value).Build();
         var characterClass = loaded.Value.Classes.All[0];
-        var player = PlayerCombatants.Create(Id(1), characterClass, 1, Sanzen.Core.Rules.Inventory.EquipmentBonus.None, loaded.Value.Parameters);
+        var player = PlayerCombatants.Create(Id(1), characterClass, Sanzen.Core.Rules.Inventory.EquipmentBonus.None, loaded.Value.Parameters);
         var enemy = Enemy(Id(2));
         Damage.Deal(enemy, player, 20, _ => { });
         var secondWind = new AbilityId("data_only_second_wind");
@@ -107,11 +107,12 @@ public class AbilityServiceTests
     }
 
     [Fact]
-    public void Use_AnEnemyKilledByAnAbilityGivesExperienceThroughTheEventAlone()
+    public void Use_AnEnemyKilledByAnAbilityGivesNoExperience()
     {
+        // SNZ-348 (ND-05): la crescita del personaggio non cambia per un nemico ucciso.
         var simulation = NewSimulation();
         var characterId = Id(1);
-        simulation.State.Progression.Track(characterId, new Sanzen.Core.Rules.Characters.CharacterProgress(1, 0));
+        simulation.State.Progression.Track(characterId, Sanzen.Core.Rules.Characters.CharacterProgress.Start);
         simulation.State.Progression.MoveTo(characterId, new Sanzen.Core.Rules.Characters.CharacterPlace("test_play", Here));
         var player = Player(characterId, armed: true);
         var enemy = Enemy(Id(2), maxHealth: 10);
@@ -120,7 +121,7 @@ public class AbilityServiceTests
         simulation.Abilities.Use(player, Strike, [enemy]);
 
         Assert.True(enemy.Health.IsDead);
-        Assert.Equal(25, simulation.State.Progression.ProgressOf(characterId).Experience);
+        Assert.Equal(Sanzen.Core.Rules.Characters.CharacterProgress.Start, simulation.State.Progression.ProgressOf(characterId));
     }
 
     [Fact]

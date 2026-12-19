@@ -56,6 +56,25 @@ public static class InteractionChoice
         return best;
     }
 
+    /// <summary>
+    /// Se almeno uno dei posti <paramref name="spots"/> è alla portata <paramref name="reach"/> del corpo <paramref name="body"/>, contata nello
+    /// spazio come per l'invito (SNZ-400): così l'ospite giudica la richiesta di un client di usare un passaggio, dall'ultima posizione buona del
+    /// suo personaggio. Un posto senza punto non lo è mai.
+    /// </summary>
+    public static bool IsInReach(Vector3 body, IReadOnlyList<Vector3> spots, float reach)
+    {
+        ArgumentNullException.ThrowIfNull(spots);
+        for (var index = 0; index < spots.Count; index++)
+        {
+            if (Vector3.Distance(body, spots[index]) <= reach)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>La direzione in cui guarda la camera, di lunghezza 1; una direzione nulla o non finita si rifiuta.</summary>
     internal static Vector3 Forward(Vector3 look) =>
         look.LengthSquared() > 0f && float.IsFinite(look.LengthSquared())

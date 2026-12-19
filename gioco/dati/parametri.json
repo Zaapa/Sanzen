@@ -48,14 +48,14 @@
     "strikeTurnArcDegrees": 140.0,
     "strikeTurnDegreesPerSecond": 720.0,
     "strikeTurnHoldSeconds": 0.7,
-    "abilitySlots": 4
+    "abilitySlots": 4,
+    "drinkSeconds": 1.0,
+    "drinkPace": 0.5,
+    "potionHealSeconds": 4.0,
+    "potionHealTickSeconds": 0.5
   },
   "progression": {
-    "shareRadius": 15.0,
-    "experiencePerKill": 25,
-    "levelThresholds": [100, 250, 450, 700, 1000, 1350, 1750, 2200, 2700],
-    "maxHealthPerLevel": 10,
-    "damagePerLevel": 2
+    "shareRadius": 15.0
   },
   "inventory": {
     "width": 8,

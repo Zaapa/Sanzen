@@ -48,7 +48,6 @@ public sealed class TrainingTargetTests
     public void ItIsNotAnEnemy_AndEnemiesLeaveItAlone()
     {
         Assert.NotEqual(CombatTeam.Enemies, _dummy.Team);
-        Assert.Equal(0, _dummy.ExperienceReward);
         Assert.False(Damage.CanHurt(Enemy(Id(2)), _dummy));
     }
 

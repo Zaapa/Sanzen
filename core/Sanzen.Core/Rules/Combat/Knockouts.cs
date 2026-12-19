@@ -19,6 +19,16 @@ public sealed class Knockouts
     private readonly List<Guid> _due = [];
     private readonly List<Guid> _dropped = [];
 
+    /// <summary>
+    /// Se nel luogo <paramref name="locationId"/> almeno un giocatore di <paramref name="players"/> è in piedi, né KO né morto (SNZ-399: se no lo
+    /// scontro col boss di quel luogo è perso). Chi sta in un altro luogo non conta.
+    /// </summary>
+    public static bool AnyoneStanding(IEnumerable<Combatant> players, string locationId)
+    {
+        ArgumentNullException.ThrowIfNull(players);
+        return players.Any(player => player.LocationId == locationId && IsStanding(player));
+    }
+
     /// <summary>Quanti sono KO.</summary>
     public int Count => _down.Count;
 

@@ -60,8 +60,6 @@ public static class CharacterCreation
             [],
             CampaignEquipment.Empty,
             character.Start,
-            Level: 1,
-            Experience: 0,
             Appearances.OrStarting(content, character.Appearance));
         var members = campaign.Members.Any(member => member.MemberId == character.Member.MemberId)
             ? campaign.Members

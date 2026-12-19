@@ -15,7 +15,7 @@ namespace Sanzen.Net;
 /// Chi cade nel vuoto torna al campo base (SNZ-114, ARCHITETTURA §6.1). Decide l'ospite; da soli decide questo PC, con lo stesso codice e
 /// senza messaggi. Chi è più in basso di <c>death.voidDepth</c> metri sotto il fondo del luogo (<see cref="Voids.IsLost"/>) non ha un
 /// pavimento dove atterrare: torna accanto al suo letto del campo base (lo stesso punto della rinascita, <see cref="MatchDeaths.Places.BedOf"/>),
-/// con inventario, vita ed esperienza com'erano. Quello di questo PC lo sposta la scena; quello di un client l'ospite, con l'epoca nuova e la
+/// con inventario, vita e crescita com'erano. Quello di questo PC lo sposta la scena; quello di un client l'ospite, con l'epoca nuova e la
 /// correzione della rinascita (<see cref="MatchSync.Respawn"/>): l'ospite non respinge il ritorno, e gli altri lo vedono arrivare da lì.
 /// Nessuna RPC. Chi aspetta di rinascere non c'entra: ci torna da sé.
 /// <para>Anche una pila a terra rimasta senza pavimento (un aggiornamento ha cambiato il luogo) non si perde: ogni secondo si guarda, e se per

@@ -42,7 +42,7 @@ public sealed class ShieldGuardTests
     public void TheWarrior_HasTheShieldOfItsClass_AndAClassWithoutGuardHasNone()
     {
         Assert.Equal(Warrior.Guard, Guard.Definition);
-        Assert.Null(PlayerCombatants.Create(Id(3), Plain, 1, EquipmentBonus.None, Content.Parameters).Guard);
+        Assert.Null(PlayerCombatants.Create(Id(3), Plain, EquipmentBonus.None, Content.Parameters).Guard);
     }
 
     [Fact]

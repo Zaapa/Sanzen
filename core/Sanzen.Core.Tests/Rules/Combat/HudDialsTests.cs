@@ -196,5 +196,5 @@ public sealed class HudDialsTests
         Assert.Equal(AbilityHue.Plain, AbilityDial.HueOf(Content.Abilities.Get(Whirl)));
     }
 
-    private static Combatant Archer() => PlayerCombatants.Create(Id(1), CombatTestContent.Archer, 1, EquipmentBonus.None, Content.Parameters);
+    private static Combatant Archer() => PlayerCombatants.Create(Id(1), CombatTestContent.Archer, EquipmentBonus.None, Content.Parameters);
 }

@@ -20,7 +20,7 @@ namespace Sanzen.Net;
 public sealed partial class MatchItems
 {
     // Ogni quanti passi della fisica chi decide guarda dove sono i giocatori: un arrivo si sa entro un quarto di secondo.
-    private const int ArrivalTicks = 15;
+    internal const int ArrivalTicks = 15;
 
     private readonly ChestArrivals _arrivals = new();
     private int _arrivalTick;

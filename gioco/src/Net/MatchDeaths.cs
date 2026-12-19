@@ -22,8 +22,8 @@ namespace Sanzen.Net;
 /// senza messaggi. A vita zero (<see cref="PlayerKilled"/>) tutto ciò che il personaggio ha addosso passa al suo corpo, nel punto della
 /// morte (<see cref="Corpses.Die"/>), la partita si salva e il corpo nasce per tutti come entità (<see cref="Corpse"/>). Passati
 /// <c>death.respawnSeconds</c> (<see cref="RespawnDue"/>) il personaggio torna a vita piena accanto a un letto del campo base: quello di
-/// questo PC lo sposta la scena, quello di un client l'ospite, con una correzione (<see cref="MatchSync.Respawn"/>). Il livello e
-/// l'esperienza non cambiano. A ogni giorno nuovo i corpi vecchi fuori dal dungeon spariscono (<see cref="Corpses.Expire"/>).
+/// questo PC lo sposta la scena, quello di un client l'ospite, con una correzione (<see cref="MatchSync.Respawn"/>). La crescita
+/// non cambia. A ogni giorno nuovo i corpi vecchi fuori dal dungeon spariscono (<see cref="Corpses.Expire"/>).
 /// <para>Un corpo si svuota (SNZ-43) con <see cref="MatchItems"/>, che decide con <see cref="CorpseLoot"/>: qui si trova il corpo di
 /// un'entità (<see cref="Find"/>) e, presa una parte, lo si tiene cambiato nella partita (<see cref="Loot"/>), senza salvare: salva chi
 /// decide, una volta sola, con l'inventario di chi ha preso. Il corpo rinasce per tutti col testo nuovo e un numero nuovo, e vuoto sparisce.</para>

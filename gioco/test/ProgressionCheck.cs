@@ -13,21 +13,21 @@ using Sanzen.World;
 namespace Sanzen.Tests;
 
 /// <summary>
-/// Livello 2 di T-014, dalla scena principale coi dati veri e la cartella di prova (<c>--saves-dir</c>):
-/// entrando in una partita nuova la scena di prova ha il personaggio di questo PC; il comando di prova
-/// «nemico ucciso qui» gli dà l'esperienza di base di <c>parametri.json</c>; alla prima soglia sale di livello senza
-/// scritte a schermo (SNZ-220: niente «Livello 2»), e la partita salvata, ricaricata con un archivio
-/// nuovo, ha livello ed esperienza; rientrando dalla partita ricaricata si riparte da lì.
+/// Livello 2 di SNZ-348 (ND-05; era T-014), dalla scena principale coi dati veri e la cartella di prova (<c>--saves-dir</c>): entrando in una
+/// partita nuova la scena di prova ha il personaggio di questo PC; il comando di prova «nemico ucciso qui» non cambia la sua crescita e non mostra
+/// nessun avviso «Livello N»; la partita salvata, ricaricata con un archivio nuovo, non ha né livello né esperienza.
 /// </summary>
 public static class ProgressionCheck
 {
+    private const int Kills = 3;
+
     public static async Task<List<string>> Run(Node host, PackedScene mainScene)
     {
         var failures = new List<string>();
         var root = SaveLocation.FromCommandLine();
         if (root is null)
         {
-            failures.Add($"livello: la prova non ha la cartella di prova ({SaveLocation.SavesDirArgument}<cartella> dopo --)");
+            failures.Add($"crescita: la prova non ha la cartella di prova ({SaveLocation.SavesDirArgument}<cartella> dopo --)");
             return failures;
         }
 
@@ -36,11 +36,7 @@ public static class ProgressionCheck
         try
         {
             Localization.SetLanguage("it", persist: false);
-            var campaignId = await KillsRaiseTheLevelQuietlyAndAreSaved(host, mainScene, failures);
-            if (campaignId is { } id)
-            {
-                await TheReloadedCampaignStartsFromTheSavedLevel(host, mainScene, id, failures);
-            }
+            await KillsGiveNoExperience_NorANotice(host, mainScene, failures);
         }
         finally
         {
@@ -51,22 +47,22 @@ public static class ProgressionCheck
         return failures;
     }
 
-    private static async Task<Guid?> KillsRaiseTheLevelQuietlyAndAreSaved(Node host, PackedScene mainScene, List<string> failures)
+    private static async Task KillsGiveNoExperience_NorANotice(Node host, PackedScene mainScene, List<string> failures)
     {
         var main = await Start(host, mainScene);
         try
         {
             if (main.Simulation is not { } simulation)
             {
-                failures.Add("livello: la simulazione non si compone coi dati del gioco");
-                return null;
+                failures.Add("crescita: la simulazione non si compone coi dati del gioco");
+                return;
             }
 
             var created = CreateCampaign(main, simulation.Content);
             if (!created.IsSuccess)
             {
-                failures.Add($"livello: la partita di prova non si crea ({created.Errors[0]})");
-                return null;
+                failures.Add($"crescita: la partita di prova non si crea ({created.Errors[0]})");
+                return;
             }
 
             var character = created.Value.Characters.Single();
@@ -74,89 +70,40 @@ public static class ProgressionCheck
             await host.ToSignal(host.GetTree(), SceneTree.SignalName.PhysicsFrame);
             if (main.World.GetChildCount() != 1 || main.World.GetChild(0) is not TestPlay testPlay || testPlay.Play is null)
             {
-                failures.Add("livello: entrando in partita la scena di prova non ha il personaggio di questo PC");
-                return null;
+                failures.Add("crescita: entrando in partita la scena di prova non ha il personaggio di questo PC");
+                return;
             }
 
-            if (testPlay.LevelNotice.Label.Visible)
-            {
-                failures.Add($"livello: entrando in partita a schermo c'è l'avviso «{testPlay.LevelNotice.Label.Text}»");
-            }
-
-            var progression = simulation.Content.Parameters.Progression;
-            var killsToLevel2 = (progression.LevelThresholds[0] + progression.ExperiencePerKill - 1) / progression.ExperiencePerKill;
-            for (var kill = 1; kill <= killsToLevel2; kill++)
+            var before = simulation.State.Progression.ProgressOf(character.CharacterId);
+            for (var kill = 1; kill <= Kills; kill++)
             {
                 if (!testPlay.SimulateKillNearby())
                 {
-                    failures.Add($"livello: dopo il nemico ucciso numero {kill} la partita non si salva");
+                    failures.Add($"crescita: dopo il nemico ucciso numero {kill} la partita non si salva");
                 }
 
-                if (kill < killsToLevel2 && testPlay.LevelNotice.Label.Visible)
+                if (testPlay.LevelNotice.Label.Visible)
                 {
-                    failures.Add($"livello: l'avviso compare dopo {kill} nemici, prima della soglia {progression.LevelThresholds[0]}");
+                    failures.Add($"crescita: dopo {kill} nemici a schermo c'è l'avviso «{testPlay.LevelNotice.Label.Text}»");
                 }
             }
 
-            var progress = simulation.State.Progression.ProgressOf(character.CharacterId);
-            var experience = killsToLevel2 * progression.ExperiencePerKill;
-            if (progress.Level != 2 || progress.Experience != experience)
+            if (simulation.State.Progression.ProgressOf(character.CharacterId) != before)
             {
-                failures.Add($"livello: dopo {killsToLevel2} nemici il personaggio ha livello {progress.Level} ed esperienza {progress.Experience}, non 2 e {experience}");
-            }
-
-            // SNZ-220: la scritta grande «Livello N» non c'è più a schermo; il livello si legge nell'inventario.
-            var notice = testPlay.LevelNotice.Label;
-            if (notice.Visible)
-            {
-                failures.Add($"livello: alla soglia a schermo c'è l'avviso «{notice.Text}»: il livello si legge solo nell'inventario");
+                failures.Add($"crescita: dopo {Kills} nemici la crescita del personaggio è cambiata");
             }
 
             var reloaded = new CampaignStore(SaveLocation.OpenStorage(), simulation.Content).Load(created.Value.CampaignId);
             if (!reloaded.IsSuccess)
             {
-                failures.Add($"livello: la partita salvata non si ricarica ({reloaded.Errors[0]})");
-                return null;
-            }
-
-            var saved = reloaded.Value.Characters.Single();
-            if (saved.Level != 2 || saved.Experience != experience)
-            {
-                failures.Add($"livello: ricaricato, il personaggio ha livello {saved.Level} ed esperienza {saved.Experience}, non 2 e {experience}");
-            }
-
-            return created.Value.CampaignId;
-        }
-        finally
-        {
-            Stop(host, main);
-        }
-    }
-
-    private static async Task TheReloadedCampaignStartsFromTheSavedLevel(Node host, PackedScene mainScene, Guid campaignId, List<string> failures)
-    {
-        var main = await Start(host, mainScene);
-        try
-        {
-            var simulation = main.Simulation!;
-            var loaded = new CampaignStore(SaveLocation.OpenStorage(), simulation.Content).Load(campaignId);
-            if (!loaded.IsSuccess)
-            {
-                failures.Add($"livello: la partita salvata non si ricarica in una scena principale nuova ({loaded.Errors[0]})");
+                failures.Add($"crescita: la partita salvata non si ricarica ({reloaded.Errors[0]})");
                 return;
             }
 
-            var character = loaded.Value.Characters.Single();
-            main.EnterCampaign(loaded.Value, character.CharacterId);
-            await host.ToSignal(host.GetTree(), SceneTree.SignalName.PhysicsFrame);
-            var testPlay = (TestPlay)main.World.GetChild(0);
-            testPlay.SimulateKillNearby();
-
-            var progress = simulation.State.Progression.ProgressOf(character.CharacterId);
-            var expected = character.Experience + simulation.Content.Parameters.Progression.ExperiencePerKill;
-            if (progress.Level < 2 || progress.Experience != expected)
+            var written = CampaignCodec.Write(reloaded.Value);
+            if (written.Contains("\"level\"", StringComparison.Ordinal) || written.Contains("\"experience\"", StringComparison.Ordinal))
             {
-                failures.Add($"livello: rientrati nella partita, un nemico porta il personaggio a livello {progress.Level} ed esperienza {progress.Experience}, non da livello 2 a {expected}");
+                failures.Add("crescita: la partita salvata ha ancora livello o esperienza del personaggio");
             }
         }
         finally
@@ -178,7 +125,7 @@ public static class ProgressionCheck
             new JobId(choices.Jobs[0].Id),
             new CharacterLocation("test_play", 0f, 0f, 0f));
         var store = new CampaignStore(SaveLocation.OpenStorage(), content);
-        return NewGame.Create(store, content, Guid.NewGuid(), "Prova T-014", character, GameVersion.Current, DateTimeOffset.Now);
+        return NewGame.Create(store, content, Guid.NewGuid(), "Prova SNZ-348", character, GameVersion.Current, DateTimeOffset.Now);
     }
 
     private static async Task<Main> Start(Node host, PackedScene mainScene)

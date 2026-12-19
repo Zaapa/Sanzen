@@ -81,7 +81,7 @@ public class EffectHandlerTests
         Assert.Equal(2, _published.Count);
         Assert.Equal(new CombatantDamaged(enemy.Id, player.Id, 10, 0), _published[0]);
         var killed = Assert.IsType<EnemyKilled>(_published[1]);
-        Assert.Equal(("test_play", Here, 25, enemy.Id, player.Id), (killed.LocationId, killed.Position, killed.Experience, killed.EnemyId, killed.KillerId));
+        Assert.Equal(("test_play", Here, enemy.Id, player.Id), (killed.LocationId, killed.Position, killed.EnemyId, killed.KillerId));
     }
 
     [Fact]

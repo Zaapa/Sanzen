@@ -117,7 +117,7 @@ public sealed class CorpsesTests
             SampleCampaigns.Morning, "0.1.0", CampaignTime.Start, [], []);
         var one = SampleCampaigns.WithCharacter(empty);
         var aiko = one.Characters[0] with { Equipment = new CampaignEquipment(Chest: Armor, Weapon: Sword) };
-        var bruno = aiko with { CharacterId = Bruno, Name = "Bruno", Inventory = [], Equipment = CampaignEquipment.Empty, Level = 2, Experience = 120 };
+        var bruno = aiko with { CharacterId = Bruno, Name = "Bruno", Inventory = [], Equipment = CampaignEquipment.Empty, JobExperience = 120 };
         return one with { Characters = [aiko, bruno] };
     }
 }

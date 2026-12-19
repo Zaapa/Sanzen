@@ -94,7 +94,7 @@ public sealed class TrainingDummyCheck
         await ItNeverDies(dummy);
         Expect(_main.Simulation.State.Progression.ProgressOf(character.CharacterId) == progress, "colpirlo dà esperienza");
         var saved = _main.SaveCampaign().Value;
-        Expect(saved.Characters.Count == 1 && saved.Characters[0].Experience == progress.Experience, "colpirlo cambia la partita salvata");
+        Expect(saved.Characters.Count == 1 && saved.Characters[0].JobExperience == progress.JobExperience, "colpirlo cambia la partita salvata");
         await ItStopsWhoWalks();
 
         // In città i tre del dojo della gilda (SNZ-363), sulla piazza della gilda a +15; e tornando al campo c'è ancora.

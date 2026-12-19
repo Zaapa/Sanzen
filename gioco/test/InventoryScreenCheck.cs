@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Godot;
 using Sanzen.Boot;
 using Sanzen.Core.Data.Definitions;
+using Sanzen.Core.Data.Definitions.Trees;
 using Sanzen.Core.Data.Localization;
 using Sanzen.Core.Data.Registries;
 using Sanzen.Core.Models;
@@ -161,37 +162,31 @@ public static class InventoryScreenCheck
             failures.Add("schermata dell'inventario: aperta, il gioco si ferma (albero in pausa o fisica ferma)");
         }
 
-        // La simulazione va avanti: nemici uccisi intanto (il comando di prova) alzano esperienza e livello a schermo.
-        var parameters = content.Parameters.Progression;
-        var kills = (parameters.LevelThresholds[0] + parameters.ExperiencePerKill - 1) / parameters.ExperiencePerKill;
+        // La simulazione va avanti: un nodo dell'albero che dà vita, sbloccato intanto, alza la vita a schermo (SNZ-348: niente livelli né
+        // esperienza; i nemici uccisi col comando di prova non cambiano niente).
         var stats = play.PlayerCombat.Combatant!.Stats;
-        var levelBefore = play.Play!.Simulation.State.Progression.ProgressOf(play.Play.CharacterId).Level;
-        var damageBefore = stats.Rounded(StatId.Damage);
-        for (var kill = 0; kill < kills; kill++)
+        var progression = play.Play!.Simulation.State.Progression;
+        var characterClass = screen.Carried!.CharacterClass;
+        var healthBefore = stats.Rounded(StatId.MaxHealth);
+        play.SimulateKillNearby();
+        if (characterClass.Tree.FirstOrDefault(node => node.Effect is ModifierNodeEffectDef { Stat: StatId.MaxHealth, Kind: ModifierKind.Add } && node.Requires.Count == 0) is not { } tough)
         {
-            play.SimulateKillNearby();
+            failures.Add($"schermata dell'inventario: l'albero della classe {characterClass.Id} non ha un nodo senza prerequisiti che dà vita");
+            return failures;
         }
 
+        progression.AddClassPoints(play.Play.CharacterId, characterClass.Id, tough.Cost);
+        var unlocked = progression.UnlockNode(play.Play.CharacterId, characterClass, tough.Id);
         await StatsSettle(host);
-        var progress = play.Play.Simulation.State.Progression.ProgressOf(play.Play.CharacterId);
-        var expected = new[]
+        var progress = progression.ProgressOf(play.Play.CharacterId);
+        if (!unlocked.IsSuccess || stats.Rounded(StatId.MaxHealth) <= healthBefore
+            || !screen.MaxHealthLabel.Text.Contains(Number(stats.Rounded(StatId.MaxHealth)), StringComparison.Ordinal)
+            || !screen.JobExperienceLabel.Text.Contains(Number(progress.JobExperience), StringComparison.Ordinal))
         {
-            (screen.LevelLabel, Number(progress.Level)),
-            (screen.ExperienceLabel, Number(progress.Experience)),
-            (screen.JobExperienceLabel, Number(progress.JobExperience)),
-        };
-        if (progress.Level < 2 || expected.Any(pair => !pair.Item1.Text.Contains(pair.Item2, StringComparison.Ordinal)))
-        {
-            failures.Add($"schermata dell'inventario: aperta, livello e statistiche non seguono la partita (livello {progress.Level}): {string.Join(" · ", expected.Select(pair => pair.Item1.Text))}");
+            failures.Add($"schermata dell'inventario: aperta, col nodo {tough.Id} sbloccato le statistiche non seguono la partita (vita {healthBefore} → {stats.Rounded(StatId.MaxHealth)}): {screen.MaxHealthLabel.Text} · {screen.JobExperienceLabel.Text}");
         }
 
-        var gained = Progression.Bonus(progress.Level, parameters).Damage - Progression.Bonus(levelBefore, parameters).Damage;
-        if (stats.Rounded(StatId.Damage) != damageBefore + gained)
-        {
-            failures.Add($"schermata dell'inventario: salendo a livello {progress.Level} il danno del combattente va da {damageBefore} a {stats.Rounded(StatId.Damage)}, atteso +{gained}");
-        }
-
-        failures.AddRange(ShownStatsAreTheCombatants(screen, stats, $"a livello {progress.Level}"));
+        failures.AddRange(ShownStatsAreTheCombatants(screen, stats, $"col nodo {tough.Id}"));
 
         // SNZ-81: con l'inventario aperto il personaggio cammina, dalla tastiera e dalla levetta, e salta con Spazio; il focus resta
         // sulla stessa cella (la levetta non muove il cursore, Spazio non preme la cella), il puntatore resta libero.
@@ -759,9 +754,9 @@ public static class InventoryScreenCheck
         Localization.SetLanguage("en", persist: false);
         await Frames(host, 1);
         if (screen.GroundButtons.Count != 1 || Focus(screen) != screen.GroundButtons[0] || screen.Details.Item != groundItem
-            || !screen.LevelLabel.Text.StartsWith(Translate("inventory.level").Split('{')[0], StringComparison.Ordinal))
+            || !screen.MaxHealthLabel.Text.StartsWith(Translate("inventory.max_health").Split('{')[0], StringComparison.Ordinal))
         {
-            failures.Add($"schermata dell'inventario: cambiando lingua con la schermata aperta il focus è su «{Focus(screen)?.Name}» (atteso il pulsante a terra) o i testi restano in italiano («{screen.LevelLabel.Text}»)");
+            failures.Add($"schermata dell'inventario: cambiando lingua con la schermata aperta il focus è su «{Focus(screen)?.Name}» (atteso il pulsante a terra) o i testi restano in italiano («{screen.MaxHealthLabel.Text}»)");
         }
 
         Localization.SetLanguage("it", persist: false);

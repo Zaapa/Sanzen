@@ -1,5 +1,6 @@
 using Sanzen.Core.Common;
 using Sanzen.Core.Data.Definitions;
+using Sanzen.Core.Data.Definitions.Effects;
 using Sanzen.Core.Data.Parameters;
 using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Data.Registries;
@@ -14,8 +15,14 @@ namespace Sanzen.Core.Rules.Combat;
 /// poi fa gli altri effetti della pozione, coi gestori delle abilità. Senza pozioni, da morti o da KO non succede niente e
 /// non si consuma niente; a vita piena nemmeno, se la pozione cura soltanto. Cura ed effetti sono quelli del grado della pila (SNZ-282,
 /// <see cref="ItemGradeParameters.PotionEffects"/>).
+/// <para>
+/// SNZ-383: coi tempi del combattimento (<paramref name="timing"/>) la pozione si beve in <see cref="CombatParameters.DrinkSeconds"/>
+/// (<see cref="CombatStatuses.IsDrinking"/>: più piano, senza attaccare, con la fialetta alla bocca) e la cura arriva poi un po' per volta
+/// (<see cref="PotionMending"/>), in tutto quella della pozione. La pozione si toglie subito, e un colpo non interrompe né il bere né la cura: la
+/// pozione non va persa. Mentre si beve non si beve un'altra. Gli altri effetti arrivano subito. Senza tempi la cura arriva tutta insieme.
+/// </para>
 /// </summary>
-public sealed class Potions(Registry<ItemId, ItemDef> items, ItemRules rules, AbilityService abilities)
+public sealed class Potions(Registry<ItemId, ItemDef> items, ItemRules rules, AbilityService abilities, CombatParameters? timing = null)
 {
     private readonly Registry<ItemId, ItemDef> _items = items ?? throw new ArgumentNullException(nameof(items));
     private readonly ItemRules _rules = rules ?? throw new ArgumentNullException(nameof(rules));
@@ -57,7 +64,7 @@ public sealed class Potions(Registry<ItemId, ItemDef> items, ItemRules rules, Ab
     {
         ArgumentNullException.ThrowIfNull(drinker);
         var slot = FirstSlot(container);
-        return slot >= 0 && !drinker.Health.IsDead && !drinker.Health.IsDown
+        return slot >= 0 && !drinker.Health.IsDead && !drinker.Health.IsDown && !drinker.Statuses.IsDrinking
             && (drinker.Health.Current < drinker.Health.Max || _items.Get(container.Slots[slot]!.ItemId).Effects.Count > 0);
     }
 
@@ -118,7 +125,7 @@ public sealed class Potions(Registry<ItemId, ItemDef> items, ItemRules rules, Ab
     public bool CanDrink(Combatant drinker, IItemContainer container, ItemId item)
     {
         ArgumentNullException.ThrowIfNull(drinker);
-        return Count(container, item) > 0 && !drinker.Health.IsDead && !drinker.Health.IsDown
+        return Count(container, item) > 0 && !drinker.Health.IsDead && !drinker.Health.IsDown && !drinker.Statuses.IsDrinking
             && (drinker.Health.Current < drinker.Health.Max || _items.Get(item).Effects.Count > 0);
     }
 
@@ -147,6 +154,11 @@ public sealed class Potions(Registry<ItemId, ItemDef> items, ItemRules rules, Ab
             return Result<ItemId>.Failure([new Error(CombatErrorCodes.CasterDown, "da KO non si beve")]);
         }
 
+        if (drinker.Statuses.IsDrinking)
+        {
+            return Result<ItemId>.Failure([new Error(CombatErrorCodes.Drinking, "si sta già bevendo")]);
+        }
+
         var pile = container.Slots[slot]!;
         var potion = _items.Get(pile.ItemId);
         if (drinker.Health.Current >= drinker.Health.Max && potion.Effects.Count == 0)
@@ -156,7 +168,19 @@ public sealed class Potions(Registry<ItemId, ItemDef> items, ItemRules rules, Ab
 
         foreach (var effect in _rules.Grades.PotionEffects(potion, pile.Grade))
         {
-            _abilities.ApplyEffect(drinker, drinker, effect);
+            if (timing is not null && effect is HealEffectDef heal)
+            {
+                drinker.Mending.Begin(heal.Amount, timing.DrinkSeconds, timing.PotionHealSeconds, timing.PotionHealTickSeconds, _abilities.Publish);
+            }
+            else
+            {
+                _abilities.ApplyEffect(drinker, drinker, effect);
+            }
+        }
+
+        if (timing is not null)
+        {
+            drinker.Statuses.Drink(timing.DrinkSeconds);
         }
 
         var removed = _rules.Remove(container, slot, 1);

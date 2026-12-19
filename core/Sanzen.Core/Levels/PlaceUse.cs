@@ -45,6 +45,13 @@ public static class PlaceUse
     public static bool Offers(LevelKind place, LevelMarkerKind marker) =>
         marker == LevelMarkerKind.ClassTree ? !place.IsDungeonRoom() : ActOf(marker) is not { } act || Allows(place, act);
 
+    /// <summary>
+    /// Se nel luogo di tipo <paramref name="place"/> si hanno in mano le abilità della classe e i posti rapidi delle pozioni (SNZ-384): la classe vale
+    /// nel dungeon, dal piano 1 in poi, e nei luoghi di prova; in città, negli edifici e al campo base no, e l'HUD non li mostra. <c>null</c> è la scena
+    /// di prova, che non è un luogo del gioco: lì tutto come prima.
+    /// </summary>
+    public static bool UsesClassKit(LevelKind? place) => place is not { } kind || kind.IsDungeonRoom() || kind == LevelKind.Trial;
+
     /// <summary>Se nel luogo di tipo <paramref name="place"/> il pezzo <paramref name="piece"/> si rompe; se no ferma come un altro.</summary>
     public static bool Breaks(LevelKind place, PieceDef piece)
     {

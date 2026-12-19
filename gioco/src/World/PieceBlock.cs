@@ -20,6 +20,9 @@ public partial class PieceBlock : MultiMeshInstance3D
 
     private PlacedPiece[] _placed = [];
 
+    // Le copie nascoste da Show: il motore senza finestra non tiene le trasformazioni della MultiMesh, e le prove le leggono da qui.
+    private readonly HashSet<int> _hidden = [];
+
     public PieceDef Piece { get; private init; } = null!;
 
     public int Copies { get; private init; }
@@ -95,7 +98,15 @@ public partial class PieceBlock : MultiMeshInstance3D
         }
 
         Multimesh.SetInstanceTransform(index, shown ? LevelPlace.TransformOf(placed) : new Transform3D(new Basis(Vector3.Zero, Vector3.Zero, Vector3.Zero), LevelPlace.TransformOf(placed).Origin));
+        _ = shown ? _hidden.Remove(index) : _hidden.Add(index);
         return true;
+    }
+
+    /// <summary>Se la copia <paramref name="placed"/> si vede (<see cref="Show"/>); <c>null</c> se il blocco non ha quella copia.</summary>
+    public bool? IsShown(PlacedPiece placed)
+    {
+        var index = Array.IndexOf(_placed, placed);
+        return index < 0 ? null : !_hidden.Contains(index);
     }
 
     public override void _Ready()

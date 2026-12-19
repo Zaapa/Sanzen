@@ -108,9 +108,9 @@ public class ClassTreesTests
         var parameters = CombatTestContent.Content.Parameters;
         var book = ClassTrees.Unlock(ClassTrees.AddPoints(ClassBook.Empty, Fighter.Id, 1), Fighter, Tough).Value;
 
-        var asFighter = PlayerCombatants.Create(Aiko, Fighter, 1, EquipmentBonus.None, parameters, book);
-        var asHunter = PlayerCombatants.Create(Aiko, Hunter, 1, EquipmentBonus.None, parameters, book);
-        var without = PlayerCombatants.Create(Aiko, Fighter, 1, EquipmentBonus.None, parameters);
+        var asFighter = PlayerCombatants.Create(Aiko, Fighter, EquipmentBonus.None, parameters, book);
+        var asHunter = PlayerCombatants.Create(Aiko, Hunter, EquipmentBonus.None, parameters, book);
+        var without = PlayerCombatants.Create(Aiko, Fighter, EquipmentBonus.None, parameters);
 
         Assert.Equal(without.Health.Max + 10, asFighter.Health.Max);
         Assert.Equal(without.Health.Max, asHunter.Health.Max);
@@ -146,8 +146,8 @@ public class ClassTreesTests
         Assert.Equal((10.0, 0.0), (Bonus(Fighter).MaxHealthAdd, Bonus(Fighter).DamageAdd));
         Assert.Equal((0.0, 5.0), (Bonus(Hunter).MaxHealthAdd, Bonus(Hunter).DamageAdd));
 
-        var asBerserker = PlayerCombatants.Create(Aiko, berserker, 1, EquipmentBonus.None, parameters, book, id => classes.GetValueOrDefault(id));
-        var plain = PlayerCombatants.Create(Aiko, berserker, 1, EquipmentBonus.None, parameters);
+        var asBerserker = PlayerCombatants.Create(Aiko, berserker, EquipmentBonus.None, parameters, book, id => classes.GetValueOrDefault(id));
+        var plain = PlayerCombatants.Create(Aiko, berserker, EquipmentBonus.None, parameters);
         Assert.Equal(plain.Health.Max + 10, asBerserker.Health.Max);
     }
 
@@ -156,10 +156,10 @@ public class ClassTreesTests
     {
         var parameters = CombatTestContent.Content.Parameters;
         var book = ClassTrees.AddPoints(ClassBook.Empty, Fighter.Id, 1);
-        var fighter = PlayerCombatants.Create(Aiko, Fighter, 1, EquipmentBonus.None, parameters, book);
+        var fighter = PlayerCombatants.Create(Aiko, Fighter, EquipmentBonus.None, parameters, book);
         var before = fighter.Health.Max;
 
-        PlayerCombatants.Refresh(fighter, 1, EquipmentBonus.None, parameters.Progression, Fighter, ClassTrees.Unlock(book, Fighter, Tough).Value);
+        PlayerCombatants.Refresh(fighter, EquipmentBonus.None, Fighter, ClassTrees.Unlock(book, Fighter, Tough).Value);
 
         Assert.Equal(before + 10, fighter.Health.Max);
     }
@@ -178,7 +178,6 @@ public class ClassTreesTests
         Assert.True(unlocked.IsSuccess);
         Assert.Same(unlocked.Value, progression.ProgressOf(Aiko).Classes);
         Assert.Equal(0, progression.ProgressOf(Aiko).Book.Of(Fighter.Id).Points);
-        Assert.Equal((1, 0), (progression.ProgressOf(Aiko).Level, progression.ProgressOf(Aiko).Experience));
     }
 
     [Fact]
@@ -190,7 +189,7 @@ public class ClassTreesTests
         var simulation = SimulationBuilder.CreateStandard(content.Value).Build();
         var progression = simulation.State.Progression;
         var book = ClassTrees.Unlock(ClassTrees.AddPoints(ClassBook.Empty, Fighter.Id, 3), Fighter, Tough).Value;
-        progression.Track(Aiko, new CharacterProgress(1, 0, 0, book));
+        progression.Track(Aiko, new CharacterProgress(0, book));
 
         simulation.Events.Publish(new PlayerKilled(Aiko, Guid.NewGuid(), "dungeon_valley", Vector3.Zero));
         simulation.Events.Publish(new DayStarted(8));

@@ -35,8 +35,8 @@ public class DungeonDeedsTests
     public void AKilledEnemy_SaysItsSpeciesStageAndWhetherItIsABoss(string species, string stage, bool boss)
     {
         var definition = Real.Value.Species.Get(new SpeciesId(species));
-        var enemy = EnemyCombatants.Create(Foe, definition, definition.Stages.Single(each => each.Id.Value == stage), Real.Value.Parameters.Progression);
-        var player = PlayerCombatants.Create(Aiko, Real.Value.Classes.All[0], 1, EquipmentBonus.None, Real.Value.Parameters);
+        var enemy = EnemyCombatants.Create(Foe, definition, definition.Stages.Single(each => each.Id.Value == stage));
+        var player = PlayerCombatants.Create(Aiko, Real.Value.Classes.All[0], EquipmentBonus.None, Real.Value.Parameters);
         enemy.MoveTo(Floor(2), Vector3.Zero);
         var published = new List<IDomainEvent>();
 
@@ -55,7 +55,7 @@ public class DungeonDeedsTests
         Enter(simulation, Chiara, Floor(3));
         simulation.State.Progression.Track(Dario, CharacterProgress.Start); // in partita, ma il gioco non ha ancora detto dove
 
-        simulation.Events.Publish(new EnemyKilled(Floor(3), Vector3.Zero, 10)
+        simulation.Events.Publish(new EnemyKilled(Floor(3), Vector3.Zero)
         {
             EnemyId = Foe,
             KillerId = Chiara,
@@ -75,8 +75,8 @@ public class DungeonDeedsTests
         var (simulation, heard) = Compose();
         Enter(simulation, Aiko, Valley);
 
-        simulation.Events.Publish(new EnemyKilled(Valley, Vector3.Zero, 10) { Species = new SpeciesId("goblin_king"), IsBoss = true });
-        simulation.Events.Publish(new EnemyKilled("primo_dungeon/piano_11", Vector3.Zero, 10) { IsBoss = true });
+        simulation.Events.Publish(new EnemyKilled(Valley, Vector3.Zero) { Species = new SpeciesId("goblin_king"), IsBoss = true });
+        simulation.Events.Publish(new EnemyKilled("primo_dungeon/piano_11", Vector3.Zero) { IsBoss = true });
 
         Assert.Empty(heard.OfType<EnemyKilledOnFloor>());
         Assert.Empty(heard.OfType<BossDefeated>());
@@ -89,7 +89,7 @@ public class DungeonDeedsTests
         Enter(simulation, Aiko, Floor(10));
         Enter(simulation, Bruno, Floor(9));
 
-        simulation.Events.Publish(new EnemyKilled(Floor(10), Vector3.Zero, 10)
+        simulation.Events.Publish(new EnemyKilled(Floor(10), Vector3.Zero)
         {
             EnemyId = Foe,
             KillerId = Aiko,
@@ -110,7 +110,7 @@ public class DungeonDeedsTests
         var (simulation, heard) = Compose();
         Enter(simulation, Aiko, Floor(5));
 
-        simulation.Events.Publish(new EnemyKilled(Floor(5), Vector3.Zero, 10) { Species = new SpeciesId("goblin_king"), IsBoss = true });
+        simulation.Events.Publish(new EnemyKilled(Floor(5), Vector3.Zero) { Species = new SpeciesId("goblin_king"), IsBoss = true });
 
         var boss = Assert.Single(heard.OfType<BossDefeated>());
         Assert.Equal((5, false), (boss.Floor, boss.ClearsDungeon));

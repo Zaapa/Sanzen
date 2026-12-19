@@ -41,17 +41,8 @@ public class StatsTests
         Assert.Equal((110, 13, 2), (armed.Health.Max, armed.Stats.Rounded(StatId.Damage), armed.Stats.Rounded(StatId.DamageReduction)));
         Assert.Equal(110, armed.Health.Current);
         Assert.Equal(
-            [ModifierSources.Class, ModifierSources.Level, ModifierSources.Equipment, ModifierSources.ClassTree],
+            [ModifierSources.Class, ModifierSources.Equipment, ModifierSources.ClassTree],
             armed.Stats.Modifiers.Select(modifier => modifier.Source).Distinct());
-    }
-
-    [Fact]
-    public void Player_TheLevelAddsToTheBaseBeforeTheMultiplier()
-    {
-        var player = CombatTestContent.Player(CombatTestContent.Id(1), level: 2, armed: true);
-
-        // (100 + 12) × 1.1 = 123.2; 5 + 2 + 3 + 6 = 16.
-        Assert.Equal((123, 16), (player.Health.Max, player.Stats.Rounded(StatId.Damage)));
     }
 
     [Fact]
@@ -59,27 +50,26 @@ public class StatsTests
     {
         var player = CombatTestContent.Player(CombatTestContent.Id(1), armed: true);
 
-        Sanzen.Core.Sim.PlayerCombatants.Refresh(player, 1, Sanzen.Core.Rules.Inventory.EquipmentBonus.None, CombatTestContent.Content.Parameters.Progression);
+        Sanzen.Core.Sim.PlayerCombatants.Refresh(player, Sanzen.Core.Rules.Inventory.EquipmentBonus.None);
 
         Assert.Equal((7, 0), (player.Stats.Rounded(StatId.Damage), player.Stats.Rounded(StatId.DamageReduction)));
-        Assert.Throws<ArgumentException>(() => player.Stats.SetSource(ModifierSources.Class, [new StatModifier(StatId.Damage, ModifierKind.Add, 1, ModifierSources.Level)]));
+        Assert.Throws<ArgumentException>(() => player.Stats.SetSource(ModifierSources.Class, [new StatModifier(StatId.Damage, ModifierKind.Add, 1, ModifierSources.Equipment)]));
     }
 
     [Fact]
     public void KeepSource_RepeatedEveryStep_AllocatesOnlyWhenSomethingChanges()
     {
         var player = CombatTestContent.Player(CombatTestContent.Id(1), armed: true);
-        var progression = CombatTestContent.Content.Parameters.Progression;
         var worn = new Sanzen.Core.Rules.Inventory.EquipmentBonus(6, 2);
-        void Step(int level) => Sanzen.Core.Sim.PlayerCombatants.Refresh(player, level, worn, progression);
-        Step(1);
+        void Step(Sanzen.Core.Rules.Inventory.EquipmentBonus equipment) => Sanzen.Core.Sim.PlayerCombatants.Refresh(player, equipment);
+        Step(worn);
         var before = player.Stats.Modifiers.ToList();
         var health = player.Health.Max;
 
         var bytes = GC.GetAllocatedBytesForCurrentThread();
         for (var step = 0; step < 1000; step++)
         {
-            Step(1);
+            Step(worn);
             health = player.Health.Max;
         }
 
@@ -87,8 +77,11 @@ public class StatsTests
         Assert.InRange(GC.GetAllocatedBytesForCurrentThread() - bytes, 0, 999);
         Assert.Equal(before, player.Stats.Modifiers);
 
-        Step(2);
-        Assert.True(player.Health.Max > health);
+        // SNZ-348: il livello non c'è più; cambia l'arma, e cambia il danno.
+        var damage = player.Stats.Value(StatId.Damage);
+        Step(worn with { Damage = worn.Damage + 4 });
+        Assert.True(player.Stats.Value(StatId.Damage) > damage);
+        Assert.Equal(health, player.Health.Max);
         Assert.Equal(before.Count, player.Stats.Modifiers.Count);
     }
 
