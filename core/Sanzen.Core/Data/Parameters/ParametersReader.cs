@@ -142,6 +142,30 @@ internal static class ParametersReader
                     $"{parameters.Combat.StrikeTurnHoldSeconds.ToString(CultureInfo.InvariantCulture)} ∉ [0, {CombatParameters.MostHeldAttackSeconds.ToString(CultureInfo.InvariantCulture)}]");
             }
 
+            // SNZ-383: il bere e la cura un po' per volta.
+            var combat = parameters.Combat;
+            if (!(combat.DrinkSeconds is > 0 and <= CombatParameters.MostDrinkSeconds))
+            {
+                Report(Path(nameof(GameParameters.Combat), nameof(CombatParameters.DrinkSeconds)), ContentErrorCodes.OutOfRange,
+                    $"{combat.DrinkSeconds.ToString(CultureInfo.InvariantCulture)} ∉ (0, {CombatParameters.MostDrinkSeconds.ToString(CultureInfo.InvariantCulture)}]");
+            }
+
+            if (!(combat.DrinkPace is > 0 and <= 1))
+            {
+                Report(Path(nameof(GameParameters.Combat), nameof(CombatParameters.DrinkPace)), ContentErrorCodes.OutOfRange, $"{combat.DrinkPace.ToString(CultureInfo.InvariantCulture)} ∉ (0, 1]");
+            }
+
+            if (!(combat.PotionHealSeconds is > 0 and <= CombatParameters.MostPotionHealSeconds))
+            {
+                Report(Path(nameof(GameParameters.Combat), nameof(CombatParameters.PotionHealSeconds)), ContentErrorCodes.OutOfRange,
+                    $"{combat.PotionHealSeconds.ToString(CultureInfo.InvariantCulture)} ∉ (0, {CombatParameters.MostPotionHealSeconds.ToString(CultureInfo.InvariantCulture)}]");
+            }
+            else if (!(combat.PotionHealTickSeconds > 0 && combat.PotionHealTickSeconds <= combat.PotionHealSeconds))
+            {
+                Report(Path(nameof(GameParameters.Combat), nameof(CombatParameters.PotionHealTickSeconds)), ContentErrorCodes.OutOfRange,
+                    $"{combat.PotionHealTickSeconds.ToString(CultureInfo.InvariantCulture)} ∉ (0, potionHealSeconds]");
+            }
+
             void RequireWithin(double value, double most, string name)
             {
                 if (!(value >= 0 && value <= most))

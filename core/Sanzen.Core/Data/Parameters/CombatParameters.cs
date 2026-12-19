@@ -32,14 +32,31 @@ namespace Sanzen.Core.Data.Parameters;
 /// </param>
 /// <param name="StrikeTurnArcDegrees">Quanto è largo, in gradi, il davanti attorno allo sguardo in cui si cerca il nemico verso cui voltarsi: in (0, 360].</param>
 /// <param name="StrikeTurnDegreesPerSecond">A che velocità il corpo si volta verso il nemico, in gradi al secondo: maggiore di 0. Si vede e basta.</param>
+/// <param name="DrinkSeconds">
+/// Quanti secondi dura il bere una pozione (SNZ-383, <see cref="Rules.Combat.Potions"/>): la clip della fialetta alla bocca; intanto si va più piano e non si
+/// attacca. In (0, <see cref="MostDrinkSeconds"/>].
+/// </param>
+/// <param name="DrinkPace">A che parte dell'andatura si va mentre si beve (SNZ-383), in (0, 1].</param>
+/// <param name="PotionHealSeconds">
+/// In quanti secondi arriva la cura di una pozione, finito di bere (SNZ-383, <see cref="Rules.Combat.PotionMending"/>): un po' per volta, e in tutto quella della
+/// pozione. In (0, <see cref="MostPotionHealSeconds"/>].
+/// </param>
+/// <param name="PotionHealTickSeconds">Ogni quanti secondi arriva un pezzo di quella cura (SNZ-383): in (0, <paramref name="PotionHealSeconds"/>].</param>
 /// <param name="StrikeTurnHoldSeconds">
 /// Per quanti secondi dopo il colpo il corpo resta voltato verso il nemico, poi torna a guardare dove guarda la camera: in [0, <see cref="MostHeldAttackSeconds"/>].
 /// </param>
 public sealed record CombatParameters(
     double RemoteReachTolerance, double SheatheAfterSeconds, double DrawSeconds, double DrawGripShare, double DrawClearShare, double HitStopSeconds, double HeavyHitStopSeconds, double HitCameraDegrees,
     double AimingPace, double ChargeSeconds, double LeastCharge, double HeldAttackSeconds, double HeldAttackWindowSeconds, double SpentSlowdown,
-    double StrikeTurnRange, double StrikeTurnArcDegrees, double StrikeTurnDegreesPerSecond, double StrikeTurnHoldSeconds)
+    double StrikeTurnRange, double StrikeTurnArcDegrees, double StrikeTurnDegreesPerSecond, double StrikeTurnHoldSeconds,
+    double DrinkSeconds, double DrinkPace, double PotionHealSeconds, double PotionHealTickSeconds)
 {
+    /// <summary>Oltre, bere una pozione in combattimento non avrebbe più senso.</summary>
+    public const double MostDrinkSeconds = 5;
+
+    /// <summary>Oltre, la cura di una pozione arriverebbe a battaglia finita.</summary>
+    public const double MostPotionHealSeconds = 30;
+
     /// <summary>Oltre, tenere premuto non sembrerebbe più una sequenza.</summary>
     public const double MostHeldAttackSeconds = 2;
 

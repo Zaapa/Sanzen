@@ -14,7 +14,8 @@ namespace Sanzen.Core.Net.Protocol;
 /// <param name="Chilled">I secondi del gelo.</param>
 /// <param name="Sheltered">I secondi in cui un compagno lo protegge.</param>
 /// <param name="ShelteredBy">Chi lo protegge; <c>null</c> se nessuno.</param>
-public sealed record StatusUpdate(Guid CombatantId, double Taunt, double Burn, double Frozen, double Tempered, double Slowed, int Chill, double Chilled, double Sheltered, Guid? ShelteredBy)
+/// <param name="Drinking">I secondi che restano al bere una pozione (SNZ-383, protocollo 47).</param>
+public sealed record StatusUpdate(Guid CombatantId, double Taunt, double Burn, double Frozen, double Tempered, double Slowed, int Chill, double Chilled, double Sheltered, Guid? ShelteredBy, double Drinking = 0)
 {
     /// <summary>Il numero di tipo stabile del messaggio.</summary>
     public const byte TypeId = 38;
@@ -34,7 +35,7 @@ public sealed record StatusUpdate(Guid CombatantId, double Taunt, double Burn, d
     public static StatusUpdate? FromBytes(byte[]? data) =>
         NetMessage.Read<StatusUpdate>(TypeId, data) is { } update
         && IsTime(update.Taunt) && IsTime(update.Burn) && IsTime(update.Frozen) && IsTime(update.Tempered) && IsTime(update.Slowed) && IsTime(update.Chilled)
-        && IsTime(update.Sheltered) && update.Chill is >= 0 and <= MostStacks && (update.ShelteredBy is null || update.Sheltered > 0)
+        && IsTime(update.Sheltered) && IsTime(update.Drinking) && update.Chill is >= 0 and <= MostStacks && (update.ShelteredBy is null || update.Sheltered > 0)
             ? update
             : null;
 
