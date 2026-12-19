@@ -365,11 +365,10 @@ public partial class ServerProbe : Node
             $"la mossa {SweepMoveNumber} è la Giravolta, la {EdictMoveNumber} l'Editto e la {DarkMoveNumber} il buio");
         if (first)
         {
-            // Il boss, e subito solo la Giravolta: niente Editto a caso prima delle prove.
+            // Solo la Giravolta, chiesta prima che il boss nasca: dalla sua prima mossa, niente Editto né buio a caso prima delle prove.
+            Check((await Command($"mossa {SweepMoveNumber}")) is { Done: true }, "il prossimo boss farà solo la Giravolta");
             var asked = await Command($"nemico {kingId.Value}");
             Check(asked is { Done: true }, $"il server fa nascere il boss {kingId.Value} ({asked?.Key})");
-            await WaitUntil(() => Boss() is not null, 20);
-            Check((await Command($"mossa {SweepMoveNumber}")) is { Done: true }, "da adesso il boss fa solo la Giravolta");
         }
 
         await WaitUntil(() => Boss() is not null, 20);
