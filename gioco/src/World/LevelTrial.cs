@@ -352,6 +352,7 @@ public partial class LevelTrial : Node
             .Select(marker => (marker.Id!, shown.Position + Foot(marker)))];
         var grates = AddBossGrates(plan, level);
         Place.Enemies.BossEngaged = _ => grates.ForEach(grate => grate.Close());
+        Place.Enemies.BossCalmed = _ => grates.ForEach(grate => grate.Open()); // lo scontro è perso: tutto il gruppo KO (SNZ-399)
         Place.Enemies.BossFell = boss =>
         {
             grates.ForEach(grate => grate.Open());
@@ -379,7 +380,7 @@ public partial class LevelTrial : Node
             AddEntranceExit(plan, level, number);
             if (!IsClient)
             {
-                _ = Populate(plan, shown);
+                _ = Populate(plan, shown, number);
             }
         }
     }
@@ -446,9 +447,9 @@ public partial class LevelTrial : Node
         old.QueueFree();
     }
 
-    // Chi decide: i nemici ai punti nemico, con la specie che il piano dice, e le pile del bottino, per tutti. Dopo che i corpi del piano
-    // sono nel mondo, perché chi nasce trovi il pavimento.
-    private async System.Threading.Tasks.Task Populate(LevelPlan plan, Node3D shown)
+    // Chi decide: i nemici ai punti nemico, con la specie che il piano dice, quanti ne dicono il piano e i giocatori collegati (SNZ-22), e le
+    // pile del bottino, per tutti. Dopo che i corpi del piano sono nel mondo, perché chi nasce trovi il pavimento.
+    private async System.Threading.Tasks.Task Populate(LevelPlan plan, Node3D shown, int floor)
     {
         for (var frame = 0; frame < SettleFrames; frame++)
         {
@@ -465,10 +466,11 @@ public partial class LevelTrial : Node
         foreach (var marker in plan.Markers)
         {
             var at = shown.Position + new Vector3(marker.X + 0.5f, marker.Layer - 1f, marker.Z + 0.5f);
-            if (marker.Kind == LevelMarkerKind.Enemy && marker.Id is { } species && Place.Enemies.SpawnAt(new SpeciesId(species), at, 0f) is { } enemy)
+            if (marker.Kind == LevelMarkerKind.Enemy && marker.Id is { } species)
             {
-                _spawned.Add(enemy);
-                enemies++;
+                var born = Place.Enemies.SpawnPoint(new SpeciesId(species), at, 0f, floor);
+                _spawned.AddRange(born);
+                enemies += born.Count;
             }
             else if (marker.Kind == LevelMarkerKind.Loot && marker.Id is { } item && match is not null)
             {
@@ -481,7 +483,7 @@ public partial class LevelTrial : Node
             }
         }
 
-        GD.Print($"[piani] {plan.Level.Name}: {enemies} nemici e {piles} pile di bottino");
+        GD.Print($"[piani] {plan.Level.Name}: {enemies} nemici e {piles} pile di bottino, con {Place.Enemies.PlayersNow} giocatori collegati");
     }
 
     // Chi decide toglie ciò che aveva fatto nascere nel luogo di prima: i luoghi da provare stanno tutti nello stesso posto.
@@ -557,7 +559,8 @@ public partial class LevelTrial : Node
     }
 
     // La grata della sala del boss (SNZ-40), su ogni PC: al vano «chiusura» della sala o, senza, alla sua soglia; aperta finché lo scontro non comincia.
-    private static List<BossGrate> AddBossGrates(LevelPlan plan, LevelPlace level)
+    // Dalla SNZ-399 coi due modelli: la copia aperta che il livello ha posato nel vano, e il suo pezzo chiuso.
+    private List<BossGrate> AddBossGrates(LevelPlan plan, LevelPlace level)
     {
         var closures = plan.Markers.Where(marker => marker.Kind == LevelMarkerKind.Point && marker.Id == BossPoints.Closure && marker.Side is not null).ToList();
         var doors = closures.Count > 0 ? closures
@@ -567,7 +570,9 @@ public partial class LevelTrial : Node
         {
             var cells = door.Cells.ToList();
             var centre = new Vector3((cells.Min(cell => cell.X) + cells.Max(cell => cell.X) + 1) / 2f, door.Layer - 1f, (cells.Min(cell => cell.Z) + cells.Max(cell => cell.Z) + 1) / 2f);
-            grates.Add(BossGrate.Add(level, centre, door.Side is LevelSide.East or LevelSide.West, door.Width));
+            (PlacedPiece, Core.Data.Definitions.PieceDef)? model = BossGrates.Find(plan, door) is { Piece.Closed: { } closed } open && Place.Play?.Simulation.Content.Pieces is { } pieces
+                ? (open, pieces.Get(closed)) : null;
+            grates.Add(BossGrate.Add(level, centre, door.Side is LevelSide.East or LevelSide.West, door.Width, model));
         }
 
         return grates;

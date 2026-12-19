@@ -11,9 +11,13 @@ namespace Sanzen.Core.Rules.Dungeon;
 /// corridoi dove due pezzi non possono confinare da soli, li gira, sceglie l'arredo e riempie i punti. Le regole vengono dai dati del
 /// gruppo, i numeri da <c>dungeon.floor</c>. Un piano che viola una regola (<see cref="FloorRules"/>) non esce mai: si riprova col
 /// caso del tentativo dopo, e dopo l'ultimo è un errore. Il gruppo è quello del tema del piano; nei piani che precedono il cambio di tema
-/// alcune stanze normali vengono dal gruppo del tema dopo, quante ne dice <see cref="ThemeMix"/>, scelte dal seme (SNZ-186).
+/// alcune stanze normali vengono dal gruppo del tema dopo, quante ne dice <see cref="ThemeMix"/>, scelte dal seme (SNZ-186). La probabilità
+/// dei punti <c>nemico</c> è quella della fascia del piano in <c>difficolta_giocatori.json</c>, se il piano ne ha una (SNZ-22,
+/// <see cref="PlayerScaling.EnemyChanceOn"/>); non dipende dai giocatori, così ogni PC compone lo stesso piano.
 /// </summary>
-public sealed class RoomGraphComposer(DungeonFloorParameters parameters) : IDungeonComposer
+/// <param name="parameters">I numeri di <c>dungeon.floor</c>.</param>
+/// <param name="difficulty">La difficoltà secondo i giocatori; senza, nessuna fascia.</param>
+public sealed class RoomGraphComposer(DungeonFloorParameters parameters, PlayerDifficulty? difficulty = null) : IDungeonComposer
 {
     /// <summary>Il nome col quale il bioma lo sceglie, nel campo <c>composer</c>.</summary>
     public const string Name = "room_graph";
@@ -56,12 +60,13 @@ public sealed class RoomGraphComposer(DungeonFloorParameters parameters) : IDung
         }
 
         IReadOnlyList<RoomGroup> used = next is null ? [rooms] : [rooms, next];
+        var onFloor = difficulty is null ? parameters : parameters with { EnemyChance = PlayerScaling.EnemyChanceOn(difficulty, seed.Floor, parameters.EnemyChance) };
 
         var last = "nessun tentativo";
         for (var attempt = 0; attempt < Attempts; attempt++)
         {
             var random = new DungeonRandom(seed.Week, seed.Floor, attempt);
-            var layout = new Attempt(parameters, biome, rooms, next, mix.NextRooms, seed, random).Build(out var reason);
+            var layout = new Attempt(onFloor, biome, rooms, next, mix.NextRooms, seed, random).Build(out var reason);
             if (layout is null)
             {
                 last = reason;

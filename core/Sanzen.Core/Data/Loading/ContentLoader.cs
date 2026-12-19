@@ -38,6 +38,15 @@ public static class ContentLoader
             errors.Add(new ContentError(ParametersFile, string.Empty, string.Empty, ContentErrorCodes.MissingFile, ParametersFile));
         }
 
+        // SNZ-22: la difficoltà secondo i giocatori. Senza il file non c'è adattamento (le prove che non lo scrivono); se c'è, entra
+        // nell'impronta e un errore ferma l'avvio come negli altri file.
+        var difficulty = PlayerDifficulty.Neutral;
+        if (source.TryReadText(PlayerDifficulty.FileName, out var difficultyText))
+        {
+            hashed.Add((PlayerDifficulty.FileName, difficultyText));
+            difficulty = PlayerDifficultyReader.Read(difficultyText, errors) ?? PlayerDifficulty.Neutral;
+        }
+
         foreach (var file in catalog.Files)
         {
             if (!source.TryReadText(file.FileName, out var text))
@@ -51,7 +60,7 @@ public static class ContentLoader
             registries.Add(file.Read(text, errors, visuals));
         }
 
-        var content = new ContentDb(registries, parameters, ContentHash.Compute(hashed), visuals);
+        var content = new ContentDb(registries, parameters, ContentHash.Compute(hashed), visuals, difficulty);
         foreach (var file in catalog.Files)
         {
             file.Validate(content, errors);

@@ -35,6 +35,28 @@ public sealed class SessionRosterTests
         Assert.Equal([2, 3, 4], roster.Joined.Select(seat => seat.PeerId));
     }
 
+    // SNZ-22: la difficoltà conta i giocatori collegati, non i posti; sul server dedicato l'ospite non è un giocatore.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void TheConnectedPlayers_AreTheJoinedClients_AndTheHostIfItPlays(bool hostPlays)
+    {
+        var roster = new SessionRoster(Guid.Empty, hostPlays);
+        var host = hostPlays ? 1 : 0;
+        Assert.Equal(host, roster.ConnectedPlayers);
+
+        Assert.Null(roster.Admit(2, Request(), Host));
+        Assert.Null(roster.Admit(3, Request(), Host));
+        Assert.Equal(host, roster.ConnectedPlayers);
+
+        Assert.True(roster.Confirm(2));
+        Assert.True(roster.Confirm(3));
+        Assert.Equal(host + 2, roster.ConnectedPlayers);
+
+        Assert.True(roster.Release(2));
+        Assert.Equal(host + 1, roster.ConnectedPlayers);
+    }
+
     [Fact]
     public void TheJoinedList_IsTheSameUntilASeatChanges()
     {

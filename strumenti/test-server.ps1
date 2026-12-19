@@ -33,6 +33,9 @@
 #   -Solo boss   solo la prova del boss in gruppo (SNZ-394): relay e server come sopra, poi aldo entra e chiede il boss dalla console,
 #                bruna entra a scontro in corso; il buio lo vedono tutti e due insieme, nero per almeno 3 s, e l'Editto chiama un goblin
 #                in piu' con due giocatori, mai oltre il tetto dei vivi. Poi Ctrl+Break al server.
+#   -Solo difficolta  la difficolta' secondo i giocatori (SNZ-22): aldo entra da solo e chiede un nemico (vita della specie); entra
+#                bruna, e il nemico chiesto dopo ha la vita di 2 giocatori, il primo no; poi aldo li porta al piano 1, dove ogni punto
+#                pieno fa nascere piu' nemici con la vita di 2 giocatori, e il server scrive che i giocatori collegati sono 2.
 #   -Solo passaggi  solo i passaggi del dungeon chiesti da un client (SNZ-400): relay e server come sopra; aldo va al piano 1 con la
 #                console, prova la discesa da lontano (il server non la usa), esce dall'ingresso all'altare della citta', entra dal portale
 #                nel piano 1, cammina fino alla discesa e scende al piano 2; bruna arriva ogni volta col gruppo. Poi Ctrl+Break al server.
@@ -43,7 +46,7 @@ param(
     [string] $Cartella = '',
     [int] $TimeoutSec = 900,
     [switch] $SenzaImport,
-    [ValidateSet('', 'boss', 'passaggi')] [string] $Solo = ''
+    [ValidateSet('', 'boss', 'difficolta', 'passaggi')] [string] $Solo = ''
 )
 . "$PSScriptRoot/comune.ps1"
 Initialize-Ambiente
@@ -346,6 +349,9 @@ try {
         $giro = @($client)
         Add-Fase "due giocatori: $Solo" (Watch-Server $server 0 { @($giro | Where-Object { -not $_.Processo.HasExited }).Count -eq 0 })
         [void](Wait-Riga $server "uscito l'ultimo giocatore" 15)
+        if ($Solo -eq 'difficolta') {
+            $script:controlli += [pscustomobject]@{ Ok = (Test-Riga $server 'con 2 giocatori collegati'); Testo = "il server fa nascere il piano 1 contando 2 giocatori collegati" }
+        }
         Send-CtrlC $server
         throw 'FINE-SOLO'
     }

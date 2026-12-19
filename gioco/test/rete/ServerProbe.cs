@@ -39,6 +39,9 @@ namespace Sanzen.Tests.Net;
 /// Dalla SNZ-394 il modo <c>boss</c> (<c>strumenti/test-server -Solo boss</c>): <c>aldo</c> entra e chiede il boss dalla console; <c>bruna</c> entra a
 /// scontro in corso. Poi <c>aldo</c> chiede il buio («mossa»): tutti e due vedono il velo nero, insieme e per almeno 3 s, coi soli occhi del boss; e
 /// l'Editto, che con due giocatori chiama un goblin in più, e mai più di quanti il boss ne vuole vivi insieme.
+/// Dalla SNZ-22 il modo <c>difficolta</c> (<c>strumenti/test-server -Solo difficolta</c>): <c>aldo</c> entra da solo e chiede un nemico, che ha la vita
+/// della specie; entra <c>bruna</c>, e il nemico chiesto dopo ha la vita della riga di 2 giocatori, mentre il primo resta com'era; tutti e due li
+/// vedono così. Poi <c>aldo</c> va al piano 1: con due giocatori ogni punto nemico pieno fa nascere più nemici, con la vita di 2 giocatori.
 /// Dalla SNZ-400 il modo <c>passaggi</c> (<c>strumenti/test-server -Solo passaggi</c>): un client usa uscita, portale e discesa del dungeon, chiedendoli
 /// al server, che porta tutti (<see cref="Passages"/>).
 /// I due client si aspettano coi file dei passi nella cartella comune (<c>--steps-dir</c>). Tutto sul loopback.
@@ -109,6 +112,9 @@ public partial class ServerProbe : Node
                     break;
                 case "boss":
                     await BossFight();
+                    break;
+                case "difficolta":
+                    await Difficulty();
                     break;
                 case "passaggi":
                     await Passages();
@@ -387,8 +393,13 @@ public partial class ServerProbe : Node
         if (first)
         {
             var engaged = await WaitUntil(() => fighter.Shown.Kind != Core.Rules.Ai.BossShowKind.None, MoveWaitSec);
-            Check(engaged, $"il boss comincia lo scontro ({fighter.Shown.Kind})");
+            Check(engaged && fighter.IsEngaged, $"il boss comincia lo scontro ({fighter.Shown.Kind}, scontro {fighter.IsEngaged})");
             Step("aldo-boss-in-corso");
+        }
+        else
+        {
+            // SNZ-399: chi entra dopo sa dal byte dei gesti che lo scontro c'è, appena vede il boss: lì la grata della sala sarebbe chiusa.
+            Check(fighter.IsEngaged, $"chi entra a scontro in corso lo vede già cominciato (gesti {boss.Gestures}, scontro {fighter.IsEngaged})");
         }
 
         Step($"{_role}-dentro-boss");
@@ -479,6 +490,79 @@ public partial class ServerProbe : Node
 
         Step($"{_role}-fatto-boss");
         await WaitStep($"{other}-fatto-boss");
+        await Delay(0.5);
+    }
+
+    // ---------------------------------------------------------------- SNZ-22: la difficoltà secondo i giocatori collegati, sul server dedicato
+
+    private const double FloorWaitSec = 60;
+
+    private async Task Difficulty()
+    {
+        var first = _role == "aldo";
+        var other = _options.Require("other");
+        if (!first)
+        {
+            await WaitStep("aldo-solo");
+        }
+
+        await Enter(_options.Require("character"), true);
+        if (Play?.Play is null)
+        {
+            return;
+        }
+
+        var content = _main.Simulation!.Content;
+        var species = content.Species.All.First(one => one.Stages.Count > 0 && one.Stages[0].Boss is null && one.Stages[0].BaseStats.MaxHealth >= 10);
+        var stage = species.Stages[0];
+        var alone = (int)Math.Round(stage.BaseStats.MaxHealth * Core.Rules.Dungeon.PlayerScaling.HealthMultiplier(content.Difficulty, 1), MidpointRounding.AwayFromZero);
+        var two = (int)Math.Round(stage.BaseStats.MaxHealth * Core.Rules.Dungeon.PlayerScaling.HealthMultiplier(content.Difficulty, 2), MidpointRounding.AwayFromZero);
+        Check(two > alone, $"la tabella dà più vita con 2 giocatori ({species.Id.Value}: {alone} da soli, {two} in due)");
+        List<Foe> Asked() => [.. Match.Entities.Values.OfType<Foe>().Where(foe => foe.Species.Id == species.Id && !foe.IsDying).OrderBy(foe => foe.Combatant.Health.Max)];
+        if (first)
+        {
+            // Da solo sul server: il server non è un giocatore, quindi la riga è quella di 1.
+            Check((await Command($"nemico {species.Id.Value} 1")) is { Done: true }, $"il server fa nascere un {species.Id.Value}");
+            await WaitUntil(() => Asked().Count == 1, 20);
+            var lone = Asked().FirstOrDefault();
+            Check(lone?.Combatant.Health.Max == alone, $"da solo il nemico ha la vita della specie ({lone?.Combatant.Health.Max}, attesa {alone})");
+            Step("aldo-solo");
+            await WaitStep("bruna-dentro");
+
+            // Entrata Bruna: chi nasce adesso usa la riga di 2; il primo non cambia.
+            await Delay(1);
+            Check((await Command($"nemico {species.Id.Value} 1")) is { Done: true }, $"con Bruna dentro il server fa nascere un altro {species.Id.Value}");
+            await WaitUntil(() => Asked().Count == 2, 20);
+            Step("aldo-due");
+        }
+        else
+        {
+            Step("bruna-dentro");
+            await WaitStep("aldo-due");
+            await WaitUntil(() => Asked().Count == 2, 20);
+        }
+
+        var both = Asked();
+        Check(both.Count == 2 && both[0].Combatant.Health.Max == alone && both[1].Combatant.Health.Max == two,
+            $"vede il primo con la vita di 1 giocatore e quello nato dopo l'ingresso con quella di 2 ({string.Join(", ", both.Select(foe => foe.Combatant.Health.Max))}; attese {alone} e {two})");
+        Step($"{_role}-visti");
+        await WaitStep($"{other}-visti");
+
+        // Il piano 1 con due giocatori: ogni punto pieno fa nascere almeno 3 nemici (2 x 1,5), con la vita di 2 giocatori.
+        var before = Match.Entities.Values.OfType<Foe>().ToHashSet();
+        if (first)
+        {
+            Check((await Command("piano 1")) is { Done: true }, "il server porta tutti al piano 1");
+        }
+
+        await WaitUntil(() => Match.Entities.Values.OfType<Foe>().Count(foe => !before.Contains(foe)) >= 3, FloorWaitSec);
+        await Delay(2);
+        var floor = Match.Entities.Values.OfType<Foe>().Where(foe => !before.Contains(foe) && foe.Stage.Boss is null).ToList();
+        var wrong = floor.Where(foe => foe.Combatant.Health.Max != (int)Math.Round(foe.Stage.BaseStats.MaxHealth * Core.Rules.Dungeon.PlayerScaling.HealthMultiplier(content.Difficulty, 2), MidpointRounding.AwayFromZero)).ToList();
+        Check(floor.Count >= 3 && wrong.Count == 0,
+            $"al piano 1 vede {floor.Count} nemici, tutti con la vita di 2 giocatori ({wrong.Count} no: {string.Join(", ", wrong.Take(3).Select(foe => $"{foe.Species.Id.Value} {foe.Combatant.Health.Max}"))})");
+        Step($"{_role}-fatto-difficolta");
+        await WaitStep($"{other}-fatto-difficolta");
         await Delay(0.5);
     }
 

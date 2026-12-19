@@ -377,6 +377,12 @@ item.reinforced_bow.name,Arco rinforzato,Reinforced bow
 item.reinforced_bow.desc,"Un arco con le guance di ferro, fatto alla Fucina: tira più forte di quello della città.","A bow with iron-clad limbs, made at the Forge: it shoots harder than the one from town."
 item.iron_breastplate.name,Corazza di ferro,Iron breastplate
 item.iron_breastplate.desc,"Piastre di ferro battuto sul petto e sulla schiena; la indossa chiunque.","Hammered iron plates on chest and back; anyone can wear it."
+item.wax_sword.name,Spada di cera del Re,King's wax sword
+item.wax_sword.desc,"Lama d'ambra che non si scioglie mai, con la guardia a candeliere ancora accesa. Tratto: la guardia di cera ferma i colpi, riduzione del danno +2.","An amber blade that never melts, its candlestick guard still alight. Trait: the wax guard stops blows, damage reduction +2."
+item.wax_bow.name,Arco di cera del Re,King's wax bow
+item.wax_bow.desc,"Arco d'ambra coi corni di cera rossa e una candela accesa in cima. Tratto: la fiamma del Re scalda ogni colpo, danno +15%.","An amber bow with red wax horns and a lit candle on top. Trait: the King's flame heats every blow, damage +15%."
+item.wax_armor.name,Corazza di cera del Re,King's wax armour
+item.wax_armor.desc,"Cera rossa che cola sul petto, con l'emblema a fiamma e due mozziconi accesi sulle spalle. Tratto: la cera si richiude sulle ferite, vita massima +30.","Red wax dripping down the chest, with the flame emblem and two lit stubs on the shoulders. Trait: the wax closes over wounds, max health +30."
 item.iron_helmet.name,Elmo di ferro,Iron helmet
 item.iron_helmet.desc,"Un elmo forgiato al campo: ferma più colpi del cuoio; lo indossa chiunque.","A helmet forged at the camp: it stops more blows than leather; anyone can wear it."
 item.copper_amulet.name,Amuleto di rame,Copper amulet
@@ -843,8 +849,8 @@ dungeon.floor.title,Piano {floor},Floor {floor}
 dungeon.run.class_points,{class}: +{points} punti,{class}: +{points} points
 interaction.descend,Scendi al piano {floor},Go down to floor {floor}
 interaction.boss_exit,Torna in città,Return to the city
-interaction.enter_dungeon,Entra nel dungeon,Enter the dungeon
 interaction.quest_board,Leggi la bacheca,Read the board
+interaction.enter_dungeon,Entra nel dungeon,Enter the dungeon
 controls.action.interact,Interagisci (parla),Interact (talk)
 controls.action.interact_previous,Scelta prima nell'elenco degli inviti,Previous choice in the interaction list
 controls.action.interact_next,Scelta dopo nell'elenco degli inviti,Next choice in the interaction list

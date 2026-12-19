@@ -208,6 +208,32 @@ public class ContentLoaderTests
         Assert.Equal((Species, "goblin", VisualKind.Visual, "goblin_base"), (reference.File, reference.EntryId, reference.Kind, reference.Name));
     }
 
+    // SNZ-392: le voci di lootPick di uno stadio in specie.json (il pezzo unico di un boss), validate all'avvio come il bottino.
+    [Theory]
+    [InlineData("""{ "itemId": "x_nothing", "count": 1, "weight": 1 }""", "stages[0].lootPick[0].itemId", ContentErrorCodes.UnknownReference)]
+    [InlineData("""{ "itemId": "x_gem", "count": 0, "weight": 1 }""", "stages[0].lootPick[0].count", ContentErrorCodes.OutOfRange)]
+    [InlineData("""{ "itemId": "x_gem", "count": 1, "weight": 0 }""", "stages[0].lootPick[0].weight", ContentErrorCodes.OutOfRange)]
+    [InlineData("null", "stages[0].lootPick[0]", ContentErrorCodes.InvalidValue)]
+    public void Load_AWrongLootPick_IsAnErrorNamingTheField(string pick, string field, string code)
+    {
+        var species = $$"""
+            { "entries": [ { "id": "x_grub", "stages": [ { "id": "base", "visual": "x_grub", "brain": "chaser",
+              "baseStats": { "maxHealth": 12, "damage": 3, "moveSpeed": 2 },
+              "senses": { "sightDistance": 8, "sightDegrees": 120, "hearing": 1, "giveUpDistance": 16, "alertRadius": 6, "grudgeSeconds": 0 },
+              "abilities": ["x_bite"], "lootPick": [ {{pick}} ] } ] } ] }
+            """;
+        using var data = new TestDataDirectory().WriteEmptyFiles(ContentCatalog.Standard)
+            .Write("oggetti.json", """{ "entries": [ { "id": "x_gem", "kind": "resource" } ] }""")
+            .Write("abilita.json", """{ "entries": [ { "id": "x_bite", "targeting": { "shape": "melee_arc", "range": 1.2, "arcDegrees": 60 }, "cooldownSeconds": 2, "effects": [ { "type": "damage" } ] } ] }""")
+            .Write(Species, species);
+
+        var result = ContentLoader.Load(data.Source);
+
+        Assert.False(result.IsSuccess);
+        var error = Assert.Single(result.Errors.Cast<ContentError>());
+        Assert.Equal((Species, "x_grub", field, code), (error.File, error.EntryId, error.Field, error.Code));
+    }
+
     private static IReadOnlyList<ContentError> LoadItems(string items) => LoadAll(items, """{ "entries": [] }""");
 
     private static IReadOnlyList<ContentError> LoadAll(string items, string species)

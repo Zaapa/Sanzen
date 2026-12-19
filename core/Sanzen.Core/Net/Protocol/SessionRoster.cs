@@ -27,6 +27,12 @@ public sealed class SessionRoster(Guid hostMemberId = default, bool hostPlays = 
     public int PlayerCount => (hostPlays ? 1 : 0) + _seats.Count;
 
     /// <summary>
+    /// I giocatori collegati (SNZ-22): i client entrati col collegamento completo e, se gioca, l'ospite. Non i posti: chi è solo accolto
+    /// non conta ancora. Sul server dedicato senza nessuno è 0.
+    /// </summary>
+    public int ConnectedPlayers => (hostPlays ? 1 : 0) + Joined.Count;
+
+    /// <summary>
     /// I client entrati, cioè accolti e col collegamento completo. L'elenco si rifà solo quando un posto cambia: l'ospite lo legge
     /// a ogni passo di fisica, e costruirlo ogni volta allocava a ogni passo (SNZ-296).
     /// </summary>

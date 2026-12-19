@@ -206,6 +206,7 @@ public sealed class AbilityService(Registry<AbilityId, AbilityDef> abilities, Fu
         : caster.Health.IsDown ? CombatErrorCodes.CasterDown
         : caster.IsStaggered ? CombatErrorCodes.Staggered
         : caster.Statuses.IsFrozen ? CombatErrorCodes.Frozen
+        : caster.Statuses.DrinkSeconds > earlySeconds ? CombatErrorCodes.Drinking
         : caster.Pulses.SecondsLeft > earlySeconds && ((!ability.IsPulsed && !caster.Abilities.IsSlotted(abilityId)) || caster.Pulses.IsLeaping) ? CombatErrorCodes.Spinning
         : caster.Abilities.RemainingCooldown(abilityId) > earlySeconds ? CombatErrorCodes.AbilityNotReady
         : !Affords(caster, abilityId, ability, earlySeconds) ? CombatErrorCodes.NotEnoughStamina
@@ -241,6 +242,9 @@ public sealed class AbilityService(Registry<AbilityId, AbilityDef> abilities, Fu
             HandlerOf(effect).Apply(effect, new EffectContext(caster, target, _publish));
         }
     }
+
+    /// <summary>Dove si dicono i fatti del combattimento: anche la cura delle pozioni che arriva un po' per volta (SNZ-383).</summary>
+    internal Action<IDomainEvent> Publish => _publish;
 
     private IEffectHandler HandlerOf(EffectDef effect) =>
         _handlers(effect.TypeName) ?? throw new InvalidOperationException($"Nessun gestore registrato per l'effetto '{effect.TypeName}'.");

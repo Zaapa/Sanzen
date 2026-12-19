@@ -55,7 +55,8 @@
             "dark": { "darkSeconds": 2.6, "clip": "relight", "lantern": "relight", "seconds": 1.133, "litSeconds": 0.2, "awayMetres": 6.0, "reachMetres": 30.0,
               "flashSeconds": 0.15, "flashLeadSeconds": 0.7, "eyes": { "apartMetres": 0.22, "sizeMetres": 0.12, "aheadMetres": 0.6 } } }
         ] },
-        "loot": [ { "itemId": "coin", "count": [40, 80], "chance": 1.0 }, { "itemId": "healing_potion", "count": [2, 3], "chance": 1.0 }, { "itemId": "iron_ore", "count": [3, 5], "chance": 1.0 } ] }
+        "loot": [ { "itemId": "coin", "count": [40, 80], "chance": 1.0 }, { "itemId": "healing_potion", "count": [2, 3], "chance": 1.0 }, { "itemId": "iron_ore", "count": [3, 5], "chance": 1.0 } ],
+        "lootPick": [ { "itemId": "wax_sword", "count": 1, "weight": 1 }, { "itemId": "wax_bow", "count": 1, "weight": 1 }, { "itemId": "wax_armor", "count": 1, "weight": 1 } ] }
     ] }
   ]
 }

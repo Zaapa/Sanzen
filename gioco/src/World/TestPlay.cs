@@ -497,11 +497,12 @@ public partial class TestPlay : Node3D
         Player.GetNode<Hurtbox>("Hurtbox").Combatant = combatant;
         Player.GetNode<AbilityCaster>("AbilityCaster").Bind(play.Simulation, combatant);
         PlayerHitFlash.Bind(play.Events, combatant.Id);
-        var potions = new Potions(content.Items, _itemRules, play.Simulation.Abilities);
+        var potions = new Potions(content.Items, _itemRules, play.Simulation.Abilities, content.Parameters.Combat);
         var quick = new QuickBarKeeper(new QuickSlots(potions), carried.Inventory, QuickBarSettings.Load(play.CharacterId), bar => QuickBarSettings.Save(play.CharacterId, bar));
         PlayerCombat.Bind(combatant, carried.CharacterClass, potions, carried.Inventory, play.Combat, quick, () => carried.Settling);
         PlayerCombat.CarryWeapon(content.Parameters.Combat, play.Events);
         PlayerCombat.CrawlShare = content.Parameters.Knockout.CrawlShare;
+        PlayerCombat.DrinkPace = (float)content.Parameters.Combat.DrinkPace;
         Toasts.Parameters ??= content.Parameters.Toasts;
         PlayerCombat.AbilityRefused = ShowAbilityRefusal;
         Hud.Bind(combatant, PlayerCombat);
@@ -561,6 +562,9 @@ public partial class TestPlay : Node3D
         pack.WalkSpeed = Player.Parameters?.MoveSpeed ?? 0;
         pack.PlaceAt = at => _places?.NameAt(at) ?? play.LocationId;
         pack.FillPlayers = FillFighters;
+
+        // SNZ-22: i giocatori collegati adesso, che dicono vita e numero dei nemici che nascono; da soli, o su un client che non decide, 1.
+        pack.Players = () => Match is { IsHost: true, Session: { } session } ? session.ConnectedPlayers : 1;
         pack.Spawn = (detail, at, yaw) => Match is { } match && match.SpawnEntity(Enemy.Kind, match.FloorUnder(at), yaw, false, detail) is var id and > 0
             && match.Entities.TryGetValue(id, out var born) ? born as Enemy : null;
         pack.Fall = (dead, loot) => Match?.Deaths?.EnemyFell(dead.Combatant.Id, dead.Species.Id, dead.Stage.Id, dead.GlobalPosition, dead.GlobalRotation.Y, loot);

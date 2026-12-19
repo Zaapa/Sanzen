@@ -170,8 +170,17 @@ public partial class PlayerCombat : Node
     /// <summary>A che parte dell'andatura si striscia da KO (SNZ-203, <c>knockout.crawlShare</c>): lo dice chi lega il personaggio.</summary>
     public float CrawlShare { get; set; } = 1f;
 
-    /// <summary>A che parte dell'andatura si cammina adesso: da KO si striscia (SNZ-203), con lo scudo alzato quella della classe (SNZ-190), se no tutta.</summary>
-    public float PaceShare => IsDown ? CrawlShare : (Combatant?.Guard?.PaceShare ?? 1f) * (Combatant?.Pulses.PaceShare ?? 1f);
+    /// <summary>A che parte dell'andatura si va bevendo una pozione (SNZ-383, <c>combat.drinkPace</c>): lo dice chi lega il personaggio.</summary>
+    public float DrinkPace { get; set; } = 1f;
+
+    /// <summary>Vero mentre si beve una pozione (SNZ-383): si va più piano, non si attacca, e si vede la fialetta alla bocca.</summary>
+    public bool IsDrinking => Combatant?.Statuses.IsDrinking ?? false;
+
+    /// <summary>
+    /// A che parte dell'andatura si cammina adesso: da KO si striscia (SNZ-203), con lo scudo alzato quella della classe (SNZ-190), bevendo quella del
+    /// bere (SNZ-383), se no tutta.
+    /// </summary>
+    public float PaceShare => IsDown ? CrawlShare : (Combatant?.Guard?.PaceShare ?? 1f) * (Combatant?.Pulses.PaceShare ?? 1f) * (IsDrinking ? DrinkPace : 1f);
 
     /// <summary>Vero mentre dura un'abilità a colpi (SNZ-299, il turbine): si va al suo passo, e non si corre.</summary>
     public bool IsPulsing => Combatant?.Pulses.IsOn ?? false;

@@ -84,6 +84,12 @@ public sealed class CombatStatuses
     /// <summary>Chi lo protegge; <c>null</c> se nessuno.</summary>
     public Guid? ShelteredBy { get; private set; }
 
+    /// <summary>
+    /// I secondi che restano al bere una pozione (SNZ-383, <see cref="Potions"/>): intanto si va più piano e non si attacca, e si vede la fialetta alla
+    /// bocca. Un colpo non lo interrompe; da KO o da morti finisce. 0 se non beve.
+    /// </summary>
+    public double DrinkSeconds { get; private set; }
+
     public bool IsTaunted => TauntSeconds > 0;
 
     public bool IsBurning => BurnSeconds > 0;
@@ -98,8 +104,10 @@ public sealed class CombatStatuses
 
     public bool IsSheltered => ShelterSeconds > 0;
 
+    public bool IsDrinking => DrinkSeconds > 0;
+
     /// <summary>Se ha almeno uno stato.</summary>
-    public bool IsAny => IsTaunted || IsBurning || IsFrozen || IsTempered || IsSlowed || IsChilled || IsSheltered;
+    public bool IsAny => IsTaunted || IsBurning || IsFrozen || IsTempered || IsSlowed || IsChilled || IsSheltered || IsDrinking;
 
     /// <summary>
     /// La parte del passo e del ritmo d'attacco che gli resta: 0 congelato, meno del tutto rallentato o col gelo, se no 1. Vale dove gli stati si
@@ -220,6 +228,27 @@ public sealed class CombatStatuses
         }
     }
 
+    /// <summary>Comincia a bere una pozione, per <paramref name="seconds"/> secondi (SNZ-383): un bere nuovo riparte da capo.</summary>
+    public void Drink(double seconds)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(seconds);
+        if (seconds > 0)
+        {
+            DrinkSeconds = seconds;
+            Version++;
+        }
+    }
+
+    /// <summary>Il bere finisce prima (da KO).</summary>
+    public void EndDrink()
+    {
+        if (IsDrinking)
+        {
+            DrinkSeconds = 0;
+            Version++;
+        }
+    }
+
     /// <summary>La protezione finisce prima (il compagno si allontana, chi protegge attacca, scatta o va KO).</summary>
     public void EndShelter()
     {
@@ -240,7 +269,7 @@ public sealed class CombatStatuses
 
     /// <summary>Gli stati come sono adesso, per chi guarda.</summary>
     public StatusSnapshot Snapshot() =>
-        new(TauntSeconds, BurnSeconds, FrozenSeconds, TemperedSeconds, SlowSeconds, ChillStacks, ChillSeconds, ShelterSeconds, ShelteredBy);
+        new(TauntSeconds, BurnSeconds, FrozenSeconds, TemperedSeconds, SlowSeconds, ChillStacks, ChillSeconds, ShelterSeconds, ShelteredBy, DrinkSeconds);
 
     /// <summary>
     /// Su chi guarda: gli stati come li ha detti chi decide. Da qui scendono col tempo, e la bruciatura non fa danno: i colpi li dice chi decide.
@@ -256,6 +285,7 @@ public sealed class CombatStatuses
         SlowSeconds = Math.Max(0, shown.Slowed);
         (ChillStacks, ChillSeconds) = (Math.Max(0, shown.Chill), Math.Max(0, shown.Chilled));
         (ShelterSeconds, ShelteredBy, _shelterBy, _shelterKeep) = (Math.Max(0, shown.Sheltered), shown.ShelteredBy, null, double.PositiveInfinity);
+        DrinkSeconds = Math.Max(0, shown.Drinking);
         Version++;
     }
 
@@ -294,6 +324,11 @@ public sealed class CombatStatuses
         if (IsTaunted && (TauntSeconds -= deltaSeconds) <= Instant)
         {
             (TauntSeconds, TauntedBy, _tauntBy, changed) = (0, null, null, true);
+        }
+
+        if (IsDrinking && (DrinkSeconds -= deltaSeconds) <= Instant)
+        {
+            (DrinkSeconds, changed) = (0, true);
         }
 
         if (IsSheltered && (ShelterSeconds -= deltaSeconds) <= Instant)
