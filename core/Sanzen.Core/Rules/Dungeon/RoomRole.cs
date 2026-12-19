@@ -30,4 +30,10 @@ public enum RoomRole
 
     /// <summary>La zona segreta, in fondo a una deviazione, mai sul percorso principale.</summary>
     Secret,
+
+    /// <summary>
+    /// La stanza di riposo (SNZ-171, DG-13): una per piano, fuori dal percorso principale, in fondo a un ramo che parte da una stanza del percorso o
+    /// dall'ingresso. Dentro non si combatte, e dal suo punto <c>estrazione</c> si torna in città.
+    /// </summary>
+    Rest,
 }

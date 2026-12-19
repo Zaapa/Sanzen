@@ -6,8 +6,14 @@ using Sanzen.Core.Rules.Dungeon;
 
 namespace Sanzen.Core.Sim;
 
-/// <summary>Un piano nato dal seme: com'è composto, il luogo che ne viene, la forma della sua mappa (SNZ-243) e le zone di ciò che si disegna (SNZ-266).</summary>
-public sealed record BornFloor(FloorLayout Layout, Level Level, FloorChart Chart, FloorSight Sight);
+/// <summary>
+/// Un piano nato dal seme: com'è composto, il luogo che ne viene, la forma della sua mappa (SNZ-243), le zone di ciò che si disegna (SNZ-266) e il
+/// pavimento della stanza di riposo (SNZ-171), in celle dall'angolo del luogo, vuoto se il piano non ne ha.
+/// </summary>
+public sealed record BornFloor(FloorLayout Layout, Level Level, FloorChart Chart, FloorSight Sight)
+{
+    public IReadOnlyList<(int X, int Z)> Rest { get; init; } = [];
+}
 
 /// <summary>
 /// La nascita di un piano del dungeon dal seme (SNZ-170, ARCHITETTURA §7.5 «Il piano nel mondo»), in un punto solo per il gioco e per le
@@ -105,7 +111,10 @@ public sealed class DungeonFloorBirth(Simulation simulation, LevelLibrary levels
             var joins = layout.Links.Select(link => new FloorJoin(link.From, (LevelSide)(int)link.FromExit, link.To, (LevelSide)(int)link.ToExit)).ToList();
             if (FloorAssembly.BuildFloor(place, theme.Surroundings, unchecked((int)((week * SeedMix) + floor)), parts, joins, dressing, levels.Get) is { } assembled)
             {
-                return Result<BornFloor>.Success(new BornFloor(layout, assembled.Level, ChartOf(layout, assembled), assembled.Sight));
+                var rest = layout.Rooms.FirstOrDefault(room => room.Role == RoomRole.Rest) is { } haven
+                    ? assembled.Pieces.FirstOrDefault(piece => piece.From == haven.Index && piece.To is null)?.Cells ?? []
+                    : [];
+                return Result<BornFloor>.Success(new BornFloor(layout, assembled.Level, ChartOf(layout, assembled), assembled.Sight) { Rest = rest });
             }
         }
 

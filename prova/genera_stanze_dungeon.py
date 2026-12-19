@@ -1047,7 +1047,7 @@ def gruppo(tema, base_seme):
             voce['apart'] = ['entrance']
             voce['neighbors'] = [v for v in VICINI if v != 'entrance']
         if ruolo == 'room':
-            voce['neighbors'] = VICINI + ['secret']
+            voce['neighbors'] = VICINI + ['secret', 'rest']   # SNZ-171: la stanza di riposo parte da una stanza del percorso
         voci.append(voce)
     if tema == 'roccia_viva':
         # SNZ-172: le stanze di riposo del primo tema, coi loro arredi e i punti con nome (genera_stanze_riposo.py).

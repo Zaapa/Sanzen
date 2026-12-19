@@ -13,11 +13,19 @@ namespace Sanzen.Core.Rules.Combat;
 /// </summary>
 public static class Damage
 {
-    /// <summary>Se un colpo di <paramref name="attacker"/> può ferire <paramref name="target"/>: solo una parte diversa (niente fuoco amico), e un oggetto solo un giocatore.</summary>
+    /// <summary>
+    /// Se un colpo di <paramref name="attacker"/> può ferire <paramref name="target"/>: solo una parte diversa (niente fuoco amico), e un oggetto solo un
+    /// giocatore; e nessuno dei due al riparo nella stanza di riposo (SNZ-171, <see cref="Combatant.IsSheltered"/>).
+    /// </summary>
     public static bool CanHurt(Combatant attacker, Combatant target)
     {
         ArgumentNullException.ThrowIfNull(attacker);
         ArgumentNullException.ThrowIfNull(target);
+        if (attacker.IsSheltered || target.IsSheltered)
+        {
+            return false;
+        }
+
         return target.Team == CombatTeam.Objects ? attacker.Team == CombatTeam.Players : attacker.Team != target.Team;
     }
 
@@ -63,7 +71,7 @@ public static class Damage
         ArgumentNullException.ThrowIfNull(attacker);
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(publish);
-        if (target.Health.IsDead || target.ProtectedSeconds > 0)
+        if (target.Health.IsDead || target.ProtectedSeconds > 0 || target.IsSheltered)
         {
             return 0;
         }
@@ -80,7 +88,8 @@ public static class Damage
     /// <summary>Il colpo arriva davvero, adesso.</summary>
     internal static int Settle(Combatant attacker, Combatant target, int amount, Action<IDomainEvent> publish)
     {
-        if (target.Health.IsDead)
+        // Un colpo partito prima che entrasse nella stanza di riposo (SNZ-171) non lo raggiunge più.
+        if (target.Health.IsDead || target.IsSheltered)
         {
             return 0;
         }
@@ -143,7 +152,7 @@ public static class Damage
         ArgumentNullException.ThrowIfNull(attacker);
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(publish);
-        if (target.Health.IsDead || target.ProtectedSeconds > 0 || (target.Health.IsDown && target.SparedWhenDown && attacker.Team == CombatTeam.Enemies))
+        if (target.Health.IsDead || target.ProtectedSeconds > 0 || target.IsSheltered || (target.Health.IsDown && target.SparedWhenDown && attacker.Team == CombatTeam.Enemies))
         {
             return 0;
         }
@@ -185,7 +194,7 @@ public static class Damage
         ArgumentNullException.ThrowIfNull(attacker);
         ArgumentNullException.ThrowIfNull(guardian);
         ArgumentNullException.ThrowIfNull(publish);
-        if (guardian.Health.IsDead || guardian.ProtectedSeconds > 0)
+        if (guardian.Health.IsDead || guardian.ProtectedSeconds > 0 || guardian.IsSheltered)
         {
             return 0;
         }

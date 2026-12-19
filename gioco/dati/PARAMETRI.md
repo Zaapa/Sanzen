@@ -20,6 +20,9 @@ percorso (`sezione.campo`).
 | `time.morningHour` | Ora del mattino: ci comincia una partita nuova, e ci si sveglia dopo aver dormito | ora del giorno | intero da 0 a 23 | 7 | SNZ-23 |
 | `dungeon.resetGameMinutes` | Timer di reset del dungeon, da quando l'ultimo giocatore ne esce | minuti di gioco | intero > 0 | 720 | T-041 (stato e reset) |
 | `dungeon.returnProtectionSeconds` | Per quanto tempo chi rientra in partita dentro un dungeon non subisce danni, da quando ricompare (D-42) | secondi | numero > 0 | 3.0 | T-011 (entrare e uscire); si vedrà coi dungeon (T-041) |
+| `dungeon.rest.healthSharePerSecond` | Quanta vita torna ogni secondo a chi sta nella stanza di riposo, in parte della vita massima (0.05 = il 5%) | parte al secondo | numero > 0, al più 1 | 0.05 | SNZ-171 (DG-13, la stanza di riposo) |
+| `dungeon.rest.cooldownRate` | Quante volte più in fretta scorrono le ricariche delle abilità nella stanza di riposo | volte | numero ≥ 1 | 3.0 | SNZ-171 |
+| `dungeon.rest.confirmSeconds` | Per quanto, dopo il primo uso del punto d'estrazione, il secondo uso conferma l'estrazione | secondi | numero > 0 | 3.0 | SNZ-171 |
 | `player.maxHealth` | Vita massima di base del personaggio del giocatore | punti vita | intero > 0 | 100 | i personaggi (oggi il log di avvio, vedi sotto) |
 | `player.damage` | Danno di base di un colpo del personaggio, prima di classe, livello ed equipaggiamento | punti danno | intero > 0 | 5 | T-018 (combattimento) |
 | `combat.remoteReachTolerance` | Di quanto è più lunga la portata della mischia di chi non ospita, che vede i nemici in ritardo (`docs/ARCHITETTURA.md` §6.1). Provvisorio | metri | numero ≥ 0 | 0.5 | SNZ-92 (combattimento in rete) |

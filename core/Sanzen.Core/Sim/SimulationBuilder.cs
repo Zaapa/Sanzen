@@ -2,6 +2,7 @@ using Sanzen.Core.Data.Definitions.Effects;
 using Sanzen.Core.Data.Registries;
 using Sanzen.Core.Events;
 using Sanzen.Core.Rules.Ai;
+using Sanzen.Core.Rules.Combat;
 using Sanzen.Core.Rules.Combat.Effects;
 using Sanzen.Core.Rules.Dungeon;
 
@@ -85,6 +86,12 @@ public sealed class SimulationBuilder(ContentDb content)
 
         // T-018: le ricariche e gli effetti a tempo di chi combatte.
         builder.AddSystem(new CombatSystem(state.Combat));
+
+        // SNZ-171: nella stanza di riposo non si colpisce, e si recuperano vita e ricariche.
+        if (content.HasParameters)
+        {
+            builder.AddSystem(new RestSystem(state.Combat, state.Shelters, new RestRecovery(content.Parameters.Dungeon.Rest)));
+        }
 
         // SNZ-203: chi va KO aspetta un compagno per il tempo del parametro; chi muore non è più KO, e chi è colpito smette di rianimare.
         // Prima della morte: chi muore allo scadere del KO, in questo stesso passo comincia ad aspettare di rinascere.

@@ -78,7 +78,8 @@ public class RealRoomGroupsTests
         Assert.True(first.IsSuccess, string.Join('\n', first.Errors));
         Assert.True(sixth.IsSuccess, string.Join('\n', sixth.Errors));
         Assert.All(first.Value.Rooms, room => Assert.Equal("roccia_viva", room.Group));
-        Assert.All(sixth.Value.Rooms, room => Assert.Equal("cera", room.Group));
+        // SNZ-171: la stanza di riposo del piano 6 viene da roccia viva, finché cera non ha le sue.
+        Assert.All(sixth.Value.Rooms.Where(room => room.Role != RoomRole.Rest), room => Assert.Equal("cera", room.Group));
         Assert.Equal("rv_ingresso", first.Value.Rooms[0].Piece);
         Assert.Equal("cr_ingresso", sixth.Value.Rooms[0].Piece);
         Assert.Equal("rv_discesa", first.Value.Rooms[first.Value.Goal].Piece);

@@ -366,7 +366,7 @@ public partial class Enemy : CharacterBody3D, IShownGestures, IShownMark
             (_attackClock, _attack) = (-1, null);
             _pushLeft -= delta;
             Velocity = _pushVelocity with { Y = IsOnFloor() ? 0f : Velocity.Y - (Gravity * seconds) };
-            MoveAndSlide();
+            SlideOutsideShelter(seconds);
             return;
         }
 
@@ -384,7 +384,7 @@ public partial class Enemy : CharacterBody3D, IShownGestures, IShownMark
             {
                 Turn(facing, seconds);
                 Velocity = along with { Y = IsOnFloor() ? 0f : Velocity.Y - (Gravity * seconds) };
-                MoveAndSlide();
+                SlideOutsideShelter(seconds);
                 return;
             }
         }
@@ -394,7 +394,7 @@ public partial class Enemy : CharacterBody3D, IShownGestures, IShownMark
             // Barcolla (SNZ-190), o è congelato (SNZ-298): l'attacco è finito, e sta dov'è.
             (_attackClock, _attack) = (-1, null);
             Velocity = Vector3.Zero with { Y = IsOnFloor() ? 0f : Velocity.Y - (Gravity * seconds) };
-            MoveAndSlide();
+            SlideOutsideShelter(seconds);
             return;
         }
 
@@ -427,6 +427,18 @@ public partial class Enemy : CharacterBody3D, IShownGestures, IShownMark
 
         Turn(face, seconds);
         Velocity = velocity with { Y = IsOnFloor() ? 0f : Velocity.Y - (Gravity * seconds) };
+        SlideOutsideShelter(seconds);
+    }
+
+    // Il passo, ma non dentro una stanza di riposo (SNZ-171): il nemico si ferma alla soglia, e cade o sale come prima.
+    private void SlideOutsideShelter(float seconds)
+    {
+        var to = GlobalPosition + ((Velocity with { Y = 0f }) * seconds);
+        if (_simulation.State.Shelters.Blocks(Combatant.LocationId, ToCore(GlobalPosition), ToCore(to)))
+        {
+            Velocity = Vector3.Zero with { Y = Velocity.Y };
+        }
+
         MoveAndSlide();
     }
 

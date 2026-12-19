@@ -18,6 +18,11 @@
       "lootChance": 0.3,
       "breakableChance": 0.5,
       "themeBlend": [0, 0, 10, 20]
+    },
+    "rest": {
+      "healthSharePerSecond": 0.05,
+      "cooldownRate": 3.0,
+      "confirmSeconds": 3.0
     }
   },
   "player": {

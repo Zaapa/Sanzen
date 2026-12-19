@@ -70,6 +70,7 @@ internal static class ParametersReader
             RequirePositive(parameters.Dungeon.ResetGameMinutes, Path(nameof(GameParameters.Dungeon), nameof(DungeonParameters.ResetGameMinutes)), Report);
             RequirePositive(parameters.Dungeon.ReturnProtectionSeconds, Path(nameof(GameParameters.Dungeon), nameof(DungeonParameters.ReturnProtectionSeconds)), Report);
             CheckFloor(parameters.Dungeon.Floor, Report);
+            CheckRest(parameters.Dungeon.Rest, Report);
             RequirePositive(parameters.Player.MaxHealth, Path(nameof(GameParameters.Player), nameof(PlayerParameters.MaxHealth)), Report);
             RequirePositive(parameters.Player.Damage, Path(nameof(GameParameters.Player), nameof(PlayerParameters.Damage)), Report);
             if (!(parameters.Combat.RemoteReachTolerance >= 0 && double.IsFinite(parameters.Combat.RemoteReachTolerance)))
@@ -837,6 +838,23 @@ internal static class ParametersReader
     }
 
     /// <summary>SNZ-39: i conteggi del piano coerenti fra loro, le probabilità fra 0 e 1; SNZ-186: le percentuali fra 0 e 100.</summary>
+    // SNZ-171: la stanza di riposo.
+    private static void CheckRest(DungeonRestParameters rest, Action<string, string, string> report)
+    {
+        void Require(bool isValid, double value, string name, string range)
+        {
+            if (!isValid)
+            {
+                report(Path(nameof(GameParameters.Dungeon), nameof(DungeonParameters.Rest), name), ContentErrorCodes.OutOfRange,
+                    $"{value.ToString(CultureInfo.InvariantCulture)} ∉ {range}");
+            }
+        }
+
+        Require(rest.HealthSharePerSecond is > 0 and <= 1, rest.HealthSharePerSecond, nameof(DungeonRestParameters.HealthSharePerSecond), "(0, 1]");
+        Require(rest.CooldownRate >= 1 && double.IsFinite(rest.CooldownRate), rest.CooldownRate, nameof(DungeonRestParameters.CooldownRate), "[1, ∞)");
+        Require(rest.ConfirmSeconds > 0 && double.IsFinite(rest.ConfirmSeconds), rest.ConfirmSeconds, nameof(DungeonRestParameters.ConfirmSeconds), "(0, ∞)");
+    }
+
     private static void CheckFloor(DungeonFloorParameters floor, Action<string, string, string> report)
     {
         string Field(string name) => Path(nameof(GameParameters.Dungeon), nameof(DungeonParameters.Floor), name);
