@@ -350,8 +350,8 @@ public sealed class ItemRules(Registry<ItemId, ItemDef> items, InventoryParamete
     /// <summary>
     /// L'equipaggiamento di base della classe della run (SNZ-350, D-97, la persona il 18/12/2026: «arma e armatura di base»). Prima ciò che
     /// <paramref name="characterClass"/> non porta (un pezzo i cui <c>classTags</c> non sono della classe) torna in <paramref name="inventory"/>, con la
-    /// sua identità; poi, se non c'è un'arma, si indossano l'arma di base della classe e, se il suo posto è vuoto, la sua armatura di base, nuove e
-    /// Comuni. Chi ha già un'arma adatta tiene tutto. L'esito dice quanti pezzi si sono dati; se ciò che torna nell'inventario non c'entra
+    /// sua identità; poi, se non c'è un'arma, si indossano l'arma di base della classe e, se il suo posto è vuoto, la sua armatura di base: quelle
+    /// dello zaino se ci sono (SNZ-412), se no nuove e Comuni. Chi ha già un'arma adatta tiene tutto. L'esito dice quanti pezzi si sono dati; se ciò che torna nell'inventario non c'entra
     /// l'esito è <see cref="InventoryErrorCodes.InventoryFull"/> e niente cambia.
     /// </summary>
     public Result<int> GiveClassKit(IItemContainer inventory, CharacterEquipment equipment, ClassDef characterClass)
@@ -387,15 +387,30 @@ public sealed class ItemRules(Registry<ItemId, ItemDef> items, InventoryParamete
             return Result<int>.Success(0);
         }
 
-        equipment.Set(EquipmentSlot.Weapon, new ItemPile(_newInstanceId(), weapon, 1));
+        WearBasePiece(inventory, equipment, characterClass, EquipmentSlot.Weapon, weapon);
         var given = 1;
         if (characterClass.BaseArmor is { } armor && SlotOf(_items.Get(armor)) is { } armorSlot && equipment[armorSlot] is null)
         {
-            equipment.Set(armorSlot, new ItemPile(_newInstanceId(), armor, 1));
+            WearBasePiece(inventory, equipment, characterClass, armorSlot, armor);
             given++;
         }
 
         return Result<int>.Success(given);
+    }
+
+    // SNZ-412: il pezzo di base nel suo posto vuoto. Se è già nello zaino si indossa quello, con la sua identità; uno nuovo, Comune, nasce
+    // solo se il personaggio non lo possiede: così uscire e rientrare o cambiare classe non moltiplica il kit.
+    private void WearBasePiece(IItemContainer inventory, CharacterEquipment equipment, ClassDef characterClass, EquipmentSlot slot, ItemId piece)
+    {
+        for (var index = 0; index < inventory.Slots.Count; index++)
+        {
+            if (inventory.Slots[index]?.ItemId == piece && Equip(inventory, index, equipment, characterClass, slot).IsSuccess)
+            {
+                return;
+            }
+        }
+
+        equipment.Set(slot, new ItemPile(_newInstanceId(), piece, 1));
     }
 
     // Se la classe porta il pezzo: senza classTags lo porta ognuno.
