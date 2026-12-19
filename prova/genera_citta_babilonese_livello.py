@@ -681,7 +681,7 @@ def verde_che_ricade(cime, fuori):
                 pezzo = ('bab_cascata_verde', 'bab_ricadente_fiori', 'bab_ricadente', 'bab_cascata_verde')[k % 4]
                 r.append(f'{pezzo} {x + 0.5:g} {q} {z1 + 0.5:g} 180')
                 k += 1
-    r.append('// I giardini sui tetti di taverna e alchimista: il prato, le piante alte, i fiori; il verde che ricade dal fronte.')
+    r.append('// I giardini sui tetti di taverna e alchimista: le piante alte e i fiori sul tetto (senza prato: niente gradino di 1/16); il verde che ricade dal fronte.')
     for nome, x0, z0, giro, q in EDIFICI:
         if q != 19:
             continue
@@ -689,12 +689,11 @@ def verde_che_ricade(cime, fuori):
         tetto = q + 6
         for x in range(x0 + 1, x0 + w - 1):
             for z in range(z0 + 1, z0 + d - 2):
-                r.append(f'bab_prato {x + 0.5:g} {tetto - 0.9375:g} {z + 0.5:g} 0')  # sopra il tetto, 1/16 di metro più su
                 kk = caso(x, z, 7)
                 if kk % 11 == 0:
-                    r.append(f'{ALTE[kk % 4]} {x + 0.5:g} {tetto + 0.0625:g} {z + 0.5:g} {kk % 360}')
+                    r.append(f'{ALTE[kk % 4]} {x + 0.5:g} {tetto:g} {z + 0.5:g} {kk % 360}')
                 elif kk % 3 == 0:
-                    r.append(f'{FIORI[kk % 7]} {x + 0.5:g} {tetto + 0.0625:g} {z + 0.5:g} {kk % 360}')
+                    r.append(f'{FIORI[kk % 7]} {x + 0.5:g} {tetto:g} {z + 0.5:g} {kk % 360}')
         for x in range(x0, x0 + w, 2):
             r.append(f'{("bab_ricadente_fiori", "bab_cascata_verde")[x // 2 % 2]} {x + 0.5:g} {tetto:g} {z0 + d - 0.5:g} 180')
     return r
