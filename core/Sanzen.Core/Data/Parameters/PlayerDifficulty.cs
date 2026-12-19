@@ -15,6 +15,18 @@ public sealed record PlayerDifficulty(IReadOnlyList<PlayerRow> PerPlayers, IRead
     /// <summary>Il nome del file in <c>gioco/dati</c>.</summary>
     public const string FileName = "difficolta_giocatori.json";
 
+    /// <summary>
+    /// Il tetto dei due moltiplicatori di una riga: dieci volte la vita o il numero di un giocatore solo è già oltre ogni bilanciamento
+    /// sensato, e tiene i conti lontani dall'infinito e dalla saturazione degli interi.
+    /// </summary>
+    public const double MostMultiplier = 10;
+
+    /// <summary>Il tetto di <c>enemiesPerPoint</c>: più di 20 nemici in cerchio attorno a un punto non stanno in una stanza.</summary>
+    public const int MostEnemiesPerPoint = 20;
+
+    /// <summary>Il tetto di <c>spreadMeters</c>: oltre 10 m i nemici di un punto escono dalla stanza.</summary>
+    public const double MostSpreadMeters = 10;
+
     /// <summary>Nessun adattamento: una riga sola, a 1, e nessuna fascia. È ciò che vale senza il file (le prove che non lo scrivono).</summary>
     public static PlayerDifficulty Neutral { get; } = new([new PlayerRow(1, 1, 1)], [], 0);
 }

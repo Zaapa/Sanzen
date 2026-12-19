@@ -126,6 +126,16 @@ public sealed class PlayerScalingTests
     [InlineData("{ \"perPlayers\": [ { \"players\": 1, \"healthMultiplier\": 1, \"enemyCountMultiplier\": 1 } ], \"density\": [], \"spreadMeters\": -1 }", "spreadMeters")]
     [InlineData("{ \"perPlayers\": [ { \"players\": 1, \"healthMultiplier\": 1, \"enemyCountMultiplier\": 1 } ], \"density\": [], \"spreadMeters\": 1, \"note\": \"x\" }", "note")]
     [InlineData("{ \"perPlayers\": [ { \"players\": 1, \"healthMultiplier\": 1, \"enemyCountMultiplier\": 1 } ], \"density\": [] }", "spreadMeters")]
+    [InlineData("{ \"perPlayers\": [null], \"density\": [], \"spreadMeters\": 1 }", "perPlayers[0]")]
+    [InlineData("{ \"perPlayers\": [ { \"players\": 1, \"healthMultiplier\": 1, \"enemyCountMultiplier\": 1 } ], \"density\": [null], \"spreadMeters\": 1 }", "density[0]")]
+    [InlineData("{ \"perPlayers\": [ { \"players\": 1, \"healthMultiplier\": 1e999, \"enemyCountMultiplier\": 1 } ], \"density\": [], \"spreadMeters\": 1 }", "perPlayers[0].healthMultiplier")]
+    [InlineData("{ \"perPlayers\": [ { \"players\": 1, \"healthMultiplier\": 1, \"enemyCountMultiplier\": 1e999 } ], \"density\": [], \"spreadMeters\": 1 }", "perPlayers[0].enemyCountMultiplier")]
+    [InlineData("{ \"perPlayers\": [ { \"players\": 1, \"healthMultiplier\": 1, \"enemyCountMultiplier\": 1e300 } ], \"density\": [], \"spreadMeters\": 1 }", "perPlayers[0].enemyCountMultiplier")]
+    [InlineData("{ \"perPlayers\": [ { \"players\": 1, \"healthMultiplier\": 1e300, \"enemyCountMultiplier\": 1 } ], \"density\": [], \"spreadMeters\": 1 }", "perPlayers[0].healthMultiplier")]
+    [InlineData("{ \"perPlayers\": [ { \"players\": 1, \"healthMultiplier\": 1, \"enemyCountMultiplier\": 1 } ], \"density\": [], \"spreadMeters\": 1e999 }", "spreadMeters")]
+    [InlineData("{ \"perPlayers\": [ { \"players\": 1, \"healthMultiplier\": 1, \"enemyCountMultiplier\": 1 } ], \"density\": [ { \"floors\": [1, 2], \"enemiesPerPoint\": [1, 2], \"enemyChance\": 1e999 } ], \"spreadMeters\": 1 }", "density[0].enemyChance")]
+    [InlineData("{ \"perPlayers\": [ { \"players\": 1, \"healthMultiplier\": 1, \"enemyCountMultiplier\": 1 } ], \"density\": [ { \"floors\": [1, 2], \"enemiesPerPoint\": [1, 2147483647], \"enemyChance\": 0.5 } ], \"spreadMeters\": 1 }", "density[0].enemiesPerPoint")]
+    [InlineData("{ \"perPlayers\": [ { \"players\": 1, \"healthMultiplier\": 1, \"enemyCountMultiplier\": 1 } ], \"density\": [ { \"floors\": null, \"enemiesPerPoint\": [1, 2], \"enemyChance\": 0.5 } ], \"spreadMeters\": 1 }", "density[0].floors")]
     public void AWrongFile_StopsTheStart_NamingTheField(string text, string field)
     {
         using var data = new TestDataDirectory().WriteEmptyFiles(ContentCatalog.Standard).Write(PlayerDifficulty.FileName, text);

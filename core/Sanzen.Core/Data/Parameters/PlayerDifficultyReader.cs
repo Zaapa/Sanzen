@@ -68,30 +68,45 @@ public static class PlayerDifficultyReader
             {
                 var row = table.PerPlayers[index];
                 var field = $"perPlayers[{index.ToString(CultureInfo.InvariantCulture)}]";
+                if (row is null)
+                {
+                    Report(field, ContentErrorCodes.InvalidValue, "null");
+                    continue;
+                }
 
                 // Le righe vanno da 1 senza buchi, così ogni numero di giocatori ha la sua.
                 Require(row.Players == index + 1, $"{field}.players", $"{Text(row.Players)} ≠ {Text(index + 1)}: le righe vanno da 1, una per numero di giocatori");
-                Require(row.HealthMultiplier >= 1, $"{field}.healthMultiplier", $"{Text(row.HealthMultiplier)} ∉ [1, ∞)");
-                Require(row.EnemyCountMultiplier >= 1, $"{field}.enemyCountMultiplier", $"{Text(row.EnemyCountMultiplier)} ∉ [1, ∞)");
+                Require(row.HealthMultiplier is >= 1 and <= PlayerDifficulty.MostMultiplier, $"{field}.healthMultiplier", $"{Text(row.HealthMultiplier)} ∉ [1, {Text(PlayerDifficulty.MostMultiplier)}]");
+                Require(row.EnemyCountMultiplier is >= 1 and <= PlayerDifficulty.MostMultiplier, $"{field}.enemyCountMultiplier", $"{Text(row.EnemyCountMultiplier)} ∉ [1, {Text(PlayerDifficulty.MostMultiplier)}]");
             }
 
             for (var index = 0; index < table.Density.Count; index++)
             {
                 var band = table.Density[index];
                 var field = $"density[{index.ToString(CultureInfo.InvariantCulture)}]";
+                if (band?.Floors is null || band.EnemiesPerPoint is null)
+                {
+                    Report(band is null ? field : $"{field}.{(band.Floors is null ? "floors" : "enemiesPerPoint")}", ContentErrorCodes.InvalidValue, "null");
+                    continue;
+                }
                 Require(band.Floors.Count == 2 && band.From >= 1 && band.To >= band.From && band.To <= BiomeDef.MostFloors, $"{field}.floors",
                     $"[da, a] con 1 ≤ da ≤ a ≤ {Text(BiomeDef.MostFloors)}");
-                Require(band.EnemiesPerPoint.Count == 2 && band.Fewest >= 1 && band.Most >= band.Fewest, $"{field}.enemiesPerPoint", "[min, max] con 1 ≤ min ≤ max");
+                Require(band.EnemiesPerPoint.Count == 2 && band.Fewest >= 1 && band.Most >= band.Fewest && band.Most <= PlayerDifficulty.MostEnemiesPerPoint,
+                    $"{field}.enemiesPerPoint", $"[min, max] con 1 ≤ min ≤ max ≤ {Text(PlayerDifficulty.MostEnemiesPerPoint)}");
                 Require(band.EnemyChance is >= 0 and <= 1, $"{field}.enemyChance", $"{Text(band.EnemyChance)} ∉ [0, 1]");
                 for (var other = 0; other < index; other++)
                 {
-                    var earlier = table.Density[other];
+                    if (table.Density[other] is not { Floors: not null } earlier)
+                    {
+                        continue;
+                    }
+
                     Require(band.To < earlier.From || band.From > earlier.To, $"{field}.floors",
                         $"i piani [{Text(band.From)}, {Text(band.To)}] stanno anche in density[{Text(other)}]");
                 }
             }
 
-            Require(table.SpreadMeters >= 0, "spreadMeters", $"{Text(table.SpreadMeters)} ∉ [0, ∞)");
+            Require(table.SpreadMeters is >= 0 and <= PlayerDifficulty.MostSpreadMeters, "spreadMeters", $"{Text(table.SpreadMeters)} ∉ [0, {Text(PlayerDifficulty.MostSpreadMeters)}]");
         }
     }
 

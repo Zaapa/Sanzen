@@ -229,7 +229,7 @@ public partial class Enemy : CharacterBody3D, IShownGestures, IShownMark
         var parts = (detail ?? string.Empty).Split(Separator);
         var healthMultiplier = 1.0;
         if (parts.Length is < 3 or > 4 || !Guid.TryParse(parts[2], out var id)
-            || (parts.Length == 4 && (!double.TryParse(parts[3], NumberStyles.Float, CultureInfo.InvariantCulture, out healthMultiplier) || !(healthMultiplier > 0)))
+            || (parts.Length == 4 && (!double.TryParse(parts[3], NumberStyles.Float, CultureInfo.InvariantCulture, out healthMultiplier) || !double.IsFinite(healthMultiplier) || healthMultiplier <= 0))
             || !simulation.Content.Species.TryGet(new SpeciesId(parts[0]), out var species) || species.StageOf(new StageId(parts[1])) is not { } stage
             || !simulation.Strategies.TryGet<IEnemyBrain>(stage.Brain, out var brain))
         {
