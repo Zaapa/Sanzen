@@ -709,7 +709,7 @@
 					"texture": 0,
 					"uv": [
 						164,
-						76,
+						70,
 						166,
 						112
 					]
@@ -718,16 +718,16 @@
 					"texture": 0,
 					"uv": [
 						151,
-						73,
+						68,
 						153,
-						109
+						110
 					]
 				},
 				"south": {
 					"texture": 0,
 					"uv": [
 						190,
-						75,
+						69,
 						192,
 						111
 					]
@@ -745,8 +745,94 @@
 					"texture": 0,
 					"uv": [
 						176,
-						75,
+						69,
 						178,
+						111
+					]
+				}
+			},
+			"from": [
+				-7,
+				0,
+				6
+			],
+			"locked": false,
+			"name": "palo_ovest_dietro",
+			"origin": [
+				-6.0,
+				21.0,
+				7.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				-5,
+				42,
+				8
+			],
+			"type": "cube",
+			"uuid": "de2c434f-cd12-586a-bd18-6c4d79c0f11f"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						136,
+						67,
+						138,
+						103
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						151,
+						69,
+						153,
+						105
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						132,
+						67,
+						134,
+						103
+					]
+				},
+				"up": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						158,
+						75,
+						160,
 						111
 					]
 				}
@@ -861,6 +947,92 @@
 			],
 			"type": "cube",
 			"uuid": "4063bdfa-50b1-56ee-842a-566206292581"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						188,
+						66,
+						190,
+						108
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						160,
+						69,
+						162,
+						111
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						187,
+						66,
+						189,
+						108
+					]
+				},
+				"up": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						183,
+						68,
+						185,
+						110
+					]
+				}
+			},
+			"from": [
+				37,
+				0,
+				6
+			],
+			"locked": false,
+			"name": "palo_est_dietro",
+			"origin": [
+				38.0,
+				21.0,
+				7.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				39,
+				42,
+				8
+			],
+			"type": "cube",
+			"uuid": "52ff0ccc-9fba-5196-9c4b-c7bee663e633"
 		}
 	],
 	"groups": [
@@ -901,8 +1073,10 @@
 				"b2a480e9-efd9-5030-81b8-f5354a5da503",
 				"9deb5f73-5e87-5250-8cc2-b4f5c3e0971e",
 				"6a63b484-fe3d-53f8-a4de-5565b23f57de",
+				"de2c434f-cd12-586a-bd18-6c4d79c0f11f",
 				"3659d1d0-4dca-51e3-9878-4da0d632cb7e",
-				"4063bdfa-50b1-56ee-842a-566206292581"
+				"4063bdfa-50b1-56ee-842a-566206292581",
+				"52ff0ccc-9fba-5196-9c4b-c7bee663e633"
 			],
 			"uuid": "540164ba-872a-57a2-ab43-3c49ec846038"
 		}

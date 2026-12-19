@@ -1048,8 +1048,8 @@ def ponte():
 
 def tenda_bottega(nome, toppa):
     """La tenda di una bottega, il muro a +Z: 3 celle di larghezza, sporge 2 m. Il telo scende a gradini da 2,75 m contro il
-    muro a 2,25 m davanti, con la balza; due pali di legno davanti, il listello contro il muro. Origine nella prima cella.
-    Ferma solo coi pali, e mai la camera."""
+    muro a 2,25 m davanti, con la balza; due pali di legno davanti e due dietro, sotto il listello, perché nel mercato sta
+    anche da sola, senza muro (SNZ-396). Origine nella prima cella. Ferma solo coi pali, e mai la camera."""
     m = Pezzo(nome)
     m.sc('listello', -8, 44, 6, 48, 2, 2, 'legno')
     for i in range(4):
@@ -1059,8 +1059,9 @@ def tenda_bottega(nome, toppa):
     for lato, x in (('ovest', -7), ('est', 37)):
         m.sc(f'palo_{lato}', x, 0, -23, 2, 36, 2, 'legno')
         m.sc(f'pomo_{lato}', x - 0.5, 36, -23.5, 3, 2, 3, 'oro')
+        m.sc(f'palo_{lato}_dietro', x, 0, 6, 2, 42, 2, 'legno')
     m.pulisci(fondo=0)
-    m.ferma = [(-7, 0, -23, -5, 36, -21), (37, 0, -23, 39, 36, -21)]
+    m.ferma = [(-7, 0, -23, -5, 36, -21), (37, 0, -23, 39, 36, -21), (-7, 0, 6, -5, 42, 8), (37, 0, 6, 39, 42, 8)]
     return m
 
 
