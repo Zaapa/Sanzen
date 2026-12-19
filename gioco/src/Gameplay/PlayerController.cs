@@ -370,6 +370,7 @@ public partial class PlayerController : CharacterBody3D
 
         camera.HoldsMap = _map.IsOpen;
         Animator.IsHoldingMap = _map.IsOpen;
+        Animator.IsDrinking = Combat.IsDrinking; // SNZ-383: la fialetta alla bocca
         if (WorkPose is { } work)
         {
             (GlobalPosition, Rotation, Velocity) = (work.At, new Vector3(0f, work.Yaw, 0f), Vector3.Zero);

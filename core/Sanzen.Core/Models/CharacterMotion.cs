@@ -77,6 +77,12 @@ public sealed class CharacterMotion
     /// <summary>La boccetta piena davanti agli occhi, la sinistra mette il tappo.</summary>
     public const string AlchCork = "alch_cork";
 
+    /// <summary>
+    /// Il bere una pozione (SNZ-383, in <c>base_laboratorio.bbmodel</c>): la destra porta la fialetta alla bocca e la testa va indietro, poi torna giù.
+    /// Si fa come un gesto del lavoro a mano (<see cref="PlayForge"/>): busto e braccia, mentre le gambe camminano.
+    /// </summary>
+    public const string PotionDrink = "potion_drink";
+
     public const string Guard = "guard";
     public const string JabLeft = "jab_left";
     public const string JabRight = "jab_right";
