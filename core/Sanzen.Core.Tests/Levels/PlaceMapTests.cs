@@ -99,7 +99,7 @@ public class PlaceMapTests
     public void TheWayBackFromTheDungeon_IsInFrontOfTheTownPortal_OnTheFloor()
     {
         var plan = Library.PlanOf("citta");
-        var portal = Assert.Single(plan.Markers, marker => marker.Kind == LevelMarkerKind.Portal);
+        var portal = plan.Markers.First(marker => marker.Kind == LevelMarkerKind.Portal); // l'arrivo, davanti all'arco; il secondo è all'altare coi cuscini (SNZ-416)
 
         var altar = Map.AltarOf("citta");
 

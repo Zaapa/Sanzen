@@ -114,7 +114,7 @@ public class PlaceUseTests
     {
         var town = LevelLibrary.Load(GameFiles, LevelSample.Content).Value.PlanOf("citta");
 
-        var portal = Assert.Single(town.Markers, marker => marker.Kind == LevelMarkerKind.Portal);
+        var portal = town.Markers.First(marker => marker.Kind == LevelMarkerKind.Portal); // davanti all'arco; il secondo è all'altare coi cuscini (SNZ-416)
         Assert.Contains(town.Pieces, placed => placed.Piece.Id.Value == "portale" && MathF.Abs(placed.X - portal.X) <= 2f && placed.Z < portal.Z);
         Assert.True(PlaceUse.Offers(town.Level.Kind, LevelMarkerKind.Portal));
         Assert.DoesNotContain(town.Boxes, box => (box.Walk || box.Camera) && box.X1 > 34f && box.X0 < 38f && box.Z1 > 80f && box.Z0 < 84f && box.Y1 > Market + 0.05f);

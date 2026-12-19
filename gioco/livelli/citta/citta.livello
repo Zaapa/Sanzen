@@ -5498,4 +5498,5 @@ marcatori
 uscita ovest 0 1 104  // la galleria nello sperone ovest, in fondo valle: il passaggio verso il campo base
 inizio 79 1 107  // in fondo valle, verso il molo
 portale 60 28 31  // davanti al portale del dungeon, in fondo all'altare
+portale 44 28 34  // davanti all'altare coi cuscini: anche da qui si sceglie la classe e si entra (SNZ-416)
 // lo spazio dell'orologio (SNZ-135): x 34-38, z 80-84, sul mercato; qui non va niente

@@ -6,9 +6,11 @@ using Godot;
 using Sanzen.Boot;
 using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Data.Localization;
+using Sanzen.Core.Levels;
 using Sanzen.Core.Rules.Characters;
 using Sanzen.Core.Rules.Dungeon;
 using Sanzen.Core.Save;
+using Sanzen.Gameplay.Interactions;
 using Sanzen.UI;
 using Sanzen.World;
 
@@ -103,6 +105,104 @@ public static class RunClassCheck
             }
 
             screen.Close();
+        }
+        finally
+        {
+            Stop(host, main);
+        }
+
+        failures.AddRange(await FromTheTownAltar(host, mainScene, content, memberId, start));
+        return failures;
+    }
+
+    /// <summary>
+    /// SNZ-416: una partita nuova da soli, come la crea la persona (dal campo base, dove nasce il personaggio): in città, davanti al portale
+    /// dell'altare, l'invito «Entra nel dungeon» è quello scelto; col tasto dell'interazione si apre la scelta della classe, e confermata si entra nel
+    /// piano 1.
+    /// </summary>
+    private static async Task<List<string>> FromTheTownAltar(Node host, PackedScene mainScene, Sanzen.Core.Data.Registries.ContentDb content, Guid memberId, ClassDef start)
+    {
+        const string tag = "classe della run, dal portale della città";
+        var failures = new List<string>();
+        // Come la build della persona: coi comandi di prova.
+        var main = mainScene.Instantiate<Main>();
+        main.DebugCommandsOverride = true;
+        host.AddChild(main);
+        await Frames(host, 1);
+        var store = new CampaignStore(SaveLocation.OpenStorage(), content);
+        var campaignId = Guid.NewGuid();
+        var campaign = CharacterCreation.Add(
+            store.Create(campaignId, CampaignName, "test", DateTimeOffset.Now).Value,
+            content,
+            new NewCharacter(Guid.NewGuid(), new CampaignMember(memberId, "Prova"), "Prova", content.Races.All[0].Id, start.Id, content.Jobs.All[0].Id, main.Places.BaseCamp)).Value;
+        store.Save(campaign, DateTimeOffset.Now);
+        try
+        {
+            Localization.SetLanguage("it", persist: false);
+            main.ContinueCampaign(campaignId);
+            await Frames(host, 2);
+            if (main.World.GetChild(0) is not TestPlay { Places: { } places } play || play.GetNodeOrNull<LevelTrial>("LevelTrial") is not { } trial
+                || DungeonFloorPlaces.DungeonBiome(content)?.ExitTo is not { } town || places.Map.AltarOf(town) is not { } altar)
+            {
+                failures.Add($"{tag}: la partita nuova non ha la scena, i luoghi o il portale della città");
+                return failures;
+            }
+
+            // Si gioca un poco al campo base, poi si arriva in città dall'ingresso in fondo valle, e solo dopo si sale all'altare.
+            await Frames(host, 120);
+            var gate = places.Map.PointOf(town, new System.Numerics.Vector3(1.5f, 0f, 104.5f));
+            play.Player.PutBack(new Vector3(gate.X, gate.Y, gate.Z));
+            await Frames(host, 240);
+            GD.Print($"[test-game] SNZ-416 all'ingresso: in {places.Current?.Name}, scelto «{places.Invite?.Chosen?.Invitation()}», fuoco {play.GetViewport().GuiGetFocusOwner()?.GetPath()}");
+            // La persona va all'altare, coi cuscini e i candelabri (SNZ-416): davanti, sui cuscini, l'invito c'è come davanti all'arco del portale.
+            var table = main.Levels!.PlanOf(town).Pieces.First(each => each.Piece.Id.Value == "bab_altare");
+            var point = places.Map.PointOf(town, new System.Numerics.Vector3(table.X, table.Y, table.Z + 2.5f));
+            play.Player.PutBack(new Vector3(point.X, point.Y, point.Z));
+            var enter = Tr(LevelTrial.EnterDungeonKey);
+            var invited = false;
+            for (var frame = 0; frame < 900 && !invited; frame++)
+            {
+                await Frames(host, 1);
+                invited = places.Current?.Name == town && places.Invite is { Chosen: { } chosen, ShownRows: > 0 } && chosen.Marker?.Kind == LevelMarkerKind.Portal && chosen.Invitation() == enter;
+            }
+
+            if (!invited)
+            {
+                var spot = places.Invite?.Spots.FirstOrDefault(each => each.Marker?.Kind == LevelMarkerKind.Portal);
+                failures.Add($"{tag}: davanti al portale di {town} l'invito non è «{enter}»: in {places.Current?.Name}, scelto «{places.Invite?.Chosen?.Invitation()}», righe {places.Invite?.ShownRows}, "
+                    + $"portale {(spot is null ? "assente" : $"offerto {spot.Offered?.Invoke()}, a {play.Player.GlobalPosition.DistanceTo(spot.GlobalPosition):0.0} m")}, piani {trial.Floors?.Floors is not null}");
+                return failures;
+            }
+
+            // Fermo davanti al portale, coi piedi a terra: l'invito resta.
+            await Frames(host, 60);
+            var stays = places.Invite is { Chosen: { } still, ShownRows: > 0 } && still.Marker?.Kind == LevelMarkerKind.Portal && !play.Player.IsAirborne;
+            GD.Print($"[test-game] SNZ-416 al portale: {play.Player.GlobalPosition}, a terra {!play.Player.IsAirborne}, scelto «{places.Invite?.Chosen?.Invitation()}», fuoco {play.GetViewport().GuiGetFocusOwner()?.GetPath()}");
+            if (!stays)
+            {
+                failures.Add($"{tag}: fermo davanti al portale l'invito non resta: a {play.Player.GlobalPosition}, {(play.Player.IsAirborne ? "in aria" : "a terra")}, scelto «{places.Invite?.Chosen?.Invitation()}»");
+                return failures;
+            }
+
+            await Send(host, new InputEventAction { Action = InteractionInvite.Action, Pressed = true });
+            if (!await RunClassCheck.EnterWithTheProposedClass(host, main))
+            {
+                failures.Add($"{tag}: col tasto dell'interazione il portale non apre la scelta della classe");
+                return failures;
+            }
+
+            var first = trial.Floors?.Floors?.PlaceOf(1);
+            var arrived = false;
+            for (var frame = 0; frame < 900 && !arrived; frame++)
+            {
+                await Frames(host, 1);
+                arrived = first is not null && trial.Level?.Plan.Level.Name == first;
+            }
+
+            if (!arrived)
+            {
+                failures.Add($"{tag}: confermata la classe non si entra nel piano {first}: in {trial.Level?.Plan.Level.Name ?? places.Current?.Name}");
+            }
         }
         finally
         {

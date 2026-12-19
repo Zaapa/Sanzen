@@ -814,6 +814,8 @@ def testo():
     righe.append(f'uscita ovest 0 1 {GALLERIA[0]}  // la galleria nello sperone ovest, in fondo valle: il passaggio verso il campo base')
     righe.append('inizio 79 1 107  // in fondo valle, verso il molo')
     righe.append(f'portale 60 {Q_ALTARE + 1} 31  // davanti al portale del dungeon, in fondo all\'altare')
+    # SNZ-416: la persona va all'altare coi cuscini, a 16 m dall'arco: anche lì il portale invita (il primo marcatore resta l'arrivo).
+    righe.append(f'portale 44 {Q_ALTARE + 1} 34  // davanti all\'altare coi cuscini: anche da qui si sceglie la classe e si entra (SNZ-416)')
     righe.append(f'// lo spazio dell\'orologio (SNZ-135): x {OROLOGIO[0]}-{OROLOGIO[2]}, z {OROLOGIO[1]}-{OROLOGIO[3]}, sul mercato; qui non va niente')
     return '\n'.join(righe) + '\n'
 
