@@ -483,6 +483,10 @@ if ($Solo -ne '') {
         }
         $lontano = [bool](Select-String -LiteralPath (Join-Path $script:Log $server.Log) -Pattern 'il passaggio Descent chiesto dal peer \d+ non si usa: lontano' -Quiet)
         $script:controlli += [pscustomobject]@{ Ok = $lontano; Testo = "il server scarta la discesa chiesta da lontano: $lontano" }
+        # Al portale aldo chiede due volte di fila: il server lo usa una volta sola e scarta l'altra.
+        $portali = @(Select-String -LiteralPath (Join-Path $script:Log $server.Log) -SimpleMatch 'usa il passaggio Portal').Count
+        $scartato = [bool](Select-String -LiteralPath (Join-Path $script:Log $server.Log) -Pattern 'il passaggio Portal chiesto dal peer \d+ non si usa' -Quiet)
+        $script:controlli += [pscustomobject]@{ Ok = $portali -eq 1 -and $scartato; Testo = "due richieste di fila al portale: usato $portali volte (1 attesa), la seconda scartata: $scartato" }
     }
     $tutti = @(Get-ErroriGodot $server.Log)
     $errori = @($tutti | Where-Object { $_ -notmatch 'Unable to send packet on channel' })

@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Godot;
 using Sanzen.Core.Levels;
+using Sanzen.Core.Net.Protocol;
 using Sanzen.Gameplay.Interactions;
 using Sanzen.World;
 using Foe = Sanzen.Gameplay.Enemies.Enemy;
@@ -108,7 +109,9 @@ public partial class ServerProbe
             return;
         }
 
+        // Due richieste di fila, come un doppio E: il server usa il portale una volta sola e scarta l'altra (lo conta test-server nel suo registro).
         portal.Use();
+        Match.RequestPassage(Passage.Portal);
         onOne = await WaitUntil(() => OnFloor(trial, one) && Play.Places.Current is null, PassageWaitSec);
         Check(onOne, $"dal portale il server porta al piano {one}: in {trial.Level?.Plan.Level.Name} a {At(Play.Player.GlobalPosition)}");
         Step("aldo-piano-1");

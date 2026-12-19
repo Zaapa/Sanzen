@@ -84,7 +84,8 @@ public partial class LevelTrial : Node
     private readonly List<InteractionSpot> _exits = [];
     private Action? _descend;
 
-    // Un passaggio chiesto da un client è partito: fino al luogo dopo gli altri si scartano, se no due richieste insieme aprirebbero due volte.
+    // Un passaggio chiesto da un client è partito e il luogo dopo non è ancora aperto: le altre richieste si scartano, se no due richieste insieme
+    // aprirebbero due volte. Aperto il luogo, le scarta MatchSync.IsGathering finché tutti i portati non sono arrivati.
     private bool _passing;
 
     // I luoghi di prima che restano ancora un poco (Leave).
@@ -723,9 +724,9 @@ public partial class LevelTrial : Node
     // Perché il passaggio chiesto non si usa, o null.
     private string? WhyNot(MatchSync match, int peer, Passage passage)
     {
-        if (_passing)
+        if (_passing || match.IsGathering)
         {
-            return "un altro passaggio è già partito";
+            return "un altro passaggio è già partito, e il gruppo non è ancora arrivato";
         }
 
         if (match.Combat is { } combat && (combat.IsDead(peer) || combat.IsDown(peer)))

@@ -204,6 +204,12 @@ public partial class MatchSync : Node
     /// </summary>
     public bool TryGetLastPosition(int peer, out Vector3 position) => _lastPositions.TryGetValue(peer, out position);
 
+    /// <summary>
+    /// Sull'ospite (SNZ-400): l'ultimo <see cref="Gather"/> non è ancora finito, cioè qualcuno dei portati non ha ancora detto di essere al suo
+    /// posto. Chi esce dalla partita non conta più.
+    /// </summary>
+    public bool IsGathering => _summons.Count > 0;
+
     /// <summary>Sull'ospite: se il client <paramref name="peer"/> tiene in mano la mappa del dungeon, nell'ultimo stato accettato (SNZ-243).</summary>
     public bool ReadsMap(int peer) => _moves.TryGetValue(peer, out var authority) && authority.LastGood.IsReadingMap;
 

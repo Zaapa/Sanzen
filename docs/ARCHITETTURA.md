@@ -1020,10 +1020,10 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
   `AskPassage`, affidabile, col numero di `Passage` (1 portale, 2 discesa, 3 uscita; un altro numero non si legge), subito dopo la sua
   posizione di adesso, come un'abilità. L'ospite (`LevelTrial.Decide`) guarda che chi chiede sia vivo, non KO, e a portata (`interaction.reach`,
   nello spazio, `InteractionChoice.IsInReach`) di un passaggio di quel tipo, dall'ultima posizione buona: i portali delle città costruite
-  (`GamePlaces.PortalCenters`), le discese e le uscite del piano aperto; poi lo usa come se l'avesse usato il suo personaggio. Fino al luogo
-  dopo, un'altra richiesta si scarta; una scartata lascia una riga nel registro dell'ospite (`[luogo] il passaggio … non si usa: …`) e al
+  (`GamePlaces.PortalCenters`), le discese e le uscite del piano aperto; poi lo usa come se l'avesse usato il suo personaggio. Finché il luogo
+  dopo non è aperto e tutti i portati non sono arrivati al loro posto (`MatchSync.IsGathering`), un'altra richiesta si scarta; una scartata lascia una riga nel registro dell'ospite (`[luogo] il passaggio … non si usa: …`) e al
   client nessuna risposta. Così si entra nel dungeon anche sul server dedicato, dove l'ospite non ha un personaggio. La prova è
-  `test-server -Solo passaggi`.
+  `test-server -Solo passaggi`, anche con due richieste di fila al portale.
 
   **Costruire sui lotti** (SNZ-26, `protocolVersion` 27). Su un lotto libero del campo base E apre `UI/BuildScreen` (`Main.Building`,
   `scenes/ui/build_screen.tscn`, dall'invito «Lotto libero: costruisci» di `PlotInteraction`, che segue sul lotto il punto più vicino al
