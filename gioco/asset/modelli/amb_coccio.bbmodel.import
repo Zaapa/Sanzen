@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://b3wegpw3cdiq6"
+path="res://.godot/imported/amb_coccio.bbmodel-691ba3d48f4d6f36cf37ed5aff9f581e.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_coccio.bbmodel"
+dest_files=["res://.godot/imported/amb_coccio.bbmodel-691ba3d48f4d6f36cf37ed5aff9f581e.scn"]
+
+[params]
+

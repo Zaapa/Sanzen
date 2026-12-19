@@ -1,0 +1,497 @@
+{
+	"ai_agents": "claude-code",
+	"ai_used": true,
+	"elements": [
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						0,
+						27,
+						2,
+						29
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						1,
+						21,
+						3,
+						22
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						2,
+						30,
+						4,
+						31
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						13,
+						19,
+						15,
+						20
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						10,
+						24,
+						12,
+						26
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						9,
+						27,
+						11,
+						28
+					]
+				}
+			},
+			"from": [
+				-1,
+				0,
+				-1
+			],
+			"locked": false,
+			"name": "pomo",
+			"origin": [
+				0.0,
+				0.5,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				1,
+				1,
+				1
+			],
+			"type": "cube",
+			"uuid": "f4bec0cc-11bf-5f50-a0b1-ad6db477a40c"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						5,
+						34,
+						6.0,
+						35.0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						9,
+						40,
+						10.0,
+						43
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						14,
+						44,
+						15.0,
+						47
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						2,
+						35,
+						3.0,
+						38
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						15,
+						40,
+						16.0,
+						41.0
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						3,
+						36,
+						4.0,
+						39
+					]
+				}
+			},
+			"from": [
+				-0.5,
+				1,
+				-0.5
+			],
+			"locked": false,
+			"name": "manico",
+			"origin": [
+				0.0,
+				2.5,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				0.5,
+				4,
+				0.5
+			],
+			"type": "cube",
+			"uuid": "b15e5e4d-a42c-5c07-94ab-700591b026c2"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						4,
+						22,
+						9.0,
+						24
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						2,
+						26,
+						4,
+						27
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						2,
+						31,
+						7.0,
+						32
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						4,
+						24,
+						9.0,
+						25
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						4,
+						17,
+						9.0,
+						19
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						10,
+						18,
+						12,
+						19
+					]
+				}
+			},
+			"from": [
+				-2.5,
+				4,
+				-1
+			],
+			"locked": false,
+			"name": "guardia",
+			"origin": [
+				0.0,
+				4.5,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				2.5,
+				5,
+				1
+			],
+			"type": "cube",
+			"uuid": "02ff1c1d-2150-5b5d-8b29-6c6bc4884e22"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						3,
+						15,
+						5,
+						16.0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						4,
+						7,
+						5.0,
+						13
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						3,
+						4,
+						5,
+						10
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						8,
+						7,
+						10,
+						13
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						5,
+						7,
+						7,
+						8.0
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						7,
+						8,
+						8.0,
+						14
+					]
+				}
+			},
+			"from": [
+				-1,
+				5,
+				-0.5
+			],
+			"locked": false,
+			"name": "lama",
+			"origin": [
+				0.0,
+				8.0,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				1,
+				11,
+				0.5
+			],
+			"type": "cube",
+			"uuid": "85459abf-f065-57e9-beae-22adcf52d16a"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						14,
+						4,
+						15.0,
+						5.0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						6,
+						13,
+						7.0,
+						14
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						3,
+						7,
+						4.0,
+						8
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						12,
+						10,
+						13.0,
+						11
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						7,
+						9,
+						8.0,
+						10.0
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						13,
+						12,
+						14.0,
+						13
+					]
+				}
+			},
+			"from": [
+				-0.5,
+				11,
+				-0.5
+			],
+			"locked": false,
+			"name": "punta",
+			"origin": [
+				0.0,
+				11.5,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				0.5,
+				12,
+				0.5
+			],
+			"type": "cube",
+			"uuid": "f2a63394-2a4f-5c30-ba55-b6b2a41f57d6"
+		}
+	],
+	"groups": [
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"name": "pezzo",
+			"origin": [
+				0,
+				0,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"uuid": "9b3dff02-5848-5c15-9101-f10fe58b1607",
+			"visibility": true
+		}
+	],
+	"meta": {
+		"box_uv": false,
+		"format_version": "5.0",
+		"model_format": "free"
+	},
+	"name": "amb_pugnale_ferro",
+	"outliner": [
+		{
+			"children": [
+				"f4bec0cc-11bf-5f50-a0b1-ad6db477a40c",
+				"b15e5e4d-a42c-5c07-94ab-700591b026c2",
+				"02ff1c1d-2150-5b5d-8b29-6c6bc4884e22",
+				"85459abf-f065-57e9-beae-22adcf52d16a",
+				"f2a63394-2a4f-5c30-ba55-b6b2a41f57d6"
+			],
+			"uuid": "9b3dff02-5848-5c15-9101-f10fe58b1607"
+		}
+	],
+	"resolution": {
+		"height": 48,
+		"width": 16
+	},
+	"textures": [
+		{
+			"folder": "",
+			"height": 48,
+			"id": "0",
+			"internal": true,
+			"name": "amb_pugnale_ferro.png",
+			"relative_path": "amb_pugnale_ferro.png",
+			"render_mode": "default",
+			"saved": true,
+			"uuid": "2c13fc1f-7f54-5cc4-9191-3de4556fba31",
+			"uv_height": 48,
+			"uv_width": 16,
+			"visible": true,
+			"width": 16,
+			"wrap_mode": "limited"
+		}
+	]
+}

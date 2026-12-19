@@ -21,11 +21,12 @@ namespace Sanzen.Tests;
 /// base è 1920×1080 con canvas_items ed expand, i quattro caratteri hanno la loro OFL, le scene di scenes/ui e scenes/boot non
 /// ritoccano colori né misure dei caratteri, e il tema veste anche OptionButton, CheckBox, schede e campi di testo coi cinque
 /// stati e il focus color brace. Poi, dalla scena principale coi dati veri, ogni schermata di oggi (menu e sotto-schermate,
-/// opzioni, ospita e unisciti, continua, menu in partita, HUD coi segni e l'invito, inventario, fucina (SNZ-216), caricamento, errori dei dati):
+/// opzioni, ospita e unisciti, continua, menu in partita, HUD coi segni e l'invito, inventario, fucina (SNZ-216), bacheca e bancone della gilda
+/// col diario dell'HUD (SNZ-368), caricamento, errori dei dati):
 /// nessun testo sotto 24 px a 1080p, niente fuori dallo schermo a 1280×720, 1920×1080 e 2560×1440, e col controller il focus
 /// si muove e si vede color brace. Con una cartella, salva le catture a 1920×1080 (<see cref="UiPicture"/>).
 /// </summary>
-public static class ForgeThemeCheck
+public static partial class ForgeThemeCheck
 {
     public const string ThemePath = "res://scenes/ui/forgia/tema.tres";
 
@@ -451,6 +452,9 @@ public static class ForgeThemeCheck
             dialogue.Close();
             await Frames(host, 2);
         }
+
+        // SNZ-368: la bacheca della gilda, il bancone della segretaria e il diario piccolo dell'HUD.
+        failures.AddRange(await QuestBoard(host, shots, main, play));
 
         main.OpenGameMenu();
         await Frames(host, 2);

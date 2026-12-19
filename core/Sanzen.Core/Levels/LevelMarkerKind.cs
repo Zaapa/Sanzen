@@ -32,4 +32,13 @@ public enum LevelMarkerKind
     /// nelle stanze del dungeon non offre niente (<see cref="PlaceUse"/>).
     /// </summary>
     ClassTree,
+
+    /// <summary>La bacheca degli incarichi della gilda (SNZ-368, docs/BACHECA_QUEST.md §1): <c>bacheca &lt;x&gt; &lt;strato&gt; &lt;z&gt;</c>; con E si legge.</summary>
+    QuestBoard,
+
+    /// <summary>
+    /// Il bancone delle segretarie della gilda (SNZ-368): <c>bancone &lt;x&gt; &lt;strato&gt; &lt;z&gt; &lt;dialogo&gt;</c>, col dialogo di
+    /// <c>dialoghi.json</c> che E apre: si parla con la segretaria, si consegnano gli incarichi e si ritira il premio.
+    /// </summary>
+    QuestDesk,
 }

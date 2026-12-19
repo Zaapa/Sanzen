@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://del2qtncuvt25"
+path="res://.godot/imported/amb_bab_alberello.bbmodel-6bf0e5069333e51183ccb655c9ae17a6.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bab_alberello.bbmodel"
+dest_files=["res://.godot/imported/amb_bab_alberello.bbmodel-6bf0e5069333e51183ccb655c9ae17a6.scn"]
+
+[params]
+

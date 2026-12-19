@@ -282,6 +282,7 @@ public partial class Main : Node3D
             plot => Building?.Open(plot),
             Gathering,
             talk: npc => Dialogue?.Open(npc) == true,
+            openQuests: () => QuestBoard?.Open(),
             openClassTree: () => ClassTree?.Open());
         GD.Print($"[vestiti] {Wardrobe.Tints.Count} materiali tinti pronti in {Time.GetTicksMsec() - began} ms");
         Session.Relay = Simulation.Content.Parameters.Relay;
@@ -478,6 +479,7 @@ public partial class Main : Node3D
         ShowClassTree(local.CharacterId);
         ShowBuilding(_carried);
         ShowDialogue(local);
+        ShowQuests();
 
         // Sull'ospite: chi è già dentro sa che c'è anche il suo personaggio.
         _match?.AnnouncePresent();

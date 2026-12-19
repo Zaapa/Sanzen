@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bmq8fdd6qfee3"
+path="res://.godot/imported/amb_scheggia_cristallo.bbmodel-f8b36d651d806a271aabfbcb94c50cac.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_scheggia_cristallo.bbmodel"
+dest_files=["res://.godot/imported/amb_scheggia_cristallo.bbmodel-f8b36d651d806a271aabfbcb94c50cac.scn"]
+
+[params]
+

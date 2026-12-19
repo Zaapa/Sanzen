@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://cr5k4pe25bni1"
+path="res://.godot/imported/amb_rubino.bbmodel-1d480b18c99864a7789e302a6bc5b64d.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_rubino.bbmodel"
+dest_files=["res://.godot/imported/amb_rubino.bbmodel-1d480b18c99864a7789e302a6bc5b64d.scn"]
+
+[params]
+

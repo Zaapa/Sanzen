@@ -76,6 +76,36 @@
           ]
         }
       ]
+    },
+    {
+      "id": "guild_clerk",
+      "atMarker": true,
+      "openings": [
+        { "node": "ready", "when": [ { "type": "quest_ready" } ] },
+        { "node": "greeting" }
+      ],
+      "nodes": [
+        {
+          "id": "ready",
+          "turnInNext": "thanks",
+          "choices": [
+            { "id": "bye" }
+          ]
+        },
+        {
+          "id": "greeting",
+          "choices": [
+            { "id": "bye" }
+          ]
+        },
+        {
+          "id": "thanks",
+          "choices": [
+            { "id": "more", "next": "ready", "when": [ { "type": "quest_ready" } ] },
+            { "id": "bye" }
+          ]
+        }
+      ]
     }
   ]
 }

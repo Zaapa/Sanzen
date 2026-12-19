@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bwa3y4ogayf2i"
+path="res://.godot/imported/amb_pugnale_ferro.bbmodel-9b6ce95ab72056308a17ec257196ad6d.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_pugnale_ferro.bbmodel"
+dest_files=["res://.godot/imported/amb_pugnale_ferro.bbmodel-9b6ce95ab72056308a17ec257196ad6d.scn"]
+
+[params]
+

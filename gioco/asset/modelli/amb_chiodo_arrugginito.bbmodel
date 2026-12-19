@@ -1,0 +1,323 @@
+{
+	"ai_agents": "claude-code",
+	"ai_used": true,
+	"elements": [
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						8,
+						3,
+						9,
+						6.0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						6,
+						4,
+						9.0,
+						7
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						13,
+						4,
+						14,
+						7
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						13,
+						1,
+						14,
+						4
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						3,
+						12,
+						4,
+						15.0
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						3,
+						9,
+						6.0,
+						12
+					]
+				}
+			},
+			"from": [
+				-5,
+				0,
+				-1.5
+			],
+			"locked": false,
+			"name": "capocchia",
+			"origin": [
+				-4.5,
+				1.5,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				-4,
+				3,
+				1.5
+			],
+			"type": "cube",
+			"uuid": "3da8876c-5bcf-505b-8a23-5ff6c12f323f"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						10,
+						18,
+						16,
+						19.0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						7,
+						28,
+						8.0,
+						29
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						0,
+						23,
+						6,
+						24
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						9,
+						31,
+						15,
+						32
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						6,
+						24,
+						12,
+						25.0
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						4,
+						28,
+						5.0,
+						29
+					]
+				}
+			},
+			"from": [
+				-4,
+				1,
+				-0.5
+			],
+			"locked": false,
+			"name": "gambo",
+			"origin": [
+				-1.0,
+				1.5,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				2,
+				2,
+				0.5
+			],
+			"type": "cube",
+			"uuid": "57f14a99-c0e0-5485-8273-dca3c84060ee"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						1,
+						28,
+						4,
+						29.0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						12,
+						28,
+						13.0,
+						29.0
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						2,
+						28,
+						5,
+						29.0
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						12,
+						27,
+						15,
+						28.0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						2,
+						31,
+						5,
+						32.0
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						2,
+						18,
+						3.0,
+						19.0
+					]
+				}
+			},
+			"from": [
+				2,
+				0.5,
+				-0.5
+			],
+			"locked": false,
+			"name": "punta",
+			"origin": [
+				2,
+				1,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				-20
+			],
+			"to": [
+				5,
+				1.5,
+				0.5
+			],
+			"type": "cube",
+			"uuid": "e4a63b81-c375-5012-a5c3-6ef216ad2518"
+		}
+	],
+	"groups": [
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"name": "pezzo",
+			"origin": [
+				0,
+				0,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"uuid": "a1aac1d8-06e1-51d5-935b-c1d3c601fa77",
+			"visibility": true
+		}
+	],
+	"meta": {
+		"box_uv": false,
+		"format_version": "5.0",
+		"model_format": "free"
+	},
+	"name": "amb_chiodo_arrugginito",
+	"outliner": [
+		{
+			"children": [
+				"3da8876c-5bcf-505b-8a23-5ff6c12f323f",
+				"57f14a99-c0e0-5485-8273-dca3c84060ee",
+				"e4a63b81-c375-5012-a5c3-6ef216ad2518"
+			],
+			"uuid": "a1aac1d8-06e1-51d5-935b-c1d3c601fa77"
+		}
+	],
+	"resolution": {
+		"height": 32,
+		"width": 16
+	},
+	"textures": [
+		{
+			"folder": "",
+			"height": 32,
+			"id": "0",
+			"internal": true,
+			"name": "amb_chiodo_arrugginito.png",
+			"relative_path": "amb_chiodo_arrugginito.png",
+			"render_mode": "default",
+			"saved": true,
+			"uuid": "20c7b573-7e73-502e-ac6d-3112c82a18c7",
+			"uv_height": 32,
+			"uv_width": 16,
+			"visible": true,
+			"width": 16,
+			"wrap_mode": "limited"
+		}
+	]
+}

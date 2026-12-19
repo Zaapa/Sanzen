@@ -1,5 +1,5 @@
 # strumenti/test-carico: il carico di disegno stimato dei luoghi del dungeon (SNZ-263, gioco/test/DrawLoadCheck): chiamate, oggetti, luci e
-# triangoli nel punto peggiore di ogni stanza, del piano 1 composto, del campo base e della piazza; fallisce sopra il tetto di
+# triangoli nel punto peggiore di ogni stanza, del piano 1 composto, del campo base, della piazza e della citta' (SNZ-363); fallisce sopra il tetto di
 # gioco/dati/prestazioni.json. Parametro -Solo per un luogo. Log: build/log/test-carico.log
 param([string] $Solo = '')
 . "$PSScriptRoot/comune.ps1"

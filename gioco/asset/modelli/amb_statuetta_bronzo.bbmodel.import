@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://cw20g20ayldot"
+path="res://.godot/imported/amb_statuetta_bronzo.bbmodel-12037ac64cc2f5bf900d7777ed290795.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_statuetta_bronzo.bbmodel"
+dest_files=["res://.godot/imported/amb_statuetta_bronzo.bbmodel-12037ac64cc2f5bf900d7777ed290795.scn"]
+
+[params]
+

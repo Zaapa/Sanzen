@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bxfwld23hpb8k"
+path="res://.godot/imported/amb_bab_gradini_pieno.bbmodel-007a3554896d1a03633959d047d19557.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bab_gradini_pieno.bbmodel"
+dest_files=["res://.godot/imported/amb_bab_gradini_pieno.bbmodel-007a3554896d1a03633959d047d19557.scn"]
+
+[params]
+

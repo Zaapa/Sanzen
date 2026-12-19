@@ -1,0 +1,410 @@
+{
+	"ai_agents": "claude-code",
+	"ai_used": true,
+	"elements": [
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						0,
+						40,
+						48,
+						48
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						0,
+						76,
+						8,
+						80
+					]
+				},
+				"north": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						0,
+						76,
+						48,
+						80
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						57,
+						135,
+						105,
+						143
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						24,
+						76,
+						32,
+						80
+					]
+				}
+			},
+			"from": [
+				-8,
+				0,
+				16
+			],
+			"locked": false,
+			"name": "gradino_1",
+			"origin": [
+				16.0,
+				2.0,
+				20.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				40,
+				4,
+				24
+			],
+			"type": "cube",
+			"uuid": "46fc775c-6529-5773-b1fa-1f705458029d"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						0,
+						40,
+						48,
+						48
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						8,
+						72,
+						16,
+						80
+					]
+				},
+				"north": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						0,
+						72,
+						48,
+						80
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						64,
+						123,
+						112,
+						131
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						16,
+						72,
+						24,
+						80
+					]
+				}
+			},
+			"from": [
+				-8,
+				0,
+				8
+			],
+			"locked": false,
+			"name": "gradino_2",
+			"origin": [
+				16.0,
+				4.0,
+				12.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				40,
+				8,
+				16
+			],
+			"type": "cube",
+			"uuid": "0b6985a2-cf6e-58b1-9eb0-b6c62cd95be7"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						0,
+						40,
+						48,
+						48
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						16,
+						68,
+						24,
+						80
+					]
+				},
+				"north": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						0,
+						68,
+						48,
+						80
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						53,
+						135,
+						101,
+						143
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						8,
+						68,
+						16,
+						80
+					]
+				}
+			},
+			"from": [
+				-8,
+				0,
+				0
+			],
+			"locked": false,
+			"name": "gradino_3",
+			"origin": [
+				16.0,
+				6.0,
+				4.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				40,
+				12,
+				8
+			],
+			"type": "cube",
+			"uuid": "c264ded9-07da-5f74-a3d9-3736479f75da"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						0,
+						40,
+						48,
+						48
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						24,
+						64,
+						32,
+						80
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						32,
+						192,
+						80,
+						208
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						0,
+						64,
+						48,
+						80
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						48,
+						128,
+						96,
+						136
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						0,
+						64,
+						8,
+						80
+					]
+				}
+			},
+			"from": [
+				-8,
+				0,
+				-8
+			],
+			"locked": false,
+			"name": "gradino_4",
+			"origin": [
+				16.0,
+				8.0,
+				-4.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				40,
+				16,
+				0
+			],
+			"type": "cube",
+			"uuid": "a4895e25-4b19-5690-b07a-5f814d138954"
+		}
+	],
+	"groups": [
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"name": "pezzo",
+			"origin": [
+				0,
+				0,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"uuid": "0e6d5681-5149-5b72-b210-102e7096078d",
+			"visibility": true
+		}
+	],
+	"meta": {
+		"box_uv": false,
+		"format_version": "5.0",
+		"model_format": "free"
+	},
+	"name": "amb_bab_gradini_pieno",
+	"outliner": [
+		{
+			"children": [
+				"46fc775c-6529-5773-b1fa-1f705458029d",
+				"0b6985a2-cf6e-58b1-9eb0-b6c62cd95be7",
+				"c264ded9-07da-5f74-a3d9-3736479f75da",
+				"a4895e25-4b19-5690-b07a-5f814d138954"
+			],
+			"uuid": "0e6d5681-5149-5b72-b210-102e7096078d"
+		}
+	],
+	"resolution": {
+		"height": 256,
+		"width": 256
+	},
+	"textures": [
+		{
+			"folder": "",
+			"height": 256,
+			"id": "0",
+			"internal": true,
+			"name": "amb_babilonia.png",
+			"relative_path": "amb_babilonia.png",
+			"render_mode": "default",
+			"saved": true,
+			"uuid": "7542fce6-638d-5533-8fdd-23e4df9719db",
+			"uv_height": 256,
+			"uv_width": 256,
+			"visible": true,
+			"width": 256,
+			"wrap_mode": "limited"
+		}
+	]
+}

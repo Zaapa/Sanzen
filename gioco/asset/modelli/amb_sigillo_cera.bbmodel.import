@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://cack6b4ae7i62"
+path="res://.godot/imported/amb_sigillo_cera.bbmodel-55faf8c7419ab29219a0c13dabeaee4d.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_sigillo_cera.bbmodel"
+dest_files=["res://.godot/imported/amb_sigillo_cera.bbmodel-55faf8c7419ab29219a0c13dabeaee4d.scn"]
+
+[params]
+

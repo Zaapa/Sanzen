@@ -493,7 +493,7 @@ La prima serie di pezzi della città sulla montagna (SNZ-310, SNZ-355): pietra c
 verde e l'acqua. Li scrive `prova/genera_babilonia.py`, che si rilancia uguale: modelli e PNG, i colori «città babilonese, …» in fondo a
 `tavolozza.json`, le righe in `gioco/dati/pezzi.json` (id `bab_*`, dopo `lanterna_strada`), le scene e i materiali qui sotto; poi
 `strumenti/verifica_modelli --correggi`. Le texture sono più pulite di quelle di prima: tinte quasi piatte a fasce, fughe nette, niente sporco.
-**Una texture sola per tutti**, `amb_babilonia.png` (224 × 256): la pietra si disegna con un materiale, il verde con due (`babilonia_piante.tres`,
+**Una texture sola per tutti**, `amb_babilonia.png` (256 × 256): la pietra si disegna con un materiale, il verde con due (`babilonia_piante.tres`,
 `babilonia_palme.tres`) sulla stessa texture; l'acqua ha `amb_babilonia_acqua.png`, le fiamme `amb_babilonia_emissivo.png`. Chi si posa contro un
 muro ha il muro a +Z; i pezzi larghi più celle hanno l'origine nella prima e vanno verso +X. Un pavimento, e il ruscello, stanno da 0 a 1 m.
 
@@ -559,6 +559,41 @@ stanno a destra dell'atlante, che passa da 208 a 224 di larghezza: i pezzi di pr
 | `amb_bab_molo` | 60 | Una cella del molo: le tavole grigie lungo Z da 0,75 a 1 m (si calpesta alla quota delle terrazze), due travi di noce e due pali che scendono 1 m sotto la base. Ferma solo con le tavole. |
 | `amb_bab_panchina` · `amb_bab_panchina_schienale` | 36 · 60 | Panchine di pietra di due celle (verso +X), la seduta a 0,5 m sui piedi con la fascia di rosette; quella con lo schienale lo ha a +Z, con la fascia blu davanti e la cimasa (1,25 m). |
 | `amb_bab_fontana` · `amb_bab_fontana_muro` | 312 · 252 | La fontana da piazza, 3 × 3 celle (origine nella prima, verso +X e +Z): vasca alta 0,75 m con la fascia blu e la cimasa, il fusto con l'anello blu, la tazza di mattonelle orlata d'oro che trabocca in quattro veli e il getto fino a 2,6 m. La fontana a muro, una cella (muro a +Z): la lastra col riquadro blu orlato d'oro e la fascia di rosette, la bocca d'oro e il filo d'acqua nella vaschetta. Si istanzia la scena: l'acqua è quella del ruscello (`babilonia_acqua.tres`). |
+
+**La montagna e i giardini pensili** (SNZ-382): i pezzi della città sulla montagna approvata il 18/12/2026 (sagoma di SNZ-363),
+e il verde nuovo. Stesso generatore e stesso stile pulito. Le toppe nuove (prato, terra d'aiuola, intonaco, ombra, quattro fiori)
+stanno a destra dell'atlante, che passa da 224 a 256 di larghezza: i pezzi di prima hanno le stesse UV. La roccia del monte ha la
+sua texture, `amb_babilonia_roccia.png` (256 × 256, arenaria ocra a strati morbidi, il sopra, il sotto e l'erba delle cenge):
+la grana va da un cubo all'altro su facce fino a 8 m, che nell'atlante non ci stanno; ogni pezzo di roccia resta una superficie
+sola. I colori nuovi (roccia, prato, fiori gialli, bianchi, rossi, lilla) sono in fondo a `tavolozza.json`. Chi sta contro la
+parete o il monte lo ha a +Z; i pezzi di più celle hanno l'origine nella prima e vanno verso +X.
+
+| Pezzo | Triangoli | Uso |
+|---|---|---|
+| `amb_bab_roccia` | 40 | Una cella di roccia da legenda, al posto di `contenimento`: la cella piena con tre balze sui fianchi −Z e −X (si gira coi `giri`). Ferma come una cella piena. |
+| `amb_bab_roccia_parete` · `_b` · `_c` | 400 · 496 · 492 | La parete del monte, 8 × 8 m, profonda 4: la faccia a −Z che arretra dalla linea (z = 0) a strati e a chiazze, con le cenge erbose e gli sbalzi; scatola `[-4, 0, 0, 4, 8, 4]`. Ai capi, in cima e a piede il profilo è lo stesso nelle tre: si accostano in larghezza e si impilano in altezza senza giunte. Il retro non si disegna. |
+| `amb_bab_roccia_angolo_fuori` · `amb_bab_roccia_angolo_dentro` | 330 · 402 | Gli angoli, 4 × 8 × 4 m, scatola `[-2, 0, 0, 2, 8, 4]`. Lo spigolo ha le facce a −Z e a −X, smussato: a est continua una parete con la linea a z = 0, a nord una girata con la linea a x = −2 m. Il rientrante ha la faccia a −Z che a est continua in una parete; a ovest, dove la linea gira verso −Z (la roccia a x < −2 m), riempie la piega di roccia arrotondata fino a 1,5 m davanti, con una scatola in più `[-2, 0, -0.5, -1.5, 8, 0]`. |
+| `amb_bab_roccia_cima` | 284 | La chiusura irregolare in cima a una parete, 8 × 3 × 4 m: a piede la faccia delle pareti, poi punte e gobbe fra 1 e 2,5 m che si ritirano salendo. Da sola fa una cresta bassa sul bordo. Ferma, metro per metro, fino alla punta più bassa di quel metro. |
+| `amb_bab_cresta_a` · `amb_bab_cresta_b` | 750 · 728 | Le creste di roccia nuda (niente bosco né neve), larghe 40 m, alte 42 e 40, da 4 m dietro la linea: si posano sopra i 31 m. Un'unità vale 25 cm, come crinale e vette; si istanzia la scena (`materiali/vetta.tres` sulla texture della roccia). Solo da vedere, senza ombra. |
+| `amb_bab_pilastro` · `amb_bab_pilastro_base` · `amb_bab_pilastro_capitello` | 22 · 30 · 32 | Il pilastro delle piazze sospese: il fusto di 1 × 5 × 1 m con l'anello blu, che si impila senza giunte; il plinto di 1,5 × 1 × 1,5 m col filo blu; il capitello di 1,5 × 0,5 × 1,5 m col collarino d'oro, la fascia di rosette e l'abaco. Pilastri da 10-15 m: base, due o tre fusti, capitello. Non fermano la camera. |
+| `amb_bab_arco` | 640 | L'arco fra due pilastri sotto la piazza: interasse 6 m (luce 5), alto 2,5 m, profondo 1. Origine sull'asse del pilastro di sinistra, verso +X; da 0,5 m (la cima del capitello) a 3 m, a filo con la base della cella sopra. Arco ribassato con la ghiera di mattonelle e la fascia di rosette in cima, davanti e dietro. Fermano solo i rinfianchi. |
+| `amb_bab_mensola` | 128 | La mensola a costola contro la parete (a +Z): larga 1 m, alta 3, sporge 4 m verso −Z; la lastra in cima a filo con la base della cella sopra, il filo blu sui fianchi e il pendente d'oro in punta. |
+| `amb_bab_soletta` · `amb_bab_soletta_mosaico` · `amb_bab_soletta_bordo` | 12 · 12 · 50 | La lastra della piazza a sbalzo, una cella: sopra come `amb_bab_lastricato` (o `amb_bab_mosaico`), il sotto a conci perché dal basso si vede. Il bordo (−Z, come `amb_bab_terrazza_bordo`) ha la fascia di rosette, la cornice e, sotto, il gocciolatoio col filo d'oro. Si calpestano in cima. |
+| `amb_bab_facciata_portale` | 142 | La facciata scavata con il portale, 4 × 6 m, spessa 1 (la roccia a +Z): il vano di 2 × 3,5 m, attraversabile, con gli stipiti e l'architrave blu orlati d'oro, il riquadro con le rosette e la cornice. Ferma come `amb_bab_porta`. |
+| `amb_bab_facciata_finestre` | 168 | La facciata con due finestre di 1 × 1,5 m, 4 × 3 m: il fondo d'ombra, la cornice blu, il davanzale e la rosetta. Ferma come un muro, anche la camera. |
+| `amb_bab_facciata_loggia` | 612 | La loggia di una sala sul vuoto, 6 × 4 m: tre aperture ad arco su due colonne coi capitelli d'oro, la ghiera blu, il parapetto di 1 m in ogni apertura, la fascia di rosette e la cornice. La camera passa dalle aperture. |
+| `amb_bab_muretto` · `amb_bab_muretto_angolo` · `amb_bab_muretto_angolo_dentro` · `amb_bab_muretto_fine` · `amb_bab_muretto_t` | 28 · 50 · 50 · 28 · 50 | Il muretto basso, alto 0,625 m e spesso 0,5 sul mezzo della cella (pietre, il filo blu, la cimasa che sporge): si salta e ferma la camera. Angoli e T hanno i bracci a −X e a −Z a filo del dritto, e si chiudono senza sovrapporsi; tutti hanno la sezione, l'altezza e la cimasa del dritto, senza pilastrini, e il filo blu gira continuo sullo spigolo (mattonelle a passi di 4 voxel, ritaglio fisso). L'angolo è una L di due dritti; quello rientrante è la stessa L (il muretto sta sul mezzo della cella), col suo nome per il livello; la testata arriva da −X e finisce 4 voxel oltre il mezzo, con la cimasa che gira sulla testa; la T ha il dritto lungo X e il braccio da −Z. |
+| `amb_bab_parapetto_angolo_dentro` · `amb_bab_parapetto_fine` | 50 · 52 | I pezzi che mancavano a `amb_bab_parapetto`: l'angolo rientrante coi bracci di `amb_bab_parapetto_angolo` (da −X e da +Z) senza pilastrino, e il capo, il tratto da −X che finisce nel pilastrino col pomo d'oro. |
+| `amb_bab_ponte_largo` | 336 | Il ponte ad arco largo 4 m (verso +Z), lungo 5 come `amb_bab_ponte` (spalle di 1 m, arco di 3), il piano a 3 m e i parapetti solo sui due lati lunghi: al posto di due ponti affiancati col muretto nel mezzo. Scatole come `amb_bab_ponte`. |
+| `amb_bab_soffitto` | 12 | Il tetto piano di un edificio: sopra come `amb_bab_terrazza`, sotto l'intonaco chiaro a lacunari col filo blu e la borchia d'oro, che dall'interno si vede. |
+| `amb_bab_gradini_pieno` · `amb_bab_pieno` | 42 · 12 | I gradini di `amb_bab_gradini` (3 m, salgono di 1 m in 2 verso −Z) con i fianchi, il retro e il sotto chiusi a conci; la cella piena di conci, che si vede da ogni lato. Per il pieno sotto scale e piazze dove non c'è roccia: niente vuoti né gradini sospesi. |
+| `amb_bab_prato` | 10 | Una cella di prato, al posto di `amb_terreno_erba`: il prato pulito a ciuffi che si ripete senza giunte, e sui fianchi la frangia d'erba sulla terra. Si calpesta in cima. |
+| `amb_bab_aiuola` · `amb_bab_aiuola_bordo` · `amb_bab_aiuola_angolo` | 10 · 24 · 34 | La terra d'aiuola a zolle, una cella al posto del pavimento; col cordolo di pietra e il filo blu (2 voxel sopra il pavimento) sul lato −Z, o su −Z e −X. Le piante si posano sopra. |
+| `amb_bab_alberello` · `amb_bab_alberello_fiorito` | 192 · 216 | Gli alberelli dei giardini: il melograno di 2,6 m, fusto di noce a tre rami, la chioma tonda e i frutti rossi; quello a ombrello di 2,7 m, il fusto piegato e la chioma larga coi fiori bianchi. Si istanzia la scena, mossa dal vento. |
+| `amb_bab_cipresso` | 120 | Il cipresso di 4,5 m, colonna di palchi scuri che si stringono verso la punta. Scena, mossa dal vento. |
+| `amb_bab_siepe` | 30 | Un metro di siepe potata, alta 0,9 m e spessa 0,6, sul mezzo della cella: si affianca lungo X senza giunte. |
+| `amb_bab_ricadente` · `amb_bab_ricadente_fiori` · `amb_bab_cascata_verde` | 228 · 648 · 828 | Il verde che ricade dai bordi: si posa sulla cella del bordo (il vuoto a −Z), copre la cornice e i tralci scendono lungo la faccia. Una cella con tralci fino a 2,5 m; due celle coi fiori rosa fino a 2,6 m; due celle di tenda fitta di foglie chiare fino a 3 m. Solo aspetto. |
+| `amb_bab_cespuglio_giallo` · `amb_bab_cespuglio_bianco` · `amb_bab_cespuglio_rosso` · `amb_bab_cespuglio_lilla` | 120 · 120 · 132 · 108 | Cespugli fioriti di quattro colori, da 0,6 a 1 m, accanto a quelli rosa di prima. Scena, mossi dal vento. |
 
 ### Le botteghe dei mestieri e l'androne (SNZ-158)
 
@@ -765,6 +800,7 @@ Li disegnano `prova/genera_arredi.py` e, quelli dei mestieri, `prova/genera_mest
 | `amb_scudo` · `amb_attrezzi` | 108 · 132 | Da appendere: lo scudo con due spade, la tavola degli attrezzi (due celle). |
 | `amb_lingotti` · `amb_elmo` · `amb_spada` | 72 · 48 · 48 | Da posare sul banco, senza collisione. |
 | `amb_minerale_ferro` · `amb_pozione_cura` · `amb_armatura_cuoio` · `amb_moneta` | 84 · 72 · 132 · 144 | Gli oggetti dell'inventario senza un'arma da cui nascere (SNZ-200, li scrive `prova/genera_oggetti.py`): ne fanno le icone `iron_ore`, `healing_potion`, `leather_armor` e `coin`. Il sasso di roccia scura con le vene azzurre del nodo e la ruggine; la boccetta col liquido rosso, il collo di vetro e il tappo di sughero; il corpetto di cuoio con spallacci, cintura e falda sul palo di un manichino basso; una pila di tre monete d'oro e una ritta davanti. Il davanti guarda −Z. |
+| `amb_chiodo_arrugginito` · `amb_frammento_osso` · `amb_bottiglia_incrinata` · `amb_corda_sfilacciata` · `amb_pane_ammuffito` · `amb_coccio` · `amb_straccio` · `amb_bottone` · `amb_coda_ratto` · `amb_mozzicone` · `amb_rotolo_cuoio` · `amb_sigillo_cera` · `amb_olio_lanterna` · `amb_rocchetto_seta` · `amb_lingotto_ferro` · `amb_statuetta_bronzo` · `amb_sacchetto_spezie` · `amb_mappa_antica` · `amb_cucchiaio_argento` · `amb_scheggia_cristallo` · `amb_anello_argento` · `amb_ciondolo_ambra` · `amb_idolo_giada` · `amb_calice_oro` · `amb_zaffiro` · `amb_rubino` · `amb_lingotto_oro` · `amb_corona_antica` · `amb_pugnale_ferro` · `amb_mazza_legno` · `amb_cuffia_imbottita` · `amb_guanti_stoffa` · `amb_brocchiero_legno` · `amb_amuleto_osso` | 36 · 60 · 48 · 144 · 24 · 72 · 84 · 60 · 72 · 120 · 60 · 84 · 72 · 144 · 24 · 96 · 60 · 24 · 72 · 60 · 72 · 144 · 72 · 204 · 156 · 228 · 24 · 144 · 60 · 120 · 72 · 84 · 168 · 180 | Gli oggetti di bottino di SNZ-390 (SNZ-391, li scrive `prova/genera_bottino.py`): il ciarpame (chiodo, osso, bottiglia incrinata, corda, pane ammuffito, coccio, straccio, bottone, coda di ratto, mozzicone), la merce di scambio (rotolo di cuoio, sigillo di ceralacca, orcio d'olio, rocchetto di seta, lingotto di ferro, statuetta di bronzo, sacchetto di spezie, mappa, cucchiaio d'argento, scheggia di cristallo), i preziosi (anello, ciondolo d'ambra, idolo di giada, calice, zaffiro, rubino, lingotto d'oro, corona) e le armi e armature comuni (pugnale, mazza, cuffia, guanto, brocchiero, amuleto d'osso). Piccoli, posati a terra, per le icone; il davanti guarda −Z. |
 | `amb_tetto_ardesia` · `amb_tetto_ardesia_colmo` · `amb_tetto_verde` · `amb_tetto_verde_colmo` | 48 · 24 · 48 · 24 | Falda bassa, una cella per due, sottile, con le assi a vista da sotto: sale di 1 m in 2 m verso +Z; e la fila in cima. |
 | `amb_tetto_bruno` · `amb_tetto_bruno_colmo` | 48 · 24 | La stessa falda in scandole annerite dal fumo: la Fucina. |
 | `amb_tetto_rosso` · `amb_tetto_viola` · `amb_tetto_viola_colmo` | 48 · 48 · 24 | Falda ripida, a 45°: una cella per due, sale di 2 m in 2 m verso +Z, piena ai lati, quindi senza timpano. La rossa ha in cima `amb_tetto_colmo`. |
@@ -860,6 +896,40 @@ guardarle, va in `build/da-guardare/icone/foglio.png`.
 | `short_bow.png` | Arco corto, 1 × 1 | `mod_arco_corto.bbmodel` (il legno, senza la corda) |
 | `leather_armor.png` | Armatura di cuoio, 1 × 1 | `amb_armatura_cuoio.bbmodel` |
 | `coin.png` | Moneta, 1 × 1 | `amb_moneta.bbmodel` |
+| `rusty_nail.png` | `rusty_nail`, 1 × 1 | `amb_chiodo_arrugginito.bbmodel` |
+| `bone_fragment.png` | `bone_fragment`, 1 × 1 | `amb_frammento_osso.bbmodel` |
+| `cracked_bottle.png` | `cracked_bottle`, 1 × 1 | `amb_bottiglia_incrinata.bbmodel` |
+| `frayed_rope.png` | `frayed_rope`, 1 × 1 | `amb_corda_sfilacciata.bbmodel` |
+| `moldy_bread.png` | `moldy_bread`, 1 × 1 | `amb_pane_ammuffito.bbmodel` |
+| `chipped_pottery.png` | `chipped_pottery`, 1 × 1 | `amb_coccio.bbmodel` |
+| `tattered_cloth.png` | `tattered_cloth`, 1 × 1 | `amb_straccio.bbmodel` |
+| `dull_button.png` | `dull_button`, 1 × 1 | `amb_bottone.bbmodel` |
+| `rat_tail.png` | `rat_tail`, 1 × 1 | `amb_coda_ratto.bbmodel` |
+| `stub_candle.png` | `stub_candle`, 1 × 1 | `amb_mozzicone.bbmodel` |
+| `leather_roll.png` | `leather_roll`, 1 × 1 | `amb_rotolo_cuoio.bbmodel` |
+| `wax_seal.png` | `wax_seal`, 1 × 1 | `amb_sigillo_cera.bbmodel` |
+| `lantern_oil.png` | `lantern_oil`, 1 × 1 | `amb_olio_lanterna.bbmodel` |
+| `silk_spool.png` | `silk_spool`, 1 × 1 | `amb_rocchetto_seta.bbmodel` |
+| `iron_ingot.png` | `iron_ingot`, 1 × 1 | `amb_lingotto_ferro.bbmodel` |
+| `bronze_figurine.png` | `bronze_figurine`, 1 × 1 | `amb_statuetta_bronzo.bbmodel` |
+| `spice_pouch.png` | `spice_pouch`, 1 × 1 | `amb_sacchetto_spezie.bbmodel` |
+| `old_map.png` | `old_map`, 1 × 1 | `amb_mappa_antica.bbmodel` |
+| `silver_spoon.png` | `silver_spoon`, 1 × 1 | `amb_cucchiaio_argento.bbmodel` |
+| `crystal_shard.png` | `crystal_shard`, 1 × 1 | `amb_scheggia_cristallo.bbmodel` |
+| `silver_ring.png` | `silver_ring`, 1 × 1 | `amb_anello_argento.bbmodel` |
+| `amber_pendant.png` | `amber_pendant`, 1 × 1 | `amb_ciondolo_ambra.bbmodel` |
+| `jade_idol.png` | `jade_idol`, 1 × 1 | `amb_idolo_giada.bbmodel` |
+| `golden_goblet.png` | `golden_goblet`, 1 × 1 | `amb_calice_oro.bbmodel` |
+| `sapphire.png` | `sapphire`, 1 × 1 | `amb_zaffiro.bbmodel` |
+| `ruby.png` | `ruby`, 1 × 1 | `amb_rubino.bbmodel` |
+| `gold_bar.png` | `gold_bar`, 1 × 1 | `amb_lingotto_oro.bbmodel` |
+| `ancient_crown.png` | `ancient_crown`, 1 × 1 | `amb_corona_antica.bbmodel` |
+| `iron_dagger.png` | `iron_dagger`, 1 × 1 | `amb_pugnale_ferro.bbmodel` |
+| `wooden_club.png` | `wooden_club`, 1 × 2 | `amb_mazza_legno.bbmodel` |
+| `padded_cap.png` | `padded_cap`, 1 × 1 | `amb_cuffia_imbottita.bbmodel` |
+| `cloth_gloves.png` | `cloth_gloves`, 1 × 1 | `amb_guanti_stoffa.bbmodel` |
+| `wooden_buckler.png` | `wooden_buckler`, 1 × 1 | `amb_brocchiero_legno.bbmodel` |
+| `bone_charm.png` | `bone_charm`, 1 × 1 | `amb_amuleto_osso.bbmodel` |
 
 ## Archivio voxel (`gioco/asset/voxel/`)
 

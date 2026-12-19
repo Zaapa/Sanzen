@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://c3dulq3smk1ed"
+path="res://.godot/imported/amb_bab_cascata_verde.bbmodel-04441c7f3b92e0c87c585a91bcca470a.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bab_cascata_verde.bbmodel"
+dest_files=["res://.godot/imported/amb_bab_cascata_verde.bbmodel-04441c7f3b92e0c87c585a91bcca470a.scn"]
+
+[params]
+
