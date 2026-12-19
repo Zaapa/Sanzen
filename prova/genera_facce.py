@@ -915,13 +915,34 @@ def goblin_e_veterano():
     return volti
 
 
+def segretaria():
+    """La segretaria della gilda (SNZ-369), fatta sulla testa dell'erborista e 2,5 unità più su, 2 più indietro: gli occhi, le
+    sopracciglia nere, la bocca sottile color corallo."""
+    import genera_segretaria as gs
+    m, p = gs.segretaria(), gs.p
+    neutre = {'happy': (0.25, 4), 'sad': (0.125, 18), 'angry': (-0.25, -12), 'scared': (0.375, 18), 'suspicious': {'l': (-0.125, -4), 'r': (0.375, -10)},
+              'disgusted': (-0.125, -6)}
+    colori = {'.': None, 'W': gs.OCCHI, 'P': gs.PUPILLA, 'a': p[1], 'D': rgb('#4a1522'), 'R': rgb('#832839'), 'T': rgb('#ece2c2'), 'm': gs.LABBRA}
+    sopra, ciglio = sopracciglia_di(m, 'sopracciglio', -5, 2, gs.CAPELLI[2], {'neutral': (0, 6), **neutre, 'surprised': (0.5, 4)})
+    occhi, pose_occhi = in_fila('eye', OCCHI_MERCANTI, -2.5, 28, -4.5, -4.125, -3.5)
+    bocche = {
+        'neutral': ['........', '.mmmmmm.', '........', '........'], 'ajar': ['.mmmmmm.', '.mDDDDm.', '..mmmm..', '........'],
+        'open': ['.mmmmmm.', 'mDDDDDDm', 'mDRRRRDm', '.mmmmmm.'], 'smile': ['........', 'm......m', '.mmmmmm.', '........'],
+        'sad': ['..mmmm..', '.mmmmmm.', 'm......m', '........'], 'angry': ['mmmmmmmm', 'mTTTTTTm', 'mmmmmmmm', '........'],
+        'scared': ['..m..m..', '.m.mm.m.', '........', '........'], 'surprised': ['...mm...', '..mDDm..', '..mDDm..', '...mm...'],
+        'hurt': ['mm....mm', '.TTTTTT.', 'mmmmmmmm', '........'], 'disgusted': ['....mmmm', '.mmmm...', '........', '........']}
+    bocca, pose_bocca = in_fila('mouth', bocche, -2, 26, -4.5, -4.125, -3.5, specchio=False)
+    return [Volto('segretaria', 'guild_secretary', gs.FACCIA, colori, sopra + occhi + bocca, (ciglio, pose_occhi, pose_bocca),
+                  {'brows': -4, 'eyes': -4, 'mouth': -4}, ('cranio',), (4, 25.5, 33.5), 18)]
+
+
 def tolto_lato(m, nome):
     """Il colore del fianco di un pezzo tolto."""
     return m.tolti[nome][1]['east'].p[0][0]
 
 
 def volti():
-    return goblin_e_veterano() + fabbro_e_erborista()
+    return goblin_e_veterano() + fabbro_e_erborista() + segretaria()
 
 
 def dentro_a(c, scatole):
