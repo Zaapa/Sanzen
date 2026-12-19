@@ -1,0 +1,497 @@
+{
+	"ai_agents": "claude-code",
+	"ai_used": true,
+	"elements": [
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						1,
+						41,
+						7,
+						45
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						2,
+						40,
+						6,
+						41
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						2,
+						41,
+						8,
+						42
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						10,
+						40,
+						16,
+						41
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						6,
+						33,
+						12,
+						37
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						5,
+						33,
+						9,
+						34
+					]
+				}
+			},
+			"from": [
+				-3,
+				0,
+				-2
+			],
+			"locked": false,
+			"name": "roccia",
+			"origin": [
+				0.0,
+				0.5,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				3,
+				1,
+				2
+			],
+			"type": "cube",
+			"uuid": "97177d4f-22fd-50c1-a0fb-d44d0ab0d33c"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						10,
+						10,
+						12,
+						12
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						8,
+						0,
+						10,
+						7
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						5,
+						0,
+						7,
+						7
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						4,
+						6,
+						6,
+						13
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						13,
+						25,
+						15,
+						27
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						8,
+						0,
+						10,
+						7
+					]
+				}
+			},
+			"from": [
+				-1,
+				1,
+				-1
+			],
+			"locked": false,
+			"name": "punta_alta",
+			"origin": [
+				0.0,
+				4.5,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				1,
+				8,
+				1
+			],
+			"type": "cube",
+			"uuid": "9e1b1406-31d5-510f-b09d-b7de0b72dfcf"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						1,
+						22,
+						2.0,
+						23.0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						8,
+						26,
+						9.0,
+						27
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						7,
+						21,
+						8.0,
+						22
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						9,
+						19,
+						10.0,
+						20
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						3,
+						25,
+						4.0,
+						26.0
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						15,
+						27,
+						16.0,
+						28
+					]
+				}
+			},
+			"from": [
+				-0.5,
+				8,
+				-0.5
+			],
+			"locked": false,
+			"name": "cima",
+			"origin": [
+				0.0,
+				8.5,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				0.5,
+				9,
+				0.5
+			],
+			"type": "cube",
+			"uuid": "1b2d2e13-d60e-55de-b6da-e054e36c2472"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						4,
+						0,
+						6,
+						1.0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						2,
+						1,
+						3.0,
+						5
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						12,
+						12,
+						14,
+						16
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						7,
+						10,
+						9,
+						14
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						14,
+						0,
+						16,
+						1.0
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						15,
+						4,
+						16.0,
+						8
+					]
+				}
+			},
+			"from": [
+				-3,
+				1,
+				-0.5
+			],
+			"locked": false,
+			"name": "punta_l",
+			"origin": [
+				-2,
+				1,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				25
+			],
+			"to": [
+				-1,
+				5,
+				0.5
+			],
+			"type": "cube",
+			"uuid": "9972deaa-4e33-57e1-b29a-48100a33cc6f"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						3,
+						12,
+						5,
+						13.0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						9,
+						2,
+						10.0,
+						7
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						12,
+						2,
+						14,
+						7
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						4,
+						11,
+						6,
+						16
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						3,
+						9,
+						5,
+						10.0
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						1,
+						9,
+						2.0,
+						14
+					]
+				}
+			},
+			"from": [
+				1,
+				1,
+				-0.5
+			],
+			"locked": false,
+			"name": "punta_r",
+			"origin": [
+				2,
+				1,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				-22.5
+			],
+			"to": [
+				3,
+				6,
+				0.5
+			],
+			"type": "cube",
+			"uuid": "5ba283a1-6604-55fc-8e36-91286a017b7f"
+		}
+	],
+	"groups": [
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"name": "pezzo",
+			"origin": [
+				0,
+				0,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"uuid": "0f1ba353-9faa-5f1d-8e3d-cc4f79c44aee",
+			"visibility": true
+		}
+	],
+	"meta": {
+		"box_uv": false,
+		"format_version": "5.0",
+		"model_format": "free"
+	},
+	"name": "amb_scheggia_cristallo",
+	"outliner": [
+		{
+			"children": [
+				"97177d4f-22fd-50c1-a0fb-d44d0ab0d33c",
+				"9e1b1406-31d5-510f-b09d-b7de0b72dfcf",
+				"1b2d2e13-d60e-55de-b6da-e054e36c2472",
+				"9972deaa-4e33-57e1-b29a-48100a33cc6f",
+				"5ba283a1-6604-55fc-8e36-91286a017b7f"
+			],
+			"uuid": "0f1ba353-9faa-5f1d-8e3d-cc4f79c44aee"
+		}
+	],
+	"resolution": {
+		"height": 48,
+		"width": 16
+	},
+	"textures": [
+		{
+			"folder": "",
+			"height": 48,
+			"id": "0",
+			"internal": true,
+			"name": "amb_scheggia_cristallo.png",
+			"relative_path": "amb_scheggia_cristallo.png",
+			"render_mode": "default",
+			"saved": true,
+			"uuid": "08bd3a77-3903-5678-bc3c-3a3dacced30f",
+			"uv_height": 48,
+			"uv_width": 16,
+			"visible": true,
+			"width": 16,
+			"wrap_mode": "limited"
+		}
+	]
+}

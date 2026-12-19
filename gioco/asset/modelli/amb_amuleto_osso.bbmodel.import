@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://cwcmgrjmjj5og"
+path="res://.godot/imported/amb_amuleto_osso.bbmodel-ce9ae15bcbe912cef91a8306f1f9a5a6.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_amuleto_osso.bbmodel"
+dest_files=["res://.godot/imported/amb_amuleto_osso.bbmodel-ce9ae15bcbe912cef91a8306f1f9a5a6.scn"]
+
+[params]
+

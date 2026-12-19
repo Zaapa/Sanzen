@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://cecd0458ly0go"
+path="res://.godot/imported/amb_mazza_legno.bbmodel-ed11e7fa898c622a3ae76741803deb8d.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_mazza_legno.bbmodel"
+dest_files=["res://.godot/imported/amb_mazza_legno.bbmodel-ed11e7fa898c622a3ae76741803deb8d.scn"]
+
+[params]
+

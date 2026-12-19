@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bvm2e428af5f5"
+path="res://.godot/imported/amb_guanti_stoffa.bbmodel-bebad952595d31fcb45d7708f892b122.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_guanti_stoffa.bbmodel"
+dest_files=["res://.godot/imported/amb_guanti_stoffa.bbmodel-bebad952595d31fcb45d7708f892b122.scn"]
+
+[params]
+

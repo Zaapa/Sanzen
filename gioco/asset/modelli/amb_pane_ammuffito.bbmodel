@@ -1,0 +1,236 @@
+{
+	"ai_agents": "claude-code",
+	"ai_used": true,
+	"elements": [
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						3,
+						8,
+						11,
+						13.0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						11,
+						12,
+						16.0,
+						15
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						6,
+						13,
+						14,
+						16
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						1,
+						7,
+						9,
+						10
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						6,
+						23,
+						14,
+						28.0
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						2,
+						3,
+						7.0,
+						6
+					]
+				}
+			},
+			"from": [
+				-4,
+				0,
+				-2.5
+			],
+			"locked": false,
+			"name": "pagnotta",
+			"origin": [
+				0.0,
+				1.5,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				4,
+				3,
+				2.5
+			],
+			"type": "cube",
+			"uuid": "da6252ca-989b-5a6a-a6c3-9bfb4bac6b0c"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						1,
+						20,
+						7,
+						23.0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						1,
+						27,
+						4.0,
+						28
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						9,
+						16,
+						15,
+						17
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						0,
+						27,
+						6,
+						28
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						8,
+						26,
+						14,
+						29.0
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						6,
+						25,
+						9.0,
+						26
+					]
+				}
+			},
+			"from": [
+				-3,
+				3,
+				-1.5
+			],
+			"locked": false,
+			"name": "cupola",
+			"origin": [
+				0.0,
+				3.5,
+				0.0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				3,
+				4,
+				1.5
+			],
+			"type": "cube",
+			"uuid": "240550d7-7950-545e-8745-dabb922db0e1"
+		}
+	],
+	"groups": [
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"name": "pezzo",
+			"origin": [
+				0,
+				0,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"uuid": "3067ae4a-5135-5bb7-9034-d8daea86b3bf",
+			"visibility": true
+		}
+	],
+	"meta": {
+		"box_uv": false,
+		"format_version": "5.0",
+		"model_format": "free"
+	},
+	"name": "amb_pane_ammuffito",
+	"outliner": [
+		{
+			"children": [
+				"da6252ca-989b-5a6a-a6c3-9bfb4bac6b0c",
+				"240550d7-7950-545e-8745-dabb922db0e1"
+			],
+			"uuid": "3067ae4a-5135-5bb7-9034-d8daea86b3bf"
+		}
+	],
+	"resolution": {
+		"height": 32,
+		"width": 16
+	},
+	"textures": [
+		{
+			"folder": "",
+			"height": 32,
+			"id": "0",
+			"internal": true,
+			"name": "amb_pane_ammuffito.png",
+			"relative_path": "amb_pane_ammuffito.png",
+			"render_mode": "default",
+			"saved": true,
+			"uuid": "0167616d-8713-5e0f-9a8b-e9d0e2e0b847",
+			"uv_height": 32,
+			"uv_width": 16,
+			"visible": true,
+			"width": 16,
+			"wrap_mode": "limited"
+		}
+	]
+}

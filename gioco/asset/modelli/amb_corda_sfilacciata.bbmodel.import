@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://c2doph5sqyeqc"
+path="res://.godot/imported/amb_corda_sfilacciata.bbmodel-3662285cbee2420ed54433db88f220c5.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_corda_sfilacciata.bbmodel"
+dest_files=["res://.godot/imported/amb_corda_sfilacciata.bbmodel-3662285cbee2420ed54433db88f220c5.scn"]
+
+[params]
+
