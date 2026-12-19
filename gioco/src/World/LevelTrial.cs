@@ -379,6 +379,7 @@ public partial class LevelTrial : Node
         {
             AddDescent(plan, level, number);
             AddEntranceExit(plan, level, number);
+            AddRest(plan, level, shown, name);
             if (!IsClient)
             {
                 _ = Populate(plan, shown, number);

@@ -31,7 +31,8 @@ STANZE = {
     'rv_rifugio': ('media', Pianta(26, 26, (4, 4, 22, 22), {'nord': 13, 'ovest': 13, 'est': 13}, anse=[(8, 22, 15, 24)]), 'funghi', 4103),
 }
 # Le voci di gruppo.json.
-VOCI = [{'id': nome, 'role': 'room', 'neighbors': VICINI + ['secret'], 'fight': False} for nome in STANZE]
+# SNZ-171: la parte «rest», una per piano fuori dal percorso, attaccata a una stanza del percorso.
+VOCI = [{'id': nome, 'role': 'rest', 'neighbors': ['room'], 'fight': False} for nome in STANZE]
 
 
 def mezzo_libero(p):

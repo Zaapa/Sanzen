@@ -180,6 +180,25 @@ public class GameParametersTests
         Assert.Equal((Parameters, field, ContentErrorCodes.OutOfRange), (error.File, error.Field, error.Code));
     }
 
+    // SNZ-171: la stanza di riposo, coi suoi numeri letti e controllati.
+    [Fact]
+    public void Load_ReadsTheRestRoom() =>
+        Assert.Equal(new DungeonRestParameters(0.1, 2.0, 3.0), LoadParameters(TestParameters.Valid).Dungeon.Rest);
+
+    [Theory]
+    [InlineData("\"healthSharePerSecond\": 0.1", "\"healthSharePerSecond\": 0", "dungeon.rest.healthSharePerSecond")]
+    [InlineData("\"healthSharePerSecond\": 0.1", "\"healthSharePerSecond\": 1.5", "dungeon.rest.healthSharePerSecond")]
+    [InlineData("\"cooldownRate\": 2.0", "\"cooldownRate\": 0.5", "dungeon.rest.cooldownRate")]
+    [InlineData("\"confirmSeconds\": 3.0", "\"confirmSeconds\": 0", "dungeon.rest.confirmSeconds")]
+    public void Load_ARestNumberOutOfRange_IsOutOfRangeNamingItsPath(string valid, string wrong, string field)
+    {
+        var text = TestParameters.Valid.Replace(valid, wrong, StringComparison.Ordinal);
+
+        var error = Assert.Single(LoadErrors(text));
+
+        Assert.Equal((Parameters, field, ContentErrorCodes.OutOfRange), (error.File, error.Field, error.Code));
+    }
+
     // SNZ-30: la portata dell'invito di un'interazione (un mercante, poi il baule, il letto, il portale).
     [Fact]
     public void Load_ReadsTheInteractionReach() => Assert.Equal(2.0, LoadParameters(TestParameters.Valid).Interaction.Reach);

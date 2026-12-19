@@ -846,6 +846,8 @@ dungeon.floor.title,Piano {floor},Floor {floor}
 dungeon.run.class_points,{class}: +{points} punti,{class}: +{points} points
 interaction.descend,Scendi al piano {floor},Go down to floor {floor}
 interaction.boss_exit,Torna in città,Return to the city
+interaction.extract,Estraiti: torna in città,Extract: return to the city
+interaction.extract_confirm,Usa di nuovo per estrarti,Use again to extract
 interaction.quest_board,Leggi la bacheca,Read the board
 interaction.enter_dungeon,Entra nel dungeon,Enter the dungeon
 controls.action.interact,Interagisci (parla),Interact (talk)

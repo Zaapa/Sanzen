@@ -13,6 +13,9 @@ namespace Sanzen.Core.Sim;
 /// </summary>
 public sealed class GameState
 {
+    /// <summary>Le stanze di riposo dei piani aperti (SNZ-171): le apre il gioco, non si salvano.</summary>
+    public Shelters Shelters { get; } = new();
+
     /// <summary>Il giorno e l'ora della partita (SNZ-23).</summary>
     public GameCalendar Calendar { get; } = new();
 

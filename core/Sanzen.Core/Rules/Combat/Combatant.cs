@@ -90,6 +90,12 @@ public sealed class Combatant
     /// <summary>I secondi in cui non subisce ancora nessun danno (chi rientra in un dungeon, D-42); 0 se non è protetto.</summary>
     public double ProtectedSeconds { get; private set; }
 
+    /// <summary>
+    /// Se sta in una stanza di riposo (SNZ-171, <see cref="Shelters"/>): non colpisce e non è colpito. Lo tiene aggiornato, a ogni passo, il sistema
+    /// del riposo della simulazione.
+    /// </summary>
+    public bool IsSheltered { get; set; }
+
     /// <summary>Da ora non subisce danni per <paramref name="seconds"/> secondi (0 o più); una protezione più lunga già in corso resta.</summary>
     public void Protect(double seconds)
     {

@@ -35,6 +35,7 @@ public sealed class DungeonFloorPlaces
     private readonly Dictionary<string, LevelPlan> _plans = [];
     private readonly Dictionary<string, FloorChart> _charts = [];
     private readonly Dictionary<string, FloorSight> _sights = [];
+    private readonly Dictionary<string, IReadOnlyList<(int X, int Z)>> _rests = [];
 
     public DungeonFloorPlaces(Simulation simulation, LevelLibrary levels)
     {
@@ -71,6 +72,9 @@ public sealed class DungeonFloorPlaces
     /// <summary>Le zone di ciò che si disegna del piano <paramref name="place"/> (SNZ-266), se il piano è già nato (<see cref="PlanOf"/>); se no <c>null</c>.</summary>
     public FloorSight? SightOf(string place) => _sights.GetValueOrDefault(place);
 
+    /// <summary>Il pavimento della stanza di riposo del piano <paramref name="place"/> (SNZ-171), in celle dall'angolo, se il piano è già nato; se no <c>null</c>.</summary>
+    public IReadOnlyList<(int X, int Z)>? RestOf(string place) => _rests.GetValueOrDefault(place);
+
     /// <summary>
     /// Il piano <paramref name="place"/> pronto da costruire, fatto nascere la prima volta e poi tenuto. Un piano che non nasce (§7.5) è
     /// un'eccezione: chi apre il luogo torna al menu con l'avviso.
@@ -92,6 +96,7 @@ public sealed class DungeonFloorPlaces
         var plan = _levels.PlanOf(born.Value.Level);
         _plans[place] = plan;
         _charts[place] = born.Value.Chart;
+        _rests[place] = born.Value.Rest;
         // Le linee di vista fino a dove la nebbia del dungeon copre tutto (SNZ-266); senza grafica.json, solo i collegamenti.
         var watch = System.Diagnostics.Stopwatch.StartNew();
         var sight = GraphicsOptions.Data is { } graphics ? born.Value.Sight.Seeing(plan.Boxes, (float)graphics.Dungeon.View.FogEnd) : born.Value.Sight;

@@ -70,6 +70,22 @@ public sealed class DungeonDeeds
         return true;
     }
 
+    /// <summary>
+    /// Chi decide estrae <paramref name="characterId"/> dalla stanza di riposo del piano <paramref name="place"/> (SNZ-171): è un <see cref="FloorExtracted"/>,
+    /// il suo punto di rientro (DG-19), e torna vero. Fuori dal dungeon niente, e torna falso.
+    /// </summary>
+    public bool Extract(Guid characterId, string place)
+    {
+        ArgumentNullException.ThrowIfNull(place);
+        if (FloorOf(place) is not { } at)
+        {
+            return false;
+        }
+
+        _publish(new FloorExtracted(characterId, place, at.Floor));
+        return true;
+    }
+
     // Il piano del luogo, coi piani del bioma che lo ha fra i suoi; null fuori dal dungeon.
     private (DungeonFloors Floors, int Floor)? FloorOf(string place) => FloorOf(_content, place);
 

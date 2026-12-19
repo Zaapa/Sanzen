@@ -10,6 +10,20 @@ namespace Sanzen.Core.Rules.Dungeon;
 /// </summary>
 public static class FloorRules
 {
+    /// <summary>
+    /// Il gruppo da cui viene la stanza di riposo del piano (SNZ-171, DG-13): quello del tema del piano se ne ha una, se no quello del tema dopo,
+    /// se no il primo dei temi del bioma, nel loro ordine, che ne ha una (il tema cera, finché non ha le sue, prende quelle di roccia viva).
+    /// <c>null</c> se nessun gruppo del bioma ha una stanza di riposo: allora il piano non ne ha.
+    /// </summary>
+    public static RoomGroup? RestGroup(BiomeDef biome, ThemeMix mix, IReadOnlyList<RoomGroup> groups)
+    {
+        ArgumentNullException.ThrowIfNull(biome);
+        ArgumentNullException.ThrowIfNull(mix);
+        ArgumentNullException.ThrowIfNull(groups);
+        var names = new[] { mix.Theme.RoomGroup, mix.Next?.RoomGroup }.Concat(biome.Themes.Select(theme => theme.RoomGroup)).OfType<string>();
+        return names.Select(name => groups.FirstOrDefault(group => group.Name == name)).FirstOrDefault(group => group is not null && group.Of(RoomRole.Rest).Count > 0);
+    }
+
     public static IReadOnlyList<string> Check(FloorLayout layout, IReadOnlyList<RoomGroup> groups, DungeonFloorParameters parameters, BiomeDef biome)
     {
         ArgumentNullException.ThrowIfNull(layout);
@@ -26,7 +40,8 @@ public static class FloorRules
             return [$"il piano {layout.Seed.Floor} non ha un tema nel bioma {biome.Id.Value}"];
         }
 
-        var allowed = new[] { mix.Theme.RoomGroup, mix.Next?.RoomGroup }.OfType<string>().ToHashSet(StringComparer.Ordinal);
+        var rest = RestGroup(biome, mix, groups);
+        var allowed = new[] { mix.Theme.RoomGroup, mix.Next?.RoomGroup, rest?.Name }.OfType<string>().ToHashSet(StringComparer.Ordinal);
         var known = groups.Where(group => allowed.Contains(group.Name)).GroupBy(group => group.Name, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
         foreach (var room in rooms.Where(room => !known.TryGetValue(room.Group, out var group) || !group.Pieces.Any(piece => piece.Name == room.Piece)))
         {
@@ -45,7 +60,8 @@ public static class FloorRules
             problems.Add($"{nextRooms} stanze del tema {mix.Next.Id}, attese {mix.NextRooms}");
         }
 
-        foreach (var room in rooms.Where(room => room.Role is not (RoomRole.Room or RoomRole.Corridor) && room.Group != mix.Theme.RoomGroup))
+        foreach (var room in rooms.Where(room => room.Role is not (RoomRole.Room or RoomRole.Corridor) && room.Group != mix.Theme.RoomGroup
+            && !(room.Role == RoomRole.Rest && room.Group == rest?.Name)))
         {
             problems.Add($"pezzo {room.Index} ({room.Role}): del gruppo {room.Group}, non del tema del piano {mix.Theme.Id}");
         }
@@ -58,6 +74,12 @@ public static class FloorRules
         CountIs(goal, 1);
         CountIs(notGoal, 0);
         CountIs(RoomRole.Room, parameters.Rooms);
+        // La stanza di riposo (SNZ-171): una al più, e nessuna se nessun tema ne ha. Il compositore la mette sempre se una stanza del percorso ha
+        // un'uscita libera; se non c'è, il piano resta quello di prima, senza.
+        if (rooms.Count(room => room.Role == RoomRole.Rest) > (rest is null ? 0 : 1))
+        {
+            problems.Add($"{rooms.Count(room => room.Role == RoomRole.Rest)} pezzi Rest, al più {(rest is null ? 0 : 1)}");
+        }
         for (var index = 0; index < rooms.Count; index++)
         {
             if (rooms[index].Index != index || rooms[index].Role != pieces[index].Role)
@@ -144,7 +166,13 @@ public static class FloorRules
                 problems.Add($"pezzo {room.Index} ({room.Role}): sul percorso principale o non in fondo a una deviazione");
             }
 
-            if (isEnd && !isPrize && room.Role is not (RoomRole.Entrance or RoomRole.Passage or RoomRole.Boss))
+            // La stanza di riposo (SNZ-171): fuori dal percorso principale, in fondo al suo ramo.
+            if (room.Role == RoomRole.Rest && (onPath.Contains(room.Index) || !isEnd))
+            {
+                problems.Add($"pezzo {room.Index} (Rest): sul percorso principale o non in fondo al suo ramo");
+            }
+
+            if (isEnd && !isPrize && room.Role is not (RoomRole.Entrance or RoomRole.Passage or RoomRole.Boss or RoomRole.Rest))
             {
                 problems.Add($"pezzo {room.Index} ({room.Role}): una deviazione che finisce senza premio");
             }

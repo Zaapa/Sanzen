@@ -126,6 +126,11 @@ public sealed class RoomGroup
                 Report($"{piece.Name}: vicolo senza punti bottino per il premio");
             }
 
+            if (piece.Role == RoomRole.Rest && (piece.Fight || piece.Shape.EnemyPoints > 0))
+            {
+                Report($"{piece.Name}: stanza di riposo con combattimento o punti nemico");
+            }
+
             if (piece.Variants < 1)
             {
                 Report($"{piece.Name}: variants {piece.Variants}, almeno 1");
@@ -162,6 +167,9 @@ public sealed class RoomGroup
         {
             joins.Add((RoomRole.Room, RoomRole.Secret));
         }
+
+        // La stanza di riposo (SNZ-171) parte da una stanza del percorso.
+        joins.Add((RoomRole.Room, RoomRole.Rest));
 
         foreach (var (from, to) in joins.Where(join => Of(join.From).Count > 0 && Of(join.To).Count > 0 && !CanJoin(join.From, join.To)))
         {

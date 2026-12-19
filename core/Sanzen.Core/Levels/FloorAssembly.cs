@@ -80,8 +80,13 @@ public static class FloorAssembly
     public static Level? Build(string name, string surroundings, int seed, IReadOnlyList<FloorPart> parts, IReadOnlyList<FloorJoin> joins, FloorDressing dressing, Func<string, Level> levelOf) =>
         BuildFloor(name, surroundings, seed, parts, joins, dressing, levelOf)?.Level;
 
-    /// <summary>Come <see cref="Build"/>, col pavimento di ogni pezzo e di ogni raccordo (SNZ-243): la forma della mappa del piano.</summary>
-    public static AssembledFloor? BuildFloor(string name, string surroundings, int seed, IReadOnlyList<FloorPart> parts, IReadOnlyList<FloorJoin> joins, FloorDressing dressing, Func<string, Level> levelOf)
+    /// <summary>
+    /// Come <see cref="Build"/>, col pavimento di ogni pezzo e di ogni raccordo (SNZ-243): la forma della mappa del piano. I pezzi da
+    /// <paramref name="late"/> in poi (SNZ-171, il ramo della stanza di riposo) si mettono dopo tutti gli altri, e solo dove non spostano l'angolo
+    /// del luogo: il resto del piano, col suo bottino e i suoi rompibili tirati sulle celle, è quello che sarebbe senza di loro. <c>null</c> se un
+    /// pezzo non trova posto.
+    /// </summary>
+    public static AssembledFloor? BuildFloor(string name, string surroundings, int seed, IReadOnlyList<FloorPart> parts, IReadOnlyList<FloorJoin> joins, FloorDressing dressing, Func<string, Level> levelOf, int late = int.MaxValue)
     {
         ArgumentException.ThrowIfNullOrEmpty(name);
         ArgumentNullException.ThrowIfNull(parts);
@@ -95,29 +100,52 @@ public static class FloorAssembly
 
         var rooms = parts.Select(part => new Room(levelOf(part.Level), ((part.Quarter % 4) + 4) % 4)).ToList();
         rooms[0].Quarter = rooms[0].Given;
-        if (Place(rooms, joins) is not { } tunnels)
+        if (Place(rooms, joins, late) is not { } placed)
         {
             return null;
         }
 
-        return Assemble(name, surroundings, seed, parts, joins, rooms, tunnels, dressing);
+        return Assemble(name, surroundings, seed, parts, joins, rooms, placed.Tunnels, dressing, placed.Origin);
     }
 
     // ---------------------------------------------------------------- dove sta ogni pezzo
 
-    private static List<Tunnel>? Place(List<Room> rooms, IReadOnlyList<FloorJoin> joins)
+    // Dove sta ogni pezzo, in ampiezza dall'ingresso: prima quelli prima di late, poi gli altri, che non vanno oltre l'angolo dei primi.
+    private static (List<Tunnel> Tunnels, (int Left, int Top)? Origin)? Place(List<Room> rooms, IReadOnlyList<FloorJoin> joins, int late)
     {
         var taken = new List<Rect>();
         var tunnels = new List<Tunnel>();
         rooms[0].Corner = (0, 0);
         taken.Add(rooms[0].Rect);
-        var queue = new Queue<int>([0]);
+        if (!Spread(rooms, joins, [0], late, taken, tunnels, (int.MinValue, int.MinValue)))
+        {
+            return null;
+        }
+
+        if (late >= rooms.Count)
+        {
+            return rooms.All(room => room.Corner is not null) ? (tunnels, null) : null;
+        }
+
+        var origin = (taken.Min(rect => rect.X0), taken.Min(rect => rect.Z0));
+        var placed = Enumerable.Range(0, Math.Min(late, rooms.Count)).Where(index => rooms[index].Corner is not null).ToList();
+        if (placed.Count != Math.Min(late, rooms.Count) || !Spread(rooms, joins, placed, int.MaxValue, taken, tunnels, origin))
+        {
+            return null;
+        }
+
+        return rooms.All(room => room.Corner is not null) ? (tunnels, origin) : null;
+    }
+
+    private static bool Spread(List<Room> rooms, IReadOnlyList<FloorJoin> joins, IEnumerable<int> starts, int late, List<Rect> taken, List<Tunnel> tunnels, (int Left, int Top) least)
+    {
+        var queue = new Queue<int>(starts);
         while (queue.TryDequeue(out var here))
         {
             foreach (var join in joins)
             {
                 var (from, fromSide, to, toSide) = join.From == here ? (join.From, join.FromSide, join.To, join.ToSide) : join.To == here ? (join.To, join.ToSide, join.From, join.FromSide) : (-1, default, -1, default);
-                if (from < 0 || to < 0 || to >= rooms.Count || rooms[to].Corner is not null)
+                if (from < 0 || to < 0 || to >= rooms.Count || to >= late || rooms[to].Corner is not null)
                 {
                     continue;
                 }
@@ -126,26 +154,26 @@ public static class FloorAssembly
                 var (exit, otherExit) = (Unturned(fromSide, rooms[from].Given), Unturned(toSide, rooms[to].Given));
                 if (!rooms[from].Has(exit) || !rooms[to].Has(otherExit))
                 {
-                    return null;
+                    return false;
                 }
 
                 var side = QuarterTurn.Side(exit, rooms[from].Quarter);
                 rooms[to].Quarter = (((int)Opposite(side) - (int)otherExit) % 4 + 4) % 4;
                 rooms[from].Used.Add(exit);
                 rooms[to].Used.Add(otherExit);
-                if (!Attach(from, rooms[from], rooms[from].Door(exit), to, rooms[to], rooms[to].Door(otherExit), side, taken, tunnels))
+                if (!Attach(from, rooms[from], rooms[from].Door(exit), to, rooms[to], rooms[to].Door(otherExit), side, taken, tunnels, least))
                 {
-                    return null;
+                    return false;
                 }
 
                 queue.Enqueue(to);
             }
         }
 
-        return rooms.All(room => room.Corner is not null) ? tunnels : null;
+        return true;
     }
 
-    private static bool Attach(int fromIndex, Room from, Door door, int toIndex, Room to, Door other, LevelSide side, List<Rect> taken, List<Tunnel> tunnels)
+    private static bool Attach(int fromIndex, Room from, Door door, int toIndex, Room to, Door other, LevelSide side, List<Rect> taken, List<Tunnel> tunnels, (int Left, int Top) least)
     {
         var (stepX, stepZ) = Step(side);
         var (startX, startZ) = (from.Corner!.Value.X + door.X, from.Corner.Value.Z + door.Z);
@@ -157,7 +185,8 @@ public static class FloorAssembly
             var doorWidth = Math.Min(door.Width, other.Width);
             var width = Math.Max(Measures.Corridor, doorWidth);
             var tunnel = new Tunnel(startX, startZ, side, gap, -((width - doorWidth) / 2), width, Math.Min(from.Level.Layers, to.Level.Layers) - 2, fromIndex, toIndex);
-            if (taken.Any(one => one.Overlaps(rect)) || (gap > 0 && taken.Any(one => one.Overlaps(tunnel.Rect))))
+            if (taken.Any(one => one.Overlaps(rect)) || (gap > 0 && taken.Any(one => one.Overlaps(tunnel.Rect)))
+                || rect.X0 < least.Left || rect.Z0 < least.Top || (gap > 0 && (tunnel.Rect.X0 < least.Left || tunnel.Rect.Z0 < least.Top)))
             {
                 continue;
             }
@@ -190,11 +219,11 @@ public static class FloorAssembly
 
     // ---------------------------------------------------------------- il luogo
 
-    private static AssembledFloor Assemble(string name, string surroundings, int seed, IReadOnlyList<FloorPart> parts, IReadOnlyList<FloorJoin> joins, List<Room> rooms, List<Tunnel> tunnels, FloorDressing dressing)
+    private static AssembledFloor Assemble(string name, string surroundings, int seed, IReadOnlyList<FloorPart> parts, IReadOnlyList<FloorJoin> joins, List<Room> rooms, List<Tunnel> tunnels, FloorDressing dressing, (int Left, int Top)? origin)
     {
         var pieces = new List<FloorFootprint>();
         var all = rooms.Select(room => room.Rect).Concat(tunnels.Select(tunnel => tunnel.Rect)).ToList();
-        var (left, top) = (all.Min(rect => rect.X0), all.Min(rect => rect.Z0));
+        var (left, top) = origin ?? (all.Min(rect => rect.X0), all.Min(rect => rect.Z0));
         var (width, depth) = (all.Max(rect => rect.X1) - left, all.Max(rect => rect.Z1) - top);
         var layers = rooms.Max(room => room.Level.Layers);
         var cells = new List<LevelCell>();

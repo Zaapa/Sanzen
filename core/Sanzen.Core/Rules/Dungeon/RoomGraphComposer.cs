@@ -13,7 +13,9 @@ namespace Sanzen.Core.Rules.Dungeon;
 /// caso del tentativo dopo, e dopo l'ultimo è un errore. Il gruppo è quello del tema del piano; nei piani che precedono il cambio di tema
 /// alcune stanze normali vengono dal gruppo del tema dopo, quante ne dice <see cref="ThemeMix"/>, scelte dal seme (SNZ-186). La probabilità
 /// dei punti <c>nemico</c> è quella della fascia del piano in <c>difficolta_giocatori.json</c>, se il piano ne ha una (SNZ-22,
-/// <see cref="PlayerScaling.EnemyChanceOn"/>); non dipende dai giocatori, così ogni PC compone lo stesso piano.
+/// <see cref="PlayerScaling.EnemyChanceOn"/>); non dipende dai giocatori, così ogni PC compone lo stesso piano. Ogni piano ha la sua stanza di riposo
+/// (SNZ-171, DG-13), una sola, fuori dal percorso principale: in fondo a un ramo che parte da una stanza del percorso. Viene dal gruppo che
+/// <see cref="FloorRules.RestGroup"/> sceglie; se nessun gruppo del bioma ne ha una, il piano non ne ha.
 /// </summary>
 /// <param name="parameters">I numeri di <c>dungeon.floor</c>.</param>
 /// <param name="difficulty">La difficoltà secondo i giocatori; senza, nessuna fascia.</param>
@@ -59,14 +61,16 @@ public sealed class RoomGraphComposer(DungeonFloorParameters parameters, PlayerD
             return Result<FloorLayout>.Failure(problems);
         }
 
-        IReadOnlyList<RoomGroup> used = next is null ? [rooms] : [rooms, next];
+        var rest = FloorRules.RestGroup(biome, mix, groups);
+        IReadOnlyList<RoomGroup> used = [.. new[] { rooms, next, rest }.OfType<RoomGroup>().Distinct()];
         var onFloor = difficulty is null ? parameters : parameters with { EnemyChance = PlayerScaling.EnemyChanceOn(difficulty, seed.Floor, parameters.EnemyChance) };
 
         var last = "nessun tentativo";
         for (var attempt = 0; attempt < Attempts; attempt++)
         {
             var random = new DungeonRandom(seed.Week, seed.Floor, attempt);
-            var layout = new Attempt(onFloor, biome, rooms, next, mix.NextRooms, seed, random).Build(out var reason);
+            var aside = new DungeonRandom(seed.Week, seed.Floor, Attempts + attempt);
+            var layout = new Attempt(onFloor, biome, rooms, next, mix.NextRooms, rest, seed, random, aside).Build(out var reason);
             if (layout is null)
             {
                 last = reason;
@@ -87,10 +91,17 @@ public sealed class RoomGraphComposer(DungeonFloorParameters parameters, PlayerD
 
     /// <summary>
     /// Un tentativo: un caso, i pezzi scelti e i loro confini. <paramref name="next"/> è il gruppo del tema dopo, da cui vengono
-    /// <paramref name="nextRooms"/> stanze normali.
+    /// <paramref name="nextRooms"/> stanze normali; <paramref name="haven"/> quello da cui viene la stanza di riposo, o <c>null</c> se il piano non ne ha.
+    /// La stanza di riposo (SNZ-171) tira i suoi numeri da un caso a parte, <paramref name="aside"/>, e si aggiunge per ultima: il resto del piano è
+    /// quello che sarebbe senza di lei, finché una stanza del percorso ha un'uscita libera per il suo ramo.
     /// </summary>
-    private sealed class Attempt(DungeonFloorParameters parameters, BiomeDef biome, RoomGroup group, RoomGroup? next, int nextRooms, FloorSeed seed, DungeonRandom random)
+    private sealed class Attempt(DungeonFloorParameters parameters, BiomeDef biome, RoomGroup group, RoomGroup? next, int nextRooms, RoomGroup? haven, FloorSeed seed, DungeonRandom random, DungeonRandom aside)
     {
+        // Da dove cominciano i pezzi e i confini del ramo della stanza di riposo.
+        private int _restNodes = int.MaxValue;
+        private int _restLinks = int.MaxValue;
+        private DungeonRandom _aside = aside;
+
         private readonly List<RoomPiece> _nodes = [];
         private readonly List<RoomGroup> _groups = [];
         private readonly List<bool> _onPath = [];
@@ -188,8 +199,54 @@ public sealed class RoomGraphComposer(DungeonFloorParameters parameters, PlayerD
                 }
             }
 
+            // La stanza di riposo: fuori dal percorso, in fondo al suo ramo, che parte da una stanza del percorso con un'uscita libera (o, se non
+            // ce n'è, di una deviazione). Se non c'è dove attaccarla il piano resta senza, ma il resto non cambia: un altro tentativo darebbe un altro piano.
+            if (haven is not null)
+            {
+                AddRest(haven, mainRooms);
+            }
+
             reason = string.Empty;
             return Place();
+        }
+
+        /// <summary>La stanza di riposo e il suo ramo, col caso a parte: dopo, il caso torna quello del piano.</summary>
+        private void AddRest(RoomGroup from, List<int> mainRooms)
+        {
+            // Una stanza del percorso con un'uscita libera o, se non ce n'è, una delle deviazioni.
+            bool Free(int room) => _nodes[room].Shape.Exits.Count > _links.Count(link => link.From == room || link.To == room);
+            var hosts = mainRooms.Where(Free).ToList();
+            if (hosts.Count == 0)
+            {
+                hosts = [.. Enumerable.Range(0, _nodes.Count).Where(room => !_onPath[room] && _nodes[room].Role == RoomRole.Room && Free(room))];
+            }
+
+            if (hosts.Count == 0)
+            {
+                return;
+            }
+
+            (_restNodes, _restLinks) = (_nodes.Count, _links.Count);
+            var own = _random;
+            _random = _aside;
+            try
+            {
+                var host = _random.Pick(hosts);
+                var shelter = Add(RoomRole.Rest, exits: 1, onPath: false, fight: false, from);
+                if (shelter < 0 || !Join(host, shelter, onPath: false))
+                {
+                    // Niente ramo: si toglie ciò che si era messo.
+                    _nodes.RemoveRange(_restNodes, _nodes.Count - _restNodes);
+                    _groups.RemoveRange(_restNodes, _groups.Count - _restNodes);
+                    _onPath.RemoveRange(_restNodes, _onPath.Count - _restNodes);
+                    _links.RemoveRange(_restLinks, _links.Count - _restLinks);
+                    (_restNodes, _restLinks) = (int.MaxValue, int.MaxValue);
+                }
+            }
+            finally
+            {
+                (_aside, _random) = (_random, own);
+            }
         }
 
         /// <summary>I posti, da 0 a <c>rooms</c> escluso, delle stanze normali che vengono dal tema dopo: <c>nextRooms</c>, diversi.</summary>
@@ -268,18 +325,26 @@ public sealed class RoomGraphComposer(DungeonFloorParameters parameters, PlayerD
         /// <summary>I giri, le uscite di ogni confine, l'arredo e i punti.</summary>
         private FloorLayout? Place()
         {
-            var turns = _nodes.Select(_ => _random.Below(4)).ToList();
+            // I numeri del ramo della stanza di riposo vengono dal caso a parte, dopo quelli del resto del piano.
+            var turns = _nodes.Select((_, index) => index < _restNodes ? _random.Below(4) : -1).ToList();
+            for (var index = _restNodes; index < _nodes.Count; index++)
+            {
+                turns[index] = _aside.Below(4);
+            }
+
             var free = _nodes.Select((piece, index) => piece.Shape.Exits.Select(side => side.Turned(turns[index])).ToList()).ToList();
             var links = new List<RoomLink>();
-            foreach (var (from, to) in _links)
+            for (var index = 0; index < _links.Count; index++)
             {
+                var (from, to) = _links[index];
                 if (free[from].Count == 0 || free[to].Count == 0)
                 {
                     return null;
                 }
 
-                var fromExit = Take(free[from]);
-                var toExit = Take(free[to]);
+                var aside = index >= _restLinks;
+                var fromExit = Take(free[from], aside);
+                var toExit = Take(free[to], aside);
                 links.Add(new RoomLink(from, fromExit, to, toExit));
             }
 
@@ -328,9 +393,9 @@ public sealed class RoomGraphComposer(DungeonFloorParameters parameters, PlayerD
             }
         }
 
-        private RoomSide Take(List<RoomSide> free)
+        private RoomSide Take(List<RoomSide> free, bool aside)
         {
-            var at = _random.Below(free.Count);
+            var at = aside ? _aside.Below(free.Count) : _random.Below(free.Count);
             var side = free[at];
             free.RemoveAt(at);
             return side;

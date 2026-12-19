@@ -1,13 +1,20 @@
 using System.Collections.Concurrent;
 using Sanzen.Core.Common;
 using Sanzen.Core.Data.Definitions;
+using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Levels;
 using Sanzen.Core.Rules.Dungeon;
 
 namespace Sanzen.Core.Sim;
 
-/// <summary>Un piano nato dal seme: com'è composto, il luogo che ne viene, la forma della sua mappa (SNZ-243) e le zone di ciò che si disegna (SNZ-266).</summary>
-public sealed record BornFloor(FloorLayout Layout, Level Level, FloorChart Chart, FloorSight Sight);
+/// <summary>
+/// Un piano nato dal seme: com'è composto, il luogo che ne viene, la forma della sua mappa (SNZ-243), le zone di ciò che si disegna (SNZ-266) e il
+/// pavimento della stanza di riposo (SNZ-171), in celle dall'angolo del luogo, vuoto se il piano non ne ha.
+/// </summary>
+public sealed record BornFloor(FloorLayout Layout, Level Level, FloorChart Chart, FloorSight Sight)
+{
+    public IReadOnlyList<(int X, int Z)> Rest { get; init; } = [];
+}
 
 /// <summary>
 /// La nascita di un piano del dungeon dal seme (SNZ-170, ARCHITETTURA §7.5 «Il piano nel mondo»), in un punto solo per il gioco e per le
@@ -96,17 +103,31 @@ public sealed class DungeonFloorBirth(Simulation simulation, LevelLibrary levels
             }
 
             var layout = composed.Value;
-            // Il boss del bioma sta nella sua stanza, che c'è solo all'ultimo piano (SNZ-40).
-            var parts = layout.Rooms.Select(room => new FloorPart(VariantOf(room.Piece, room.Variant), room.Turns, [.. room.Enemies.Select(species => species?.Value)], room.Loot, room.Breakables,
-                IsPrize(room.Role) ? prize : normal)
+            var floorSeed = unchecked((int)((week * SeedMix) + floor));
+            var haven = layout.Rooms.FirstOrDefault(room => room.Role == RoomRole.Rest);
+
+            // SNZ-171: prima il piano senza il ramo della stanza di riposo, che è quello di sempre; se non sta nel mondo si prova la composizione dopo.
+            var main = haven is null ? layout : Without(layout, haven.Index);
+            if (Assemble(main, place, theme.Surroundings, floorSeed, biome, prize, normal, dressing, int.MaxValue) is not { } bare)
             {
-                Boss = room.Role == RoomRole.Boss ? biome.Boss?.Value : null,
-            }).ToList();
-            var joins = layout.Links.Select(link => new FloorJoin(link.From, (LevelSide)(int)link.FromExit, link.To, (LevelSide)(int)link.ToExit)).ToList();
-            if (FloorAssembly.BuildFloor(place, theme.Surroundings, unchecked((int)((week * SeedMix) + floor)), parts, joins, dressing, levels.Get) is { } assembled)
-            {
-                return Result<BornFloor>.Success(new BornFloor(layout, assembled.Level, ChartOf(layout, assembled), assembled.Sight));
+                continue;
             }
+
+            // Poi il ramo, montato dopo tutti gli altri pezzi e senza spostare l'angolo: dove l'ha messo il compositore o, se lì non entra, da un'altra
+            // uscita libera di una stanza del percorso. Se non entra da nessuna parte il piano resta senza stanza di riposo.
+            if (haven is not null)
+            {
+                foreach (var option in RestOptions(layout, haven, groups))
+                {
+                    if (Assemble(option, place, theme.Surroundings, floorSeed, biome, prize, normal, dressing, haven.Index) is { } assembled)
+                    {
+                        var rest = assembled.Pieces.FirstOrDefault(piece => piece.From == haven.Index && piece.To is null)?.Cells ?? [];
+                        return Result<BornFloor>.Success(new BornFloor(option, assembled.Level, ChartOf(option, assembled), assembled.Sight) { Rest = rest });
+                    }
+                }
+            }
+
+            return Result<BornFloor>.Success(new BornFloor(main, bare.Level, ChartOf(main, bare), bare.Sight));
         }
 
         return Result<BornFloor>.Failure([new Error(DungeonErrorCodes.NoPlace, $"{place}: {Attempts} composizioni")]);
@@ -128,6 +149,70 @@ public sealed class DungeonFloorBirth(Simulation simulation, LevelLibrary levels
         }).Where(mark => mark.Kind is not null).Select(mark => (mark.Kind!.Value, mark.X, mark.Z)).ToList();
         return FloorChart.Of(level.Width, level.Depth, layout,
             [.. assembled.Pieces.Select(piece => (piece.Cells, piece.Doors))], [.. assembled.Tunnels.Select(tunnel => tunnel.Cells)], hidden, marks);
+    }
+
+    // Il piano messo insieme dalla composizione, coi pezzi da late in poi montati dopo gli altri.
+    private AssembledFloor? Assemble(FloorLayout layout, string place, string surroundings, int seed, BiomeDef biome, List<FloorLoot>? prize, List<FloorLoot>? normal, FloorDressing dressing, int late)
+    {
+        // Il boss del bioma sta nella sua stanza, che c'è solo all'ultimo piano (SNZ-40).
+        var parts = layout.Rooms.Select(room => new FloorPart(VariantOf(room.Piece, room.Variant), room.Turns, [.. room.Enemies.Select(species => species?.Value)], room.Loot, room.Breakables,
+            IsPrize(room.Role) ? prize : normal)
+        {
+            Boss = room.Role == RoomRole.Boss ? biome.Boss?.Value : null,
+        }).ToList();
+        var joins = layout.Links.Select(link => new FloorJoin(link.From, (LevelSide)(int)link.FromExit, link.To, (LevelSide)(int)link.ToExit)).ToList();
+        return FloorAssembly.BuildFloor(place, surroundings, seed, parts, joins, dressing, levels.Get, late);
+    }
+
+    // Il piano senza i pezzi da cut in poi: il ramo della stanza di riposo, che il compositore mette in fondo.
+    private static FloorLayout Without(FloorLayout layout, int cut) => layout with
+    {
+        Rooms = [.. layout.Rooms.Take(cut)],
+        Links = [.. layout.Links.Where(link => link.From < cut && link.To < cut)],
+    };
+
+    // Dove si può attaccare la stanza di riposo: prima dove l'ha messa il compositore, poi, se è attaccata da sola (senza corridoio), a ogni uscita
+    // libera delle stanze con cui può confinare, prima quelle del percorso e poi quelle delle deviazioni, con ognuna delle sue uscite; prima la
+    // stanza di riposo scelta, poi le altre del suo gruppo.
+    private static IEnumerable<FloorLayout> RestOptions(FloorLayout layout, PlacedRoom haven, IReadOnlyList<RoomGroup> groups)
+    {
+        yield return layout;
+        if (layout.Rooms.Count != haven.Index + 1 || layout.Links.Count(link => link.To == haven.Index || link.From == haven.Index) != 1)
+        {
+            yield break;
+        }
+
+        RoomPiece PieceOf(PlacedRoom room) => groups.First(group => group.Name == room.Group).Get(room.Piece);
+        var group = groups.First(one => one.Name == haven.Group);
+        var links = layout.Links.Where(link => link.From != haven.Index && link.To != haven.Index).ToList();
+        var hosts = layout.MainPath.Concat(Enumerable.Range(0, haven.Index).Where(index => !layout.MainPath.Contains(index))).Select(index => layout.Rooms[index]).ToList();
+        foreach (var rest in group.Of(RoomRole.Rest).OrderBy(piece => piece.Name == haven.Piece ? 0 : 1))
+        {
+            var room = haven with
+            {
+                Piece = rest.Name,
+                Turns = 0,
+                Variant = 0,
+                Enemies = [.. Enumerable.Repeat<SpeciesId?>(null, rest.Shape.EnemyPoints)],
+                Loot = [.. Enumerable.Repeat(false, rest.Shape.LootPoints)],
+                Breakables = [.. Enumerable.Repeat(false, rest.Shape.BreakablePoints)],
+            };
+            foreach (var host in hosts.Where(one => one.Role == RoomRole.Room && PieceOf(one).CanBorder(rest)))
+            {
+                var used = links.Where(link => link.From == host.Index).Select(link => link.FromExit).Concat(links.Where(link => link.To == host.Index).Select(link => link.ToExit)).ToHashSet();
+                foreach (var free in PieceOf(host).Shape.Exits.Select(side => side.Turned(host.Turns)).Where(side => !used.Contains(side)))
+                {
+                    foreach (var own in rest.Shape.Exits)
+                    {
+                        yield return layout with
+                        {
+                            Rooms = [.. layout.Rooms.Take(haven.Index), room],
+                            Links = [.. links, new RoomLink(host.Index, free, haven.Index, own)],
+                        };
+                    }
+                }
+            }
+        }
     }
 
     // Il vicolo col premio e la zona segreta hanno il bottino del premio; gli altri pezzi quello delle stanze.
