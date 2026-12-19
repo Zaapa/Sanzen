@@ -2234,6 +2234,7 @@ centro della cella, `visibleTo` entro 1000 m. Per ognuno:
 | `ramp` | La collisione di una scala, `[x0, y0, z0, x1, y1, z1]`: un cuneo pieno che sale da `y0` (lato `z1`) a `y1` (lato `z0`), cioè verso nord a 0 gradi, e gira col pezzo. Va da sola o con `boxes` | nessuna |
 | `seeThrough` | Ci si vede attraverso, come una vetrata. Ciò che ferma lo dicono `blocksWalk` e `blocksCamera`; questo dice al controllo che non nasconde: va bene nel muro di un edificio, non sul bordo di un luogo né in un dungeon | no |
 | `breakable` | Si rompe: il controllo dei luoghi non lo conta | no |
+| `closed` | Di una grata aperta, il pezzo della stessa grata chiusa (SNZ-399): posata nel vano della chiusura della sala del boss, allo scontro il gioco nasconde la copia e ci mette questo pezzo, con le sue scatole, e a scontro finito torna l'aperta | il pezzo non cambia |
 | `turns` | Una cella senza un giro scritto si gira a caso, col seme | no |
 | `descent` | È la discesa al piano più in basso (SNZ-38): un pozzo senza pavimento, con la sua `ramp` che scende sotto `y = 0` (il file è rifiutato senza). Il controllo dei luoghi non lo conta come buco: le celle che le sue scatole e la sua scala coprono hanno pavimento a quota 0 e al fondo della rampa, sotto lo 0 non cerca fessure nelle loro colonne, e per quella rampa non conta la pendenza massima né il pianerottolo in fondo. Larghezza della scala, soffitto e marcatori valgono come sempre, e un buco senza il pezzo resta `open_edge`. `LevelTrialCheck` fa scendere il personaggio dal marcatore `portale` fino in fondo (per questo l'architrave sul pianerottolo, `grotta_discesa` boxes, parte 0,5 m più in là: la testa di chi scende a 45° non lo urta) | no |
 | `castsShadow` | Se fa ombra: no per terreno, soffitti e ciò che è sparso | sì |
@@ -2634,7 +2635,10 @@ col nome del bioma; l'unico è `room_graph` (`RoomGraphComposer`).
     `"rank": "boss"` e il blocco `boss` di `specie.json`), sul punto `boss` della stanza o, senza, sul suo primo punto `nemico` libero
     (la sala del primo dungeon è `stanze/cera/cr_trono_dei_lumi`, SNZ-353). Gli altri punti della sala (`BossPoints`): `rinforzo` (uno o
     più, da dove arrivano i goblin dell'Editto, i più vicini al boss; senza, attorno a lui); `chiusura` (il vano che la grata sbarra alla
-    prima mossa del boss e riapre quando cade, su ogni PC, `BossGrate`; senza, la soglia); `portale_vittoria` (dove si apre il portale
+    prima mossa del boss e riapre quando cade o quando tutto il gruppo nel suo luogo è KO, su ogni PC, `BossGrate`; senza, la soglia. Dalla
+    SNZ-399 la grata sono i due modelli: l'aperta è la copia posata nel vano di un pezzo col campo `closed` (`BossGrates`), la chiusa il pezzo
+    di `closed`, con le sue scatole; un vano senza quella copia ha le sbarre provvisorie. Lo stato lo decide chi decide e viaggia nel byte dei
+    gesti del boss: `BossShow.Calm` (lo 0) è nessuno scontro, un gesto ha un numero da 1 a 31; chi entra dopo lo legge subito); `portale_vittoria` (dove si apre il portale
     quando muore; senza, dove era comparso); `soglia_boss` lo scrive il montaggio, all'uscita della stanza usata (il comando «boss» della
     console porta lì). Il Buio spegne le luci del gruppo `buio` entro `dark.reachMetres` dal boss; se la sala non ne ha, ogni luce entro
     quella portata che non stia su un corpo. Ucciso il boss, il portale porta tutti a `biomi.json` `exitTo` (oggi `citta`), come

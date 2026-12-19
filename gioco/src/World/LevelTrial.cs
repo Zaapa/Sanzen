@@ -270,6 +270,7 @@ public partial class LevelTrial : Node
             .Select(marker => (marker.Id!, shown.Position + Foot(marker)))];
         var grates = AddBossGrates(plan, level);
         Place.Enemies.BossEngaged = _ => grates.ForEach(grate => grate.Close());
+        Place.Enemies.BossCalmed = _ => grates.ForEach(grate => grate.Open()); // lo scontro è perso: tutto il gruppo KO (SNZ-399)
         Place.Enemies.BossFell = boss =>
         {
             grates.ForEach(grate => grate.Open());
@@ -470,7 +471,8 @@ public partial class LevelTrial : Node
     }
 
     // La grata della sala del boss (SNZ-40), su ogni PC: al vano «chiusura» della sala o, senza, alla sua soglia; aperta finché lo scontro non comincia.
-    private static List<BossGrate> AddBossGrates(LevelPlan plan, LevelPlace level)
+    // Dalla SNZ-399 coi due modelli: la copia aperta che il livello ha posato nel vano, e il suo pezzo chiuso.
+    private List<BossGrate> AddBossGrates(LevelPlan plan, LevelPlace level)
     {
         var closures = plan.Markers.Where(marker => marker.Kind == LevelMarkerKind.Point && marker.Id == BossPoints.Closure && marker.Side is not null).ToList();
         var doors = closures.Count > 0 ? closures
@@ -480,7 +482,9 @@ public partial class LevelTrial : Node
         {
             var cells = door.Cells.ToList();
             var centre = new Vector3((cells.Min(cell => cell.X) + cells.Max(cell => cell.X) + 1) / 2f, door.Layer - 1f, (cells.Min(cell => cell.Z) + cells.Max(cell => cell.Z) + 1) / 2f);
-            grates.Add(BossGrate.Add(level, centre, door.Side is LevelSide.East or LevelSide.West, door.Width));
+            (PlacedPiece, Core.Data.Definitions.PieceDef)? model = BossGrates.Find(plan, door) is { Piece.Closed: { } closed } open && Place.Play?.Simulation.Content.Pieces is { } pieces
+                ? (open, pieces.Get(closed)) : null;
+            grates.Add(BossGrate.Add(level, centre, door.Side is LevelSide.East or LevelSide.West, door.Width, model));
         }
 
         return grates;

@@ -36,6 +36,7 @@ public partial class EnemyPack : Node
 
     private readonly List<Enemy> _enemies = [];
     private readonly List<FighterBody> _players = [];
+    private readonly List<Combatant> _fighters = [];
     private readonly List<SensedPlayer> _sensed = [];
     private readonly List<HeardNoise> _heard = [];
     private readonly List<SensedAlly> _allies = [];
@@ -88,6 +89,28 @@ public partial class EnemyPack : Node
 
     /// <summary>Su ogni PC: un boss comincia lo scontro, alla sua prima mossa (SNZ-40). Chi apre il luogo ci sbarra l'ingresso della sala.</summary>
     public Action<Enemy>? BossEngaged { get; set; }
+
+    /// <summary>
+    /// Su ogni PC: lo scontro con un boss è perso (SNZ-399), tutto il gruppo è KO; il boss torna calmo fino alla sua prossima mossa. Chi apre il luogo
+    /// ci riapre l'ingresso della sala.
+    /// </summary>
+    public Action<Enemy>? BossCalmed { get; set; }
+
+    /// <summary>
+    /// Su chi decide (SNZ-399): se lo scontro col boss <paramref name="boss"/> è perso, cioè nel suo luogo nessun giocatore di questo passo è in
+    /// piedi (<see cref="Knockouts.AnyoneStanding"/>).
+    /// </summary>
+    public bool IsLost(Enemy boss)
+    {
+        ArgumentNullException.ThrowIfNull(boss);
+        _fighters.Clear();
+        for (var index = 0; index < _players.Count; index++)
+        {
+            _fighters.Add(_players[index].Fighter);
+        }
+
+        return !Knockouts.AnyoneStanding(_fighters, boss.Combatant.LocationId);
+    }
 
     /// <summary>A che velocità cammina un giocatore (<c>player.moveSpeed</c>): oltre, corre.</summary>
     public double WalkSpeed { get; set; }
