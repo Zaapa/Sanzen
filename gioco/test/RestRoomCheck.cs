@@ -132,7 +132,12 @@ public static class RestRoomCheck
         }
 
         Expect(spot.Invitation() == extract, $"il punto invita «{extract}»: «{spot.Invitation()}»");
+        // Qualcosa nello zaino, perché il confronto non sia su uno zaino vuoto.
+        var slot = Enumerable.Range(0, carried.Inventory.Slots.Count).First(index => carried.Inventory.Slots[index] is null);
+        var item = simulation.Content.Items.All.First(one => carried.Inventory.Fits(slot, one.Id)).Id;
+        carried.Inventory.Set(slot, new Sanzen.Core.Rules.Inventory.ItemPile(Guid.NewGuid(), item, 1));
         var before = string.Join(';', CarriedItems.ToStacks(carried.Inventory).Select(stack => stack.ToString()));
+        Expect(before.Contains(item.Value, StringComparison.Ordinal), $"nello zaino c'è {item.Value}: {before}");
         spot.Use();
         await Frames(host, 5);
         Expect(spot.Invitation() == confirm && trial.Extractions == 0 && trial.Shown is not null,

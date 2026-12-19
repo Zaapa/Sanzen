@@ -199,10 +199,11 @@ public sealed class RoomGraphComposer(DungeonFloorParameters parameters, PlayerD
                 }
             }
 
-            // La stanza di riposo: fuori dal percorso, in fondo al suo ramo, che parte da una stanza del percorso con un'uscita libera.
-            if (haven is not null && !AddRest(haven, mainRooms, out reason))
+            // La stanza di riposo: fuori dal percorso, in fondo al suo ramo, che parte da una stanza del percorso con un'uscita libera (o, se non
+            // ce n'è, di una deviazione). Se non c'è dove attaccarla il piano resta senza, ma il resto non cambia: un altro tentativo darebbe un altro piano.
+            if (haven is not null)
             {
-                return null;
+                AddRest(haven, mainRooms);
             }
 
             reason = string.Empty;
@@ -210,13 +211,19 @@ public sealed class RoomGraphComposer(DungeonFloorParameters parameters, PlayerD
         }
 
         /// <summary>La stanza di riposo e il suo ramo, col caso a parte: dopo, il caso torna quello del piano.</summary>
-        private bool AddRest(RoomGroup from, List<int> mainRooms, out string reason)
+        private void AddRest(RoomGroup from, List<int> mainRooms)
         {
-            var hosts = mainRooms.Where(room => _nodes[room].Shape.Exits.Count > _links.Count(link => link.From == room || link.To == room)).ToList();
+            // Una stanza del percorso con un'uscita libera o, se non ce n'è, una delle deviazioni.
+            bool Free(int room) => _nodes[room].Shape.Exits.Count > _links.Count(link => link.From == room || link.To == room);
+            var hosts = mainRooms.Where(Free).ToList();
             if (hosts.Count == 0)
             {
-                reason = "nessuna stanza del percorso con un'uscita libera per la stanza di riposo";
-                return false;
+                hosts = [.. Enumerable.Range(0, _nodes.Count).Where(room => !_onPath[room] && _nodes[room].Role == RoomRole.Room && Free(room))];
+            }
+
+            if (hosts.Count == 0)
+            {
+                return;
             }
 
             (_restNodes, _restLinks) = (_nodes.Count, _links.Count);
@@ -226,8 +233,15 @@ public sealed class RoomGraphComposer(DungeonFloorParameters parameters, PlayerD
             {
                 var host = _random.Pick(hosts);
                 var shelter = Add(RoomRole.Rest, exits: 1, onPath: false, fight: false, from);
-                reason = shelter < 0 || !Join(host, shelter, onPath: false) ? $"nessuna stanza di riposo di {from.Name} che confini con {_nodes[host].Name}" : string.Empty;
-                return reason.Length == 0;
+                if (shelter < 0 || !Join(host, shelter, onPath: false))
+                {
+                    // Niente ramo: si toglie ciò che si era messo.
+                    _nodes.RemoveRange(_restNodes, _nodes.Count - _restNodes);
+                    _groups.RemoveRange(_restNodes, _groups.Count - _restNodes);
+                    _onPath.RemoveRange(_restNodes, _onPath.Count - _restNodes);
+                    _links.RemoveRange(_restLinks, _links.Count - _restLinks);
+                    (_restNodes, _restLinks) = (int.MaxValue, int.MaxValue);
+                }
             }
             finally
             {

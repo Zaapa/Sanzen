@@ -74,7 +74,12 @@ public static class FloorRules
         CountIs(goal, 1);
         CountIs(notGoal, 0);
         CountIs(RoomRole.Room, parameters.Rooms);
-        CountIs(RoomRole.Rest, rest is null ? 0 : 1);
+        // La stanza di riposo (SNZ-171): una al più, e nessuna se nessun tema ne ha. Il compositore la mette sempre se una stanza del percorso ha
+        // un'uscita libera; se non c'è, il piano resta quello di prima, senza.
+        if (rooms.Count(room => room.Role == RoomRole.Rest) > (rest is null ? 0 : 1))
+        {
+            problems.Add($"{rooms.Count(room => room.Role == RoomRole.Rest)} pezzi Rest, al più {(rest is null ? 0 : 1)}");
+        }
         for (var index = 0; index < rooms.Count; index++)
         {
             if (rooms[index].Index != index || rooms[index].Role != pieces[index].Role)

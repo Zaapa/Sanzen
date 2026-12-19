@@ -155,7 +155,8 @@ public sealed class FloorChart
     private bool IsInside(int x, int z) => x >= 0 && z >= 0 && x < Width && z < Depth;
 
     /// <summary>
-    /// Le zone di un piano messo insieme: un pezzo è una zona, del tipo della sua parte; una zona segreta si divide alla fenditura; poi i raccordi.
+    /// Le zone di un piano messo insieme: un pezzo è una zona, del tipo della sua parte; una zona segreta si divide alla fenditura; poi i raccordi;
+    /// poi la stanza di riposo (SNZ-171), così le zone del resto del piano hanno i numeri che avrebbero senza di lei.
     /// Ogni cella sta in una zona sola: dove due si toccano vale la prima.
     /// </summary>
     /// <param name="width">Le celle lungo x del piano.</param>
@@ -203,6 +204,8 @@ public sealed class FloorChart
                 case RoomRole.Corridor:
                     Add(ChartAreaKind.Corridor, cells);
                     break;
+                case RoomRole.Rest:
+                    break; // dopo i raccordi
                 default:
                     Add(ChartAreaKind.Room, cells);
                     break;
@@ -212,6 +215,15 @@ public sealed class FloorChart
         foreach (var tunnel in tunnels)
         {
             Add(ChartAreaKind.Corridor, tunnel);
+        }
+
+        // La stanza di riposo (SNZ-171) per ultima: le zone del resto del piano hanno i numeri che avevano senza, e una mappa salvata vale ancora.
+        for (var index = 0; index < pieces.Count && index < layout.Rooms.Count; index++)
+        {
+            if (layout.Rooms[index].Role == RoomRole.Rest)
+            {
+                Add(ChartAreaKind.Room, pieces[index].Cells);
+            }
         }
 
         var chart = new FloorChart(width, depth, areas, []);

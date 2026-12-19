@@ -835,8 +835,7 @@ internal static class ParametersReader
         RequirePositive(awareness.ShowDistance, Field(nameof(EnemyAwarenessParameters.ShowDistance)), report);
     }
 
-    /// <summary>SNZ-39: i conteggi del piano coerenti fra loro, le probabilità fra 0 e 1; SNZ-186: le percentuali fra 0 e 100.</summary>
-    // SNZ-171: la stanza di riposo.
+    /// <summary>SNZ-171: la stanza di riposo, coi suoi numeri nei loro intervalli.</summary>
     private static void CheckRest(DungeonRestParameters rest, Action<string, string, string> report)
     {
         void Require(bool isValid, double value, string name, string range)
@@ -853,6 +852,7 @@ internal static class ParametersReader
         Require(rest.ConfirmSeconds > 0 && double.IsFinite(rest.ConfirmSeconds), rest.ConfirmSeconds, nameof(DungeonRestParameters.ConfirmSeconds), "(0, ∞)");
     }
 
+    /// <summary>SNZ-39: i conteggi del piano coerenti fra loro, le probabilità fra 0 e 1; SNZ-186: le percentuali fra 0 e 100.</summary>
     private static void CheckFloor(DungeonFloorParameters floor, Action<string, string, string> report)
     {
         string Field(string name) => Path(nameof(GameParameters.Dungeon), nameof(DungeonParameters.Floor), name);

@@ -67,12 +67,12 @@ public class RestRoomCompositionTests
     }
 
     [Fact]
-    public void AFloorWithoutItsRestRoom_BreaksTheRules()
+    public void AFloorWithTwoRestRooms_BreaksTheRules()
     {
         var group = WithRest("gruppo_prova");
         var layout = Composer.Compose(new FloorSeed(42, 3), SampleRooms.Biome, [group]).Value;
-        var rest = layout.Rooms.Single(room => room.Role == RoomRole.Rest);
-        var broken = layout with { Rooms = [.. layout.Rooms.Select(room => room.Index == rest.Index ? room with { Role = RoomRole.Room } : room)] };
+        var prize = layout.Rooms.First(room => room.Role is RoomRole.Reward or RoomRole.Secret);
+        var broken = layout with { Rooms = [.. layout.Rooms.Select(room => room.Index == prize.Index ? room with { Role = RoomRole.Rest } : room)] };
 
         Assert.Contains(FloorRules.Check(broken, [group], SampleRooms.Parameters, SampleRooms.Biome), problem => problem.Contains("Rest", StringComparison.Ordinal));
     }
@@ -84,6 +84,49 @@ public class RestRoomCompositionTests
 
         Assert.Contains(group.Problems(SampleRooms.Parameters), error => error.Detail.Contains("stanza di riposo", StringComparison.Ordinal));
     }
+
+    // Correzione 1 del verdetto 2202: la stanza di riposo non cambia i piani di prima. Ogni piano nasce due volte dai file veri, coi gruppi di oggi
+    // e coi gruppi senza le voci «rest» (il gioco di prima): stesso seme, stesse stanze, stesso angolo, stessi marcatori fuori dal riparo, coi
+    // loro bottini e rompibili; e la stanza di riposo c'è.
+    [Theory]
+    [InlineData(1L)]
+    [InlineData(2L)]
+    [InlineData(3L)]
+    [InlineData(11L)]
+    [InlineData(20261217L)]
+    public void TheRestRoom_LeavesTheRestOfTheFloorAsItWas(long week)
+    {
+        for (var floor = 1; floor <= FirstDungeon.Floors; floor++)
+        {
+            var now = RealRooms.Born(FirstDungeon, week, floor);
+            var before = WithoutRestRooms.Value.Floor(FirstDungeon, week, floor);
+
+            Assert.True(before.IsSuccess && now is not null, $"settimana {week}, piano {floor}");
+            var old = before.Value;
+            Assert.Equal(old.Layout.Seed, now.Layout.Seed);
+            Assert.Equal(old.Layout.Describe(), (now.Layout with
+            {
+                Rooms = [.. now.Layout.Rooms.Where(room => room.Role != RoomRole.Rest)],
+                Links = [.. now.Layout.Links.Where(link => now.Layout.Rooms[link.From].Role != RoomRole.Rest && now.Layout.Rooms[link.To].Role != RoomRole.Rest)],
+            }).Describe());
+            Assert.Single(now.Layout.Rooms, room => room.Role == RoomRole.Rest);
+            var shelter = now.Rest.ToHashSet();
+            static string Mark(LevelMarker marker) => $"{marker.Kind} {marker.X} {marker.Layer} {marker.Z} {marker.Id} {marker.Count}";
+            Assert.Equal(
+                old.Level.Markers.Select(Mark).Order(StringComparer.Ordinal),
+                now.Level.Markers.Where(marker => !shelter.Contains((marker.X, marker.Z))).Select(Mark).Order(StringComparer.Ordinal));
+
+            // La mappa salvata vale ancora: le zone di prima hanno gli stessi numeri; cambia solo la stanza che apriva la sua uscita, ora aperta.
+            Assert.Equal(old.Chart.Areas.Select(area => (area.Id, area.Kind)), now.Chart.Areas.Take(old.Chart.Areas.Count).Select(area => (area.Id, area.Kind)));
+        }
+    }
+
+    private static readonly Lazy<Sanzen.Core.Sim.DungeonFloorBirth> WithoutRestRooms = new(() => new Sanzen.Core.Sim.DungeonFloorBirth(
+        Sanzen.Core.Sim.SimulationBuilder.CreateStandard(LevelSample.Content).Build(),
+        RealRooms.Library,
+        name => Path.Combine(RepositoryPaths.Root, "gioco", "livelli", "stanze", name, "gruppo.json") is var path && File.Exists(path)
+            ? string.Join('\n', File.ReadAllLines(path).Where(line => !line.Contains("\"role\": \"rest\"", StringComparison.Ordinal)))
+            : null));
 
     // I piani veri, nati come li fa nascere il gioco: la stanza di riposo c'è in tutti e dieci, coi pezzi di roccia viva; il suo pavimento
     // (BornFloor.Rest) contiene il punto d'estrazione e le soglie, e nessun punto nemico.
