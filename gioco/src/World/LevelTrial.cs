@@ -85,7 +85,7 @@ public partial class LevelTrial : Node
     private Action? _descend;
 
     // Un passaggio chiesto da un client è partito e il luogo dopo non è ancora aperto: le altre richieste si scartano, se no due richieste insieme
-    // aprirebbero due volte. Aperto il luogo, le scarta MatchSync.IsGathering finché tutti i portati non sono arrivati.
+    // aprirebbero due volte. Aperto il luogo, le scarta MatchSync.IsGathering finché tutti i portati non sono arrivati, al più per relay.gatherSeconds (SNZ-405).
     private bool _passing;
 
     // I luoghi di prima che restano ancora un poco (Leave).

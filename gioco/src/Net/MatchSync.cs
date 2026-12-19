@@ -56,6 +56,9 @@ public partial class MatchSync : Node
     private readonly Dictionary<int, MoveAuthority> _moves = [];
     private readonly Dictionary<int, Vector3> _lastPositions = [];
     private readonly Dictionary<int, Vector3> _summons = [];
+
+    // Fino a quando (ReplicatedBody.Now) l'ultimo Gather aspetta i portati che non sono ancora arrivati (SNZ-405, relay.gatherSeconds).
+    private long _gatherUntil;
     private readonly Dictionary<int, PendingLeap> _leaps = [];
 
     // Quanto, oltre al volo, l'ospite aspetta l'arrivo di un balzo di un client (SNZ-300): l'andata del messaggio e il ritardo dei pacchetti.
@@ -206,9 +209,11 @@ public partial class MatchSync : Node
 
     /// <summary>
     /// Sull'ospite (SNZ-400): l'ultimo <see cref="Gather"/> non è ancora finito, cioè qualcuno dei portati non ha ancora detto di essere al suo
-    /// posto. Chi esce dalla partita non conta più.
+    /// posto. Chi esce dalla partita non conta più. Dalla SNZ-405 l'attesa ha un tetto, <c>relay.gatherSeconds</c>: passato quello, il gruppo
+    /// conta come arrivato anche se un portato non l'ha detto, così un client che non arriva non chiude i passaggi a tutti. Chi arriva tardi
+    /// l'ospite lo accetta lo stesso al suo posto.
     /// </summary>
-    public bool IsGathering => _summons.Count > 0;
+    public bool IsGathering => _summons.Count > 0 && ReplicatedBody.Now < _gatherUntil;
 
     /// <summary>Sull'ospite: se il client <paramref name="peer"/> tiene in mano la mappa del dungeon, nell'ultimo stato accettato (SNZ-243).</summary>
     public bool ReadsMap(int peer) => _moves.TryGetValue(peer, out var authority) && authority.LastGood.IsReadingMap;
@@ -448,6 +453,8 @@ public partial class MatchSync : Node
 
         (_gathering, _gatherStart) = (place, start);
         _summons.Clear();
+        // Senza i parametri del relay (Session.Relay li ha sempre, da parametri.json) l'attesa resta senza tetto, come prima della SNZ-405.
+        _gatherUntil = Session!.Relay is { } relay ? ReplicatedBody.Now + (long)(relay.GatherSeconds * 1000) : long.MaxValue;
         var taken = new List<Vector3> { start };
         foreach (var peer in Session!.PeersInWorld)
         {
