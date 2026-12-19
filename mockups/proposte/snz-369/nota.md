@@ -7,10 +7,15 @@
 
 **Prove**: `strumenti/verifica_modelli` prima 1989 file e dopo 1993 file, nessun problema. `strumenti/import` (APPDATA isolato in build/prove-appdata) verde prima e dopo. Nota: la prima import in un worktree nuovo fallisce coi font (`tema.tres`); la seconda passa.
 
-**Render** (Blockbench headless, in questa cartella): `bacheca_*.png`, `segretaria_scrive|davanti|fianco|dietro|alza_testa.png`, `segretaria_facce.png` (le espressioni).
+**Render**: li fa il coordinatore con bbmodel_render. Quelli fatti prima con un client mio sono tolti (regola 67).
 
-**Per Q-7 (level designer)**: la segretaria va con l'origine **0,7 m dietro l'asse di `amb_bab_bancone`**, girata verso il bancone (−Z): così i piedi non entrano nella pietra e la tavoletta (0,86-0,90 m) poggia sul piano (0,875 m).
+**Per Q-7 (level designer)**: la segretaria va con l'origine **0,8 m dietro l'asse di `amb_bab_bancone`**, girata verso il bancone (−Z): così né i piedi né la tavoletta (0,79-0,81 m, 0,375 m davanti a lei) entrano nella pietra.
 
 **Da collaudare (la persona)**: la bacheca si legge da 10-20 m nella gilda? I fogli si distinguono dal legno? La segretaria: colori e acconciatura; il pugno destro sta davanti al petto mentre scrive (si può abbassare se non piace); il gesto di alzare la testa.
 
 **Resta**: approvazione dei render; la segretaria non ha `mercanti.json`/dialoghi (codice o dati, non del voxel artist). Il canale BroTeam non rispondeva: proposta di design non pubblicata.
+
+## Seconda revisione
+- **Segretaria, `idle`**: tiene la tavoletta bassa davanti al petto (centro 0,375 m davanti, a 0,79-0,81 m da terra) e ci scrive di lato col calamo, che ora esce dal pugno quasi dritto in avanti (10°) invece che a 45°. Il polso destro non è più piegato, e mentre alza la testa le braccia non si muovono più. Controllo numerico in Python (non bbmodel_sample_pose, che non ho), a 0; 0,5; 1; 1,5; 2; 3; 4; 5 s: il punto più alto di mani, avambracci e calamo sta da 0,8 a 1,9 unità **sotto** la base del collo (la testa meno 1,5 unità), e niente sta davanti al viso. La spalla resta dov'è.
+- **Bacheca, scrittura più sottile**: una toppa nuova, `fogli`, solo per la bacheca. Un texel è già lo spessore minimo (1 texel per unità, ARCHITETTURA 7.4), quindi le righe restano di un texel. Ora però c'è una riga ogni tre texel invece che ogni due, con più carta chiara fra una riga e l'altra, e l'inchiostro è più chiaro (noce 4 invece di noce 2). Le righe restano storte (scendono o salgono di un texel a metà) e di lunghezze diverse. La toppa va nel primo posto libero di `amb_babilonia.png`: gli altri pezzi non cambiano UV. Se serve ancora più sottile, bisogna passare a 2 texel per unità, che oggi è ammesso solo per le facce: è una card per l'architetto.
+- Prove: `verifica_modelli` dà 1997 file, nessun problema; `import` è verde.

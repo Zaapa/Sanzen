@@ -319,6 +319,22 @@ def scritta():
     return t
 
 
+def fogli():
+    """I fogli della bacheca (SNZ-369, seconda revisione): la persona voleva le righe più sottili. Un texel è già il minimo (1 texel
+    per unità), quindi le righe sono una ogni tre texel invece che ogni due, con più carta chiara in mezzo, e d'inchiostro più chiaro;
+    storte (a metà scendono o salgono di un texel) e di lunghezze diverse, come scritte a mano."""
+    c = T['bab carta']
+    t = Toppa(16, 16, c[2])
+    r = random.Random(7369)
+    for y in range(1, 15, 3):
+        x, fine = r.randint(1, 3), r.randint(8, 14)
+        piega = r.randint(x + 3, fine - 2)
+        salto = r.choice((-1, 1))
+        t.rett(x, y, piega - x, 1, T['bab noce'][3])
+        t.rett(piega, min(15, max(0, y + salto)), fine - piega, 1, T['bab noce'][3])
+    return t
+
+
 def corda():
     """La corda ritorta: righe oblique chiare e scure."""
     c = T['bab corda']
@@ -608,6 +624,8 @@ class Atlante(PezzoConca):
                 break
             except ValueError:
                 continue
+        # La scrittura sottile della bacheca (SNZ-369) viene dopo tutte, nel primo posto libero: le altre toppe non si spostano.
+        self.toppa('fogli', fogli())
         self.toppa('acqua', acqua(), self.immagine(ACQUA, 64, 64))
         toni = T['fiamma']
         t = Toppa(16, 16, toni[1])
@@ -1461,7 +1479,7 @@ def bacheca():
              (-5, 14, 6, 8, 3, 'sigillo'), (2.5, 13, 8, 9, -2, ''), (12, 14, 5, 7, 4, 'nastro'), (18.5, 13, 4, 9, -4, ''))
     for i, (x, y, w, h, gradi, segno) in enumerate(fogli):
         perno, giro = [x + w / 2, y + h, 6.5], (0, 0, gradi)
-        m.sc(f'foglio_{i + 1}', x, y, 6, w, h, 1, {'lati': 'pagine', 'north': 'scritta'}, giro, perno)
+        m.sc(f'foglio_{i + 1}', x, y, 6, w, h, 1, {'lati': 'pagine', 'north': 'fogli'}, giro, perno)
         m.sc(f'chiodo_{i + 1}', x + w / 2 - 0.5, y + h - 1.5, 5.5, 1, 1, 1, 'oro', giro, perno)
         if segno == 'sigillo':
             m.sc(f'sigillo_{i + 1}', x + w / 2 - 1, y + 1, 5.5, 2, 2, 1, 'stoffa', giro, perno)

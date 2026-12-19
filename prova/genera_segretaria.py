@@ -140,24 +140,26 @@ def segretaria():
     # La tavoletta d'argilla tenuta per il bordo nella sinistra: a riposo pende in piedi, col braccio in avanti sta di piatto e la faccia
     # incisa (−Z a riposo) guarda in su. Il calamo nella destra è l'osso `weapon`, come il martello del fabbro: a riposo punta indietro.
     m.cubo('hand_l', 'tavoletta', TAVOLETTA[0], TAVOLETTA[1], pelle, ARGILLA, decora=cunei)
-    m.cubo('weapon', 'calamo', (5.5, 9, -0.5), (6.5, 14, 0.5), liscio, CALAMO, gira=(-45, 0, 0), perno=(6, 12, 0))
-    m.cubo('weapon', 'calamo_punta', (5.5, 8, -0.5), (6.5, 9, 0.5), liscio, CAPELLI, gira=(-45, 0, 0), perno=(6, 12, 0))
+    m.cubo('weapon', 'calamo', (5.5, 9, -0.5), (6.5, 14, 0.5), liscio, CALAMO, gira=(-GIRO_CALAMO, 0, 0), perno=(6, 12, 0))
+    m.cubo('weapon', 'calamo_punta', (5.5, 8, -0.5), (6.5, 9, 0.5), liscio, CAPELLI, gira=(-GIRO_CALAMO, 0, 0), perno=(6, 12, 0))
     m.animazioni = animazioni(m)
     return m
 
 
+GIRO_CALAMO = 10     # quanto il calamo esce dal pugno verso il dietro, a riposo: col braccio in avanti punta avanti e appena in giù
 TAVOLETTA = (-5.5, 6.5, -0.5), (-0.5, 13.5, 0.5)
 
 
 # ---- l'animazione -------------------------------------------------------------------------------------------------------
 
 # Bacino: x, y, z dal riposo e tre gradi (−x piega in avanti, +y gira a sinistra); +x alza braccio e gomito in avanti. Piedi: x, quota della
-# suola, z, e quanto girano in x e in y. Le braccia le mette `con_mano`: la tavoletta davanti alla pancia sopra il bancone, il calamo sopra.
+# suola, z, e quanto girano in x e in y. Le braccia le mette `con_mano`: la tavoletta bassa davanti al petto, il calamo che la tocca
+# di lato; mani, avambracci e calamo restano sempre sotto la base del collo e lontani dal viso (SNZ-369, seconda revisione).
 FERMO = {
     'bacino': (0, -0.4, 0, -3, 0, 0), 'busto': (-7, 0, 0), 'testa': (-4, 0, 0),
-    'braccio_l': (12, 0, -4), 'gomito_l': (76, 0, 0), 'mano_l': (0, 0, 0), 'braccio_r': (14, 0, 6), 'gomito_r': (76, 0, 0), 'mano_r': (-35, 0, 0),
+    'braccio_l': (12, 0, -4), 'gomito_l': (76, 0, 0), 'mano_l': (0, 0, 0), 'braccio_r': (14, 0, 6), 'gomito_r': (76, 0, 0), 'mano_r': (0, 0, 0),
     'piede_l': (-0.5, 0, -0.5, 0, 6), 'piede_r': (0.5, 0, 0.5, 0, -6)}
-TIENE = (-3, 19.5, -10)     # dove sta il centro della tavoletta, nel mondo
+TIENE = (-3, 19.5, -8)     # dove sta il centro della tavoletta, nel mondo
 N = 180     # 6 s
 
 
@@ -175,18 +177,18 @@ def animazioni(m):
         incide = (1 - su) * sum(scossa(f, k / 14, 0.03) for k in range(14))
         c = {k: list(v) for k, v in b.items()}
         c['bacino'][1] -= 0.15 * fiato
-        c['busto'][0] -= 1.0 * fiato - 2 * su
+        c['busto'][0] -= 1.0 * fiato
         c['testa'][0] += 0.8 * fiato + 20 * su + 4 * scossa(f, 0.72, 0.04)
         c['testa'][1] += 3 * math.sin(math.tau * f) * (1 - su) - 10 * su
         c['testa'][2] += 4 * su
         c = {k: tuple(v) for k, v in c.items()}
-        c = con_mano(m, c, 'l', centro, piu(TIENE, (0, 0.2 * fiato + 0.8 * su, 0)))
+        c = con_mano(m, c, 'l', centro, piu(TIENE, (0, 0.2 * fiato, 0)))
         # Il calamo scorre sulla riga: la tavoletta a riposo è in piedi, x verso il centro e y in giù.
         r, q = m.mondo(m.ossa(c))['hand_l']
         riga = 0.5 - 0.5 * math.cos(math.tau * f * 3)
         punto = (-2.5 + 2 * riga, 12 - 4 * avanza(i)[0], TAVOLETTA[0][2])
         sopra = gira(r, (0, 0, -1))
-        dove = piu(piu(q, gira(r, meno(punto, m.perni['hand_l']))), tuple(v * (0.2 + 1.0 * (1 - incide) + 3 * su) for v in sopra))
+        dove = piu(piu(q, gira(r, meno(punto, m.perni['hand_l']))), tuple(v * (0.2 + 1.0 * (1 - incide) + 0.5 * su) for v in sopra))
         c = con_mano(m, c, 'r', punta, dove)
         return m.ossa(c)
     return [('idle', [lavora(i) for i in range(N + 1)], 'loop')]
