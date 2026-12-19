@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://cmulec0xl4nyl"
+path="res://.godot/imported/amb_zaffiro.bbmodel-23e93fcfc76902fc4ee9812e64a3d6f3.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_zaffiro.bbmodel"
+dest_files=["res://.godot/imported/amb_zaffiro.bbmodel-23e93fcfc76902fc4ee9812e64a3d6f3.scn"]
+
+[params]
+

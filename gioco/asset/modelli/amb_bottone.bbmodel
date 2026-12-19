@@ -1,0 +1,497 @@
+{
+	"ai_agents": "claude-code",
+	"ai_used": true,
+	"elements": [
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						0,
+						23,
+						8.0,
+						24
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						7,
+						28,
+						8,
+						32.0
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						0,
+						0,
+						8.0,
+						4.0
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						4,
+						21,
+						12.0,
+						25.0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						7,
+						25,
+						15.0,
+						26
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						4,
+						26,
+						5,
+						30.0
+					]
+				}
+			},
+			"from": [
+				-4.0,
+				2.0,
+				-1
+			],
+			"locked": false,
+			"name": "bottone_0",
+			"origin": [
+				0.0,
+				4.0,
+				-0.5
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				4.0,
+				6.0,
+				0
+			],
+			"type": "cube",
+			"uuid": "780dda73-3dc9-5a5e-9b1a-b78e59ee8efb"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						8,
+						23,
+						14.0,
+						24
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						9,
+						25,
+						10,
+						26.0
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						1,
+						23,
+						7.0,
+						24.0
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						2,
+						26,
+						8.0,
+						27.0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						10,
+						20,
+						16.0,
+						21
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						15,
+						18,
+						16,
+						19.0
+					]
+				}
+			},
+			"from": [
+				-3.0,
+				6.0,
+				-1
+			],
+			"locked": false,
+			"name": "bottone_1",
+			"origin": [
+				0.0,
+				6.5,
+				-0.5
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				3.0,
+				7.0,
+				0
+			],
+			"type": "cube",
+			"uuid": "177dee22-cdac-5e6e-96f4-e6b94cca7c93"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						1,
+						24,
+						7.0,
+						25
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						14,
+						22,
+						15,
+						23.0
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						4,
+						20,
+						10.0,
+						21.0
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						4,
+						23,
+						10.0,
+						24.0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						5,
+						18,
+						11.0,
+						19
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						9,
+						21,
+						10,
+						22.0
+					]
+				}
+			},
+			"from": [
+				-3.0,
+				1.0,
+				-1
+			],
+			"locked": false,
+			"name": "bottone_2",
+			"origin": [
+				0.0,
+				1.5,
+				-0.5
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				3.0,
+				2.0,
+				0
+			],
+			"type": "cube",
+			"uuid": "e1d97856-23a0-5192-b572-a5fa9cec4d90"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						9,
+						31,
+						13.0,
+						32
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						13,
+						18,
+						14,
+						19.0
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						8,
+						25,
+						12.0,
+						26.0
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						0,
+						29,
+						4.0,
+						30.0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						1,
+						24,
+						5.0,
+						25
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						12,
+						27,
+						13,
+						28.0
+					]
+				}
+			},
+			"from": [
+				-2.0,
+				7.0,
+				-1
+			],
+			"locked": false,
+			"name": "bottone_3",
+			"origin": [
+				0.0,
+				7.5,
+				-0.5
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				2.0,
+				8.0,
+				0
+			],
+			"type": "cube",
+			"uuid": "36fac2fe-ccb3-5023-bf62-38c4dac06a14"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": 0,
+					"uv": [
+						4,
+						22,
+						8.0,
+						23
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						12,
+						22,
+						13,
+						23.0
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						11,
+						23,
+						15.0,
+						24.0
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						4,
+						23,
+						8.0,
+						24.0
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						11,
+						26,
+						15.0,
+						27
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						1,
+						23,
+						2,
+						24.0
+					]
+				}
+			},
+			"from": [
+				-2.0,
+				0.0,
+				-1
+			],
+			"locked": false,
+			"name": "bottone_4",
+			"origin": [
+				0.0,
+				0.5,
+				-0.5
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				2.0,
+				1.0,
+				0
+			],
+			"type": "cube",
+			"uuid": "3d21c966-5370-597a-9fdc-3debd82ff540"
+		}
+	],
+	"groups": [
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"name": "pezzo",
+			"origin": [
+				0,
+				0,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"uuid": "7988b993-2f1e-55d5-8e46-c3d990f8413e",
+			"visibility": true
+		}
+	],
+	"meta": {
+		"box_uv": false,
+		"format_version": "5.0",
+		"model_format": "free"
+	},
+	"name": "amb_bottone",
+	"outliner": [
+		{
+			"children": [
+				"780dda73-3dc9-5a5e-9b1a-b78e59ee8efb",
+				"177dee22-cdac-5e6e-96f4-e6b94cca7c93",
+				"e1d97856-23a0-5192-b572-a5fa9cec4d90",
+				"36fac2fe-ccb3-5023-bf62-38c4dac06a14",
+				"3d21c966-5370-597a-9fdc-3debd82ff540"
+			],
+			"uuid": "7988b993-2f1e-55d5-8e46-c3d990f8413e"
+		}
+	],
+	"resolution": {
+		"height": 32,
+		"width": 16
+	},
+	"textures": [
+		{
+			"folder": "",
+			"height": 32,
+			"id": "0",
+			"internal": true,
+			"name": "amb_bottone.png",
+			"relative_path": "amb_bottone.png",
+			"render_mode": "default",
+			"saved": true,
+			"uuid": "84443a3d-7cba-5b01-9d64-f716a139caf8",
+			"uv_height": 32,
+			"uv_width": 16,
+			"visible": true,
+			"width": 16,
+			"wrap_mode": "limited"
+		}
+	]
+}

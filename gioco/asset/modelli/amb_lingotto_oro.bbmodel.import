@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bvbd4hohbk6yb"
+path="res://.godot/imported/amb_lingotto_oro.bbmodel-d9d279ae5c682934a5701fa16dd470ae.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_lingotto_oro.bbmodel"
+dest_files=["res://.godot/imported/amb_lingotto_oro.bbmodel-d9d279ae5c682934a5701fa16dd470ae.scn"]
+
+[params]
+

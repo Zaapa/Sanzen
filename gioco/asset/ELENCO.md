@@ -765,6 +765,7 @@ Li disegnano `prova/genera_arredi.py` e, quelli dei mestieri, `prova/genera_mest
 | `amb_scudo` · `amb_attrezzi` | 108 · 132 | Da appendere: lo scudo con due spade, la tavola degli attrezzi (due celle). |
 | `amb_lingotti` · `amb_elmo` · `amb_spada` | 72 · 48 · 48 | Da posare sul banco, senza collisione. |
 | `amb_minerale_ferro` · `amb_pozione_cura` · `amb_armatura_cuoio` · `amb_moneta` | 84 · 72 · 132 · 144 | Gli oggetti dell'inventario senza un'arma da cui nascere (SNZ-200, li scrive `prova/genera_oggetti.py`): ne fanno le icone `iron_ore`, `healing_potion`, `leather_armor` e `coin`. Il sasso di roccia scura con le vene azzurre del nodo e la ruggine; la boccetta col liquido rosso, il collo di vetro e il tappo di sughero; il corpetto di cuoio con spallacci, cintura e falda sul palo di un manichino basso; una pila di tre monete d'oro e una ritta davanti. Il davanti guarda −Z. |
+| `amb_chiodo_arrugginito` · `amb_frammento_osso` · `amb_bottiglia_incrinata` · `amb_corda_sfilacciata` · `amb_pane_ammuffito` · `amb_coccio` · `amb_straccio` · `amb_bottone` · `amb_coda_ratto` · `amb_mozzicone` · `amb_rotolo_cuoio` · `amb_sigillo_cera` · `amb_olio_lanterna` · `amb_rocchetto_seta` · `amb_lingotto_ferro` · `amb_statuetta_bronzo` · `amb_sacchetto_spezie` · `amb_mappa_antica` · `amb_cucchiaio_argento` · `amb_scheggia_cristallo` · `amb_anello_argento` · `amb_ciondolo_ambra` · `amb_idolo_giada` · `amb_calice_oro` · `amb_zaffiro` · `amb_rubino` · `amb_lingotto_oro` · `amb_corona_antica` · `amb_pugnale_ferro` · `amb_mazza_legno` · `amb_cuffia_imbottita` · `amb_guanti_stoffa` · `amb_brocchiero_legno` · `amb_amuleto_osso` | 36 · 60 · 48 · 144 · 24 · 72 · 84 · 60 · 72 · 120 · 60 · 84 · 72 · 144 · 24 · 96 · 60 · 24 · 72 · 60 · 72 · 144 · 72 · 204 · 156 · 228 · 24 · 144 · 60 · 120 · 72 · 84 · 168 · 180 | Gli oggetti di bottino di SNZ-390 (SNZ-391, li scrive `prova/genera_bottino.py`): il ciarpame (chiodo, osso, bottiglia incrinata, corda, pane ammuffito, coccio, straccio, bottone, coda di ratto, mozzicone), la merce di scambio (rotolo di cuoio, sigillo di ceralacca, orcio d'olio, rocchetto di seta, lingotto di ferro, statuetta di bronzo, sacchetto di spezie, mappa, cucchiaio d'argento, scheggia di cristallo), i preziosi (anello, ciondolo d'ambra, idolo di giada, calice, zaffiro, rubino, lingotto d'oro, corona) e le armi e armature comuni (pugnale, mazza, cuffia, guanto, brocchiero, amuleto d'osso). Piccoli, posati a terra, per le icone; il davanti guarda −Z. |
 | `amb_tetto_ardesia` · `amb_tetto_ardesia_colmo` · `amb_tetto_verde` · `amb_tetto_verde_colmo` | 48 · 24 · 48 · 24 | Falda bassa, una cella per due, sottile, con le assi a vista da sotto: sale di 1 m in 2 m verso +Z; e la fila in cima. |
 | `amb_tetto_bruno` · `amb_tetto_bruno_colmo` | 48 · 24 | La stessa falda in scandole annerite dal fumo: la Fucina. |
 | `amb_tetto_rosso` · `amb_tetto_viola` · `amb_tetto_viola_colmo` | 48 · 48 · 24 | Falda ripida, a 45°: una cella per due, sale di 2 m in 2 m verso +Z, piena ai lati, quindi senza timpano. La rossa ha in cima `amb_tetto_colmo`. |
@@ -860,6 +861,40 @@ guardarle, va in `build/da-guardare/icone/foglio.png`.
 | `short_bow.png` | Arco corto, 1 × 1 | `mod_arco_corto.bbmodel` (il legno, senza la corda) |
 | `leather_armor.png` | Armatura di cuoio, 1 × 1 | `amb_armatura_cuoio.bbmodel` |
 | `coin.png` | Moneta, 1 × 1 | `amb_moneta.bbmodel` |
+| `rusty_nail.png` | `rusty_nail`, 1 × 1 | `amb_chiodo_arrugginito.bbmodel` |
+| `bone_fragment.png` | `bone_fragment`, 1 × 1 | `amb_frammento_osso.bbmodel` |
+| `cracked_bottle.png` | `cracked_bottle`, 1 × 1 | `amb_bottiglia_incrinata.bbmodel` |
+| `frayed_rope.png` | `frayed_rope`, 1 × 1 | `amb_corda_sfilacciata.bbmodel` |
+| `moldy_bread.png` | `moldy_bread`, 1 × 1 | `amb_pane_ammuffito.bbmodel` |
+| `chipped_pottery.png` | `chipped_pottery`, 1 × 1 | `amb_coccio.bbmodel` |
+| `tattered_cloth.png` | `tattered_cloth`, 1 × 1 | `amb_straccio.bbmodel` |
+| `dull_button.png` | `dull_button`, 1 × 1 | `amb_bottone.bbmodel` |
+| `rat_tail.png` | `rat_tail`, 1 × 1 | `amb_coda_ratto.bbmodel` |
+| `stub_candle.png` | `stub_candle`, 1 × 1 | `amb_mozzicone.bbmodel` |
+| `leather_roll.png` | `leather_roll`, 1 × 1 | `amb_rotolo_cuoio.bbmodel` |
+| `wax_seal.png` | `wax_seal`, 1 × 1 | `amb_sigillo_cera.bbmodel` |
+| `lantern_oil.png` | `lantern_oil`, 1 × 1 | `amb_olio_lanterna.bbmodel` |
+| `silk_spool.png` | `silk_spool`, 1 × 1 | `amb_rocchetto_seta.bbmodel` |
+| `iron_ingot.png` | `iron_ingot`, 1 × 1 | `amb_lingotto_ferro.bbmodel` |
+| `bronze_figurine.png` | `bronze_figurine`, 1 × 1 | `amb_statuetta_bronzo.bbmodel` |
+| `spice_pouch.png` | `spice_pouch`, 1 × 1 | `amb_sacchetto_spezie.bbmodel` |
+| `old_map.png` | `old_map`, 1 × 1 | `amb_mappa_antica.bbmodel` |
+| `silver_spoon.png` | `silver_spoon`, 1 × 1 | `amb_cucchiaio_argento.bbmodel` |
+| `crystal_shard.png` | `crystal_shard`, 1 × 1 | `amb_scheggia_cristallo.bbmodel` |
+| `silver_ring.png` | `silver_ring`, 1 × 1 | `amb_anello_argento.bbmodel` |
+| `amber_pendant.png` | `amber_pendant`, 1 × 1 | `amb_ciondolo_ambra.bbmodel` |
+| `jade_idol.png` | `jade_idol`, 1 × 1 | `amb_idolo_giada.bbmodel` |
+| `golden_goblet.png` | `golden_goblet`, 1 × 1 | `amb_calice_oro.bbmodel` |
+| `sapphire.png` | `sapphire`, 1 × 1 | `amb_zaffiro.bbmodel` |
+| `ruby.png` | `ruby`, 1 × 1 | `amb_rubino.bbmodel` |
+| `gold_bar.png` | `gold_bar`, 1 × 1 | `amb_lingotto_oro.bbmodel` |
+| `ancient_crown.png` | `ancient_crown`, 1 × 1 | `amb_corona_antica.bbmodel` |
+| `iron_dagger.png` | `iron_dagger`, 1 × 1 | `amb_pugnale_ferro.bbmodel` |
+| `wooden_club.png` | `wooden_club`, 1 × 2 | `amb_mazza_legno.bbmodel` |
+| `padded_cap.png` | `padded_cap`, 1 × 1 | `amb_cuffia_imbottita.bbmodel` |
+| `cloth_gloves.png` | `cloth_gloves`, 1 × 1 | `amb_guanti_stoffa.bbmodel` |
+| `wooden_buckler.png` | `wooden_buckler`, 1 × 1 | `amb_brocchiero_legno.bbmodel` |
+| `bone_charm.png` | `bone_charm`, 1 × 1 | `amb_amuleto_osso.bbmodel` |
 
 ## Archivio voxel (`gioco/asset/voxel/`)
 

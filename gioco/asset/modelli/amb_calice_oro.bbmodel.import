@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://b085jhqxrmijb"
+path="res://.godot/imported/amb_calice_oro.bbmodel-4077606b08a082ef8ccf2d084691dcc7.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_calice_oro.bbmodel"
+dest_files=["res://.godot/imported/amb_calice_oro.bbmodel-4077606b08a082ef8ccf2d084691dcc7.scn"]
+
+[params]
+
