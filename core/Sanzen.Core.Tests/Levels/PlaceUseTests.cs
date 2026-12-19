@@ -63,8 +63,8 @@ public class PlaceUseTests
     }
 
     // La città vera (SNZ-30; babilonese da SNZ-363): il portale del dungeon sull'altare, e lo spazio libero per l'orologio (SNZ-135), sul mercato (x 34-38, z 88-92).
-    // La piazza del mercato, dove sta l'orologio: la città è sospesa 10 m sopra la valle (SNZ-363).
-    private const float Market = 10f;
+    // La piazza del mercato, dove sta l'orologio: la città è sospesa 16 m sopra la valle (SNZ-363).
+    private const float Market = 16f;
 
     [Fact]
     public void TheRealTown_HasThePortal_AndLeavesTheClockSpaceFree()

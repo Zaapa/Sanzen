@@ -30,10 +30,10 @@ VEDUTE = {
     'dall-altare': ((60, 32, 19.5), (46, 10, 110), 66),
     'al-molo': ((83.5, 1.7, 134.5), (52, 12, 100), 70),
     # La città ricostruita sulla sagoma (SNZ-363, quarta tornata): dal fondo valle, dal molo, dall'alto, dalla piazza della gilda.
-    'citta-dal-fondo': ((48, 1.7, 128), (48, 16, 60), 80),
-    'citta-dal-molo': ((83.5, 1.7, 134.5), (50, 16, 80), 78),
+    'citta-dal-fondo': ((48, 1.7, 128), (48, 19, 60), 80),
+    'citta-dal-molo': ((83.5, 1.7, 134.5), (52, 18, 88), 78),
     'citta-dall-alto': ((100, 80, 200), (48, 12, 75), 56),
-    'citta-dalla-piazza': ((21, 16.7, 95.5), (72, 9, 84), 78),
+    'citta-dalla-piazza': ((21, 21.7, 97.5), (64, 6, 110), 78),
     # Lo schizzo della sagoma sulla montagna (prova/sagoma_citta_montagna.py).
     'sagoma-dal-fondo': ((48, 1.7, 131), (48, 40, 60), 84),
     'sagoma-dal-molo': ((80, 1.7, 136), (44, 34, 70), 84),

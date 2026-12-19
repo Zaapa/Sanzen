@@ -64,11 +64,12 @@ public sealed class WedgeCheck
     // SNZ-363: le vie della città, provate una per una (strumenti/test-incastri, la parte «vie-citta»).
     private const string TownWays = "vie di citta";
 
-    // Il percorso dalla piazza del mercato al molo del pescatore, giù per la scalinata lungo la parete: i punti da raggiungere
+    // Il percorso dalla piazza del mercato al molo del pescatore, giù per la scala a zigzag sul contrafforte: i punti da raggiungere
     // camminando, uno dopo l'altro (x, quota dei piedi, z), come li scrive prova/genera_citta_babilonese_livello.py.
     private static readonly Vector3[] ToTheDock =
     [
-        new(65.5f, 10f, 98.5f), new(65.5f, 10f, 100.5f), new(65.5f, 5f, 110.5f), new(65.5f, 0f, 122.5f),
+        new(58.5f, 16f, 98.5f), new(58.5f, 16f, 102f), new(69.5f, 12f, 102f), new(69.5f, 12f, 105.5f), new(57.5f, 8f, 105.5f),
+        new(57.5f, 8f, 108.5f), new(69.5f, 4f, 108.5f), new(69.5f, 4f, 111.5f), new(57.5f, 0f, 111.5f), new(57.5f, 0f, 116f),
         new(75.5f, 0f, 124.5f), new(79f, 0f, 127.5f), new(83.5f, 0f, 131f), new(83.5f, 0f, 134f),
     ];
 

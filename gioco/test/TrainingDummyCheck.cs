@@ -98,7 +98,7 @@ public sealed class TrainingDummyCheck
         await ItStopsWhoWalks();
 
         // In città i tre del dojo della gilda (SNZ-363), sulla piazza della gilda a +15; e tornando al campo c'è ancora.
-        await GoTo("citta", new Vector3(18.5f, 15f, 74.5f));
+        await GoTo("citta", new Vector3(18.5f, 20f, 74.5f));
         var there = Level.GetChildren().OfType<TrainingDummy>().ToList();
         Expect(there.Count == 3 && there.All(other => other.Combatant is not null) && Fighters.All.Where(fighter => !IsGathering(fighter)).Select(fighter => fighter.Id).Distinct().Count() == 5, $"nel dojo della città ce ne sono {there.Count}");
         if (there.Count == 3)
