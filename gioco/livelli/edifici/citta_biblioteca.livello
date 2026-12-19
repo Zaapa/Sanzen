@@ -1,0 +1,126 @@
+sanzen-livello 1
+// La biblioteca della città babilonese (SNZ-363): piena di libri, coi tavoli e il bancone della bibliotecaria, dove si
+// compreranno tomi magici e bastoni. 14 × 14 m, soffitto a 5 m. Gli arredi babilonesi di SNZ-373; la pietra levigata di SNZ-376.
+// Lo scrive prova/genera_citta_babilonese_interni.py: non si ritocca a mano.
+nome citta_biblioteca
+tipo edificio
+dimensioni 14 7 14
+
+legenda
+K bab_soffitto
+P bab_pietra_levigata
+W bab_muro
+F bab_muro_basso
+
+strato 0
+PPPPPPPPPPPPPP
+PPPPPPPPPPPPPP
+PPPPPPPPPPPPPP
+PPPPPPPPPPPPPP
+PPPPPPPPPPPPPP
+PPPPPPPPPPPPPP
+PPPPPPPPPPPPPP
+PPPPPPPPPPPPPP
+PPPPPPPPPPPPPP
+PPPPPPPPPPPPPP
+PPPPPPPPPPPPPP
+PPPPPPPPPPPPPP
+PPPPPPPPPPPPPP
+PPPPPPPPPPPPPP
+
+strato 1
+WWWWWWWWWWWWWW
+W............W
+W............W
+W............W
+W............W
+W............W
+W............W
+W............W
+W............W
+W............W
+W............W
+W............W
+W............W
+WWWWWW..WWWWWW
+
+strato 4
+FFFFFFFFFFFFFF
+F............F
+F............F
+F............F
+F............F
+F............F
+F............F
+F............F
+F............F
+F............F
+F............F
+F............F
+F............F
+FFFFFFFFFFFFFF
+
+strato 5
+FFFFFFFFFFFFFF
+F............F
+F............F
+F............F
+F............F
+F............F
+F............F
+F............F
+F............F
+F............F
+F............F
+F............F
+F............F
+FFFFFFFFFFFFFF
+
+strato 6
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
+KKKKKKKKKKKKKK
+
+copie
+// Gli scaffali dei libri lungo i muri: a nord, a ovest e a est (due celle l'uno).
+bab_scaffale_libri 2.5 0 1.5 180
+bab_scaffale_libri 4.5 0 1.5 180
+bab_scaffale_libri 10.5 0 1.5 180
+bab_scaffale_libri 12.5 0 1.5 180
+bab_scaffale_libri 1.5 0 3.5 270
+bab_scaffale_libri 12.5 0 4.5 90
+bab_scaffale_libri 1.5 0 6.5 270
+bab_scaffale_libri 12.5 0 7.5 90
+bab_scaffale_libri 1.5 0 9.5 270
+bab_scaffale_libri 12.5 0 10.5 90
+// Il bancone della bibliotecaria (tomi magici e bastoni), al centro verso nord, coi libri e le candele.
+bab_bancone 8.5 0 3.5 180
+bab_libri 7.4 0.875 3.5 20
+bab_candele 5.8 0.875 3.4 0
+// Il tavolo lungo di lettura, con le sedie, i libri e le pergamene; il leggio; la corsia blu dalla porta.
+bab_tavolo_lungo 6.5 0 8.5 0
+bab_sedia 6.5 0 7.6 180
+bab_sedia 6.5 0 9.4 0
+bab_sedia 7.5 0 7.6 180
+bab_sedia 7.5 0 9.4 0
+bab_libri 6.6 0.75 8.5 70
+bab_candele 7.6 0.75 8.4 0
+bab_pergamene 3 0 11.5 0
+bab_leggio 10 0 7 300
+bab_tappeto_blu 6 0 11.5 0
+bab_candelabro 3.5 0 6 0
+bab_candelabro 10.5 0 11.5 0
+
+marcatori
+uscita sud 6 1 13

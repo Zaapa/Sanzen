@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bb20fus5ikvnx"
+path="res://.godot/imported/amb_bab_cespuglio_giallo.bbmodel-9210b256dfccdb528ad1275c47149a66.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bab_cespuglio_giallo.bbmodel"
+dest_files=["res://.godot/imported/amb_bab_cespuglio_giallo.bbmodel-9210b256dfccdb528ad1275c47149a66.scn"]
+
+[params]
+

@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://1xhpawg7daf0"
+path="res://.godot/imported/amb_bab_soletta_mosaico.bbmodel-06816d0f93d60cd952603ad2a4987dae.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bab_soletta_mosaico.bbmodel"
+dest_files=["res://.godot/imported/amb_bab_soletta_mosaico.bbmodel-06816d0f93d60cd952603ad2a4987dae.scn"]
+
+[params]
+

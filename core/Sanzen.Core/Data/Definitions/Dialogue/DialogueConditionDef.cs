@@ -15,6 +15,7 @@ namespace Sanzen.Core.Data.Definitions.Dialogue;
 [JsonDerivedType(typeof(JobConditionDef), JobConditionDef.Name)]
 [JsonDerivedType(typeof(ClassConditionDef), ClassConditionDef.Name)]
 [JsonDerivedType(typeof(RaceConditionDef), RaceConditionDef.Name)]
+[JsonDerivedType(typeof(QuestReadyConditionDef), QuestReadyConditionDef.Name)]
 public abstract record DialogueConditionDef
 {
     /// <summary>Il campo che dice il tipo della condizione.</summary>

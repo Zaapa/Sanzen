@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using Sanzen.Core.Data.Ids;
 using Sanzen.Core.Net.Protocol;
 using Sanzen.Core.Rules.Guild;
 using Sanzen.Core.Save;
@@ -24,6 +25,14 @@ public static class QuestDiaries
     {
         ArgumentNullException.ThrowIfNull(journal);
         return new CampaignQuests(journal.Week, [.. journal.Board], [.. journal.Active.Select(active => new CampaignActiveQuest(active.Quest, active.Count))], [.. journal.Done]);
+    }
+
+    /// <summary>Il diario arrivato da chi decide come lo usano le regole, per mostrarlo (SNZ-368: la bacheca, il bancone e il diario dell'HUD).</summary>
+    public static QuestJournal FromNet(QuestJournalUpdate update)
+    {
+        ArgumentNullException.ThrowIfNull(update);
+        return new QuestJournal(update.Week, [.. update.Board.Select(quest => new QuestId(quest))],
+            [.. update.Active.Select(active => new ActiveQuest(new QuestId(active.Quest), active.Count))], [.. update.Done.Select(quest => new QuestId(quest))]);
     }
 
     /// <summary>Il diario di <paramref name="characterId"/> come viaggia, solo verso il suo client.</summary>

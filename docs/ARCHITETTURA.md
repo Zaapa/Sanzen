@@ -2156,7 +2156,12 @@ Le regole della sintassi:
 - **`marcatori`**: `uscita nord|sud|est|ovest <x> <strato> <z> [larga <celle>]` (2 celle se non è scritto, dalla prima verso
   est o verso sud), `luce <x> <strato> <z> <forza> <portata> [ombra]` (una luce senza pezzo), e col solo posto `inizio`,
   `portale`, `ingresso_dungeon`, `nemico`, `bottino`, `distruttibile`, `nodo_minerale`, `nodo_erba`, `lotto`, `letto`, `baule`,
-  `grande_cassa` (SNZ-254, qui sotto), `albero_classe` (SNZ-351: alla gilda, con E apre la schermata dell'albero della classe; nelle stanze
+  `grande_cassa` (SNZ-254, qui sotto), `bacheca` (SNZ-368: la bacheca degli incarichi della gilda; con E apre la bacheca coi fogli
+  appesi, `UI/QuestBoardScreen`, per prendere: BACHECA_QUEST.md §1); `bancone <x> <strato> <z> <dialogo>` (SNZ-368: il bancone delle
+  segretarie, col dialogo di `dialoghi.json` che E apre, «Parla con la segretaria»; un dialogo detto da un marcatore ha `"atMarker": true`
+  e non è di un mercante; un nodo con `"turnInNext"` elenca gli incarichi pronti, «Ho finito: …», e la consegna va a quel nodo; la
+  condizione `quest_ready` vale con un incarico pronto);
+  `albero_classe` (SNZ-351: alla gilda, con E apre la schermata dell'albero della classe; nelle stanze
   del dungeon non offre niente, `PlaceUse.Offers`; nella stessa schermata, sotto l'albero, la configurazione della classe: le abilità
   sbloccate, `Rules/Characters/ClassLoadouts`, nei posti della run, quanti ne dice `combat.abilitySlots`, coi comandi `ability_1`…`ability_4`,
   R F T G e LB+X/Y/A/B; la scelta sta in `ClassStanding.Slots`, si salva per classe e l'HUD mostra quei posti; in rete per ora la cambia solo
@@ -3316,7 +3321,7 @@ giudica nel **collaudo fra case** della persona (R-6), con una lista.
 
 ### 9.6 Comandi (in `strumenti/`, uno script per verbo)
 
-`build` (esportazione Windows in `build/`), `test-core`, `test-game`, `test-net`, `test-oggetti`, `test-combattimento`, `test-incastri`, `test-tempo`, `test-quote` (SNZ-143), `test-gruppo` (SNZ-130), `test-console` (SNZ-213), `test-bacheca` (SNZ-367: la bacheca della gilda fra l'ospite e un client), `test-boss` (SNZ-40: il comando «boss», le mosse del Re dei Lumi col caso fissato e l'uscita verso la città, `BossCheck`), `test-costruire` (SNZ-26), `test-fucina` (SNZ-275: il lavoro a mano fra l'ospite e un client che bara), `test-laboratorio` (SNZ-283: il lavoro a mano al Laboratorio, un client lavora e l'ospite guarda), `test-interfaccia` (SNZ-75: il tema «Forgia» su ogni schermata e, con `-Catture`, le catture in `build/da-guardare/forgia/`, ridipinte senza finestra), `import`, `format`,
+`build` (esportazione Windows in `build/`), `test-core`, `test-game` (con `-Solo bacheca` la bacheca della gilda, SNZ-368), `test-net`, `test-oggetti`, `test-combattimento`, `test-incastri`, `test-tempo`, `test-quote` (SNZ-143), `test-gruppo` (SNZ-130), `test-console` (SNZ-213), `test-bacheca` (SNZ-367: la bacheca della gilda fra l'ospite e un client), `test-boss` (SNZ-40: il comando «boss», le mosse del Re dei Lumi col caso fissato e l'uscita verso la città, `BossCheck`), `test-costruire` (SNZ-26), `test-fucina` (SNZ-275: il lavoro a mano fra l'ospite e un client che bara), `test-laboratorio` (SNZ-283: il lavoro a mano al Laboratorio, un client lavora e l'ospite guarda), `test-interfaccia` (SNZ-75: il tema «Forgia» su ogni schermata e, con `-Catture`, le catture in `build/da-guardare/forgia/`, ridipinte senza finestra), `import`, `format`,
 `verifica_modelli` (dalla T-063; non usa Godot), `icone` (SNZ-199; non usa Godot).
 Ogni script lancia Godot solo con `--headless`, legge il percorso da `SANZEN_GODOT`, termina col codice
 d'uscita del test e scrive l'uscita lunga in un file sotto `build/log/`.

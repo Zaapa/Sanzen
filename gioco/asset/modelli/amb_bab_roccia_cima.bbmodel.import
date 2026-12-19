@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://jymo78pcquk2"
+path="res://.godot/imported/amb_bab_roccia_cima.bbmodel-f2841eeb47b14082fc4f6dbe22a493b6.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bab_roccia_cima.bbmodel"
+dest_files=["res://.godot/imported/amb_bab_roccia_cima.bbmodel-f2841eeb47b14082fc4f6dbe22a493b6.scn"]
+
+[params]
+

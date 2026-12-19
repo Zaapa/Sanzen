@@ -231,6 +231,15 @@ public sealed class LevelLibrary
             }
         }
 
+        // Il dialogo che il bancone della gilda apre c'è (SNZ-368).
+        foreach (var marker in level.Markers.Where(marker => marker.Id is not null && marker.Kind == LevelMarkerKind.QuestDesk))
+        {
+            if (!content.Dialogues.TryGet(new DialogueId(marker.Id!), out _))
+            {
+                Report(marker.Line, "marcatori", ContentErrorCodes.UnknownReference, $"{marker.Id} → {content.Dialogues.FileName}");
+            }
+        }
+
         // La struttura che un marcatore nomina c'è (SNZ-27).
         foreach (var marker in level.Markers.Where(marker => marker.Id is not null && marker.Kind == LevelMarkerKind.Structure))
         {

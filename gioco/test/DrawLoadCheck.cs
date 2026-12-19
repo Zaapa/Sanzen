@@ -61,7 +61,7 @@ public static class DrawLoadCheck
             var (maxDungeon, maxOpen, maxTriangles) = (settings["max"]!.GetValue<int>(), settings["maxOpenAir"]!.GetValue<int>(), settings["maxTriangles"]!.GetValue<long>());
             var results = new List<Result>();
             var levels = main.Levels!;
-            var names = levels.All.Where(level => level.File.StartsWith("stanze/", StringComparison.Ordinal) || level.Name is "campo_base" or "piazza_campione").Select(level => level.Name).ToList();
+            var names = levels.All.Where(level => level.File.StartsWith("stanze/", StringComparison.Ordinal) || level.Name is "campo_base" or "piazza_campione" or "citta").Select(level => level.Name).ToList();
             var floors = new DungeonFloorPlaces(main.Simulation!, levels);
             // Ogni piano del dungeon, composto dal seme (SNZ-266; SNZ-263 misurava il primo).
             var floorPlaces = floors.Floors!.Numbers.Select(floors.Floors.PlaceOf).ToHashSet();
