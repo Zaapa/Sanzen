@@ -36,6 +36,9 @@
 #   -Solo difficolta  la difficolta' secondo i giocatori (SNZ-22): aldo entra da solo e chiede un nemico (vita della specie); entra
 #                bruna, e il nemico chiesto dopo ha la vita di 2 giocatori, il primo no; poi aldo li porta al piano 1, dove ogni punto
 #                pieno fa nascere piu' nemici con la vita di 2 giocatori, e il server scrive che i giocatori collegati sono 2.
+#   -Solo passaggi  solo i passaggi del dungeon chiesti da un client (SNZ-400): relay e server come sopra; aldo va al piano 1 con la
+#                console, prova la discesa da lontano (il server non la usa), esce dall'ingresso all'altare della citta', entra dal portale
+#                nel piano 1, cammina fino alla discesa e scende al piano 2; bruna arriva ogni volta col gruppo. Poi Ctrl+Break al server.
 # Log: build/log/test-server-*.log; misure in <Cartella>/misure.txt.
 param(
     [int] $PortaBase = 54300,
@@ -43,7 +46,7 @@ param(
     [string] $Cartella = '',
     [int] $TimeoutSec = 900,
     [switch] $SenzaImport,
-    [ValidateSet('', 'boss', 'difficolta')] [string] $Solo = ''
+    [ValidateSet('', 'boss', 'difficolta', 'passaggi')] [string] $Solo = ''
 )
 . "$PSScriptRoot/comune.ps1"
 Initialize-Ambiente
@@ -472,6 +475,19 @@ foreach ($voce in $client) {
 }
 if ($Solo -ne '') {
     if ($client.Count -lt 2) { $codice = 1 }
+    if ($Solo -eq 'passaggi') {
+        # SNZ-400: il server ha usato i passaggi chiesti da aldo, e ha scartato la discesa chiesta da lontano.
+        foreach ($riga in @('usa il passaggio Exit', 'usa il passaggio Portal', 'usa il passaggio Descent', 'il passaggio Descent chiesto dal peer')) {
+            $c = Test-Riga $server $riga
+            $script:controlli += [pscustomobject]@{ Ok = $c; Testo = "nel registro del server: '$riga': $c" }
+        }
+        $lontano = [bool](Select-String -LiteralPath (Join-Path $script:Log $server.Log) -Pattern 'il passaggio Descent chiesto dal peer \d+ non si usa: lontano' -Quiet)
+        $script:controlli += [pscustomobject]@{ Ok = $lontano; Testo = "il server scarta la discesa chiesta da lontano: $lontano" }
+        # Al portale aldo chiede due volte di fila: il server lo usa una volta sola e scarta l'altra.
+        $portali = @(Select-String -LiteralPath (Join-Path $script:Log $server.Log) -SimpleMatch 'usa il passaggio Portal').Count
+        $scartato = [bool](Select-String -LiteralPath (Join-Path $script:Log $server.Log) -Pattern 'il passaggio Portal chiesto dal peer \d+ non si usa' -Quiet)
+        $script:controlli += [pscustomobject]@{ Ok = $portali -eq 1 -and $scartato; Testo = "due richieste di fila al portale: usato $portali volte (1 attesa), la seconda scartata: $scartato" }
+    }
     $tutti = @(Get-ErroriGodot $server.Log)
     $errori = @($tutti | Where-Object { $_ -notmatch 'Unable to send packet on channel' })
     $errori | Select-Object -First 10 | ForEach-Object { Write-Host $_ }

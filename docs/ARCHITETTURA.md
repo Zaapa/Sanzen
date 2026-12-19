@@ -1014,6 +1014,17 @@ Una forma canonica sola per codice (quella che scrive `Encode`). Big-endian per 
   del testo e i valori; RPC `TellDebugOutcome`); se no, risponde di no. «vai» apre il luogo con `LevelTrial` e porta tutti (`Gather`; il
   client lo costruisce con `LevelTrial.Follow`), «dai» passa da `MatchItems.DecideGift`, «ora» e «giorno» da `GameCalendar.MoveTo`.
 
+  **I passaggi del dungeon chiesti da un client** (SNZ-400, `protocolVersion` 49, dopo il 48 delle classi senza livello). Il portale della città, la
+  discesa al piano dopo e l'uscita verso l'altare (dall'ingresso del piano 1 e dopo il boss) invitano su ogni PC. Chi decide li usa da sé e
+  porta tutti (`LevelTrial.EnterDungeon`, la discesa, `LevelTrial.BackToAltar`, poi `Gather`); un client li chiede all'ospite con la RPC
+  `AskPassage`, affidabile, col numero di `Passage` (1 portale, 2 discesa, 3 uscita; un altro numero non si legge), subito dopo la sua
+  posizione di adesso, come un'abilità. L'ospite (`LevelTrial.Decide`) guarda che chi chiede sia vivo, non KO, e a portata (`interaction.reach`,
+  nello spazio, `InteractionChoice.IsInReach`) di un passaggio di quel tipo, dall'ultima posizione buona: i portali delle città costruite
+  (`GamePlaces.PortalCenters`), le discese e le uscite del piano aperto; poi lo usa come se l'avesse usato il suo personaggio. Finché il luogo
+  dopo non è aperto e tutti i portati non sono arrivati al loro posto (`MatchSync.IsGathering`), un'altra richiesta si scarta; una scartata lascia una riga nel registro dell'ospite (`[luogo] il passaggio … non si usa: …`) e al
+  client nessuna risposta. Così si entra nel dungeon anche sul server dedicato, dove l'ospite non ha un personaggio. La prova è
+  `test-server -Solo passaggi`, anche con due richieste di fila al portale.
+
   **Costruire sui lotti** (SNZ-26, `protocolVersion` 27). Su un lotto libero del campo base E apre `UI/BuildScreen` (`Main.Building`,
   `scenes/ui/build_screen.tscn`, dall'invito «Lotto libero: costruisci» di `PlotInteraction`, che segue sul lotto il punto più vicino al
   personaggio): le strutture di `strutture.json` non ancora costruite, nell'ordine del file (`BuildingRules.Choices`), col costo, quanto se
@@ -2660,7 +2671,7 @@ col nome del bioma; l'unico è `room_graph` (`RoomGraphComposer`).
   Il piano lo controlla `LevelCheck` come ogni luogo al chiuso (la prova di livello 1 `FloorAssemblyTests`: soffitti, muri, corridoi e la
   discesa raggiungibile dall'ingresso). In gioco lo apre `LevelTrial` (il comando «piano N» della console di prova, e la discesa), sotto
   la schermata «Piano N» (`dungeon.floor.title`); chi decide fa nascere i nemici e le pile del bottino per tutti e toglie quelli del piano
-  di prima; dalla discesa (`interaction.descend`) porta al piano dopo, in gruppo con tutti. **Rimedio provvisorio, fino a T-035** (i piani
+  di prima; dalla discesa (`interaction.descend`) porta al piano dopo, in gruppo con tutti (un client la chiede all'ospite, SNZ-400, §6). **Rimedio provvisorio, fino a T-035** (i piani
   come luoghi di `PlaceMap`, ognuno al suo posto): un piano si apre all'altro angolo dei luoghi da provare (−3000 m invece di −2000 m, e
   viceversa), e il luogo di prima resta, nascosto, ancora 10 s, perché in gruppo l'ospite giudica i passi di chi non è ancora arrivato sul
   pavimento di prima e, se sparisse subito, lo darebbe nel vuoto. Un luogo che resta ancora sull'angolo da riusare (tre aperture in 10 s)

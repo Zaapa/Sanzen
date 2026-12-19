@@ -42,6 +42,8 @@ namespace Sanzen.Tests.Net;
 /// Dalla SNZ-22 il modo <c>difficolta</c> (<c>strumenti/test-server -Solo difficolta</c>): <c>aldo</c> entra da solo e chiede un nemico, che ha la vita
 /// della specie; entra <c>bruna</c>, e il nemico chiesto dopo ha la vita della riga di 2 giocatori, mentre il primo resta com'era; tutti e due li
 /// vedono così. Poi <c>aldo</c> va al piano 1: con due giocatori ogni punto nemico pieno fa nascere più nemici, con la vita di 2 giocatori.
+/// Dalla SNZ-400 il modo <c>passaggi</c> (<c>strumenti/test-server -Solo passaggi</c>): un client usa uscita, portale e discesa del dungeon, chiedendoli
+/// al server, che porta tutti (<see cref="Passages"/>).
 /// I due client si aspettano coi file dei passi nella cartella comune (<c>--steps-dir</c>). Tutto sul loopback.
 /// </summary>
 public partial class ServerProbe : Node
@@ -113,6 +115,9 @@ public partial class ServerProbe : Node
                     break;
                 case "difficolta":
                     await Difficulty();
+                    break;
+                case "passaggi":
+                    await Passages();
                     break;
                 default:
                     await Run();

@@ -71,4 +71,16 @@ public class InteractionChoiceTests
         Assert.Equal(0, InteractionChoice.Pick(Body, Eye, North, spots, [2.5f, 3f]));
         Assert.Throws<ArgumentException>(() => InteractionChoice.Pick(Body, Eye, North, spots, [3f]));
     }
+
+    // SNZ-400: l'ospite giudica il passaggio chiesto da un client con la stessa portata dell'invito, nello spazio.
+    [Fact]
+    public void IsInReach_OnlyWithinTheReach_InSpace()
+    {
+        Assert.True(InteractionChoice.IsInReach(Body, [new Vector3(9f, 1f, 9f), new Vector3(0f, 1f, -2.5f)], 2.5f));
+        Assert.False(InteractionChoice.IsInReach(Body, [new Vector3(0f, 1f, -2.6f)], 2.5f));
+        Assert.False(InteractionChoice.IsInReach(Body, [new Vector3(0f, 5.5f, -0.5f)], 2.5f));
+        Assert.False(InteractionChoice.IsInReach(Body, [], 2.5f));
+        Assert.False(InteractionChoice.IsInReach(Body, [new Vector3(float.NaN, float.NaN, float.NaN)], 2.5f));
+        Assert.False(InteractionChoice.IsInReach(new Vector3(float.NaN, 1f, 0f), [Body], 2.5f));
+    }
 }

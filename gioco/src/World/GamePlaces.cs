@@ -4,6 +4,7 @@ using System.Linq;
 using Godot;
 using Sanzen.Boot;
 using Sanzen.Core.Levels;
+using Sanzen.Core.Net.Protocol;
 using Sanzen.Core.Save;
 using Sanzen.Gameplay.Interactions;
 using Sanzen.Net;
@@ -34,6 +35,9 @@ public partial class GamePlaces : Node3D, IMatchPlaces
 
     private readonly Dictionary<string, LevelPlace> _built = [];
     private readonly Dictionary<string, string> _builtWith = [];
+
+    // I portali delle città costruite (SNZ-400): l'ospite ci misura chi chiede di entrare nel dungeon.
+    private readonly List<InteractionSpot> _portals = [];
 
     // Quanto fuori dal bordo del lotto va chi ci stava sopra quando è nato l'edificio: più di mezzo corpo.
     private const float OffTheLot = 0.6f;
@@ -272,7 +276,8 @@ public partial class GamePlaces : Node3D, IMatchPlaces
     }
 
     // Il portale dell'altare della città (ND-01, D-86): porta nel piano 1 del dungeon. Lo usa chi decide (da soli questo PC, in gruppo l'ospite), che
-    // ci porta tutti, come la discesa; su un client non invita. Solo in città: negli altri luoghi il marcatore portale non porta nel dungeon.
+    // ci porta tutti, come la discesa; un client lo chiede all'ospite (SNZ-400). Solo in città: negli altri luoghi il marcatore portale non porta nel
+    // dungeon.
     private IEnumerable<InteractionSpot> PortalsOf(GamePlace place, LevelPlace level)
     {
         if (place.Level.Kind != LevelKind.Town)
@@ -280,25 +285,39 @@ public partial class GamePlaces : Node3D, IMatchPlaces
             return [];
         }
 
+        _portals.RemoveAll(spot => !IsInstanceValid(spot) || spot.IsQueuedForDeletion());
         return [.. level.Plan.Markers.Where(marker => marker.Kind == LevelMarkerKind.Portal).Select(marker =>
         {
-            var spot = InteractionSpot.At(marker, () => TranslationServer.Translate(LevelTrial.EnterDungeonKey).ToString(), () => Callable.From(EnterDungeon).CallDeferred());
+            var spot = InteractionSpot.At(marker, () => TranslationServer.Translate(LevelTrial.EnterDungeonKey).ToString(), () => Callable.From(UsePortal).CallDeferred());
             spot.Offered = CanEnterDungeon;
             level.AddChild(spot);
+            _portals.Add(spot);
             return spot;
         })];
     }
+
+    /// <summary>I punti da cui si conta la portata dei portali delle città costruite (SNZ-400): l'ospite ci misura chi chiede di entrare.</summary>
+    public List<System.Numerics.Vector3> PortalCenters => LevelTrial.CentersOf(_portals);
 
     private LevelTrial? Trial => Place.GetNodeOrNull<LevelTrial>(TrialPath);
 
     // L'invito lo chiede a ogni fotogramma: il percorso una volta sola.
     private static readonly NodePath MatchPath = "Match";
 
-    private bool CanEnterDungeon() => Place.GetNodeOrNull<MatchSync>(MatchPath) is not { IsClient: true } && Trial?.Floors?.Floors is not null;
+    private bool CanEnterDungeon() => Trial?.Floors?.Floors is not null;
 
-    private void EnterDungeon()
+    private void UsePortal()
     {
-        if (CanEnterDungeon() && Trial?.EnterDungeon() is { } refused)
+        if (!CanEnterDungeon())
+        {
+            return;
+        }
+
+        if (Place.GetNodeOrNull<MatchSync>(MatchPath) is { IsClient: true } match)
+        {
+            match.RequestPassage(Passage.Portal);
+        }
+        else if (Trial?.EnterDungeon() is { } refused)
         {
             GD.PrintErr(refused);
         }
