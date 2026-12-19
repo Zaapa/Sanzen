@@ -546,7 +546,7 @@ fioriera 11.5 0.5 1.5 0
 lampada_soffitto 8 3.6 4.5 175
 catena 8 5.5 4.5 0
 catena 8 6.625 4.5 0
-luce_verde 5 1.35 14.3 0
+luce_verde 3.5 1.35 14.3 0
 lampada_soffitto 7.2 2.375 13 155
 luce_camera 7.2 2.375 13 0 luce 1.5 6.5
 

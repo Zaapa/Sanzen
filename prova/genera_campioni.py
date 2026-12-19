@@ -578,9 +578,10 @@ def laboratorio():
     e.copia('insegna_laboratorio', (9.5, 2.6, -0.5, 0))
     e.copia('pianta_vaso', (5.2, 0, -0.6, 10), (8.8, 0, -0.6, 80))
     e.copia('fioriera', (2.5, 0.5, -0.5, 0), (10.5, 0.5, -0.5, 0))
-    # Le luci: il camino fa ombra, il calderone fa luce verde; la lampada della sala non ne ha una sua.
+    # Le luci: il camino fa ombra, il calderone fa luce verde; la lampada della sala non ne ha una sua. La luce verde sta fra il mortaio e il
+    # calderone (SNZ-408): sopra il calderone, nella piazza campione da un punto se ne vedevano 9 accese, una più delle 8 (§7.6).
     e.lampada(7, 3.6, 2.5, 2, '')
-    e.copia('luce_verde', (4.0, 1.35, 12.3, 0))
+    e.copia('luce_verde', (2.5, 1.35, 12.3, 0))
     e.lampada(6.2, SOPPALCO - 6 / 16 - 1.75, 11.0, 0, '1.5 6.5', 'luce_camera')
     e.scrivi()
 

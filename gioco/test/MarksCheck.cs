@@ -312,7 +312,8 @@ public sealed class MarksCheck : ICompanionSight
         Marks.Show(MarkKind.Blow, Place + Vector3.Back, 1000);
         await Frames(2);
         var hud = _screen.GetTree().GetNodesInGroup(OffscreenMarks.HudGroup).OfType<Control>().Where(box => box.IsVisibleInTree()).ToList();
-        Expect(hud.Count == 5, $"i riquadri dell'HUD a schermo sono {hud.Count}: {string.Join(", ", hud.Select(box => box.Name))}");
+        // SNZ-379: anche la riga delle abilità è un riquadro dell'HUD (nella scena di prova la classe vale: SNZ-384).
+        Expect(hud.Count == 6, $"i riquadri dell'HUD a schermo sono {hud.Count}: {string.Join(", ", hud.Select(box => box.Name))}");
         Expect(Enumerable.Range(0, 200).All(column => hud.All(box => !box.GetGlobalRect().HasPoint(new Vector2(column * Screen.X / 200f, Screen.Y / 2f)))), "un riquadro dell'HUD attraversa il centro");
         var (drawn, painter) = (0, Marks.GetNode<MarkPainter>("Painter"));
         painter.Draw += () => drawn++;

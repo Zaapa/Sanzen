@@ -268,11 +268,12 @@ public static class CharacterCreationCheck
         save.NextButton.GrabFocus();
         Press(menu, "ui_accept");
 
-        // Gli elenchi sono quelli dei registri, nell'ordine dei file, tradotti, con le descrizioni.
+        // Gli elenchi sono quelli dei registri, nell'ordine dei file, tradotti, con le descrizioni; delle classi solo quelle base, senza classe madre
+        // (SNZ-346: le sottoclassi si prendono coi punti di classe, non alla creazione).
         var choices = screen.Choices;
         var content = main.Simulation!.Content;
         if (!choices.Races.Select(choice => choice.Id).SequenceEqual(content.Races.All.Select(race => race.Id.Value))
-            || !choices.Classes.Select(choice => choice.Id).SequenceEqual(content.Classes.All.Select(definition => definition.Id.Value))
+            || !choices.Classes.Select(choice => choice.Id).SequenceEqual(content.Classes.All.Where(definition => definition.Parent is null).Select(definition => definition.Id.Value))
             || !choices.Jobs.Select(choice => choice.Id).SequenceEqual(content.Jobs.All.Select(job => job.Id.Value)))
         {
             failures.Add("creazione: le voci della schermata non sono quelle dei registri, nell'ordine dei file");
@@ -432,7 +433,8 @@ public static class CharacterCreationCheck
         var classes = JsonNode.Parse(FileAccess.GetFileAsString($"{DataDirectory}/classi.json"))!.AsObject();
         var entries = classes["entries"]!.AsArray();
         entries.Insert(1, new JsonObject { ["id"] = TestClass });
-        var expected = entries.Select(entry => entry!["id"]!.GetValue<string>()).ToList();
+        // SNZ-346: alla creazione solo le classi base; le sottoclassi (con «parent») no.
+        var expected = entries.Where(entry => entry!["parent"] is null).Select(entry => entry!["id"]!.GetValue<string>()).ToList();
 
         var texts = new List<Translation>();
         foreach (var (language, name, description) in new[] { ("it", "Mago di prova", "Lancia incantesimi di prova."), ("en", "Test mage", "Casts test spells.") })

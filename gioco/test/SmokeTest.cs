@@ -168,7 +168,12 @@ public partial class SmokeTest : Node
         "combattimento" => await CombatCheck.Run(this, scene), // SNZ-383: la pozione bevuta in un tempo
         "grande-cassa" => await GroupChestCheck.Run(this, scene),
         "manichino" => await TrainingDummyCheck.Run(this, scene),
-        _ => [$"--solo: nessuna prova si chiama «{name}» (ci sono: lavoro-a-mano, laboratorio-a-mano, inventario, tiro, colpo-voltato, punti-di-classe, {AbilityLooksCheck.SoloName}, balzo, {QuestBoardCheck.SoloName}, {ClassTreeScreenCheck.SoloName}, {ClassOutfitCheck.HeldSoloName}, {RestRoomCheck.SoloName}, combattimento, grande-cassa, manichino)"],
+        "creazione" => await CharacterCreationCheck.Run(this, scene), // SNZ-408: le prove rimaste rosse su pre-dev-lavoro
+        "fucina" => await CraftingScreenCheck.Run(this, scene),
+        "camera" => await CameraCheck.Run(this, scene),
+        "segni" => await MarksCheck.Run(this, scene),
+        "campioni" => await StyleSamplesCheck.Run(this, GD.Load<PackedScene>(TestPlayScene)),
+        _ => [$"--solo: nessuna prova si chiama «{name}» (ci sono: lavoro-a-mano, laboratorio-a-mano, inventario, tiro, colpo-voltato, punti-di-classe, {AbilityLooksCheck.SoloName}, balzo, {QuestBoardCheck.SoloName}, {ClassTreeScreenCheck.SoloName}, {ClassOutfitCheck.HeldSoloName}, {RestRoomCheck.SoloName}, combattimento, grande-cassa, manichino, creazione, fucina, camera, segni, campioni)"],
     };
 
     /// <summary>

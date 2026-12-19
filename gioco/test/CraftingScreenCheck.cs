@@ -221,9 +221,10 @@ public static class CraftingScreenCheck
         }
 
         await Frames(host, 2);
-        if (!play.Hud.Rombo.Visible)
+        // SNZ-384: la Fucina sta al campo base, dove la classe non vale e il rombo dei posti rapidi non c'è: chiusa la schermata, torna solo dove vale.
+        if (play.Hud.Rombo.Visible != play.PlayerCombat.HasClassKit)
         {
-            failures.Add("schermata della fucina: chiusa, il rombo dei posti rapidi dell'HUD non torna");
+            failures.Add($"schermata della fucina: chiusa, il rombo dei posti rapidi dell'HUD si vede {play.Hud.Rombo.Visible}, atteso {play.PlayerCombat.HasClassKit}, come la classe in quel luogo");
         }
 
         if (!play.Hud.Bars.Visible)
