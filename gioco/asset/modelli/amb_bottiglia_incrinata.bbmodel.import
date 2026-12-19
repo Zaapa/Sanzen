@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://n35j5v6rlfhh"
+path="res://.godot/imported/amb_bottiglia_incrinata.bbmodel-3af68ef9991cb907c385d63df2a4b506.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bottiglia_incrinata.bbmodel"
+dest_files=["res://.godot/imported/amb_bottiglia_incrinata.bbmodel-3af68ef9991cb907c385d63df2a4b506.scn"]
+
+[params]
+

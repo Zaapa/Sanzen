@@ -33,8 +33,8 @@ namespace Sanzen.Gameplay;
 /// <para>Tenendo premuto l'attacco di mischia i colpi proseguono da soli, al ritmo di <c>combat.heldAttackSeconds</c> (SNZ-221, <see cref="HeldAttack"/>):
 /// ognuno è chiesto a chi decide come un clic, quindi su un client è la stessa richiesta all'ospite di sempre. Rilasciando, alzando lo scudo, scattando,
 /// o quando il comando passa all'interfaccia, la sequenza finisce; il colpo in corso resta.</para>
-/// <para>Le abilità dei due posti della classe (SNZ-297, <c>abilities</c> in <c>classi.json</c>) le usano <c>ability_1</c> e <c>ability_2</c>: R e F, e sul
-/// controller X e Y solo tenendo il dorsale del cambio di spalla (<see cref="AbilityChord"/>), che toccato da solo cambia spalla al rilascio. Si chiedono a
+/// <para>Le abilità dei posti della run (SNZ-297; dalla SNZ-351 quattro, <c>combat.abilitySlots</c>, scelte alla gilda) le usano <c>ability_1</c>…<c>ability_4</c>:
+/// R, F, T e G, e sul controller X, Y, A e B solo tenendo il dorsale del cambio di spalla (<see cref="AbilityChord"/>), che toccato da solo cambia spalla al rilascio. Si chiedono a
 /// chi decide come l'attacco base, verso la mira; quella rifiutata per la stamina ha il suo segno (<see cref="AbilityRefused"/>). Che cosa fanno lo dicono
 /// i dati e i gestori degli effetti: qui nessuna abilità per nome. Un'abilità col suo gesto (SNZ-299, <c>gesture</c>) lo mostra; finché dura un'abilità a
 /// colpi (il turbine) si va al suo passo, senza correre e con lo scudo giù.</para>
@@ -56,8 +56,8 @@ public partial class PlayerCombat : Node
     /// <summary>Il dorsale del cambio di spalla: tenuto col controller, X e Y sono le abilità (SNZ-297); il suo simbolo è nell'HUD (SNZ-302).</summary>
     public static readonly StringName ShoulderAction = "camera_swap_shoulder";
 
-    /// <summary>Le azioni dei posti abilità della classe (SNZ-297), nell'ordine dei posti.</summary>
-    public static readonly StringName[] AbilityActions = ["ability_1", "ability_2"];
+    /// <summary>Le azioni dei posti abilità della classe (SNZ-297, SNZ-351), nell'ordine dei posti: una per comando, <see cref="ClassDef.AbilitySlotCount"/>.</summary>
+    public static readonly StringName[] AbilityActions = ["ability_1", "ability_2", "ability_3", "ability_4"];
 
     private BowAim? _bow;
     private ShotCharge? _charge;

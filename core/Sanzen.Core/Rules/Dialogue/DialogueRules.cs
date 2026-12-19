@@ -87,7 +87,7 @@ public sealed class DialogueRules
             .Where(choice => _conditions.AllHold(choice.Conditions, facts))
             .Select(choice => new DialogueOption(choice.Id, DialogueTextKeys.ChoiceKey(npc, at.Id, choice.Id)))
             .ToList();
-        return Result<DialogueView>.Success(new DialogueView(dialogue.Id, at.Id, DialogueTextKeys.LineKey(npc, at.Id), choices));
+        return Result<DialogueView>.Success(new DialogueView(dialogue.Id, at.Id, DialogueTextKeys.LineKey(npc, at.Id), choices, at.TurnInNext));
     }
 
     private static Result<T> Failure<T>(string code, string detail) => Result<T>.Failure([new Error(code, detail)]);

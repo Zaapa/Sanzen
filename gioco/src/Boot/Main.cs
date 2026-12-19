@@ -176,6 +176,12 @@ public partial class Main : Node3D
     /// </summary>
     public CraftingScreen? Crafting => World.GetChildCount() > 0 ? World.GetChild(0).GetNodeOrNull<CraftingScreen>("CraftingScreen") : null;
 
+    /// <summary>
+    /// La schermata dell'albero della classe del personaggio di questo PC (SNZ-351), chiusa finché non la apre il posto della gilda
+    /// (<c>albero_classe</c>) o il comando di prova «albero»; <c>null</c> senza personaggio.
+    /// </summary>
+    public ClassTreeScreen? ClassTree => World.GetChildCount() > 0 ? World.GetChild(0).GetNodeOrNull<ClassTreeScreen>("ClassTreeScreen") : null;
+
     /// <summary>Il lavoro a mano (SNZ-276), che «Lavora a mano» della lavorazione comincia; <c>null</c> senza personaggio.</summary>
     public HandworkScreen? Handwork => World.GetChildCount() > 0 ? World.GetChild(0).GetNodeOrNull<HandworkScreen>("HandworkScreen") : null;
 
@@ -257,6 +263,17 @@ public partial class Main : Node3D
         if (!StartsInTestScene && _map.Start is { } start)
         {
             Places = Places with { BaseCamp = new CharacterLocation(start.Place, start.At.X, start.At.Y, start.At.Z) };
+
+            // ND-01: chi era in un luogo che non è più del gioco ricomincia davanti al portale della città in cui torna il dungeon.
+            var map = _map;
+            if (DungeonFloorPlaces.DungeonBiome(composed.Value.Content)?.ExitTo is { } town && map.AltarOf(town) is { } altar)
+            {
+                Places = Places with
+                {
+                    Altar = new CharacterLocation(altar.Place, altar.At.X, altar.At.Y, altar.At.Z),
+                    Knows = name => name == TestPlayLocationId || map.Find(name) is not null,
+                };
+            }
         }
 
         GD.Print($"[livelli] {Levels.All.Count} file letti");
@@ -266,6 +283,7 @@ public partial class Main : Node3D
         EntityKinds.RegisterStill(GatheringMark.EntityKind, detail => GatheringMark.Create(detail, Gathering, simulation));
         GD.Print($"[Sanzen] dati di gioco caricati (contentHash {Levels.ContentHash})");
         GD.Print($"[Sanzen] parametri: player.maxHealth = {Simulation.Content.Parameters.Player.MaxHealth}");
+        GD.Print($"[Sanzen] difficoltà per giocatori: {Simulation.Content.Difficulty.PerPlayers.Count} righe, {Simulation.Content.Difficulty.Density.Count} fasce di piani");
         PrepareSession(Levels.ContentHash, graphics.Value);
         var began = Time.GetTicksMsec();
         Wardrobe = new Wardrobe(simulation.Content);
@@ -275,7 +293,9 @@ public partial class Main : Node3D
             structure => Crafting?.Open(structure),
             plot => Building?.Open(plot),
             Gathering,
-            talk: npc => Dialogue?.Open(npc) == true);
+            talk: npc => Dialogue?.Open(npc) == true,
+            openQuests: () => QuestBoard?.Open(),
+            openClassTree: () => ClassTree?.Open());
         GD.Print($"[vestiti] {Wardrobe.Tints.Count} materiali tinti pronti in {Time.GetTicksMsec() - began} ms");
         Session.Relay = Simulation.Content.Parameters.Relay;
         if (ServerOptions.IsRequested(OS.GetCmdlineUserArgs()))
@@ -468,8 +488,10 @@ public partial class Main : Node3D
             Wardrobe?.Outfits.Wear(rig, local.CharacterClass.Value);
         });
         ShowCrafting(_carried);
+        ShowClassTree(local.CharacterId);
         ShowBuilding(_carried);
         ShowDialogue(local);
+        ShowQuests();
 
         // Sull'ospite: chi è già dentro sa che c'è anche il suo personaggio.
         _match?.AnnouncePresent();
@@ -607,6 +629,69 @@ public partial class Main : Node3D
         {
             handwork.VisibilityChanged += ShowBars;
         }
+    }
+
+    /// <summary>
+    /// La schermata dell'albero della classe (SNZ-351), chiusa: la apre il posto della gilda o il comando di prova «albero». Lo sblocco lo
+    /// chiede a <see cref="MatchClasses"/>, e decide chi decide; la schermata segue il libro del personaggio nella crescita di questo PC.
+    /// </summary>
+    private void ShowClassTree(Guid characterId)
+    {
+        if (_match?.Classes is not { } classes)
+        {
+            return;
+        }
+
+        var screen = GameScenes.Instantiate<ClassTreeScreen>(ClassTreeScreen.Scene);
+        var progression = Simulation!.State.Progression;
+        var testPlay = World.GetChild<TestPlay>(0);
+        var devices = testPlay.Player.Devices;
+        screen.Setup(Simulation.Content, () => progression.ProgressOf(characterId).Book, () => devices.Active);
+        screen.UnlockRequested += classes.RequestUnlock;
+        // SNZ-351: la configurazione della classe, i posti delle abilità della run.
+        screen.SlotRequested += classes.RequestSlot;
+        Action<string?> slotAnswered = code =>
+        {
+            if (IsInstanceValid(screen))
+            {
+                screen.ShowSlotAnswer(code);
+            }
+        };
+        classes.SlotAnswered += slotAnswered;
+        screen.TreeExiting += () => classes.SlotAnswered -= slotAnswered;
+        Action<ClassNodeAnswer> answered = answer =>
+        {
+            if (IsInstanceValid(screen))
+            {
+                screen.ShowAnswer(answer);
+            }
+        };
+        classes.Answered += answered;
+        screen.TreeExiting += () => classes.Answered -= answered;
+        testPlay.AddChild(screen);
+
+        // Aperta l'albero, come con la lavorazione, non si vedono il rombo dell'HUD e le barre; tornano alla chiusura.
+        var covered = testPlay.Hud.RomboCovered;
+        testPlay.Hud.RomboCovered = () => (covered?.Invoke() ?? false) || (IsInstanceValid(screen) && screen.Visible);
+        var hud = testPlay.Hud;
+        var barsBefore = true;
+        screen.VisibilityChanged += () =>
+        {
+            if (!IsInstanceValid(hud))
+            {
+                return;
+            }
+
+            if (screen.Visible)
+            {
+                barsBefore = hud.Bars.Visible;
+                hud.Bars.Visible = false;
+            }
+            else
+            {
+                hud.Bars.Visible = barsBefore;
+            }
+        };
     }
 
     /// <summary>La schermata della costruzione (SNZ-26), chiusa: la apre un lotto libero, e decide <see cref="MatchItems"/>.</summary>

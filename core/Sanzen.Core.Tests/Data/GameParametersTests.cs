@@ -839,4 +839,25 @@ public class GameParametersTests
 
         Assert.Equal((Parameters, "combat.remoteReachTolerance", ContentErrorCodes.OutOfRange), (error.File, error.Field, error.Code));
     }
+
+    // SNZ-351: i posti delle abilità della run, nei dati finché la persona non conferma la proposta E1 di SNZ-381; al più quanti sono i comandi.
+    [Fact]
+    public void Load_ReadsTheAbilitySlots()
+    {
+        Assert.Equal(4, LoadParameters(TestParameters.Valid).Combat.AbilitySlots);
+
+        var real = ContentLoader.Load(new DirectoryContentSource(RepositoryPaths.GameData));
+        Assert.True(real.IsSuccess, string.Join("\n", real.Errors));
+        Assert.Equal(4, real.Value.Parameters.Combat.AbilitySlots);
+    }
+
+    [Theory]
+    [InlineData("\"abilitySlots\": 0")]
+    [InlineData("\"abilitySlots\": 5")]
+    public void Load_AbilitySlotsOutsideTheCommands_IsAnErrorNamingItsPath(string wrong)
+    {
+        var error = Assert.Single(LoadErrors(TestParameters.Valid.Replace("\"abilitySlots\": 4", wrong, StringComparison.Ordinal)));
+
+        Assert.Equal((Parameters, "combat.abilitySlots", ContentErrorCodes.OutOfRange), (error.File, error.Field, error.Code));
+    }
 }

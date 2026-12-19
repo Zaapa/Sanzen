@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://dl6k2d3bmtp7n"
+path="res://.godot/imported/mod_arco_cera.bbmodel-720eb2c3147ed95b6ada581b4833f34e.scn"
+
+[deps]
+
+source_file="res://asset/modelli/mod_arco_cera.bbmodel"
+dest_files=["res://.godot/imported/mod_arco_cera.bbmodel-720eb2c3147ed95b6ada581b4833f34e.scn"]
+
+[params]
+

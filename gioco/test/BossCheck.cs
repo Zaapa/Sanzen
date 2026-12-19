@@ -425,6 +425,7 @@ public static class BossCheck
         var (darkFrames, darkened, far, next) = (0, 0, float.MaxValue, (BossShow?)null);
         var heroAt = play.Player.GlobalPosition;
         var outside = 0;
+        var (blackFrames, flashFrames, uncovered) = (0, 0, 0); // SNZ-394: il velo nero, il lampo, e il buio senza velo
         for (var frame = 0; frame < MostFrames && (fighter.IsBusy || frame < 2) && next is null; frame++)
         {
             play.Player.PutBack(heroAt);
@@ -436,6 +437,10 @@ public static class BossCheck
                     .Count(light => light is not DirectionalLight3D && !light.Visible && !light.IsInGroup(LevelPlace.LightGroup(BossPoints.DarkGroup))));
                 darkFrames++;
                 darkened = Math.Max(darkened, fighter.Darkened);
+                var covered = fighter.Veil is { IsCovering: true };
+                blackFrames += fighter.Shade == BossShade.Black ? 1 : 0;
+                flashFrames += fighter.Shade == BossShade.Flash ? 1 : 0;
+                uncovered += (fighter.Shade == BossShade.Black) != covered ? 1 : 0;
                 far = Mathf.Min(far, Flat(boss.GlobalPosition - play.Player.GlobalPosition));
             }
             else if (darkFrames > 0 && fighter.Shown.Kind == BossShowKind.Move)
@@ -447,7 +452,13 @@ public static class BossCheck
         var seconds = darkFrames / (double)Engine.PhysicsTicksPerSecond;
         expect(started && darkened > 0 && outside == 0, $"col buio si spengono le luci del gruppo «buio» della sala ({darkened}), e nessun'altra ({outside})");
         expect(far >= dark.Dark!.AwayMetres - 0.1f, $"al buio riappare lontano da chi gioca: a {far:0.0} m, almeno {dark.Dark.AwayMetres:0.0}");
-        expect(seconds > 0.3 && seconds <= BossDef.MostDarkSeconds, $"il buio dura {seconds:0.00} s, al più {BossDef.MostDarkSeconds} s");
+        var ticks = (double)Engine.PhysicsTicksPerSecond;
+        var flash = dark.Dark.FlashSeconds;
+        expect(seconds >= BossDef.LeastDarkSeconds - 0.1 && seconds <= BossDef.MostDarkSeconds, $"il buio dura {seconds:0.00} s, da {BossDef.LeastDarkSeconds} a {BossDef.MostDarkSeconds} s");
+        expect(blackFrames / ticks >= BossDef.LeastDarkSeconds - flash - 0.1 && uncovered == 0,
+            $"al buio il velo nero copre tutto per {blackFrames / ticks:0.00} s (fotogrammi neri senza velo o velo senza nero: {uncovered})");
+        expect(Math.Abs((flashFrames / ticks) - flash) <= 0.05, $"il lampo prima dell'attacco dura {flashFrames / ticks:0.00} s, nei dati {flash:0.00}");
+        expect(fighter.Veil is { IsCovering: false } && fighter.Shade == BossShade.Lit, $"riacceso, il velo non copre più ({fighter.Shade})");
         expect(next is { } after && fighter.Boss.Moves[after.Move].Kind != BossMoveKind.Darkness && fighter.Darkened == 0,
             $"dopo il buio la luce torna e parte la mossa dopo ({next?.Kind} {next?.Move}, luci spente {fighter.Darkened})");
         for (var frame = 0; frame < MostFrames && fighter.IsBusy; frame++)
@@ -485,10 +496,14 @@ public static class BossCheck
         await Frames(host, 2);
         var held = carried.Inventory.Slots.Where(pile => pile is not null).Sum(pile => pile!.Quantity);
         exit.Use();
+        // ND-01: dall'uscita si torna nella città vera, davanti al portale del suo altare.
         var city = trial.Floors!.Biome!.ExitTo!;
-        var there = await Until(host, () => trial.Level?.Plan.Level.Name == city && trial.Arrival is { } at && play.Player.GlobalPosition.DistanceTo(at) < 3f, 600);
+        var places = play.Places!;
+        var altar = places.Map.AltarOf(city)!.Value;
+        var front = places.Map.PointOf(altar.Place, altar.At);
+        var there = await Until(host, () => places.Current?.Name == city && trial.Shown is null && play.Player.GlobalPosition.DistanceTo(new Vector3(front.X, front.Y, front.Z)) < 3f, 600);
         var still = carried.Inventory.Slots.Where(pile => pile is not null).Sum(pile => pile!.Quantity);
-        expect(there && still == held && held > 0, $"dall'uscita si arriva in {city} ({trial.Level?.Plan.Level.Name}) con ciò che si ha addosso ({held} -> {still})");
+        expect(there && still == held && held > 0, $"dall'uscita si arriva in {city} davanti al portale ({front}): in {places.Current?.Name} a {play.Player.GlobalPosition}, con ciò che si ha addosso ({held} -> {still})");
     }
 
     // Il boss torna al suo posto, guarda verso chi gioca, che sta a metres da lui; il caso è roll. Poi aspetta che cominci la mossa.

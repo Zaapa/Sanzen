@@ -506,7 +506,8 @@ public sealed class MatchCombat(
         }
 
         var progress = simulation.State.Progression.ProgressOf(character.CharacterId);
-        PlayerCombatants.Refresh(member.Combatant, progress.Level, rules.BonusOf(member.Worn.Equipment), simulation.Content.Parameters.Progression, member.Worn.CharacterClass, progress.Book, _classOf);
+        PlayerCombatants.Refresh(member.Combatant, progress.Level, rules.BonusOf(member.Worn.Equipment), simulation.Content.Parameters.Progression, member.Worn.CharacterClass, progress.Book, _classOf,
+            simulation.Content.Parameters.Combat.AbilitySlots);
         if (member.Told != progress)
         {
             member.Told = progress;

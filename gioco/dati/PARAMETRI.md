@@ -40,6 +40,7 @@ percorso (`sezione.campo`).
 | `combat.strikeTurnArcDegrees` | Quanto è largo il «davanti», attorno allo sguardo, in cui si cerca il nemico verso cui voltarsi | gradi | in (0, 360] | 140.0 | SNZ-356 |
 | `combat.strikeTurnDegreesPerSecond` | A che velocità il corpo si volta verso il nemico: in fretta ma senza scatti | gradi al secondo | > 0 | 720.0 | SNZ-356 |
 | `combat.strikeTurnHoldSeconds` | Per quanto, dopo il colpo, il corpo resta voltato verso il nemico prima di tornare a guardare dove guarda la camera; più del ritmo dei colpi tenuti, così tenendo premuto resta verso il nemico | secondi | in [0, 2] | 0.7 | SNZ-356 |
+| `combat.abilitySlots` | Quanti posti delle abilità ha la run: la configurazione della classe alla gilda ci mette le abilità sbloccate. Nei dati finché la persona non conferma la proposta E1 di SNZ-381 | posti | in [1, 4], i comandi R F T G (LB+X Y A B) | 4 | SNZ-351 |
 | `progression.shareRadius` | Distanza entro la quale un personaggio, nello stesso luogo, riceve l'esperienza di un nemico ucciso | metri | numero > 0 | 15.0 | T-014 (esperienza e livello) |
 | `progression.experiencePerKill` | Esperienza di base di un nemico ucciso: oggi vale per ogni nemico (vedi sotto) | punti esperienza | intero > 0 | 25 | T-014 |
 | `progression.levelThresholds` | Esperienza **totale** per raggiungere il livello 2, 3, 4…; il livello massimo è il numero delle soglie più 1 | punti esperienza | almeno una; interi > 0, ognuno maggiore del precedente | 100, 250, 450, 700, 1000, 1350, 1750, 2200, 2700 (livello massimo 10) | T-014 |
@@ -134,7 +135,7 @@ percorso (`sezione.campo`).
 | `enemies.windupSeconds` | Quanto dura il gesto che prepara un attacco, per un'abilità che non ha il suo `windupSeconds`: il colpo arriva alla fine. Ogni attacco vero ha il suo, uguale all'istante del colpo della sua clip in `gioco/asset/ELENCO.md` (SNZ-204) | secondi | numero > 0 | 0.45 | SNZ-21 |
 | `enemies.corpseSeconds` | Quanto resta a terra un nemico morto, con l'animazione della morte, prima di sparire; se ha bottino, poi resta il suo corpo da frugare (SNZ-214) | secondi | numero > 0 | 2.5 | SNZ-21 |
 | `enemies.lootSpread` | Fin dove cade il bottino di ciò che si rompe; quello dei nemici resta nel corpo (SNZ-214) | metri | da 0 a 200 | 0.8 | SNZ-21 |
-| `enemies.corpseDays` | Quanti giorni di gioco resta nella regione il corpo di un nemico non frugato; nel dungeon resta fino al reset | giorni | intero ≥ 1 | 3 | SNZ-214 |
+| `enemies.corpseDays` | Quanti giorni di gioco resta fuori dal dungeon il corpo di un nemico non frugato; nel dungeon resta fino al reset | giorni | intero ≥ 1 | 3 | SNZ-214 |
 | `enemies.fadeSeconds` | In quanto sparisce, sfumando, il corpo di un nemico svuotato | secondi | numero > 0 | 0.6 | SNZ-214 |
 | `enemies.attackReach` | La parte della portata della prima abilità dello stadio (`abilita.json`) da cui un nemico attacca: un poco meno, per arrivare davvero | parte | > 0, al più 1 | 0.9 | SNZ-21 |
 | `noise.step` | Fin dove si sente chi cammina, da un nemico con l'udito 1 (`senses.hearing` dello stadio) | metri | da 0 a 200 | 4.0 | SNZ-21 |

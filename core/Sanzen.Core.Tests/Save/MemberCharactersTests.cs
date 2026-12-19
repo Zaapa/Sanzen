@@ -58,6 +58,25 @@ public sealed class MemberCharactersTests
         Assert.Equal(BaseCamp, arrived.Location);
     }
 
+    // ND-01, D-50: la regione esce dal gioco. Chi era nella regione, in un salvataggio di prima, ricomincia davanti al portale della città;
+    // chi ha un punto rotto in un luogo che c'è ancora, al campo base come prima; e senza il portale in città, al campo base.
+    [Theory]
+    [InlineData("regione", 120f, 4f, 87f, true)]
+    [InlineData("regione_della_valle", 1f, 0f, 1f, true)]
+    [InlineData("test_play", float.NaN, 0f, 1f, false)]
+    public void AReturningMember_FromThePlaceThatLeftTheGame_AppearsInFrontOfTheTownPortal(string locationId, float x, float y, float z, bool atTheAltar)
+    {
+        var altar = new CharacterLocation("citta", 29.5f, 0f, 3.5f);
+        var places = Places with { Altar = altar, Knows = id => id is "test_play" or "dungeon_di_prova" or "citta" };
+        var campaign = MemberCharacters.Leave(TwoMembers(), SampleCampaigns.MemberId, new CharacterLocation(locationId, x, y, z));
+
+        var arrived = MemberCharacters.Of(MemberCharacters.Arrive(campaign, SampleCampaigns.MemberId, places), SampleCampaigns.MemberId)!;
+        var withoutPortal = MemberCharacters.Of(MemberCharacters.Arrive(campaign, SampleCampaigns.MemberId, places with { Altar = null }), SampleCampaigns.MemberId)!;
+
+        Assert.Equal(atTheAltar ? altar : BaseCamp, arrived.Location);
+        Assert.Equal(BaseCamp, withoutPortal.Location);
+    }
+
     [Fact]
     public void OnlyWhoStartsInADungeon_IsProtected_ForTheSecondsOfTheParameter()
     {

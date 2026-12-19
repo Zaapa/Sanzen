@@ -23,7 +23,7 @@ public sealed class LevelReader
     private const int MaxLayers = 32;
     private const float MaxDegrees = 360f;
 
-    // Il modello più grande, ingrandito al massimo, resta più piccolo di una regione.
+    // Il modello più grande, ingrandito al massimo, resta più piccolo di un luogo.
     private const float MinScale = 0.1f;
     private const float MaxScale = 10f;
 
@@ -35,7 +35,7 @@ public sealed class LevelReader
     {
         ["campo_base"] = LevelKind.BaseCamp,
         ["citta"] = LevelKind.Town,
-        ["regione"] = LevelKind.Region,
+        ["prova"] = LevelKind.Trial,
         ["stanza_ingresso"] = LevelKind.EntranceRoom,
         ["stanza"] = LevelKind.Room,
         ["stanza_boss"] = LevelKind.BossRoom,
@@ -69,6 +69,9 @@ public sealed class LevelReader
         ["struttura"] = LevelMarkerKind.Structure,
         ["grande_cassa"] = LevelMarkerKind.GroupChest,
         ["punto"] = LevelMarkerKind.Point,
+        ["albero_classe"] = LevelMarkerKind.ClassTree,
+        ["bacheca"] = LevelMarkerKind.QuestBoard,
+        ["bancone"] = LevelMarkerKind.QuestDesk,
         [BossPoints.Boss] = LevelMarkerKind.Point,
         [BossPoints.Summon] = LevelMarkerKind.Point,
         [BossPoints.Closure] = LevelMarkerKind.Point,
@@ -431,6 +434,7 @@ public sealed class LevelReader
                 LevelMarkerKind.Light => " <x> <strato> <z> <forza> <portata> [ombra]",
                 LevelMarkerKind.Merchant => " <x> <strato> <z> <mercante>",
                 LevelMarkerKind.Structure => " <x> <strato> <z> <struttura>",
+                LevelMarkerKind.QuestDesk => " <x> <strato> <z> <dialogo>",
                 LevelMarkerKind.Point when words[0] == BossPoints.Boss => " <x> <strato> <z> [0|90|180|270]",
                 LevelMarkerKind.Point when words[0] == BossPoints.Closure => " <x> <strato> <z> [larga <celle>], sul bordo della stanza",
                 LevelMarkerKind.Point when words[0] != "punto" => " <x> <strato> <z>",
@@ -490,7 +494,7 @@ public sealed class LevelReader
 
         // Il mercante dice chi è (SNZ-30), la struttura quale (SNZ-27): se c'è in mercanti.json o in strutture.json lo dice LevelLibrary. Il
         // punto dice il suo nome (SNZ-40), con le regole degli identificatori.
-        if (kind is LevelMarkerKind.Merchant or LevelMarkerKind.Structure or LevelMarkerKind.Point)
+        if (kind is LevelMarkerKind.Merchant or LevelMarkerKind.Structure or LevelMarkerKind.Point or LevelMarkerKind.QuestDesk)
         {
             return rest.Length == 1 && ContentIdFormat.IsValid(rest[0]) ? new LevelMarker(kind, x, layer, z, null, 1, null, _line) { Id = rest[0] } : null;
         }

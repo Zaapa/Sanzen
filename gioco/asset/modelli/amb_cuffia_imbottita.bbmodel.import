@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://mivfgnte8wpi"
+path="res://.godot/imported/amb_cuffia_imbottita.bbmodel-cf9cd3a873b590aa136e0f5df163e294.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_cuffia_imbottita.bbmodel"
+dest_files=["res://.godot/imported/amb_cuffia_imbottita.bbmodel-cf9cd3a873b590aa136e0f5df163e294.scn"]
+
+[params]
+

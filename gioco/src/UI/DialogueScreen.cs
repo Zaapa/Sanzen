@@ -28,9 +28,38 @@ public partial class DialogueScreen : PanelContainer
     private DialogueView? _view;
     private string? _message;
     private bool _waiting;
+    private IQuestTurnIns? _turnIns;
+    private IReadOnlyList<QuestId> _turnInShown = [];
 
     /// <summary>Chi decide le scelte; senza, le decide questo PC.</summary>
     public IDialogueTalk? Talk { get; set; }
+
+    /// <summary>
+    /// Gli incarichi della gilda da consegnare (SNZ-368): su un nodo con <see cref="DialogueView.TurnInNext"/> ognuno pronto è una scelta in più,
+    /// «Ho finito: …», prima di quelle dei dati; senza, quei nodi mostrano solo le scelte dei dati.
+    /// </summary>
+    public IQuestTurnIns? TurnIns
+    {
+        get => _turnIns;
+        set
+        {
+            if (_turnIns is { } old)
+            {
+                old.TurnedIn -= OnTurnedIn;
+                old.Changed -= OnTurnInsChanged;
+            }
+
+            _turnIns = value;
+            if (value is not null)
+            {
+                value.TurnedIn += OnTurnedIn;
+                value.Changed += OnTurnInsChanged;
+            }
+        }
+    }
+
+    /// <summary>Il prefisso del nome dei tasti degli incarichi da consegnare, seguito dall'ID dell'incarico.</summary>
+    public const string TurnInPrefix = "turn_in_";
 
     /// <summary>Il nodo mostrato; <c>null</c> a finestra chiusa.</summary>
     public DialogueView? View => _view;
@@ -56,7 +85,11 @@ public partial class DialogueScreen : PanelContainer
 
     public override void _EnterTree() => Localization.LanguageChanged += Refresh;
 
-    public override void _ExitTree() => Localization.LanguageChanged -= Refresh;
+    public override void _ExitTree()
+    {
+        Localization.LanguageChanged -= Refresh;
+        TurnIns = null;
+    }
 
     public override void _Ready() => Visible = false;
 
@@ -121,6 +154,60 @@ public partial class DialogueScreen : PanelContainer
         _message = null;
     }
 
+    // SNZ-368: la consegna di un incarico la decide chi decide la bacheca; fino alla risposta le scelte sono spente.
+    private void TurnIn(QuestId quest)
+    {
+        if (_view is null || _waiting || _turnIns is null)
+        {
+            return;
+        }
+
+        _waiting = true;
+        Refresh();
+        _turnIns.TurnIn(quest);
+    }
+
+    private void OnTurnedIn(QuestId quest, string? code, int coins)
+    {
+        if (!IsInstanceValid(this) || !Visible || _view is not { TurnInNext: { } thanks } view || !_waiting || _rules is null || _facts is null)
+        {
+            return;
+        }
+
+        _waiting = false;
+        if (code is not null)
+        {
+            Show(view, Tr(ErrorKeyPrefix + code));
+            return;
+        }
+
+        var paid = TextTemplate.Fill(Tr("quest.desk.paid"), new Dictionary<string, string> { ["coins"] = coins.ToString(System.Globalization.CultureInfo.InvariantCulture) });
+        var next = _rules.Show(view.Npc, thanks, _facts());
+        if (next.IsSuccess)
+        {
+            Show(next.Value, paid);
+        }
+        else
+        {
+            Show(view, paid);
+        }
+    }
+
+    // Il diario o lo zaino sono cambiati: il nodo mostrato si rifà coi fatti di adesso (gli incarichi pronti e le scelte che dipendono da loro).
+    private void OnTurnInsChanged()
+    {
+        if (!IsInstanceValid(this) || !Visible || _waiting || _view is not { } view || _rules is null || _facts is null)
+        {
+            return;
+        }
+
+        var again = _rules.Show(view.Npc, view.Node, _facts());
+        if (again.IsSuccess)
+        {
+            Show(again.Value, _message);
+        }
+    }
+
     private void OnAnswered(DialogueView asked, DialogueAnswer answer)
     {
         // Una risposta che arriva a finestra chiusa, o su un altro nodo, non riapre niente.
@@ -158,6 +245,22 @@ public partial class DialogueScreen : PanelContainer
             old.QueueFree();
         }
 
+        // SNZ-368: gli incarichi pronti, prima delle scelte dei dati.
+        _turnInShown = view.TurnInNext is not null && _turnIns is { } turnIns ? [.. turnIns.Ready().Select(notice => notice.Quest.Id)] : [];
+        foreach (var quest in _turnInShown)
+        {
+            var button = new Button
+            {
+                Name = TurnInPrefix + quest.Value,
+                AutoTranslateMode = AutoTranslateModeEnum.Disabled,
+                Alignment = HorizontalAlignment.Left,
+                FocusMode = FocusModeEnum.All,
+            };
+            button.Pressed += () => TurnIn(quest);
+            button.MouseEntered += button.GrabFocus;
+            ChoiceList.AddChild(button);
+        }
+
         foreach (var option in view.Choices)
         {
             var button = new Button
@@ -189,9 +292,17 @@ public partial class DialogueScreen : PanelContainer
         MessageLabel.Text = _message ?? string.Empty;
         MessageLabel.Visible = _message is not null;
         var buttons = ChoiceButtons;
-        for (var index = 0; index < buttons.Count && index < view.Choices.Count; index++)
+        var line = Tr("quest.desk.turn_in_line");
+        for (var index = 0; index < buttons.Count && index < _turnInShown.Count; index++)
         {
-            buttons[index].Text = Tr(view.Choices[index].TextKey);
+            var name = Tr(ContentTextKeys.NameKey(ContentTextKeys.QuestType, _turnInShown[index].Value));
+            buttons[index].Text = TextTemplate.Fill(line, new Dictionary<string, string> { ["name"] = name });
+            buttons[index].Disabled = _waiting;
+        }
+
+        for (var index = _turnInShown.Count; index < buttons.Count && index - _turnInShown.Count < view.Choices.Count; index++)
+        {
+            buttons[index].Text = Tr(view.Choices[index - _turnInShown.Count].TextKey);
             buttons[index].Disabled = _waiting;
         }
     }

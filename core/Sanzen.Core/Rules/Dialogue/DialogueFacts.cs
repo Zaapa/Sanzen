@@ -11,4 +11,5 @@ namespace Sanzen.Core.Rules.Dialogue;
 /// <param name="Job">Il job del personaggio.</param>
 /// <param name="CharacterClass">La classe del personaggio.</param>
 /// <param name="Race">La razza del personaggio.</param>
-public sealed record DialogueFacts(int Hour, JobId Job, ClassId CharacterClass, RaceId Race);
+/// <param name="ReadyQuests">Quanti incarichi della gilda chi parla ha pronti da consegnare (SNZ-368); 0 se nessuno.</param>
+public sealed record DialogueFacts(int Hour, JobId Job, ClassId CharacterClass, RaceId Race, int ReadyQuests = 0);

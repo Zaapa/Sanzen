@@ -55,6 +55,18 @@ public static class BossMoves
         && !(afterDark && move.Relight is null)
         && !(move.Summon is { } summon && allies >= summon.MostAllies);
 
+    /// <summary>
+    /// Quanti ne chiama l'Editto (SNZ-394): <see cref="BossSummonDef.Count"/>, e <see cref="BossSummonDef.PerPlayer"/> in più per ogni giocatore oltre
+    /// il primo (<paramref name="players"/>, almeno uno: chi lo vede); mai tanti che i suoi vivi (<paramref name="allies"/>) passino
+    /// <see cref="BossSummonDef.MostAllies"/>.
+    /// </summary>
+    public static int Summoned(BossSummonDef summon, int players, int allies)
+    {
+        ArgumentNullException.ThrowIfNull(summon);
+        var wanted = summon.Count + (summon.PerPlayer * (Math.Max(1, players) - 1));
+        return Math.Clamp(wanted, 0, Math.Max(0, summon.MostAllies - allies));
+    }
+
     /// <summary>Se la Giravolta che non ha colpito nessuno (<paramref name="hitAnyone"/> falso) lo fa inciampare, col caso <paramref name="roll"/>.</summary>
     public static bool Stumbles(BossMoveDef move, bool hitAnyone, double roll)
     {

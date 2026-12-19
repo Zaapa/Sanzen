@@ -1,10 +1,10 @@
 sanzen-livello 1
 // Le tipologie delle stanze del dungeon da provare in gioco (SNZ-169, DG-24): per ognuna la variante più piccola e la più grande,
 // con le misure di gioco/dati/tipologie_stanze.json, il corridoio, la porta, il cartello sul pavimento e i marcatori dei nemici.
-// È una regione al chiuso perché una stanza ha una tipologia sola. Si apre coi comandi di prova: --luogo=tipologie_campione.
+// È un luogo di prova al chiuso perché una stanza ha una tipologia sola. Si apre coi comandi di prova: --luogo=tipologie_campione.
 // La scrive prova/genera_tipologie.py, dai dati: chi la ritocca a mano riporta il ritocco lì.
 nome tipologie_campione
-tipo regione
+tipo prova
 ambiente chiuso cripta
 seme 169
 dimensioni 144 12 96

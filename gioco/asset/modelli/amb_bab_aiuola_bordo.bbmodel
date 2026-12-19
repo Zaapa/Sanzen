@@ -1,0 +1,323 @@
+{
+	"ai_agents": "claude-code",
+	"ai_used": true,
+	"elements": [
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						8,
+						43,
+						21,
+						59
+					]
+				},
+				"north": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						45,
+						8,
+						61,
+						24
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						208,
+						195,
+						224,
+						208
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						47,
+						45,
+						60,
+						61
+					]
+				}
+			},
+			"from": [
+				-8,
+				0,
+				-5
+			],
+			"locked": false,
+			"name": "terra",
+			"origin": [
+				0.0,
+				8.0,
+				1.5
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				8,
+				16,
+				8
+			],
+			"type": "cube",
+			"uuid": "da24fcf0-ce1d-5cb4-b0b9-492abffdcd86"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						2,
+						64,
+						5,
+						80
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						23,
+						64,
+						39,
+						80
+					]
+				},
+				"south": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"up": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						7,
+						64,
+						10,
+						80
+					]
+				}
+			},
+			"from": [
+				-8,
+				0,
+				-8
+			],
+			"locked": false,
+			"name": "cordolo_nord",
+			"origin": [
+				0.0,
+				8.0,
+				-6.5
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				8,
+				16,
+				-5
+			],
+			"type": "cube",
+			"uuid": "ae31edd9-7323-590f-a8a7-92e77c5c2842"
+		},
+		{
+			"autouv": 0,
+			"box_uv": false,
+			"color": 0,
+			"export": true,
+			"faces": {
+				"down": {
+					"texture": null,
+					"uv": [
+						0,
+						0,
+						0,
+						0
+					]
+				},
+				"east": {
+					"texture": 0,
+					"uv": [
+						84,
+						28,
+						87,
+						30
+					]
+				},
+				"north": {
+					"texture": 0,
+					"uv": [
+						101,
+						34,
+						117,
+						36
+					]
+				},
+				"south": {
+					"texture": 0,
+					"uv": [
+						70,
+						44,
+						86,
+						46
+					]
+				},
+				"up": {
+					"texture": 0,
+					"uv": [
+						70,
+						4,
+						86,
+						7
+					]
+				},
+				"west": {
+					"texture": 0,
+					"uv": [
+						106,
+						7,
+						109,
+						9
+					]
+				}
+			},
+			"from": [
+				-8,
+				16,
+				-8
+			],
+			"locked": false,
+			"name": "filo_nord",
+			"origin": [
+				0.0,
+				17.0,
+				-6.5
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				8,
+				18,
+				-5
+			],
+			"type": "cube",
+			"uuid": "e1b3b4aa-f84a-530d-8888-49b01eb47553"
+		}
+	],
+	"groups": [
+		{
+			"autouv": 0,
+			"color": 0,
+			"export": true,
+			"locked": false,
+			"name": "pezzo",
+			"origin": [
+				0,
+				0,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"uuid": "13f9da8b-1d01-56d6-b84c-4cb68e92db00",
+			"visibility": true
+		}
+	],
+	"meta": {
+		"box_uv": false,
+		"format_version": "5.0",
+		"model_format": "free"
+	},
+	"name": "amb_bab_aiuola_bordo",
+	"outliner": [
+		{
+			"children": [
+				"da24fcf0-ce1d-5cb4-b0b9-492abffdcd86",
+				"ae31edd9-7323-590f-a8a7-92e77c5c2842",
+				"e1b3b4aa-f84a-530d-8888-49b01eb47553"
+			],
+			"uuid": "13f9da8b-1d01-56d6-b84c-4cb68e92db00"
+		}
+	],
+	"resolution": {
+		"height": 256,
+		"width": 256
+	},
+	"textures": [
+		{
+			"folder": "",
+			"height": 256,
+			"id": "0",
+			"internal": true,
+			"name": "amb_babilonia.png",
+			"relative_path": "amb_babilonia.png",
+			"render_mode": "default",
+			"saved": true,
+			"uuid": "8ce1cb70-2560-5221-8407-c107e32b09b6",
+			"uv_height": 256,
+			"uv_width": 256,
+			"visible": true,
+			"width": 256,
+			"wrap_mode": "limited"
+		}
+	]
+}

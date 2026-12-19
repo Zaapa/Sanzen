@@ -256,7 +256,20 @@ public partial class GroupProbe : Node
         var everyone = Everyone();
         var gone = await WaitUntil(() => _main.Session.PeersInWorld.Count() == 1, 30);
         var city = trial.Floors!.Biome!.ExitTo!;
-        Check(gone && trial.Go(city) is null, $"secondo è uscito a metà run, e l'ospite porta in {city} chi è rimasto");
+        Check(gone && trial.BackToAltar(), $"secondo è uscito a metà run, e l'ospite porta all'altare di {city} chi è rimasto");
+
+        // ND-01: dall'uscita del dungeon si arriva nella città vera, davanti al portale dell'altare, e primo con lui, al suo posto accanto.
+        var places = Play.Places!;
+        var altar = places.Map.AltarOf(city)!.Value;
+        var point = places.Map.PointOf(altar.Place, altar.At);
+        var front = new Vector3(point.X, point.Y, point.Z);
+        var peers = _main.Session.PeersInWorld.ToList();
+        var there = await WaitUntil(() => places.Current?.Name == city && trial.Shown is null && Here.DistanceTo(front) < 3f
+            && peers.All(peer => Match.PositionOf(peer) is { } at && at.DistanceTo(front) < SameRoom), 30);
+        Check(there, $"l'ospite e primo sono in {city} davanti al portale ({Format(front)}): l'ospite in {places.Current?.Name} a {Format(Here)}, "
+            + string.Join(", ", peers.Select(peer => $"{peer} in {Format(Match.PositionOf(peer) ?? Vector3.Inf)}")));
+        Step("altare", city);
+        await WaitStep($"{First}-altare");
         var ended = await WaitUntil(() => everyone.Take(2).All(character => runs.Of(character.CharacterId) is null), 30);
         var banner = Play.LevelNotice.Label.Text;
         await Delay(0.5);
@@ -481,6 +494,7 @@ public partial class GroupProbe : Node
                 await CheckArrival(StyleSamples.DungeonLevel, 2);
                 await ThroughTheDoor();
                 Step($"{First}-porta", Format(Here));
+                await AtTheAltar(await WaitStep("altare"));
                 await CheckRunPoints();
                 await WaitStep("fine");
                 break;
@@ -512,6 +526,18 @@ public partial class GroupProbe : Node
         }
 
         Check(_corrections == 0, $"l'ospite non l'ha mai riportato indietro: {_corrections} correzioni");
+    }
+
+    // ND-01: l'ospite ha riportato il gruppo dal dungeon all'altare: questo client è nella città vera, costruita, col piano andato via, accanto
+    // all'ospite e mai riportato indietro.
+    private async Task AtTheAltar(string city)
+    {
+        var trial = Play!.GetNode<LevelTrial>("LevelTrial");
+        var places = Play.Places!;
+        var there = await WaitUntil(() => places.Current?.Name == city && places.Level is { Visible: true } && trial.Shown is null && !Play.Player.IsAirborne
+            && Match.Avatars.Values.All(pawn => pawn.GlobalPosition.DistanceTo(Here) < SameRoom), 20);
+        Check(there && _corrections == 0, $"è all'altare di {city} col gruppo: in {places.Current?.Name} a {Format(Here)}, piano aperto {trial.Shown is not null}, {_corrections} correzioni");
+        Step($"{First}-altare", Format(Here));
     }
 
     // Nel luogo, costruito, al suo posto, e vede gli altri lì.

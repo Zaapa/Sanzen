@@ -562,6 +562,9 @@ public partial class TestPlay : Node3D
         pack.WalkSpeed = Player.Parameters?.MoveSpeed ?? 0;
         pack.PlaceAt = at => _places?.NameAt(at) ?? play.LocationId;
         pack.FillPlayers = FillFighters;
+
+        // SNZ-22: i giocatori collegati adesso, che dicono vita e numero dei nemici che nascono; da soli, o su un client che non decide, 1.
+        pack.Players = () => Match is { IsHost: true, Session: { } session } ? session.ConnectedPlayers : 1;
         pack.Spawn = (detail, at, yaw) => Match is { } match && match.SpawnEntity(Enemy.Kind, match.FloorUnder(at), yaw, false, detail) is var id and > 0
             && match.Entities.TryGetValue(id, out var born) ? born as Enemy : null;
         pack.Fall = (dead, loot) => Match?.Deaths?.EnemyFell(dead.Combatant.Id, dead.Species.Id, dead.Stage.Id, dead.GlobalPosition, dead.GlobalRotation.Y, loot);
@@ -679,7 +682,8 @@ public partial class TestPlay : Node3D
             Player.Animator.ShowHealth(health, most);
             // SNZ-345: anche i potenziamenti sbloccati nell'albero della classe con cui gioca.
             var progress = play.Simulation.State.Progression.ProgressOf(play.CharacterId);
-            PlayerCombatants.Refresh(combatant, progress.Level, _itemRules.BonusOf(carried.Equipment), play.Simulation.Content.Parameters.Progression, carried.CharacterClass, progress.Book, ClassOf(play.Simulation.Content));
+            PlayerCombatants.Refresh(combatant, progress.Level, _itemRules.BonusOf(carried.Equipment), play.Simulation.Content.Parameters.Progression, carried.CharacterClass, progress.Book, ClassOf(play.Simulation.Content),
+                play.Simulation.Content.Parameters.Combat.AbilitySlots);
         }
     }
 

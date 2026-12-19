@@ -21,6 +21,12 @@ public sealed record StageDef(StageId Id, string Visual, string Brain, StageStat
     /// <summary>Il bottino: ogni voce cade per conto suo, con la sua probabilità.</summary>
     public IReadOnlyList<LootDef> Loot { get; init; } = [];
 
+    /// <summary>
+    /// Il bottino scelto (SNZ-392, <c>lootPick</c>): oltre a <see cref="Loot"/> cade sempre una sola di queste voci, scelta a caso col suo peso
+    /// (<c>itemId</c>, <c>count</c>, <c>weight</c>, come il bottino dei temi in <c>biomi.json</c>). Vuoto, niente: il pezzo unico di un boss.
+    /// </summary>
+    public IReadOnlyList<BiomeLootDef> LootPick { get; init; } = [];
+
     /// <summary>La misura del corpo (SNZ-175); <c>null</c> vale quella della scena del nemico.</summary>
     public EnemyBody? Body { get; init; }
 
@@ -67,6 +73,22 @@ public sealed record StageDef(StageId Id, string Visual, string Brain, StageStat
         for (var index = 0; index < Loot.Count; index++)
         {
             Loot[index].Validate(scope, $"{field}.loot[{index.ToString(CultureInfo.InvariantCulture)}]");
+        }
+
+        for (var index = 0; index < LootPick.Count; index++)
+        {
+            var at = $"{field}.lootPick[{index.ToString(CultureInfo.InvariantCulture)}]";
+            if (LootPick[index] is not { } pick)
+            {
+                scope.Report(at, ContentErrorCodes.InvalidValue, "null non è una voce");
+                continue;
+            }
+
+            scope.RequireReference(pick.ItemId, $"{at}.itemId");
+            if (pick.Count < 1 || pick.Weight < 1)
+            {
+                scope.Report(pick.Count < 1 ? $"{at}.count" : $"{at}.weight", ContentErrorCodes.OutOfRange, $"{(pick.Count < 1 ? pick.Count : pick.Weight).ToString(CultureInfo.InvariantCulture)} ∉ [1, ∞)");
+            }
         }
     }
 }

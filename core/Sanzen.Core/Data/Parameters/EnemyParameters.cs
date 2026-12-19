@@ -12,7 +12,7 @@ namespace Sanzen.Core.Data.Parameters;
 /// <param name="CorpseSeconds">Quanto resta a terra da morto, con l'animazione della morte, prima di sparire; maggiore di 0.</param>
 /// <param name="LootSpread">Fin dove cade il bottino di ciò che si rompe (SNZ-34), in metri; 0 o più. Quello dei nemici resta nel corpo (SNZ-214).</param>
 /// <param name="AttackReach">La parte della portata della sua abilità da cui attacca, un poco meno per arrivare davvero; fra 0 e 1.</param>
-/// <param name="CorpseDays">Quanti giorni di gioco resta nella regione il corpo di un nemico non frugato (SNZ-214); nel dungeon resta fino al reset. Almeno 1.</param>
+/// <param name="CorpseDays">Quanti giorni di gioco resta fuori dal dungeon il corpo di un nemico non frugato (SNZ-214); nel dungeon resta fino al reset. Almeno 1.</param>
 /// <param name="FadeSeconds">In quanto sparisce, sfumando, il corpo di un nemico svuotato (SNZ-214); maggiore di 0.</param>
 /// <param name="Awareness">L'icona sopra chi sta per notarci (SNZ-222).</param>
 public sealed record EnemyParameters(double WalkShare, double ArriveDistance, double AlertSeconds, double SearchSeconds, double WindupSeconds, double CorpseSeconds, double LootSpread, double AttackReach,

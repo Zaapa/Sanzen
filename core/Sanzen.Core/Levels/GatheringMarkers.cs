@@ -5,8 +5,8 @@ namespace Sanzen.Core.Levels;
 
 /// <summary>
 /// I marcatori della raccolta (SNZ-34): <c>nodo_minerale</c>, <c>nodo_erba</c>, <c>distruttibile</c>, <c>baule</c> (SNZ-261) e <c>grande_cassa</c> (SNZ-254), col loro tipo di
-/// <c>raccolta.json</c> e la chiave di ognuno, il luogo e la cella, uguale su ogni PC e da un salvataggio all'altro. La regione li usa
-/// con gli stessi marcatori.
+/// <c>raccolta.json</c> e la chiave di ognuno, il luogo e la cella, uguale su ogni PC e da un salvataggio all'altro. I piani del dungeon
+/// li useranno con gli stessi marcatori (RF-132).
 /// </summary>
 public static class GatheringMarkers
 {

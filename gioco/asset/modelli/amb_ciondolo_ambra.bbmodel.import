@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://dn47wn45ec478"
+path="res://.godot/imported/amb_ciondolo_ambra.bbmodel-d525112eaf55d5ec8bb3da3d0952cedf.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_ciondolo_ambra.bbmodel"
+dest_files=["res://.godot/imported/amb_ciondolo_ambra.bbmodel-d525112eaf55d5ec8bb3da3d0952cedf.scn"]
+
+[params]
+

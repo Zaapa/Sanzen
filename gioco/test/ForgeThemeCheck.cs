@@ -21,11 +21,12 @@ namespace Sanzen.Tests;
 /// base è 1920×1080 con canvas_items ed expand, i quattro caratteri hanno la loro OFL, le scene di scenes/ui e scenes/boot non
 /// ritoccano colori né misure dei caratteri, e il tema veste anche OptionButton, CheckBox, schede e campi di testo coi cinque
 /// stati e il focus color brace. Poi, dalla scena principale coi dati veri, ogni schermata di oggi (menu e sotto-schermate,
-/// opzioni, ospita e unisciti, continua, menu in partita, HUD coi segni e l'invito, inventario, fucina (SNZ-216), caricamento, errori dei dati):
+/// opzioni, ospita e unisciti, continua, menu in partita, HUD coi segni e l'invito, inventario, fucina (SNZ-216), bacheca e bancone della gilda
+/// col diario dell'HUD (SNZ-368), caricamento, errori dei dati):
 /// nessun testo sotto 24 px a 1080p, niente fuori dallo schermo a 1280×720, 1920×1080 e 2560×1440, e col controller il focus
 /// si muove e si vede color brace. Con una cartella, salva le catture a 1920×1080 (<see cref="UiPicture"/>).
 /// </summary>
-public static class ForgeThemeCheck
+public static partial class ForgeThemeCheck
 {
     public const string ThemePath = "res://scenes/ui/forgia/tema.tres";
 
@@ -435,6 +436,9 @@ public static class ForgeThemeCheck
             await Frames(host, 2);
         }
 
+        // SNZ-351: l'albero della classe, per ogni classe base, con nodi sbloccati, disponibili e bloccati.
+        failures.AddRange(await ClassTreeShots(host, shots, main, play));
+
         // SNZ-308: la finestra del dialogo, col fabbro.
         if (main.Dialogue is not { } dialogue || !dialogue.Open("blacksmith"))
         {
@@ -448,6 +452,9 @@ public static class ForgeThemeCheck
             dialogue.Close();
             await Frames(host, 2);
         }
+
+        // SNZ-368: la bacheca della gilda, il bancone della segretaria e il diario piccolo dell'HUD.
+        failures.AddRange(await QuestBoard(host, shots, main, play));
 
         main.OpenGameMenu();
         await Frames(host, 2);
@@ -865,6 +872,52 @@ public static class ForgeThemeCheck
     {
         host.RemoveChild(main);
         main.Free();
+    }
+
+    // SNZ-351: a ogni classe base i punti dei primi due nodi senza prerequisiti, più 3; i due si sbloccano, così l'albero ha i tre aspetti.
+    private static async Task<List<string>> ClassTreeShots(Node host, Shots shots, Main main, TestPlay play)
+    {
+        var failures = new List<string>();
+        if (main.ClassTree is not { } screen || play.Play is not { } own)
+        {
+            failures.Add("forgia: la scena non ha la schermata dell'albero della classe");
+            return failures;
+        }
+
+        var progression = own.Simulation.State.Progression;
+        var book = ClassBook.Empty;
+        var bases = own.Simulation.Content.Classes.All.Where(each => each.Parent is null).ToList();
+        foreach (var characterClass in bases)
+        {
+            var firsts = characterClass.Tree.Where(node => node.Requires.Count == 0).Take(2).ToList();
+            book = ClassTrees.AddPoints(book, characterClass.Id, firsts.Sum(node => node.Cost) + 3);
+            foreach (var node in firsts)
+            {
+                book = ClassTrees.Unlock(book, characterClass, node.Id).Value;
+            }
+
+            // SNZ-351: la configurazione con un posto scelto alla gilda, così la cattura ha posti pieni e vuoti.
+            if (characterClass.Abilities.Count > 1)
+            {
+                book = ClassLoadouts.Assign(book, characterClass, 2, characterClass.Abilities[1], own.Simulation.Content.Parameters.Combat.AbilitySlots).Value;
+            }
+        }
+
+        var before = progression.ProgressOf(own.CharacterId);
+        progression.Track(own.CharacterId, before with { Classes = book });
+        screen.Open();
+        foreach (var characterClass in bases)
+        {
+            screen.ShowClass(characterClass.Id);
+            await Frames(host, 3);
+            failures.AddRange(await Look(host, shots, main, screen, $"albero-{characterClass.Id.Value}", $"l'albero di {characterClass.Id.Value}"));
+        }
+
+        failures.AddRange(await ControllerFocusIsEmber(host, null, screen, "l'albero della classe"));
+        screen.Close();
+        progression.Track(own.CharacterId, before);
+        await Frames(host, 2);
+        return failures;
     }
 
     // Le catture, se c'è una cartella: il mondo 3D non si disegna, al suo posto una sfumatura.

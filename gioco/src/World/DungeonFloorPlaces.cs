@@ -49,7 +49,7 @@ public sealed class DungeonFloorPlaces
 
     public BiomeDef? Biome { get; }
 
-    /// <summary>Il bioma del dungeon: quello del primo bioma dei dati, perché la regione che sceglie il suo (T-033) non c'è ancora.</summary>
+    /// <summary>Il bioma del dungeon: il primo dei dati, perché il dungeon è uno solo (D-86) e ci si entra dal portale della città.</summary>
     public static BiomeDef? DungeonBiome(ContentDb content)
     {
         ArgumentNullException.ThrowIfNull(content);

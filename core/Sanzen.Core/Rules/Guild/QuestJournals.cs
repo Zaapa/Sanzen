@@ -1,6 +1,7 @@
 using Sanzen.Core.Common;
 using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Data.Ids;
+using Sanzen.Core.Data.Parameters;
 using Sanzen.Core.Data.Registries;
 using Sanzen.Core.Events;
 
@@ -154,8 +155,19 @@ public sealed class QuestJournals
 
         _journals[characterId] = journal with { Active = [.. journal.Active.Where(each => each.Quest != quest)], Done = [.. journal.Done, quest] };
         var reward = definition.Reward;
-        var coins = (int)Math.Round(reward.Coins * (1 + (content.Parameters.Guild.CoinsPerDifficultyLevel * (difficulty - 1))), MidpointRounding.AwayFromZero);
-        return Result<QuestPayout>.Success(new QuestPayout(definition, coins, reward.ClassPoints, reward.Items, taken));
+        return Result<QuestPayout>.Success(new QuestPayout(definition, CoinsOf(reward, content.Parameters.Guild, difficulty), reward.ClassPoints, reward.Items, taken));
+    }
+
+    /// <summary>
+    /// Le monete del premio <paramref name="reward"/> al livello di difficoltà <paramref name="difficulty"/> del dungeon: cresciute di
+    /// <c>guild.coinsPerDifficultyLevel</c> per ogni livello oltre il primo. Pubblico dalla SNZ-368, perché la bacheca mostri quanto paga il bancone.
+    /// </summary>
+    public static int CoinsOf(QuestRewardDef reward, GuildParameters guild, int difficulty)
+    {
+        ArgumentNullException.ThrowIfNull(reward);
+        ArgumentNullException.ThrowIfNull(guild);
+        ArgumentOutOfRangeException.ThrowIfLessThan(difficulty, 1);
+        return (int)Math.Round(reward.Coins * (1 + (guild.CoinsPerDifficultyLevel * (difficulty - 1))), MidpointRounding.AwayFromZero);
     }
 
     /// <summary>

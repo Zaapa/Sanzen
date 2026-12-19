@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://cyks2nice1yqc"
+path="res://.godot/imported/amb_bab_roccia_parete_c.bbmodel-f2aef6ebe0ffb27f7df82e1b7c94ea76.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bab_roccia_parete_c.bbmodel"
+dest_files=["res://.godot/imported/amb_bab_roccia_parete_c.bbmodel-f2aef6ebe0ffb27f7df82e1b7c94ea76.scn"]
+
+[params]
+

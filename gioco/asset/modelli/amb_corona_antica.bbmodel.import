@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://ctqkqaslx11go"
+path="res://.godot/imported/amb_corona_antica.bbmodel-2f25c5ff9bc464c1fc0c490e7d9abe39.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_corona_antica.bbmodel"
+dest_files=["res://.godot/imported/amb_corona_antica.bbmodel-2f25c5ff9bc464c1fc0c490e7d9abe39.scn"]
+
+[params]
+

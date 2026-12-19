@@ -36,6 +36,12 @@ namespace Sanzen.Tests.Net;
 /// chiuse e resta nel menu con «Questa partita non accoglie nuovi giocatori»; <c>resta</c>, un membro che entra e resta finché il
 /// server si ferma, e torna al menu con «Il server si è fermato»; dalla SNZ-342 <c>versione</c>, una copia di un'altra versione del gioco
 /// (<c>--game-version</c>) che resta nel menu con «Versione diversa» e la versione del server.
+/// Dalla SNZ-394 il modo <c>boss</c> (<c>strumenti/test-server -Solo boss</c>): <c>aldo</c> entra e chiede il boss dalla console; <c>bruna</c> entra a
+/// scontro in corso. Poi <c>aldo</c> chiede il buio («mossa»): tutti e due vedono il velo nero, insieme e per almeno 3 s, coi soli occhi del boss; e
+/// l'Editto, che con due giocatori chiama un goblin in più, e mai più di quanti il boss ne vuole vivi insieme.
+/// Dalla SNZ-22 il modo <c>difficolta</c> (<c>strumenti/test-server -Solo difficolta</c>): <c>aldo</c> entra da solo e chiede un nemico, che ha la vita
+/// della specie; entra <c>bruna</c>, e il nemico chiesto dopo ha la vita della riga di 2 giocatori, mentre il primo resta com'era; tutti e due li
+/// vedono così. Poi <c>aldo</c> va al piano 1: con due giocatori ogni punto nemico pieno fa nascere più nemici, con la vita di 2 giocatori.
 /// I due client si aspettano coi file dei passi nella cartella comune (<c>--steps-dir</c>). Tutto sul loopback.
 /// </summary>
 public partial class ServerProbe : Node
@@ -101,6 +107,12 @@ public partial class ServerProbe : Node
                     break;
                 case "versione":
                     await OtherVersion();
+                    break;
+                case "boss":
+                    await BossFight();
+                    break;
+                case "difficolta":
+                    await Difficulty();
                     break;
                 default:
                     await Run();
@@ -323,6 +335,242 @@ public partial class ServerProbe : Node
         var dead = await WaitUntil(() => foe.Combatant.Health.IsDead || foe.IsDying, 3);
         Check(hits > 0 && foe.Combatant.Health.Current < full,
             $"colpisce il nemico: {hits} colpi a segno detti dal server, vita {foe.Combatant.Health.Current}/{full}{(dead ? ", ucciso" : string.Empty)}; la sua vita {mine.Health.Current}/{mine.Health.Max}");
+    }
+
+    // ---------------------------------------------------------------- SNZ-394: il boss in gruppo, sul server dedicato
+
+    private const int SweepMoveNumber = 1;
+    private const int DarkMoveNumber = 4;
+    private const int EdictMoveNumber = 3;
+    private const double MoveWaitSec = 40;
+    private const double TogetherSec = 0.35;
+    private const double CapWatchSec = 9;
+
+    private async Task BossFight()
+    {
+        var first = _role == "aldo";
+        var other = _options.Require("other");
+        if (!first)
+        {
+            await WaitStep("aldo-boss-in-corso"); // entra a scontro cominciato
+        }
+
+        await Enter(_options.Require("character"), true);
+        if (Play?.Play is null)
+        {
+            return;
+        }
+
+        var content = _main.Simulation!.Content;
+        var kingId = content.Species.All.First(species => species.Stages[0].Boss is not null).Id;
+        var king = content.Species.Get(kingId).Stages[0].Boss!;
+        var dark = king.Moves[DarkMoveNumber - 1];
+        var summon = king.Moves[EdictMoveNumber - 1].Summon!;
+        Check(dark.Kind == Core.Data.Definitions.BossMoveKind.Darkness && king.Moves[EdictMoveNumber - 1].Kind == Core.Data.Definitions.BossMoveKind.Edict
+              && king.Moves[SweepMoveNumber - 1].Kind == Core.Data.Definitions.BossMoveKind.Sweep,
+            $"la mossa {SweepMoveNumber} è la Giravolta, la {EdictMoveNumber} l'Editto e la {DarkMoveNumber} il buio");
+        if (first)
+        {
+            // Solo la Giravolta, chiesta prima che il boss nasca: dalla sua prima mossa, niente Editto né buio a caso prima delle prove.
+            Check((await Command($"mossa {SweepMoveNumber}")) is { Done: true }, "il prossimo boss farà solo la Giravolta");
+            var asked = await Command($"nemico {kingId.Value}");
+            Check(asked is { Done: true }, $"il server fa nascere il boss {kingId.Value} ({asked?.Key})");
+        }
+
+        await WaitUntil(() => Boss() is not null, 20);
+        var boss = Boss();
+        Check(boss is { IsDeciding: false, Boss: not null }, $"vede il boss {kingId.Value}, e qui non pensa");
+        if (boss?.Boss is not { } fighter)
+        {
+            return;
+        }
+
+        if (first)
+        {
+            var engaged = await WaitUntil(() => fighter.Shown.Kind != Core.Rules.Ai.BossShowKind.None, MoveWaitSec);
+            Check(engaged, $"il boss comincia lo scontro ({fighter.Shown.Kind})");
+            Step("aldo-boss-in-corso");
+        }
+
+        Step($"{_role}-dentro-boss");
+        await WaitStep($"{other}-dentro-boss");
+        await Command("vita piena");
+
+        // Il buio: lo chiede aldo, lo vedono tutti e due, insieme.
+        if (first)
+        {
+            var asked = await Command($"mossa {DarkMoveNumber}");
+            Check(asked is { Done: true }, $"chiede il buio dalla console ({asked?.Key})");
+        }
+
+        var covered = await WaitUntil(() => fighter.Veil is { IsCovering: true }, MoveWaitSec);
+        var from = Time.GetUnixTimeFromSystem();
+        if (first)
+        {
+            Check((await Command($"mossa {SweepMoveNumber}")) is { Done: true }, "dopo il buio di nuovo solo la Giravolta");
+        }
+
+        var (eyes, lit, flashes, blackFrames) = (0, 0, 0, 0);
+        var wasFlash = false;
+        while (covered && fighter.IsDark && !_finished)
+        {
+            var black = fighter.Shade == Core.Rules.Ai.BossShade.Black;
+            blackFrames += black ? 1 : 0;
+            lit += black && fighter.Veil is not { IsCovering: true } ? 1 : 0;
+            eyes = Math.Max(eyes, fighter.Veil?.EyesDrawn ?? 0);
+            var isFlash = fighter.Shade == Core.Rules.Ai.BossShade.Flash;
+            flashes += isFlash && !wasFlash ? 1 : 0;
+            wasFlash = isFlash;
+            await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+        }
+
+        var seconds = Time.GetUnixTimeFromSystem() - from;
+        var blackSeconds = blackFrames / (double)Engine.PhysicsTicksPerSecond;
+        var least = Core.Data.Definitions.BossDef.LeastDarkSeconds - dark.Dark!.FlashSeconds - 0.3;
+        Check(covered && lit == 0 && seconds >= least && blackSeconds >= least,
+            string.Create(CultureInfo.InvariantCulture, $"al buio il velo nero copre lo schermo per {seconds:0.00} s (nero {blackSeconds:0.00} s, almeno {least:0.00}), occhi disegnati {eyes}, fotogrammi neri scoperti {lit}"));
+        Check(flashes == (dark.Dark.FlashSeconds > 0 ? 1 : 0), $"un lampo prima dell'attacco: {flashes}");
+        Check(fighter.Veil is { IsCovering: false } && fighter.Shade == Core.Rules.Ai.BossShade.Lit, $"poi la luce torna ({fighter.Shade})");
+        StepFiles.WriteAtomically(StepPath($"{_role}-buio"), string.Create(CultureInfo.InvariantCulture, $"{from:0.000}"));
+        await WaitStep($"{other}-buio");
+        var theirs = double.Parse(StepFiles.ReadAllText(StepPath($"{other}-buio")), CultureInfo.InvariantCulture);
+        Check(Math.Abs(theirs - from) <= TogetherSec,
+            string.Create(CultureInfo.InvariantCulture, $"il buio arriva insieme a tutti e due: scarto {Math.Abs(theirs - from):0.000} s (al più {TogetherSec})"));
+        await Command("vita piena");
+
+        // L'Editto: con due giocatori uno in più; poi fino al tetto, e non oltre anche se lo rifà.
+        var expected = Core.Rules.Ai.BossMoves.Summoned(summon, 2, 0);
+        Check(expected > summon.Count && Goblins(summon.SpeciesId) == 0,
+            $"con due giocatori l'Editto chiama {expected} {summon.SpeciesId.Value}, da soli {summon.Count}; prima dell'Editto ce ne sono {Goblins(summon.SpeciesId)}");
+        foreach (var (round, want) in new[] { (1, expected), (2, summon.MostAllies), (3, summon.MostAllies) })
+        {
+            if (first)
+            {
+                if (round < 3)
+                {
+                    Check((await Command($"mossa {EdictMoveNumber}")) is { Done: true }, $"chiede l'Editto {round} dalla console");
+                }
+
+                var reached = await WaitUntil(() => Goblins(summon.SpeciesId) >= want, MoveWaitSec);
+                if (round == 1)
+                {
+                    await Command($"mossa {SweepMoveNumber}"); // arrivati i primi, basta Editti fino al prossimo
+                }
+                else if (round == 3)
+                {
+                    await Delay(CapWatchSec); // rifà l'Editto, e non ne arrivano altri
+                    await Command($"mossa {SweepMoveNumber}");
+                }
+
+                await Delay(1);
+                Check(reached && Goblins(summon.SpeciesId) == want, $"Editto {round}: {Goblins(summon.SpeciesId)} {summon.SpeciesId.Value} vivi, attesi {want} (al più {summon.MostAllies})");
+                await Command("vita piena");
+                Step($"aldo-editto-{round}");
+                await WaitStep($"{other}-editto-{round}");
+            }
+            else
+            {
+                await WaitStep($"aldo-editto-{round}");
+                var reached = await WaitUntil(() => Goblins(summon.SpeciesId) >= want, 5);
+                Check(reached && Goblins(summon.SpeciesId) == want, $"Editto {round}: qui {Goblins(summon.SpeciesId)} {summon.SpeciesId.Value} vivi, attesi {want}");
+                await Command("vita piena");
+                Step($"{_role}-editto-{round}");
+            }
+        }
+
+        Step($"{_role}-fatto-boss");
+        await WaitStep($"{other}-fatto-boss");
+        await Delay(0.5);
+    }
+
+    // ---------------------------------------------------------------- SNZ-22: la difficoltà secondo i giocatori collegati, sul server dedicato
+
+    private const double FloorWaitSec = 60;
+
+    private async Task Difficulty()
+    {
+        var first = _role == "aldo";
+        var other = _options.Require("other");
+        if (!first)
+        {
+            await WaitStep("aldo-solo");
+        }
+
+        await Enter(_options.Require("character"), true);
+        if (Play?.Play is null)
+        {
+            return;
+        }
+
+        var content = _main.Simulation!.Content;
+        var species = content.Species.All.First(one => one.Stages.Count > 0 && one.Stages[0].Boss is null && one.Stages[0].BaseStats.MaxHealth >= 10);
+        var stage = species.Stages[0];
+        var alone = (int)Math.Round(stage.BaseStats.MaxHealth * Core.Rules.Dungeon.PlayerScaling.HealthMultiplier(content.Difficulty, 1), MidpointRounding.AwayFromZero);
+        var two = (int)Math.Round(stage.BaseStats.MaxHealth * Core.Rules.Dungeon.PlayerScaling.HealthMultiplier(content.Difficulty, 2), MidpointRounding.AwayFromZero);
+        Check(two > alone, $"la tabella dà più vita con 2 giocatori ({species.Id.Value}: {alone} da soli, {two} in due)");
+        List<Foe> Asked() => [.. Match.Entities.Values.OfType<Foe>().Where(foe => foe.Species.Id == species.Id && !foe.IsDying).OrderBy(foe => foe.Combatant.Health.Max)];
+        if (first)
+        {
+            // Da solo sul server: il server non è un giocatore, quindi la riga è quella di 1.
+            Check((await Command($"nemico {species.Id.Value} 1")) is { Done: true }, $"il server fa nascere un {species.Id.Value}");
+            await WaitUntil(() => Asked().Count == 1, 20);
+            var lone = Asked().FirstOrDefault();
+            Check(lone?.Combatant.Health.Max == alone, $"da solo il nemico ha la vita della specie ({lone?.Combatant.Health.Max}, attesa {alone})");
+            Step("aldo-solo");
+            await WaitStep("bruna-dentro");
+
+            // Entrata Bruna: chi nasce adesso usa la riga di 2; il primo non cambia.
+            await Delay(1);
+            Check((await Command($"nemico {species.Id.Value} 1")) is { Done: true }, $"con Bruna dentro il server fa nascere un altro {species.Id.Value}");
+            await WaitUntil(() => Asked().Count == 2, 20);
+            Step("aldo-due");
+        }
+        else
+        {
+            Step("bruna-dentro");
+            await WaitStep("aldo-due");
+            await WaitUntil(() => Asked().Count == 2, 20);
+        }
+
+        var both = Asked();
+        Check(both.Count == 2 && both[0].Combatant.Health.Max == alone && both[1].Combatant.Health.Max == two,
+            $"vede il primo con la vita di 1 giocatore e quello nato dopo l'ingresso con quella di 2 ({string.Join(", ", both.Select(foe => foe.Combatant.Health.Max))}; attese {alone} e {two})");
+        Step($"{_role}-visti");
+        await WaitStep($"{other}-visti");
+
+        // Il piano 1 con due giocatori: ogni punto pieno fa nascere almeno 3 nemici (2 x 1,5), con la vita di 2 giocatori.
+        var before = Match.Entities.Values.OfType<Foe>().ToHashSet();
+        if (first)
+        {
+            Check((await Command("piano 1")) is { Done: true }, "il server porta tutti al piano 1");
+        }
+
+        await WaitUntil(() => Match.Entities.Values.OfType<Foe>().Count(foe => !before.Contains(foe)) >= 3, FloorWaitSec);
+        await Delay(2);
+        var floor = Match.Entities.Values.OfType<Foe>().Where(foe => !before.Contains(foe) && foe.Stage.Boss is null).ToList();
+        var wrong = floor.Where(foe => foe.Combatant.Health.Max != (int)Math.Round(foe.Stage.BaseStats.MaxHealth * Core.Rules.Dungeon.PlayerScaling.HealthMultiplier(content.Difficulty, 2), MidpointRounding.AwayFromZero)).ToList();
+        Check(floor.Count >= 3 && wrong.Count == 0,
+            $"al piano 1 vede {floor.Count} nemici, tutti con la vita di 2 giocatori ({wrong.Count} no: {string.Join(", ", wrong.Take(3).Select(foe => $"{foe.Species.Id.Value} {foe.Combatant.Health.Max}"))})");
+        Step($"{_role}-fatto-difficolta");
+        await WaitStep($"{other}-fatto-difficolta");
+        await Delay(0.5);
+    }
+
+    private Foe? Boss() => Match.Entities.Values.OfType<Foe>().FirstOrDefault(foe => foe.Boss is not null && !foe.IsDying);
+
+    private int Goblins(SpeciesId species) => Match.Entities.Values.OfType<Foe>().Count(foe => foe.Species.Id == species && !foe.IsDying && !foe.Combatant.Health.IsDead);
+
+    private async Task<DebugCommandOutcome?> Command(string line)
+    {
+        var commands = Play!.GetNode<DebugCommands>(DebugCommands.NodeName);
+        DebugCommandOutcome? outcome = null;
+        void OnAnswered(DebugCommandOutcome answer) => outcome ??= answer;
+        commands.Answered += OnAnswered;
+        Play.CommandConsole?.Enter(line);
+        await WaitUntil(() => outcome is not null, 15);
+        commands.Answered -= OnAnswered;
+        Log($"console «{line}»: {outcome?.Key ?? "nessuna risposta"}");
+        return outcome;
     }
 
     private async Task WalkTowards(Node3D foe, float stop)

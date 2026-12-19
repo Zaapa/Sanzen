@@ -26,13 +26,20 @@ public static class MemberCharacters
 
     /// <summary>
     /// Da dove ricomincia chi era in <paramref name="last"/>: da lì, in qualunque luogo (D-42); se quel punto non
-    /// è più valido (il luogo non c'è, le coordinate non sono numeri finiti), dal campo base.
+    /// è più valido (il luogo non c'è, le coordinate non sono numeri finiti), dal campo base. È anche la conversione dei salvataggi di
+    /// prima della ND-01 (D-50): chi era nella regione, o in un altro luogo uscito dal gioco, ricomincia davanti al portale della città
+    /// (<see cref="WorldPlaces.Altar"/>), se c'è.
     /// </summary>
     public static CharacterLocation StartFrom(CharacterLocation last, WorldPlaces places)
     {
         ArgumentNullException.ThrowIfNull(last);
         ArgumentNullException.ThrowIfNull(places);
-        return float.IsFinite(last.X) && float.IsFinite(last.Y) && float.IsFinite(last.Z) && places.Exists(last) ? last : places.BaseCamp;
+        if (float.IsFinite(last.X) && float.IsFinite(last.Y) && float.IsFinite(last.Z) && places.Exists(last))
+        {
+            return last;
+        }
+
+        return places.Altar is { } altar && places.Knows?.Invoke(last.LocationId) == false ? altar : places.BaseCamp;
     }
 
     /// <summary>

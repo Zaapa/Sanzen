@@ -45,10 +45,15 @@ namespace Sanzen.Core.Data.Parameters;
 /// <param name="StrikeTurnHoldSeconds">
 /// Per quanti secondi dopo il colpo il corpo resta voltato verso il nemico, poi torna a guardare dove guarda la camera: in [0, <see cref="MostHeldAttackSeconds"/>].
 /// </param>
+/// <param name="AbilitySlots">
+/// Quanti posti delle abilità ha la run (SNZ-351, la configurazione della classe alla gilda): da 1 a <see cref="Definitions.ClassDef.AbilitySlotCount"/>, i
+/// comandi delle abilità (R, F, T, G; LB+X, Y, A, B). Sta nei dati finché la persona non conferma la proposta E1 di SNZ-381.
+/// </param>
 public sealed record CombatParameters(
     double RemoteReachTolerance, double SheatheAfterSeconds, double DrawSeconds, double DrawGripShare, double DrawClearShare, double HitStopSeconds, double HeavyHitStopSeconds, double HitCameraDegrees,
     double AimingPace, double ChargeSeconds, double LeastCharge, double HeldAttackSeconds, double HeldAttackWindowSeconds, double SpentSlowdown,
     double StrikeTurnRange, double StrikeTurnArcDegrees, double StrikeTurnDegreesPerSecond, double StrikeTurnHoldSeconds,
+    int AbilitySlots,
     double DrinkSeconds, double DrinkPace, double PotionHealSeconds, double PotionHealTickSeconds)
 {
     /// <summary>Oltre, bere una pozione in combattimento non avrebbe più senso.</summary>

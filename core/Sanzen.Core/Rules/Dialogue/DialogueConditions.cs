@@ -13,12 +13,13 @@ public sealed class DialogueConditions
     /// <summary>I tipi registrati.</summary>
     public IReadOnlyCollection<string> Types => _byType.Keys;
 
-    /// <summary>Un registro con chi giudica ogni condizione di oggi: ora del giorno, job, classe, razza.</summary>
+    /// <summary>Un registro con chi giudica ogni condizione di oggi: ora del giorno, job, classe, razza, incarichi pronti (SNZ-368).</summary>
     public static DialogueConditions Standard() => new DialogueConditions()
         .Register(new TimeOfDayCondition())
         .Register(new JobCondition())
         .Register(new ClassCondition())
-        .Register(new RaceCondition());
+        .Register(new RaceCondition())
+        .Register(new QuestReadyCondition());
 
     /// <summary>Aggiunge chi giudica un tipo: uno solo per tipo.</summary>
     public DialogueConditions Register(IDialogueCondition condition)

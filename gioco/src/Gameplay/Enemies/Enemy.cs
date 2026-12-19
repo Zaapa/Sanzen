@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using Godot;
 using Sanzen.Boot;
 using Sanzen.Core.Data.Definitions;
@@ -207,8 +208,13 @@ public partial class Enemy : CharacterBody3D, IShownGestures, IShownMark
     /// <summary>Dove ha gli occhi, nel mondo.</summary>
     public Vector3 Eyes => GlobalPosition + (Vector3.Up * EyeHeight);
 
-    /// <summary>Il testo della sua entità.</summary>
-    public static string DetailOf(SpeciesId species, StageId stage, Guid id) => $"{species.Value}{Separator}{stage.Value}{Separator}{id:D}";
+    /// <summary>
+    /// Il testo della sua entità. <paramref name="healthMultiplier"/> è quello dei giocatori collegati alla sua nascita (SNZ-22): chi lo fa nascere
+    /// lo dice a tutti, così ogni PC gli dà la stessa vita massima; a 1 il testo non lo porta.
+    /// </summary>
+    public static string DetailOf(SpeciesId species, StageId stage, Guid id, double healthMultiplier = 1) =>
+        $"{species.Value}{Separator}{stage.Value}{Separator}{id:D}"
+        + (healthMultiplier == 1 ? string.Empty : $"{Separator}{healthMultiplier.ToString("R", CultureInfo.InvariantCulture)}");
 
     /// <summary>Il nemico dal testo della sua entità; <c>null</c> se il testo non nomina uno stadio dei dati o il suo cervello non c'è.</summary>
     /// <param name="detail">Il testo, da <see cref="DetailOf"/>.</param>
@@ -221,7 +227,9 @@ public partial class Enemy : CharacterBody3D, IShownGestures, IShownMark
         ArgumentNullException.ThrowIfNull(simulation);
         ArgumentNullException.ThrowIfNull(events);
         var parts = (detail ?? string.Empty).Split(Separator);
-        if (parts.Length != 3 || !Guid.TryParse(parts[2], out var id)
+        var healthMultiplier = 1.0;
+        if (parts.Length is < 3 or > 4 || !Guid.TryParse(parts[2], out var id)
+            || (parts.Length == 4 && (!double.TryParse(parts[3], NumberStyles.Float, CultureInfo.InvariantCulture, out healthMultiplier) || !double.IsFinite(healthMultiplier) || healthMultiplier <= 0))
             || !simulation.Content.Species.TryGet(new SpeciesId(parts[0]), out var species) || species.StageOf(new StageId(parts[1])) is not { } stage
             || !simulation.Strategies.TryGet<IEnemyBrain>(stage.Brain, out var brain))
         {
@@ -232,7 +240,7 @@ public partial class Enemy : CharacterBody3D, IShownGestures, IShownMark
         var enemy = GameScenes.Instantiate<Enemy>(Scene);
         (enemy._simulation, enemy._events, enemy._parameters, enemy._gone) = (simulation, events, simulation.Content.Parameters.Enemies, gone);
         (enemy.Species, enemy.Stage, enemy.Brain, enemy.IsDeciding) = (species, stage, brain, isDeciding);
-        enemy.Combatant = EnemyCombatants.Create(id, species, stage, simulation.Content.Parameters.Progression);
+        enemy.Combatant = EnemyCombatants.Create(id, species, stage, simulation.Content.Parameters.Progression, healthMultiplier);
         enemy.Tactics = stage.Tactics;
         var look = GameScenes.Instantiate<Node3D>($"res://scenes/visual/{stage.Visual}.tscn");
         look.Name = "Visual";
@@ -293,6 +301,10 @@ public partial class Enemy : CharacterBody3D, IShownGestures, IShownMark
         Play(IdleClip);
         _pack = GetTree().GetFirstNodeInGroup(EnemyPack.Group) as EnemyPack;
         _pack?.Join(this);
+        if (!IsDeciding && Gestures != 0)
+        {
+            Boss?.Join(Gestures); // SNZ-394: chi entra a scontro in corso vede il buio che c'è già
+        }
     }
 
     public override void _ExitTree()

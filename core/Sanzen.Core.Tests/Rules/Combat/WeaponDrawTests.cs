@@ -7,7 +7,7 @@ namespace Sanzen.Core.Tests.Rules.Combat;
 public class WeaponDrawTests
 {
     private const double Step = 1.0 / 60.0;
-    private static readonly CombatParameters Parameters = new(0.5, SheatheAfterSeconds: 8, DrawSeconds: 0.3, DrawGripShare: 0.5, DrawClearShare: 0.6, HitStopSeconds: 0, HeavyHitStopSeconds: 0, HitCameraDegrees: 0, AimingPace: 0.6, ChargeSeconds: 0.8, LeastCharge: 0.2, HeldAttackSeconds: 0.6, HeldAttackWindowSeconds: 0.25, SpentSlowdown: 2, StrikeTurnRange: 3, StrikeTurnArcDegrees: 140, StrikeTurnDegreesPerSecond: 720, StrikeTurnHoldSeconds: 0.7, DrinkSeconds: 1, DrinkPace: 0.5, PotionHealSeconds: 4, PotionHealTickSeconds: 0.5);
+    private static readonly CombatParameters Parameters = new(0.5, SheatheAfterSeconds: 8, DrawSeconds: 0.3, DrawGripShare: 0.5, DrawClearShare: 0.6, HitStopSeconds: 0, HeavyHitStopSeconds: 0, HitCameraDegrees: 0, AimingPace: 0.6, ChargeSeconds: 0.8, LeastCharge: 0.2, HeldAttackSeconds: 0.6, HeldAttackWindowSeconds: 0.25, SpentSlowdown: 2, StrikeTurnRange: 3, StrikeTurnArcDegrees: 140, StrikeTurnDegreesPerSecond: 720, StrikeTurnHoldSeconds: 0.7, AbilitySlots: 4, DrinkSeconds: 1, DrinkPace: 0.5, PotionHealSeconds: 4, PotionHealTickSeconds: 0.5);
 
     private static WeaponDraw Sword() => new(Parameters, strikesWithIt: true);
 
