@@ -691,6 +691,21 @@ gallerie restino punti bui: i funghi piccoli fanno luce solo coi cappelli, e un 
 | `amb_cera_colata_parete_alta` | 272 | 2 × 1, 5,9 m | Cera. La colata a parete per il soffitto di 6 m: la fascia sotto il soffitto e lingue più lunghe. Non ferma. |
 | `amb_grotta_discesa` | 148 | 4 × 4, giù 4 m | La discesa al piano dopo, al posto del pavimento sul marcatore `portale`: un pozzo largo 2 m con dieci gradini che scendono di 2,5 m verso +Z, fino a un ripiano sotto un architrave di roccia, dove è buio. La rampa (`ramp`) e le scatole del pozzo in `pezzi.json`. |
 
+### La sala del trono del Re dei Lumi (SNZ-354)
+
+Li scrive `prova/genera_trono_cera.py` (con gli attrezzi e i colori di `prova/genera_temi_dungeon.py`), poi `strumenti/verifica_modelli --correggi`. Sono i
+pezzi della sala di SNZ-353 (`cr_trono_dei_lumi`), nei colori «tema cera, …», con le fiamme coi toni «dungeon, fiamma» e la grata coi toni «ferro»:
+nessun colore nuovo. Il trono si posa come la sedia, girato di 180° con la schiena contro la roccia; la grata nello stesso posto e con gli stessi gradi
+di `grotta_arco_arena`; le colate dal soffitto hanno l'origine sul fondo della lastra (nella sala di 10 m si posano a y 10). Luce, ciò che ferma e fin
+dove si vedono sono in `pezzi.json`; il trono non ha una luce sua, perché la sala ha già le sue nel gruppo del Buio.
+
+| Pezzo | Triangoli | Celle (x × z, alto) | Uso |
+|---|---|---|---|
+| `amb_trono_cera` | 756 | 2,9 × 2,3 con la pozza, 3,4 m | Il trono di cera: la pedana a strati nella pozza, il sedile coi braccioli, lo schienale alto fra due pilastri, la corona a tre punte e il lume (un disco di cera con la fiamma) nel mezzo dello schienale; cinque candele accese (sui pomi, sui pilastri, in cima alla corona) e colate da ogni bordo. Fiamme in `amb_trono_cera_emissivo.png`. Ferma fino a 1 m, 2 × 1,7 m. |
+| `amb_cancello_arena` | 430 | 2,1 × 0,3, 3,1 m | La grata chiusa dell'arco dell'arena: otto sbarre di ferro con la punta e due traverse con la cera colata. Sbarra il vano di 2 × 3 m, dentro la roccia dell'arco (da 0,375 a 0,5 m dietro la linea). Ferma; la camera no. |
+| `amb_cancello_arena_aperto` | 176 | 1,9 × 0,1, da 3,25 a 2,75 m | La stessa grata sollevata nella roccia: si vedono solo le punte sotto l'architrave, a 2,75 m da terra. Non ferma. |
+| `amb_cera_stalattiti_corte` · `amb_cera_stalattiti` · `amb_cera_stalattiti_lunghe` | 124 · 202 · 290 | 1,2 × 0,7 · 1,5 × 1,2 · 1,9 × 1,6 | Colate di cera che pendono dal soffitto, a piani che si stringono con la goccia in fondo: tre, quattro e cinque colate, la più lunga a 1,3 · 2,8 · 5 m sotto il soffitto; in cima entrano mezzo metro nella lastra. Non fermano. |
+
 ### Le zone selvagge di Roccia viva (SNZ-242)
 
 Li scrive `prova/genera_temi_selvaggi.py` (con gli attrezzi e i colori di `prova/genera_temi_dungeon.py`), poi `strumenti/verifica_modelli --correggi`.
