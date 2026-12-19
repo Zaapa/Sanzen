@@ -15,8 +15,8 @@ namespace Sanzen.Gameplay.Interactions;
 /// Parlare con un mercante (SNZ-30, T-030): sul marcatore <c>mercante &lt;x&gt; &lt;strato&gt; &lt;z&gt; &lt;mercante&gt;</c> sta il
 /// mercante, fermo, e avvicinandosi l'invito dice «Parla con» e il suo nome, da <c>merchant.&lt;id&gt;.name</c>. La figura è il
 /// suo modello (SNZ-5), <see cref="ModelScene"/>, che respira da sé con l'animazione <c>idle</c> in autoplay: niente guardaroba e
-/// niente animatore. Non si colpisce e non si sposta, ma ferma chi cammina. Parlarci non cambia la partita: il negozio che si apre
-/// è della T-032.
+/// niente animatore. Nasce col giro del suo marcatore, cioè dell'edificio in cui sta (SNZ-395). Non si colpisce e non si sposta,
+/// ma ferma chi cammina. Parlarci non cambia la partita: il negozio che si apre è della T-032.
 /// <para>Ogni mercante di <c>mercanti.json</c> ha il suo modello: chi non ce l'ha è un errore nei dati, che <see cref="MissingModels"/>
 /// dà all'avvio come gli altri; un posto chiesto comunque per lui fallisce con un'eccezione che lo nomina.</para>
 /// </summary>
@@ -79,6 +79,10 @@ public sealed class MerchantInteraction : IInteraction
             () => TextTemplate.Fill(TranslationServer.Translate(TalkKey).ToString(), new Dictionary<string, string> { ["name"] = TranslationServer.Translate(nameKey).ToString() }),
             () => GD.Print(_talk?.Invoke(id) == true ? $"[interazioni] si parla con il mercante {id}: dialogo aperto" : $"[interazioni] si parla con il mercante {id}"));
         var figure = GameScenes.Instantiate<Node3D>(Scene);
+
+        // Guarda dove guarda la porta della sua bottega (SNZ-395): il marcatore porta il giro dell'edificio in cui sta (LevelPlanner),
+        // e la figura, che guarda −Z come la porta di un edificio non girato, gira con lui, come i pezzi.
+        figure.Rotation = new Vector3(0f, Mathf.Pi / 2f * marker.Quarter, 0f);
         var body = GameScenes.Instantiate<Node3D>(model);
         figure.GetNode<Node3D>(BodyNode).AddChild(body);
 
