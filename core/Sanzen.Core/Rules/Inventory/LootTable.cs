@@ -32,6 +32,39 @@ public static class LootTable
     }
 
     /// <summary>
+    /// Il bottino di uno stadio ucciso (SNZ-392): le voci di <c>loot</c>, ognuna per conto suo come in <see cref="Roll(IReadOnlyList{LootDef}, Func{double})"/>,
+    /// e poi una sola delle voci di <c>lootPick</c>, scelta col suo peso; <paramref name="roll"/> dà il caso.
+    /// </summary>
+    public static IReadOnlyList<(ItemId Item, int Quantity)> Roll(StageDef stage, Func<double> roll)
+    {
+        ArgumentNullException.ThrowIfNull(stage);
+        var dropped = Roll(stage.Loot, roll);
+        if (stage.LootPick.Count == 0)
+        {
+            return dropped;
+        }
+
+        var total = 0;
+        foreach (var entry in stage.LootPick)
+        {
+            total += entry.Weight;
+        }
+
+        // Un numero solo sceglie la voce: ogni voce ha la sua fetta, grande quanto il suo peso.
+        var at = Math.Min(total - 1, (int)(roll() * total));
+        foreach (var entry in stage.LootPick)
+        {
+            at -= entry.Weight;
+            if (at < 0)
+            {
+                return [.. dropped, (entry.ItemId, entry.Count)];
+            }
+        }
+
+        return dropped;
+    }
+
+    /// <summary>
     /// Il bottino tirato come pile (SNZ-214, il corpo del nemico): ognuna con un'identità nuova da <paramref name="newId"/> e mai oltre la pila
     /// più grande del suo oggetto, che dice <paramref name="largestOf"/>; nell'ordine del bottino.
     /// </summary>

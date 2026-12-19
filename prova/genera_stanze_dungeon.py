@@ -1049,6 +1049,12 @@ def gruppo(tema, base_seme):
         if ruolo == 'room':
             voce['neighbors'] = VICINI + ['secret']
         voci.append(voce)
+    if tema == 'roccia_viva':
+        # SNZ-172: le stanze di riposo del primo tema, coi loro arredi e i punti con nome (genera_stanze_riposo.py).
+        import genera_stanze_riposo
+        for nome, (tipo, pianta, carattere, seme) in genera_stanze_riposo.STANZE.items():
+            genera_stanze_riposo.riposo(nome, tipo, pianta, carattere, seme)
+        voci += genera_stanze_riposo.VOCI
     for n_segreta, (chiave, modo) in enumerate((('tana', 'tenda'), ('fenditura', 'spigolo'))):
         nome = SEGRETE[tema][chiave]
         print(nome)

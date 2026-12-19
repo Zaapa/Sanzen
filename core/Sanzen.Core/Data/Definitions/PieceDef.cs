@@ -71,6 +71,12 @@ public sealed record PieceDef(PieceId Id) : IContentDef<PieceId>
 
     public PieceLightDef? Light { get; init; }
 
+    /// <summary>
+    /// Di una grata aperta (SNZ-399), il pezzo della stessa grata chiusa: posata nel vano della chiusura della sala del boss, allo scontro il gioco
+    /// la nasconde e ci mette questa, con le sue scatole; a scontro finito torna l'aperta. Senza, il pezzo non cambia.
+    /// </summary>
+    public PieceId? Closed { get; init; }
+
     /// <summary>Le scatole di chi ferma qualcosa; nessuna per ciò che è solo da vedere.</summary>
     internal IReadOnlyList<IReadOnlyList<double>> SolidBoxes => BlocksWalk || BlocksCamera ? Boxes ?? (Ramp is null ? WholeCell : []) : [];
 
@@ -120,6 +126,11 @@ public sealed record PieceDef(PieceId Id) : IContentDef<PieceId>
         if (!(Hides >= 0 && Hides <= MaxSize))
         {
             scope.Report("hides", ContentErrorCodes.OutOfRange, $"{Hides} ∉ [0, {MaxSize}]");
+        }
+
+        if (Closed is { } closed)
+        {
+            scope.RequireReference(closed, "closed");
         }
 
         Light?.Validate(scope);

@@ -75,7 +75,7 @@ public sealed class SimulationBuilder(ContentDb content)
             builder.AddStrategy<IEffectHandler>(FreezeEffectDef.Name, new FreezeEffectHandler(content.Parameters.Status));
 
             // SNZ-39: i compositori dei piani del dungeon, ognuno col nome che il bioma scrive in composer.
-            builder.AddStrategy<IDungeonComposer>(RoomGraphComposer.Name, new RoomGraphComposer(content.Parameters.Dungeon.Floor));
+            builder.AddStrategy<IDungeonComposer>(RoomGraphComposer.Name, new RoomGraphComposer(content.Parameters.Dungeon.Floor, content.Difficulty));
         }
 
         // SNZ-23: il tempo, prima di tutto il resto. Ciò che è giornaliero si sottoscrive qui sopra, a DayStarted.

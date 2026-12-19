@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://dk4xxy5knklh2"
+path="res://.godot/imported/amb_bab_aiuola_bordo.bbmodel-b90cfdcc3629e10bbf124ffc8d787bca.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bab_aiuola_bordo.bbmodel"
+dest_files=["res://.godot/imported/amb_bab_aiuola_bordo.bbmodel-b90cfdcc3629e10bbf124ffc8d787bca.scn"]
+
+[params]
+

@@ -9,8 +9,9 @@ La pianta (48 × 52 m, tipologia `arena`: lato 32-40, soffitto 10 m, il Salto de
   - in mezzo un quadrato di 38 m, smussato agli angoli (34 m liberi da muro a muro), tutto libero e piano: lì si schiva la Giravolta e si salta l'anello di fuoco.
     Per terra solo ciò che non ferma: il tappeto viola dall'ingresso al trono e il cerchio di colate di cera dove passa l'anello;
   - a nord l'abside del trono, 14 × 7 m, col trono di cera contro la roccia, due candelabri alti ai lati, candele e colate;
+  - dal soffitto pendono le colate di cera (SNZ-398): le lunghe nelle rientranze e negli angoli, le medie e le corte sopra il tappeto e l'abside;
   - a est e a ovest quattro rientranze di 6 × 3 m, buie, con una cascata di cera sul fondo: da lì l'Editto fa entrare i goblin;
-  - a sud l'unica uscita, l'arco da cui si entra, che si chiude allo scontro; il portale verso la città (D-86) si apre dopo la vittoria
+  - a sud l'unica uscita, l'arco da cui si entra, con la grata sollevata che si chiude allo scontro; il portale verso la città (D-86) si apre dopo la vittoria
     davanti all'abside.
 Ciò che ferma (candelabri, il trono, i distruttibili negli angoli, le colonne sugli spigoli) sta contro la roccia, a meno di 0,3 m dalla
 parete: nessuna fessura in cui restare incastrati. La luce è delle candele, calda e rada (al più 8 entro 20 m, §7.6), senza ombre: il lampione del Re resta la luce
@@ -91,9 +92,8 @@ def scrivi():
 
     # ---- L'abside del trono ----------------------------------------------------------------------------------------------------------
     tx, tlinea = TRONO
-    # Il trono: finché il catalogo non ha `trono_cera` (proposta per il Voxel artist), una sedia alta 3,4 m su un mucchio di cera.
-    s.copia('cera_mucchio', (tx, 0, tlinea + 1.1, 0), coda=' scala 2.2')
-    s.copia('sedia', (tx, 0, tlinea + 0.85, 180), coda=' scala 2.6')
+    # Il trono di cera (SNZ-354), alto 3,4 m, con la pedana nella pozza: contro la roccia, guarda a sud. Non ha una luce sua.
+    s.copia('trono_cera', (tx, 0, tlinea, 180))
     # Due candelabri alti ai lati del trono, contro la roccia di fondo.
     for dx in (-3.5, 3.5):
         x, z = piu_vicino_al_muro('nord', tlinea, tx + dx, 0.25 * 1.6)
@@ -172,6 +172,23 @@ def scrivi():
             for _ in range(rng.randrange(2, 5)):
                 s.copia('candela', (round(mx + rng.uniform(-0.6, 0.6), 2), 0.3, round(mz + rng.uniform(-0.4, 0.4), 2), rng.randrange(4) * 90))
         occupati.append((px, pz))
+
+    # ---- La grata dell'arco: per ora solo quella sollevata, che non ferma (SNZ-398). La chiusa, `cancello_arena`, la scambia il codice
+    # allo scontro (SNZ-399): posata qui chiuderebbe l'unica uscita.
+    s.copia('cancello_arena_aperto', (USCITA, 0, LUNGA - 1, 0))
+
+    # ---- Le colate dal soffitto (SNZ-398), appese a ALTO, fuori dal cerchio dell'anello. Non fanno luce né ombra e non fermano.
+    # Le lunghe (5 m sotto il soffitto, fino a 5 m da terra) nelle rientranze e negli angoli smussati, lontano da dove si salta;
+    # le medie (2,8 m) e le corte (1,3 m) sopra il tappeto e l'abside.
+    colate = [('cera_stalattiti_lunghe', ((a0 + a1) / 2, (b0 + b1) / 2)) for a0, b0, a1, b1 in RIENTRANZE]
+    colate += [('cera_stalattiti_lunghe', p) for p in ((x0 + 3.0, z0 + 3.0), (x1 - 3.0, z0 + 3.0), (x0 + 3.0, z1 - 3.0), (x1 - 3.0, z1 - 3.0))]
+    colate += [('cera_stalattiti', p) for p in ((tx - 4.5, tlinea + 3.5), (tx + 4.5, tlinea + 3.5), (tx - 3.0, 13.0), (tx + 3.0, 15.5),
+                                                 (tx - 3.0, 41.0), (tx + 3.0, 44.5))]
+    colate += [('cera_stalattiti_corte', p) for p in ((tx - 1.5, tlinea + 5.0), (tx + 1.5, tlinea + 5.5), (tx + 2.0, 11.0), (tx - 2.0, 16.5),
+                                                       (tx + 2.0, 39.5), (tx - 2.0, 46.0))]
+    for pezzo, (px, pz) in colate:
+        assert math.dist((px, pz), (cx, cz)) > ANELLO + 1.5, f'{NOME}: {pezzo} in ({px}, {pz}) sopra il cerchio dell\'anello'
+        s.copia(pezzo, (px, ALTO, pz, rng.randrange(4) * 90))
 
     # ---- La luce dell'ingresso e i marcatori ---------------------------------------------------------------------------------------
     s.marca('luce', USCITA, 0, LUNGA - 5, ' 0.45 8')

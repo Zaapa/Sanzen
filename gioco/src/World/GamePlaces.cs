@@ -252,7 +252,7 @@ public partial class GamePlaces : Node3D, IMatchPlaces
     private void AddInvites(GamePlace place, LevelPlace level)
     {
         var invite = GameScenes.Instantiate<InteractionInvite>(InteractionInvite.Scene);
-        invite.Spots = [.. Place.Interactions?.Place(level.Plan, level) ?? [], .. place.Exits.Select(exit => SpotOf(exit, level))];
+        invite.Spots = [.. Place.Interactions?.Place(level.Plan, level) ?? [], .. place.Exits.Select(exit => SpotOf(exit, level)), .. PortalsOf(place, level)];
         (invite.Player, invite.Camera, invite.Reach) = (Place.Player, Place.Camera, Reach);
         foreach (var spot in invite.Spots.Where(spot => spot.Marker?.Kind == LevelMarkerKind.Plot))
         {
@@ -269,6 +269,39 @@ public partial class GamePlaces : Node3D, IMatchPlaces
         var plots = GameScenes.Instantiate<PlotHint>(PlotHint.Scene);
         (plots.Level, plots.Player, plots.Invite, plots.Reach, plots.Offered) = (level, Place.Player, invite, Reach, () => CanBuild);
         level.AddChild(plots);
+    }
+
+    // Il portale dell'altare della città (ND-01, D-86): porta nel piano 1 del dungeon. Lo usa chi decide (da soli questo PC, in gruppo l'ospite), che
+    // ci porta tutti, come la discesa; su un client non invita. Solo in città: negli altri luoghi il marcatore portale non porta nel dungeon.
+    private IEnumerable<InteractionSpot> PortalsOf(GamePlace place, LevelPlace level)
+    {
+        if (place.Level.Kind != LevelKind.Town)
+        {
+            return [];
+        }
+
+        return [.. level.Plan.Markers.Where(marker => marker.Kind == LevelMarkerKind.Portal).Select(marker =>
+        {
+            var spot = InteractionSpot.At(marker, () => TranslationServer.Translate(LevelTrial.EnterDungeonKey).ToString(), () => Callable.From(EnterDungeon).CallDeferred());
+            spot.Offered = CanEnterDungeon;
+            level.AddChild(spot);
+            return spot;
+        })];
+    }
+
+    private LevelTrial? Trial => Place.GetNodeOrNull<LevelTrial>(TrialPath);
+
+    // L'invito lo chiede a ogni fotogramma: il percorso una volta sola.
+    private static readonly NodePath MatchPath = "Match";
+
+    private bool CanEnterDungeon() => Place.GetNodeOrNull<MatchSync>(MatchPath) is not { IsClient: true } && Trial?.Floors?.Floors is not null;
+
+    private void EnterDungeon()
+    {
+        if (CanEnterDungeon() && Trial?.EnterDungeon() is { } refused)
+        {
+            GD.PrintErr(refused);
+        }
     }
 
     private InteractionSpot SpotOf(PlaceExit exit, LevelPlace level)

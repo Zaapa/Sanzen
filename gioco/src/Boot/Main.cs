@@ -263,6 +263,17 @@ public partial class Main : Node3D
         if (!StartsInTestScene && _map.Start is { } start)
         {
             Places = Places with { BaseCamp = new CharacterLocation(start.Place, start.At.X, start.At.Y, start.At.Z) };
+
+            // ND-01: chi era in un luogo che non è più del gioco ricomincia davanti al portale della città in cui torna il dungeon.
+            var map = _map;
+            if (DungeonFloorPlaces.DungeonBiome(composed.Value.Content)?.ExitTo is { } town && map.AltarOf(town) is { } altar)
+            {
+                Places = Places with
+                {
+                    Altar = new CharacterLocation(altar.Place, altar.At.X, altar.At.Y, altar.At.Z),
+                    Knows = name => name == TestPlayLocationId || map.Find(name) is not null,
+                };
+            }
         }
 
         GD.Print($"[livelli] {Levels.All.Count} file letti");
@@ -272,6 +283,7 @@ public partial class Main : Node3D
         EntityKinds.RegisterStill(GatheringMark.EntityKind, detail => GatheringMark.Create(detail, Gathering, simulation));
         GD.Print($"[Sanzen] dati di gioco caricati (contentHash {Levels.ContentHash})");
         GD.Print($"[Sanzen] parametri: player.maxHealth = {Simulation.Content.Parameters.Player.MaxHealth}");
+        GD.Print($"[Sanzen] difficoltà per giocatori: {Simulation.Content.Difficulty.PerPlayers.Count} righe, {Simulation.Content.Difficulty.Density.Count} fasce di piani");
         PrepareSession(Levels.ContentHash, graphics.Value);
         var began = Time.GetTicksMsec();
         Wardrobe = new Wardrobe(simulation.Content);
@@ -282,6 +294,7 @@ public partial class Main : Node3D
             plot => Building?.Open(plot),
             Gathering,
             talk: npc => Dialogue?.Open(npc) == true,
+            openQuests: () => QuestBoard?.Open(),
             openClassTree: () => ClassTree?.Open());
         GD.Print($"[vestiti] {Wardrobe.Tints.Count} materiali tinti pronti in {Time.GetTicksMsec() - began} ms");
         Session.Relay = Simulation.Content.Parameters.Relay;
@@ -478,6 +491,7 @@ public partial class Main : Node3D
         ShowClassTree(local.CharacterId);
         ShowBuilding(_carried);
         ShowDialogue(local);
+        ShowQuests();
 
         // Sull'ospite: chi è già dentro sa che c'è anche il suo personaggio.
         _match?.AnnouncePresent();

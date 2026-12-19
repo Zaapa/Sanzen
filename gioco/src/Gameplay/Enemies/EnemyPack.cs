@@ -9,6 +9,7 @@ using Sanzen.Core.Data.Parameters;
 using Sanzen.Core.Events;
 using Sanzen.Core.Rules.Ai;
 using Sanzen.Core.Rules.Combat;
+using Sanzen.Core.Rules.Dungeon;
 using Sanzen.Core.Rules.Inventory;
 using Sanzen.Core.Sim;
 using Sanzen.World;
@@ -36,6 +37,7 @@ public partial class EnemyPack : Node
 
     private readonly List<Enemy> _enemies = [];
     private readonly List<FighterBody> _players = [];
+    private readonly List<Combatant> _fighters = [];
     private readonly List<SensedPlayer> _sensed = [];
     private readonly List<HeardNoise> _heard = [];
     private readonly List<SensedAlly> _allies = [];
@@ -88,6 +90,35 @@ public partial class EnemyPack : Node
 
     /// <summary>Su ogni PC: un boss comincia lo scontro, alla sua prima mossa (SNZ-40). Chi apre il luogo ci sbarra l'ingresso della sala.</summary>
     public Action<Enemy>? BossEngaged { get; set; }
+
+    /// <summary>
+    /// Quanti giocatori sono collegati adesso (SNZ-22): da soli 1, in gruppo quelli che l'ospite ha dentro, sul server dedicato senza contarlo.
+    /// Si legge a ogni nascita, così chi nasce dopo un ingresso o un'uscita usa la riga nuova e chi è già nato non cambia. Lo dà chi compone la
+    /// scena; senza, 1.
+    /// </summary>
+    public Func<int>? Players { get; set; }
+
+    /// <summary>
+    /// Su ogni PC: lo scontro con un boss è perso (SNZ-399), tutto il gruppo è KO; il boss torna calmo fino alla sua prossima mossa. Chi apre il luogo
+    /// ci riapre l'ingresso della sala.
+    /// </summary>
+    public Action<Enemy>? BossCalmed { get; set; }
+
+    /// <summary>
+    /// Su chi decide (SNZ-399): se lo scontro col boss <paramref name="boss"/> è perso, cioè nel suo luogo nessun giocatore di questo passo è in
+    /// piedi (<see cref="Knockouts.AnyoneStanding"/>).
+    /// </summary>
+    public bool IsLost(Enemy boss)
+    {
+        ArgumentNullException.ThrowIfNull(boss);
+        _fighters.Clear();
+        for (var index = 0; index < _players.Count; index++)
+        {
+            _fighters.Add(_players[index].Fighter);
+        }
+
+        return !Knockouts.AnyoneStanding(_fighters, boss.Combatant.LocationId);
+    }
 
     /// <summary>A che velocità cammina un giocatore (<c>player.moveSpeed</c>): oltre, corre.</summary>
     public double WalkSpeed { get; set; }
@@ -167,7 +198,7 @@ public partial class EnemyPack : Node
             foreach (var stage in species.Stages.Where(stage => stage.Boss is null))
             {
                 var at = from + (ahead * distance) + (side * (spacing * (born - 1)));
-                if (Spawn(Enemy.DetailOf(species.Id, stage.Id, Guid.NewGuid()), at, yaw) is { } enemy)
+                if (Spawn(Enemy.DetailOf(species.Id, stage.Id, Guid.NewGuid(), HealthNow), at, yaw) is { } enemy)
                 {
                     enemy.Home = at;
                     if (born == 0)
@@ -200,7 +231,7 @@ public partial class EnemyPack : Node
         for (var index = 0; index < count; index++)
         {
             var at = from + (ahead * distance) + (side * (spacing * (index - ((count - 1) / 2f))));
-            if (Spawn(Enemy.DetailOf(species, definition.Stages[0].Id, Guid.NewGuid()), at, yaw + Mathf.Pi) is { } enemy)
+            if (Spawn(Enemy.DetailOf(species, definition.Stages[0].Id, Guid.NewGuid(), HealthNow), at, yaw + Mathf.Pi) is { } enemy)
             {
                 enemy.Home = at;
                 born++;
@@ -214,6 +245,7 @@ public partial class EnemyPack : Node
     /// Un nemico della specie, al primo stadio dei dati, nel punto <paramref name="at"/> e girato di <paramref name="yaw"/>, che resta lì: un
     /// punto <c>nemico</c> di un piano del dungeon (SNZ-170). Lo fa nascere chi decide, per tutti; <c>null</c> se non nasce.
     /// </summary>
+    /// <remarks>La vita massima segue i giocatori collegati in questo momento (SNZ-22, <see cref="PlayerScaling"/>).</remarks>
     public Enemy? SpawnAt(SpeciesId species, Vector3 at, float yaw)
     {
         if (_simulation is null || Spawn is null || !IsDeciding || !_simulation.Content.Species.TryGet(species, out var definition) || definition.Stages.Count == 0)
@@ -221,7 +253,7 @@ public partial class EnemyPack : Node
             return null;
         }
 
-        if (Spawn(Enemy.DetailOf(species, definition.Stages[0].Id, Guid.NewGuid()), at, yaw) is not { } enemy)
+        if (Spawn(Enemy.DetailOf(species, definition.Stages[0].Id, Guid.NewGuid(), HealthNow), at, yaw) is not { } enemy)
         {
             return null;
         }
@@ -229,6 +261,45 @@ public partial class EnemyPack : Node
         enemy.Home = at;
         return enemy;
     }
+
+    /// <summary>
+    /// I nemici di un punto <c>nemico</c> pieno del piano <paramref name="floor"/> del dungeon (SNZ-22): quanti ne dicono la fascia del piano e i
+    /// giocatori collegati (<see cref="PlayerScaling.EnemiesAt"/>), il primo sul punto e gli altri in cerchio attorno, a <c>spreadMeters</c> l'uno
+    /// dall'altro. Il boss nasce da solo. Li fa nascere chi decide, per tutti; quelli nati.
+    /// </summary>
+    public List<Enemy> SpawnPoint(SpeciesId species, Vector3 at, float yaw, int floor)
+    {
+        var born = new List<Enemy>();
+        if (_simulation is null || !_simulation.Content.Species.TryGet(species, out var definition) || definition.Stages.Count == 0)
+        {
+            return born;
+        }
+
+        var difficulty = _simulation.Content.Difficulty;
+        var count = definition.Stages[0].Boss is not null ? 1 : PlayerScaling.EnemiesAt(difficulty, floor, PlayersNow, _random.NextDouble());
+
+        // In cerchio attorno al punto: con n nemici sul cerchio, il raggio che li tiene a spreadMeters fra vicini.
+        var around = count - 1;
+        var radius = around <= 1 ? difficulty.SpreadMeters : difficulty.SpreadMeters / (2 * Mathf.Sin(Mathf.Pi / around));
+        for (var index = 0; index < count; index++)
+        {
+            var angle = around == 0 ? 0f : (Mathf.Tau * (index - 1) / around) + yaw;
+            var place = index == 0 ? at : at + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * (float)radius;
+            if (SpawnAt(species, place, yaw) is { } enemy)
+            {
+                born.Add(enemy);
+            }
+        }
+
+        return born;
+    }
+
+    // Per quanto si moltiplica la vita di chi nasce adesso (SNZ-22): ogni nemico che nasce qui, dai punti dei piani, dai comandi di prova o
+    // chiamato dal boss.
+    private double HealthNow => _simulation is null ? 1 : PlayerScaling.HealthMultiplier(_simulation.Content.Difficulty, PlayersNow);
+
+    /// <summary>I giocatori collegati adesso (<see cref="Players"/>), almeno 1: il server dedicato vuoto ha la riga di 1.</summary>
+    public int PlayersNow => Math.Max(1, Players?.Invoke() ?? 1);
 
     public override void _PhysicsProcess(double delta)
     {
@@ -411,7 +482,7 @@ public partial class EnemyPack : Node
         }
 
         var items = _simulation.Content.Items;
-        var rolled = LootTable.Roll(dead.Stage.Loot, Roll ?? _random.NextDouble);
+        var rolled = LootTable.Roll(dead.Stage, Roll ?? _random.NextDouble); // SNZ-392: anche il pezzo scelto (lootPick)
         var loot = LootTable.Piles(rolled, item => items.TryGet(item, out var known) ? known.MaxStack : 1, Guid.NewGuid);
         Fall?.Invoke(dead, loot);
         GD.Print($"[nemici] {dead.Species.Id}/{dead.Stage.Id} ucciso da {kill.KillerId:D}: {loot.Count} pile di bottino");

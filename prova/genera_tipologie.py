@@ -7,7 +7,7 @@ stipiti e architrave, 2 × 3 m). Sul pavimento della stanza, appena dentro la po
 soffitto, scritti con copie piccole di `sentiero`, che si leggono entrando. Nelle stanze i marcatori `nemico`, fino a 20
 nell'arena più grande: per ora i nemici li fa comparire il comando di prova G.
 
-Il luogo è di `tipo regione`, al chiuso: una stanza del dungeon ha una tipologia sola, e qui ci sono tutte. Le misure vengono dai
+Il luogo è di `tipo prova`, al chiuso: una stanza del dungeon ha una tipologia sola, e qui ci sono tutte. Le misure vengono dai
 dati, quindi dopo una scelta della persona basta rilanciare:
 
     python prova/genera_tipologie.py
@@ -67,10 +67,10 @@ def luogo():
     porta_sud = galleria + GALLERIA + CORRIDOIO           # la fila di muro con le porte delle stanze a sud
     fondo = porta_sud + 1 + max(v['lato'] for v in sud) + 1
 
-    s = Livello('prova', 'tipologie_campione', 'regione', (0, 0, larga, fondo), [
+    s = Livello('prova', 'tipologie_campione', 'prova', (0, 0, larga, fondo), [
         'Le tipologie delle stanze del dungeon da provare in gioco (SNZ-169, DG-24): per ognuna la variante più piccola e la più grande,',
         'con le misure di gioco/dati/tipologie_stanze.json, il corridoio, la porta, il cartello sul pavimento e i marcatori dei nemici.',
-        'È una regione al chiuso perché una stanza ha una tipologia sola. Si apre coi comandi di prova: --luogo=tipologie_campione.',
+        'È un luogo di prova al chiuso perché una stanza ha una tipologia sola. Si apre coi comandi di prova: --luogo=tipologie_campione.',
         'La scrive prova/genera_tipologie.py, dai dati: chi la ritocca a mano riporta il ritocco lì.'],
         testa=('ambiente chiuso cripta', 'seme 169'))
 

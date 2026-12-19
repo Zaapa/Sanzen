@@ -45,7 +45,7 @@ public class PlaceMapTests
     [InlineData("campo_base", 37f, 0f, 54f, true)]
     [InlineData("campo_base", 77f, 0f, 54f, false)]
     [InlineData("campo_base", 37f, -5f, 54f, false)]
-    [InlineData("citta", 77f, 0f, 10f, false)]
+    [InlineData("citta", 97f, 0f, 10f, false)]
     [InlineData("campo_campione", 10f, 0f, 10f, false)]
     [InlineData("luogo_tolto", 10f, 0f, 10f, false)]
     public void OnlyAPointInsideAPlaceThatIsThere_IsGood(string place, float x, float y, float z, bool good) =>
@@ -60,10 +60,11 @@ public class PlaceMapTests
         Assert.Equal("campo_base", ExitOf("citta").To);
     }
 
+    // La città babilonese (SNZ-363) si lascia dalla galleria nel fianco ovest: chi arriva guarda a est, dentro la città.
     [Theory]
-    [InlineData("campo_base")]
-    [InlineData("citta")]
-    public void WhoArrives_StandsOnFreeGround_OutOfReachOfTheWayBack_LookingIn(string place)
+    [InlineData("campo_base", 0f)]
+    [InlineData("citta", -MathF.PI / 2f)]
+    public void WhoArrives_StandsOnFreeGround_OutOfReachOfTheWayBack_LookingIn(string place, float yaw)
     {
         var exit = ExitOf(place);
         var at = exit.Arrival;
@@ -72,7 +73,7 @@ public class PlaceMapTests
         Assert.True(Vector3.Distance(at, exit.Middle) > Reach);
         Assert.Contains(plan.Boxes, box => (box.Walk || box.Camera) && Covers(box, at, 0f) && MathF.Abs(box.Y1 - at.Y) < 0.01f);
         Assert.DoesNotContain(plan.Boxes, box => (box.Walk || box.Camera) && Covers(box, at, 1f) && box.Y1 > at.Y + 0.01f && box.Y0 < at.Y + 2f);
-        Assert.Equal(0f, exit.ArrivalYaw);
+        Assert.Equal(yaw, exit.ArrivalYaw, 4);
     }
 
     [Fact]
@@ -91,6 +92,22 @@ public class PlaceMapTests
         Assert.False(Map.IsTravel(gate, gate + Vector3.UnitX, Reach));
         Assert.False(Map.IsTravel(gate, to with { Z = float.NaN }, Reach));
         Assert.False(Map.IsTravel(gate with { X = 0f }, to, Reach));
+    }
+
+    // ND-01: dal dungeon si torna davanti al portale dell'altare, il marcatore «portale» della città, coi piedi sul pavimento.
+    [Fact]
+    public void TheWayBackFromTheDungeon_IsInFrontOfTheTownPortal_OnTheFloor()
+    {
+        var plan = Library.PlanOf("citta");
+        var portal = Assert.Single(plan.Markers, marker => marker.Kind == LevelMarkerKind.Portal);
+
+        var altar = Map.AltarOf("citta");
+
+        Assert.Equal(("citta", new Vector3(portal.X + 0.5f, portal.Layer - 1f, portal.Z + 0.5f)), altar);
+        Assert.True(LevelFloors.HasUnder(plan, altar!.Value.At));
+        Assert.True(Map.Contains("citta", altar.Value.At));
+        Assert.Null(Map.AltarOf("campo_base"));
+        Assert.Null(Map.AltarOf("luogo_tolto"));
     }
 
     [Theory]

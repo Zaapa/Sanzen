@@ -128,6 +128,15 @@ public static class BossCheck
         Expect(point.Name is not null && Flat(boss.Home - point.At) < 0.6f, $"il boss compare al punto «boss» della sala ({point.At}), è in {boss.Home}");
         var grates = trial.Level!.GetChildren().OfType<BossGrate>().ToList();
         Expect(grates.Count == 1 && !grates[0].IsClosed, $"la sala ha una grata all'ingresso, aperta prima dello scontro ({grates.Count}, chiusa {grates.FirstOrDefault()?.IsClosed})");
+        var grate = grates.FirstOrDefault();
+        if (grate is null)
+        {
+            return;
+        }
+
+        // SNZ-399: la grata sono i due modelli veri. Aperta si vede la copia aperta del livello, la chiusa no, e il vano non ferma nessuno.
+        Expect(grate is { OpenCopy: not null, ClosedModel: not null, IsOpenCopyShown: true } && !grate.ClosedModel.IsVisibleInTree() && !Stops(grate, play),
+            $"aperta, la grata è la copia aperta del livello ({grate.OpenCopy?.Piece.Id.Value}, si vede {grate.IsOpenCopyShown}), la chiusa ({grate.ClosedModel?.Name}) non si vede e il vano non ferma (ferma {Stops(grate, play)})");
 
         // Da qui il boss lo vede e lo insegue: un colpo piccolo lo sveglia.
         boss.Patrol = [];
@@ -139,6 +148,10 @@ public static class BossCheck
         Picture.Start(home, toward);
         var open = await Sweep(host, main, play, boss, hero, home, toward, Expect);
         Expect(grates.Count == 1 && grates[0].IsClosed, "alla prima mossa del boss la grata dell'ingresso si chiude");
+        await Seconds(host, 0.5);
+        Expect(grate is { IsOpenCopyShown: false, ClosedModel: { } down } && down.IsVisibleInTree() && Mathf.Abs(down.GlobalPosition.Y - grate.GlobalPosition.Y) < 0.01f && Stops(grate, play),
+            $"chiusa, al posto della copia aperta (si vede {grate.IsOpenCopyShown}) c'è il modello chiuso, sceso fino a terra (a {grate.ClosedModel?.GlobalPosition.Y - grate.GlobalPosition.Y:0.00} m), e il vano ferma il passaggio (ferma {Stops(grate, play)})");
+        await Wipe(host, boss, hero, grate, play, home, toward, Expect);
         Picture.Save("01-giravolta-a-segno");
         await Shield(host, main, play, boss, hero, home, toward, open, Expect);
         Picture.Start(home, toward);
@@ -160,6 +173,43 @@ public static class BossCheck
         await Darkness(host, main, play, boss, hero, home, toward, Expect);
         Picture.Save("07-buio");
         await Death(host, main, play, trial, boss, hero, carried, Expect);
+    }
+
+    // SNZ-399: tutto il gruppo KO, lo scontro è perso. Chi decide rimette il byte calmo nei gesti del boss, e la grata si riapre: torna la copia
+    // aperta e il vano non ferma più. Poi il personaggio si rialza, per le prove dopo.
+    private static async Task Wipe(Node host, Enemy boss, Combatant hero, BossGrate grate, TestPlay play, Vector3 home, Vector3 toward, Action<bool, string> expect)
+    {
+        var fighter = boss.Boss!;
+        hero.Health.Lose(hero.Health.Current);
+        hero.Health.Down();
+        var calmed = await Until(host, () => !grate.IsClosed && !fighter.IsEngaged, MostFrames);
+        var gestures = boss.Gestures;
+        await Seconds(host, 0.5);
+        expect(calmed && gestures == BossShow.Calm && grate.IsOpenCopyShown == true && grate.ClosedModel?.IsVisibleInTree() == false && !Stops(grate, play),
+            $"col gruppo tutto KO la grata si riapre (aperta {!grate.IsClosed}, scontro {fighter.IsEngaged}, gesti {gestures}, copia aperta {grate.IsOpenCopyShown}, ferma {Stops(grate, play)})");
+        // Rialzato, la prossima mossa del boss (la Giravolta, da vicino, come nella prima prova) ricomincia lo scontro e richiude; finita quella, la
+        // vita torna piena per le prove dopo.
+        hero.Health.Rescue(hero.Health.Max);
+        await Ready(host, play, boss, hero, home, toward, 2.5f, 0);
+        var again = await Until(host, () => grate.IsClosed && fighter.IsEngaged, MostFrames);
+        for (var frame = 0; frame < MostFrames && fighter.IsBusy; frame++)
+        {
+            Hold(play, boss, toward, 2.5f);
+            await Physics(host, 1);
+        }
+
+        await Seconds(host, 0.5);
+        expect(again && grate.IsOpenCopyShown == false && Stops(grate, play), $"rialzato il gruppo, la prossima mossa del boss richiude la grata (chiusa {grate.IsClosed}, ferma {Stops(grate, play)})");
+        hero.Health.Restore(hero.Health.Max);
+    }
+
+    // Se il vano della grata ferma chi passa: un raggio sullo strato dei corpi attraverso il vano, a un metro da terra, tocca il corpo della grata.
+    private static bool Stops(BossGrate grate, TestPlay play)
+    {
+        var (from, to) = (grate.GlobalTransform * new Vector3(0f, 1f, -0.8f), grate.GlobalTransform * new Vector3(0f, 1f, 1.2f));
+        var query = PhysicsRayQueryParameters3D.Create(from, to, 1u, [play.Player.GetRid()]);
+        var hit = grate.GetWorld3D().DirectSpaceState.IntersectRay(query);
+        return hit.Count > 0 && hit["collider"].AsGodotObject() == grate.GetNode("Body");
     }
 
     // Le durate dei dati sono quelle delle clip del modello, e la luce ha le sue.
@@ -425,6 +475,7 @@ public static class BossCheck
         var (darkFrames, darkened, far, next) = (0, 0, float.MaxValue, (BossShow?)null);
         var heroAt = play.Player.GlobalPosition;
         var outside = 0;
+        var (blackFrames, flashFrames, uncovered) = (0, 0, 0); // SNZ-394: il velo nero, il lampo, e il buio senza velo
         for (var frame = 0; frame < MostFrames && (fighter.IsBusy || frame < 2) && next is null; frame++)
         {
             play.Player.PutBack(heroAt);
@@ -436,6 +487,10 @@ public static class BossCheck
                     .Count(light => light is not DirectionalLight3D && !light.Visible && !light.IsInGroup(LevelPlace.LightGroup(BossPoints.DarkGroup))));
                 darkFrames++;
                 darkened = Math.Max(darkened, fighter.Darkened);
+                var covered = fighter.Veil is { IsCovering: true };
+                blackFrames += fighter.Shade == BossShade.Black ? 1 : 0;
+                flashFrames += fighter.Shade == BossShade.Flash ? 1 : 0;
+                uncovered += (fighter.Shade == BossShade.Black) != covered ? 1 : 0;
                 far = Mathf.Min(far, Flat(boss.GlobalPosition - play.Player.GlobalPosition));
             }
             else if (darkFrames > 0 && fighter.Shown.Kind == BossShowKind.Move)
@@ -447,7 +502,13 @@ public static class BossCheck
         var seconds = darkFrames / (double)Engine.PhysicsTicksPerSecond;
         expect(started && darkened > 0 && outside == 0, $"col buio si spengono le luci del gruppo «buio» della sala ({darkened}), e nessun'altra ({outside})");
         expect(far >= dark.Dark!.AwayMetres - 0.1f, $"al buio riappare lontano da chi gioca: a {far:0.0} m, almeno {dark.Dark.AwayMetres:0.0}");
-        expect(seconds > 0.3 && seconds <= BossDef.MostDarkSeconds, $"il buio dura {seconds:0.00} s, al più {BossDef.MostDarkSeconds} s");
+        var ticks = (double)Engine.PhysicsTicksPerSecond;
+        var flash = dark.Dark.FlashSeconds;
+        expect(seconds >= BossDef.LeastDarkSeconds - 0.1 && seconds <= BossDef.MostDarkSeconds, $"il buio dura {seconds:0.00} s, da {BossDef.LeastDarkSeconds} a {BossDef.MostDarkSeconds} s");
+        expect(blackFrames / ticks >= BossDef.LeastDarkSeconds - flash - 0.1 && uncovered == 0,
+            $"al buio il velo nero copre tutto per {blackFrames / ticks:0.00} s (fotogrammi neri senza velo o velo senza nero: {uncovered})");
+        expect(Math.Abs((flashFrames / ticks) - flash) <= 0.05, $"il lampo prima dell'attacco dura {flashFrames / ticks:0.00} s, nei dati {flash:0.00}");
+        expect(fighter.Veil is { IsCovering: false } && fighter.Shade == BossShade.Lit, $"riacceso, il velo non copre più ({fighter.Shade})");
         expect(next is { } after && fighter.Boss.Moves[after.Move].Kind != BossMoveKind.Darkness && fighter.Darkened == 0,
             $"dopo il buio la luce torna e parte la mossa dopo ({next?.Kind} {next?.Move}, luci spente {fighter.Darkened})");
         for (var frame = 0; frame < MostFrames && fighter.IsBusy; frame++)
@@ -471,6 +532,9 @@ public static class BossCheck
         expect(victory.Name is not null && portal is not null && Flat(portal.GlobalPosition - victory.At) < 0.1f, $"il portale si apre al punto «portale_vittoria» ({victory.At}), è in {portal?.GlobalPosition}");
         var grates = trial.Level!.GetChildren().OfType<BossGrate>().ToList();
         expect(grates.Count == 1 && !grates[0].IsClosed, "ucciso il boss la grata dell'ingresso si riapre");
+        await Seconds(host, 0.5);
+        expect(grates.Count == 1 && grates[0].IsOpenCopyShown == true && grates[0].ClosedModel?.IsVisibleInTree() == false && !Stops(grates[0], play),
+            $"risalita, torna la copia aperta del livello e il vano non ferma (copia aperta {grates.FirstOrDefault()?.IsOpenCopyShown})");
         var corpse = await Until(host, () => play.FindChildren("*", nameof(Node3D), true, false).OfType<Corpse>().Any(one => one.IsEnemy && one.Items.Count > 0), 600);
         expect(corpse, "il boss lascia il suo bottino nel corpo");
         if (exit is null)
@@ -485,10 +549,14 @@ public static class BossCheck
         await Frames(host, 2);
         var held = carried.Inventory.Slots.Where(pile => pile is not null).Sum(pile => pile!.Quantity);
         exit.Use();
+        // ND-01: dall'uscita si torna nella città vera, davanti al portale del suo altare.
         var city = trial.Floors!.Biome!.ExitTo!;
-        var there = await Until(host, () => trial.Level?.Plan.Level.Name == city && trial.Arrival is { } at && play.Player.GlobalPosition.DistanceTo(at) < 3f, 600);
+        var places = play.Places!;
+        var altar = places.Map.AltarOf(city)!.Value;
+        var front = places.Map.PointOf(altar.Place, altar.At);
+        var there = await Until(host, () => places.Current?.Name == city && trial.Shown is null && play.Player.GlobalPosition.DistanceTo(new Vector3(front.X, front.Y, front.Z)) < 3f, 600);
         var still = carried.Inventory.Slots.Where(pile => pile is not null).Sum(pile => pile!.Quantity);
-        expect(there && still == held && held > 0, $"dall'uscita si arriva in {city} ({trial.Level?.Plan.Level.Name}) con ciò che si ha addosso ({held} -> {still})");
+        expect(there && still == held && held > 0, $"dall'uscita si arriva in {city} davanti al portale ({front}): in {places.Current?.Name} a {play.Player.GlobalPosition}, con ciò che si ha addosso ({held} -> {still})");
     }
 
     // Il boss torna al suo posto, guarda verso chi gioca, che sta a metres da lui; il caso è roll. Poi aspetta che cominci la mossa.
@@ -511,6 +579,8 @@ public static class BossCheck
             boss.GlobalPosition = home;
             await Physics(host, 1);
         }
+
+        hero.Health.Restore(hero.Health.Max); // la mossa di prima può averlo colpito mentre finiva: la prova comincia a vita piena
     }
 
     // Chi gioca resta a metres dal boss, lungo la stessa linea, alto above sul pavimento; da from se lo dice, se no dal boss.

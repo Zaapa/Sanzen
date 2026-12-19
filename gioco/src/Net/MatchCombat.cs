@@ -58,7 +58,7 @@ public sealed class MatchCombat(
     // I posti dell'equipaggiamento in ordine, per confrontarli senza allocare (SNZ-209).
     private static readonly EquipmentSlot[] Slots = Enum.GetValues<EquipmentSlot>();
 
-    private readonly Potions _potions = new(simulation.Content.Items, rules, simulation.Abilities);
+    private readonly Potions _potions = new(simulation.Content.Items, rules, simulation.Abilities, simulation.Content.Parameters.Combat);
     private readonly Dictionary<int, Member> _members = [];
 
     // SNZ-345: dove si trova la classe madre, per i potenziamenti del suo albero nella sottoclasse; uno solo, così il passo non alloca.
@@ -274,6 +274,9 @@ public sealed class MatchCombat(
                 // Come per gli oggetti che passano di mano: fino alla risposta l'inventario lo cambia solo l'ospite.
                 own.Settling = true;
                 match.RequestPotion(potion);
+
+                // SNZ-383: il bere si vede subito; quanto dura davvero lo ridice l'ospite, con gli stati.
+                drinker.Statuses.Drink(simulation.Content.Parameters.Combat.DrinkSeconds);
             }
 
             return null;
@@ -632,6 +635,9 @@ public sealed class MatchCombat(
                 }
 
                 pawn.IsArmed = present.Armed;
+
+                // SNZ-383: la fialetta alla bocca, finché l'ospite dice che beve.
+                pawn.Animator.IsDrinking = StatusesOf(present.CharacterId)?.IsDrinking ?? false;
             }
         }
     }
@@ -780,10 +786,10 @@ public sealed class MatchCombat(
     }
 
     private static StatusUpdate UpdateOf(Guid combatantId, StatusSnapshot shown) =>
-        new(combatantId, shown.Taunt, shown.Burn, shown.Frozen, shown.Tempered, shown.Slowed, shown.Chill, shown.Chilled, shown.Sheltered, shown.ShelteredBy);
+        new(combatantId, shown.Taunt, shown.Burn, shown.Frozen, shown.Tempered, shown.Slowed, shown.Chill, shown.Chilled, shown.Sheltered, shown.ShelteredBy, shown.Drinking);
 
     private static StatusSnapshot SnapshotOf(StatusUpdate update) =>
-        new(update.Taunt, update.Burn, update.Frozen, update.Tempered, update.Slowed, update.Chill, update.Chilled, update.Sheltered, update.ShelteredBy);
+        new(update.Taunt, update.Burn, update.Frozen, update.Tempered, update.Slowed, update.Chill, update.Chilled, update.Sheltered, update.ShelteredBy, update.Drinking);
 
     /// <summary>L'esperienza del job e le classi (SNZ-345) del personaggio di questo PC, dette dall'ospite (SNZ-348: livello ed esperienza non ci sono più).</summary>
     public void Receive(ProgressUpdate? update)

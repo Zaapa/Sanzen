@@ -13,6 +13,9 @@
     {"id": "rv_caverna", "role": "room", "neighbors": ["entrance", "room", "passage", "boss", "reward", "secret"], "fight": true, "variants": 2},
     {"id": "rv_caverna_doppia", "role": "room", "neighbors": ["entrance", "room", "passage", "boss", "reward", "secret"], "fight": true, "variants": 2},
     {"id": "rv_arena", "role": "boss", "neighbors": ["entrance", "room", "passage", "boss", "reward"]},
+    {"id": "rv_bivacco", "role": "room", "neighbors": ["entrance", "room", "passage", "boss", "reward", "secret"], "fight": false},
+    {"id": "rv_focolare", "role": "room", "neighbors": ["entrance", "room", "passage", "boss", "reward", "secret"], "fight": false},
+    {"id": "rv_rifugio", "role": "room", "neighbors": ["entrance", "room", "passage", "boss", "reward", "secret"], "fight": false},
     {"id": "rv_tana_radici", "role": "secret", "neighbors": ["room"]},
     {"id": "rv_fenditura", "role": "secret", "neighbors": ["room"]}
   ]

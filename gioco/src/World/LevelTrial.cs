@@ -28,8 +28,9 @@ namespace Sanzen.World;
 /// punti <c>nemico</c> e il bottino ai punti <c>bottino</c>, per tutti, e toglie quelli del piano di prima; dalla discesa porta al piano dopo,
 /// e in gruppo ci porta tutti.</para>
 /// <para>All'ultimo piano c'è il boss (SNZ-40): i punti con nome della sua sala passano al branco (<see cref="EnemyPack.Points"/>), e quando cade
-/// si apre l'uscita, un portale al punto <c>uscita_boss</c> della sala (o dove era il boss), che porta nel luogo <c>exitTo</c> del bioma, la
-/// città; la usa chi decide, che in gruppo ci porta tutti. Dall'ingresso del piano 1 si esce allo stesso modo. Il comando «boss» della console
+/// si apre l'uscita, un portale al punto <c>uscita_boss</c> della sala (o dove era il boss), che porta nella città <c>exitTo</c> del bioma,
+/// davanti al portale del suo altare (ND-01, <see cref="BackToAltar"/>); la usa chi decide, che in gruppo ci porta tutti. Dall'ingresso del piano
+/// 1 si esce allo stesso modo. Dal portale della città si entra nel piano 1 (<see cref="EnterDungeon"/>). Il comando «boss» della console
 /// porta alla soglia della sala (<see cref="GoBoss"/>).</para>
 /// </summary>
 public partial class LevelTrial : Node
@@ -59,6 +60,9 @@ public partial class LevelTrial : Node
 
     /// <summary>L'invito dell'uscita che si apre ucciso il boss, e di quella dell'ingresso del piano 1 (SNZ-40).</summary>
     public const string BossExitKey = "interaction.boss_exit";
+
+    /// <summary>L'invito del portale della città, che porta nel piano 1 del dungeon (ND-01).</summary>
+    public const string EnterDungeonKey = "interaction.enter_dungeon";
 
     /// <summary>La scena del portale dell'uscita (SNZ-40): l'arco di pietra col velo che gira.</summary>
     public const string ExitPortalScene = "res://scenes/visual/amb_portale.tscn";
@@ -161,6 +165,16 @@ public partial class LevelTrial : Node
 
         void Enter()
         {
+            // L'ospite riporta il gruppo all'altare (ND-01): il posto che dà sta nella città vera, non in un luogo da provare.
+            arrive();
+            if (Place.Places is { } places && places.Map.At(Place.Player.GlobalPosition.X) is { } place && place.Name == name)
+            {
+                places.Prepare(Place.Player.GlobalPosition);
+                LeaveShown();
+                places.Follow();
+                return;
+            }
+
             if (Level?.Plan.Level.Name != name || Shown is null)
             {
                 Show(name);
@@ -171,6 +185,54 @@ public partial class LevelTrial : Node
 
         UnderLoading(name, Enter);
         return true;
+    }
+
+    /// <summary>
+    /// Dal portale della città si entra nel dungeon (ND-01, D-86): chi decide va al piano 1 e, in gruppo, ci porta tutti, come la discesa. Il
+    /// messaggio se non si può, se no <c>null</c>.
+    /// </summary>
+    public string? EnterDungeon() => Floors?.Floors is { } floors ? Go(floors.PlaceOf(1)) : "[luogo] i dati non hanno un dungeon";
+
+    /// <summary>
+    /// Dal dungeon si torna davanti al portale dell'altare della città <c>exitTo</c> del bioma (ND-01, D-86): dall'ingresso del piano 1, dall'uscita
+    /// dopo il boss e dall'estrazione (SNZ-171). Lo fa chi decide, sotto «Caricamento…» col nome della città: il piano se ne va, il personaggio è
+    /// nella città vera (<see cref="GamePlaces"/>), e in gruppo l'ospite ci porta tutti, ognuno al suo posto accanto al portale. Falso se non si
+    /// può: su un client, o senza la città o il suo portale.
+    /// </summary>
+    public bool BackToAltar()
+    {
+        if (IsClient || Floors?.Biome?.ExitTo is not { } town || Place.Places is not { } places || places.Map.AltarOf(town) is not { } altar)
+        {
+            return false;
+        }
+
+        var point = places.Map.PointOf(altar.Place, altar.At);
+        var at = new Vector3(point.X, point.Y, point.Z);
+        places.Open(altar.Place, () =>
+        {
+            places.Prepare(at);
+            LeaveShown();
+            Place.Player.PutBack(at);
+            Arrival = at;
+            places.Follow();
+            GD.Print($"[luogo] dal dungeon all'altare di {altar.Place}, in {altar.At.X} {altar.At.Y} {altar.At.Z} dall'angolo");
+            Place.GetNodeOrNull<MatchSync>("Match")?.Gather(altar.Place, at);
+        });
+        return true;
+    }
+
+    // Il piano aperto lascia il posto alla città (ND-01): il suo pavimento resta ancora un poco, come fra due piani, per chi in gruppo non è
+    // ancora arrivato; ciò che chi decide vi aveva fatto nascere se ne va subito.
+    private void LeaveShown()
+    {
+        if (Shown is { } before)
+        {
+            Leave(before);
+        }
+
+        (Shown, Level) = (null, null);
+        ClearSpawned();
+        Place.Enemies.Points = [];
     }
 
     // Se c'è un luogo con questo nome: un .livello o un piano del dungeon.
@@ -270,6 +332,7 @@ public partial class LevelTrial : Node
             .Select(marker => (marker.Id!, shown.Position + Foot(marker)))];
         var grates = AddBossGrates(plan, level);
         Place.Enemies.BossEngaged = _ => grates.ForEach(grate => grate.Close());
+        Place.Enemies.BossCalmed = _ => grates.ForEach(grate => grate.Open()); // lo scontro è perso: tutto il gruppo KO (SNZ-399)
         Place.Enemies.BossFell = boss =>
         {
             grates.ForEach(grate => grate.Open());
@@ -297,7 +360,7 @@ public partial class LevelTrial : Node
             AddEntranceExit(plan, level, number);
             if (!IsClient)
             {
-                _ = Populate(plan, shown);
+                _ = Populate(plan, shown, number);
             }
         }
     }
@@ -359,9 +422,9 @@ public partial class LevelTrial : Node
         old.QueueFree();
     }
 
-    // Chi decide: i nemici ai punti nemico, con la specie che il piano dice, e le pile del bottino, per tutti. Dopo che i corpi del piano
-    // sono nel mondo, perché chi nasce trovi il pavimento.
-    private async System.Threading.Tasks.Task Populate(LevelPlan plan, Node3D shown)
+    // Chi decide: i nemici ai punti nemico, con la specie che il piano dice, quanti ne dicono il piano e i giocatori collegati (SNZ-22), e le
+    // pile del bottino, per tutti. Dopo che i corpi del piano sono nel mondo, perché chi nasce trovi il pavimento.
+    private async System.Threading.Tasks.Task Populate(LevelPlan plan, Node3D shown, int floor)
     {
         for (var frame = 0; frame < SettleFrames; frame++)
         {
@@ -378,10 +441,11 @@ public partial class LevelTrial : Node
         foreach (var marker in plan.Markers)
         {
             var at = shown.Position + new Vector3(marker.X + 0.5f, marker.Layer - 1f, marker.Z + 0.5f);
-            if (marker.Kind == LevelMarkerKind.Enemy && marker.Id is { } species && Place.Enemies.SpawnAt(new SpeciesId(species), at, 0f) is { } enemy)
+            if (marker.Kind == LevelMarkerKind.Enemy && marker.Id is { } species)
             {
-                _spawned.Add(enemy);
-                enemies++;
+                var born = Place.Enemies.SpawnPoint(new SpeciesId(species), at, 0f, floor);
+                _spawned.AddRange(born);
+                enemies += born.Count;
             }
             else if (marker.Kind == LevelMarkerKind.Loot && marker.Id is { } item && match is not null)
             {
@@ -394,7 +458,7 @@ public partial class LevelTrial : Node
             }
         }
 
-        GD.Print($"[piani] {plan.Level.Name}: {enemies} nemici e {piles} pile di bottino");
+        GD.Print($"[piani] {plan.Level.Name}: {enemies} nemici e {piles} pile di bottino, con {Place.Enemies.PlayersNow} giocatori collegati");
     }
 
     // Chi decide toglie ciò che aveva fatto nascere nel luogo di prima: i luoghi da provare stanno tutti nello stesso posto.
@@ -444,7 +508,7 @@ public partial class LevelTrial : Node
     private static Vector3 Foot(LevelMarker marker) => new(marker.X + 0.5f, marker.Layer - 1f, marker.Z + 0.5f);
 
     // Ucciso il boss (SNZ-40), su ogni PC: il portale al punto uscita_boss della sala più vicino a lui, o dove era comparso; chi decide ci mette
-    // l'invito, che porta tutti nel luogo exitTo del bioma.
+    // l'invito, che porta tutti all'altare della città exitTo del bioma (ND-01).
     private void OpenBossExit(LevelPlan plan, LevelPlace level, Node3D shown, Enemy boss)
     {
         if (!IsInstanceValid(shown) || !ReferenceEquals(Shown, shown) || Floors?.Biome?.ExitTo is not { } exit
@@ -470,7 +534,8 @@ public partial class LevelTrial : Node
     }
 
     // La grata della sala del boss (SNZ-40), su ogni PC: al vano «chiusura» della sala o, senza, alla sua soglia; aperta finché lo scontro non comincia.
-    private static List<BossGrate> AddBossGrates(LevelPlan plan, LevelPlace level)
+    // Dalla SNZ-399 coi due modelli: la copia aperta che il livello ha posato nel vano, e il suo pezzo chiuso.
+    private List<BossGrate> AddBossGrates(LevelPlan plan, LevelPlace level)
     {
         var closures = plan.Markers.Where(marker => marker.Kind == LevelMarkerKind.Point && marker.Id == BossPoints.Closure && marker.Side is not null).ToList();
         var doors = closures.Count > 0 ? closures
@@ -480,13 +545,15 @@ public partial class LevelTrial : Node
         {
             var cells = door.Cells.ToList();
             var centre = new Vector3((cells.Min(cell => cell.X) + cells.Max(cell => cell.X) + 1) / 2f, door.Layer - 1f, (cells.Min(cell => cell.Z) + cells.Max(cell => cell.Z) + 1) / 2f);
-            grates.Add(BossGrate.Add(level, centre, door.Side is LevelSide.East or LevelSide.West, door.Width));
+            (PlacedPiece, Core.Data.Definitions.PieceDef)? model = BossGrates.Find(plan, door) is { Piece.Closed: { } closed } open && Place.Play?.Simulation.Content.Pieces is { } pieces
+                ? (open, pieces.Get(closed)) : null;
+            grates.Add(BossGrate.Add(level, centre, door.Side is LevelSide.East or LevelSide.West, door.Width, model));
         }
 
         return grates;
     }
 
-    // Dall'ingresso del piano 1 si esce sempre (SNZ-40), allo stesso modo: verso il luogo exitTo del bioma.
+    // Dall'ingresso del piano 1 si esce sempre (SNZ-40), allo stesso modo: verso l'altare della città exitTo del bioma (ND-01).
     private void AddEntranceExit(LevelPlan plan, LevelPlace level, int floor)
     {
         if (floor != 1 || Floors?.Biome?.ExitTo is not { } exit || plan.Markers.FirstOrDefault(marker => marker.Kind == LevelMarkerKind.Start) is not { } start)
@@ -497,15 +564,15 @@ public partial class LevelTrial : Node
         AddExit(level, start, exit);
     }
 
-    // L'invito verso exit, al marcatore: solo chi decide, come la discesa; in gruppo porta tutti.
+    // L'invito verso l'altare della città exit (ND-01), al marcatore: solo chi decide, come la discesa; in gruppo porta tutti.
     private void AddExit(LevelPlace level, LevelMarker marker, string exit)
     {
-        if (IsClient || Shown?.GetNodeOrNull<InteractionInvite>(nameof(InteractionInvite)) is not { } invite || !Exists(exit))
+        if (IsClient || Shown?.GetNodeOrNull<InteractionInvite>(nameof(InteractionInvite)) is not { } invite || Place.Places?.Map.AltarOf(exit) is null)
         {
             return;
         }
 
-        var spot = InteractionSpot.At(marker, () => TranslationServer.Translate(BossExitKey).ToString(), () => Callable.From(() => Go(exit)).CallDeferred());
+        var spot = InteractionSpot.At(marker, () => TranslationServer.Translate(BossExitKey).ToString(), () => Callable.From(() => BackToAltar()).CallDeferred());
         level.AddChild(spot);
         invite.Spots = [.. invite.Spots, spot];
     }

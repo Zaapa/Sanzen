@@ -237,23 +237,29 @@ public sealed class PlacesCheck
         _main.ContinueCampaign(campaign);
         await Physics(30);
         Expect(Places.Current?.Name == Town && Places.Built.SequenceEqual([Town]), $"chi ha chiuso in città riprende in {Places.Current?.Name}");
-        Near(AtPlace(), new Vector3(30f, 0f, 32.5f), "chi ha chiuso in città riprende");
+        // Ha chiuso dove era arrivato dal campo: dentro la galleria della città (SNZ-363), qualunque sia il suo lato.
+        var back = Places.Current?.Exits.Single().Arrival ?? System.Numerics.Vector3.Zero;
+        Near(AtPlace(), new Vector3(back.X, back.Y, back.Z), "chi ha chiuso in città riprende");
     }
 
-    // Va fino in fondo al passaggio, contro ciò che lo chiude, legge l'invito e preme interact.
+    // Va fino in fondo al passaggio, contro ciò che lo chiude, legge l'invito e preme interact. L'uscita può stare su ogni lato:
+    // quella del campo guarda a sud, quella della città a ovest (SNZ-363).
     private async Task Travel(string to)
     {
         var exit = Places.Current!.Exits.Single();
         var middle = exit.Middle;
-        await Stand(new Vector3(middle.X, middle.Y, middle.Z - 3.5f));
+        var inwards = (exit.Arrival - middle) / PlaceExit.ArrivalDistance;
+        var before = middle + (3.5f * inwards);
+        await Stand(new Vector3(before.X, before.Y, before.Z));
         Expect(Places.Invite!.Chosen is null, $"a 3,5 m dall'uscita di {Places.Current.Name} c'è già l'invito");
-        Play.Camera.SetLook(Mathf.Pi, 0f);
+        Play.Camera.SetLook(MathF.Atan2(inwards.X, inwards.Z), 0f);
         Input.ActionPress("move_up");
         await Physics(60);
         Input.ActionRelease("move_up");
         await Physics(5);
         var at = AtPlace();
-        Expect(at.Y > -0.1f && at.Z > middle.Z - 2f && at.Z < middle.Z + 0.5f, $"camminando contro l'uscita di {Places.Current.Name} si arriva in {at}");
+        var into = ((at.X - middle.X) * inwards.X) + ((at.Z - middle.Z) * inwards.Z);
+        Expect(at.Y > -0.1f && into > -0.5f && into < 2f, $"camminando contro l'uscita di {Places.Current.Name} si arriva in {at}");
         Places.Invite.Refresh();
         var expected = to == Town ? "Vai in città" : "Torna al campo base";
         Expect(Places.Invite.Label is { Visible: true } label && label.Text == expected, $"all'uscita di {Places.Current.Name} si legge «{Places.Invite.Label.Text}», atteso «{expected}»");

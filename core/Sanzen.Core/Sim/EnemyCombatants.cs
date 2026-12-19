@@ -1,5 +1,6 @@
 using Sanzen.Core.Data.Definitions;
 using Sanzen.Core.Rules.Combat;
+using Sanzen.Core.Rules.Dungeon;
 using Sanzen.Core.Rules.Stats;
 
 namespace Sanzen.Core.Sim;
@@ -11,14 +12,18 @@ namespace Sanzen.Core.Sim;
 /// </summary>
 public static class EnemyCombatants
 {
-    /// <summary>Il combattente del nemico <paramref name="id"/>, dello stadio <paramref name="stage"/> di <paramref name="species"/>, con la vita piena.</summary>
-    public static Combatant Create(Guid id, SpeciesDef species, StageDef stage)
+    /// <summary>
+    /// Il combattente del nemico <paramref name="id"/>, dello stadio <paramref name="stage"/> di <paramref name="species"/>, con la vita piena.
+    /// <paramref name="healthMultiplier"/> moltiplica la vita massima dello stadio: quello dei giocatori collegati alla nascita (SNZ-22,
+    /// <see cref="PlayerScaling.HealthMultiplier"/>), che chi lo fa nascere dice a tutti.
+    /// </summary>
+    public static Combatant Create(Guid id, SpeciesDef species, StageDef stage, double healthMultiplier = 1)
     {
         ArgumentNullException.ThrowIfNull(species);
         ArgumentNullException.ThrowIfNull(stage);
         var stats = new Rules.Stats.Stats(new Dictionary<StatId, double>
         {
-            [StatId.MaxHealth] = stage.BaseStats.MaxHealth,
+            [StatId.MaxHealth] = PlayerScaling.MaxHealth(stage.BaseStats.MaxHealth, healthMultiplier),
             [StatId.Damage] = stage.BaseStats.Damage,
             [StatId.DamageReduction] = stage.BaseStats.DamageReduction,
         });

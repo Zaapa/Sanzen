@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bu1x57w2ami5"
+path="res://.godot/imported/amb_sacchetto_spezie.bbmodel-9849bff9da5b74485eb85f0f3ab0721a.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_sacchetto_spezie.bbmodel"
+dest_files=["res://.godot/imported/amb_sacchetto_spezie.bbmodel-9849bff9da5b74485eb85f0f3ab0721a.scn"]
+
+[params]
+

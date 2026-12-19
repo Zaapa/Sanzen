@@ -7,7 +7,7 @@ namespace Sanzen.Core.Rules.Dungeon;
 /// I piani del dungeon di un bioma (DG-02, SNZ-170, ARCHITETTURA §7.5): quanti sono lo dice la definizione del bioma, nei dati
 /// (<see cref="BiomeDef.Floors"/>), e nessun numero di piani sta nel codice. Ogni piano si compone dal seme della settimana e dal suo
 /// numero (<see cref="FloorSeed"/>); ognuno tranne l'ultimo porta al piano dopo dal passaggio, l'ultimo ha la stanza del boss. Dall'ingresso
-/// del piano 1 si esce nella regione; dagli altri si esce con l'estrazione (DG-13).
+/// del piano 1 si torna davanti al portale della città (ND-01, D-86); dagli altri si esce con l'estrazione (DG-13), che porta lì anche lei.
 /// <para>Ogni piano è un luogo, col suo nome (<see cref="PlaceOf"/>): il salvataggio e i messaggi lo dicono come gli altri luoghi, quindi
 /// chi esce dal gioco su un piano ci ricompare (D-42). Il nome ha la barra, che i nomi dei <c>.livello</c> non hanno.</para>
 /// </summary>
@@ -39,8 +39,8 @@ public sealed class DungeonFloors
     /// <summary>Il piano a cui porta il passaggio di <paramref name="floor"/>, o <c>null</c> all'ultimo e fuori dal dungeon.</summary>
     public int? After(int floor) => Has(floor) && !IsLast(floor) ? floor + 1 : null;
 
-    /// <summary>Se dall'ingresso di <paramref name="floor"/> si esce nella regione: solo dal piano 1.</summary>
-    public bool ExitsToRegion(int floor) => floor == 1 && Has(floor);
+    /// <summary>Se dall'ingresso di <paramref name="floor"/> si torna davanti al portale della città: solo dal piano 1.</summary>
+    public bool ExitsToTown(int floor) => floor == 1 && Has(floor);
 
     /// <summary>Il nome del luogo del piano <paramref name="floor"/>, come nel salvataggio: <c>&lt;bioma&gt;/piano_&lt;n&gt;</c>.</summary>
     public string PlaceOf(int floor)

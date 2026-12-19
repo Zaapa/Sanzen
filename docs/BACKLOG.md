@@ -769,6 +769,7 @@ crescono a punti di classe e sottoclassi e, sbloccato il proprio hub con le mone
   - Con un solo giocatore valgono i valori della riga "1 giocatore".
   - Se un giocatore entra o esce, i nemici che compaiono da quel momento usano la nuova riga; quelli già presenti non cambiano.
 - **Area**: Gameplay · **MVP**: Sì · **Priorità**: Media · **Dipendenze**: T-021, T-010 · **Stato**: Da fare
+- **Fatto (SNZ-22)**: `gioco/dati/difficolta_giocatori.json` si legge e si valida all'avvio (`docs/ARCHITETTURA.md` §8.1 e §7.5 «I giocatori collegati»): vita e numero dei nemici che nascono seguono i giocatori collegati in quel momento, anche sul server dedicato; nei piani 1-10 un punto fa nascere in media più nemici di prima (al piano 1, col seme di prova, 40 da soli e 60 in due). Prova di gruppo: `strumenti/test-server -Solo difficolta`.
 
 ## Tempo
 

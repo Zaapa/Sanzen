@@ -312,12 +312,41 @@ public static class CombatCheck
 
         await ToggleInventory(host, main, open: false, failures);
         DamageNumbersCheck.Clear(testPlay);
+        var pace = testPlay.PlayerCombat.PaceShare;
         Push(host, new InputEventKey { PhysicalKeycode = Key.Key1, Keycode = Key.Key1, Pressed = true });
         await Frames(host);
         var expected = Math.Min(player.Health.Max, hurt + potion.Heal);
 
-        // SNZ-225: la cura compare sopra il personaggio, coi punti resi.
-        failures.AddRange(await DamageNumbersCheck.One(host, testPlay, player.Id, DamageNumberKind.Heal, $"+{expected - hurt}", "bevuta la pozione"));
+        // SNZ-383: la pozione si beve in un tempo, con la fialetta alla bocca, e subito dopo l'uso la vita non cambia.
+        var timing = content.Parameters.Combat;
+        var drinking = testPlay.Player.Animator.Motion?.ForgeGesture;
+        if (player.Health.Current != hurt || testPlay.PlayerCombat.PotionCount != 2 || !testPlay.PlayerCombat.IsDrinking || drinking != CharacterMotion.PotionDrink
+            || testPlay.PlayerCombat.PaceShare >= pace)
+        {
+            failures.Add($"combattimento: subito dopo la pozione la vita è {player.Health.Current} (attesa {hurt}: la cura arriva dopo), {testPlay.PlayerCombat.PotionCount} pozioni (attese 2), bevendo {testPlay.PlayerCombat.IsDrinking}, la clip «{drinking}» (attesa {CharacterMotion.PotionDrink}), l'andatura {testPlay.PlayerCombat.PaceShare} (attesa meno di {pace})");
+        }
+
+        // SNZ-225: la cura compare sopra il personaggio, coi punti resi: finito di bere, a pezzi (SNZ-383), e la vita sale un po' per volta. Il tempo
+        // passa solo per il bere e per la cura: col resto del combattimento le prove di prima (il nemico di prova a 5 punti, i colpi in corso)
+        // andrebbero avanti da sole.
+        Drink(player, timing.DrinkSeconds);
+        if (player.Health.Current != hurt || testPlay.PlayerCombat.IsDrinking)
+        {
+            failures.Add($"combattimento: finito di bere la vita è {player.Health.Current} (attesa ancora {hurt}), bevendo ancora {testPlay.PlayerCombat.IsDrinking}");
+        }
+
+        Drink(player, timing.PotionHealTickSeconds);
+        var ticks = PotionMending.TicksOf(timing.PotionHealSeconds, timing.PotionHealTickSeconds);
+        var first = Math.Min(PotionMending.Share(potion.Heal, ticks, 1), expected - hurt);
+        failures.AddRange(await DamageNumbersCheck.One(host, testPlay, player.Id, DamageNumberKind.Heal, $"+{first}", "bevuta la pozione, il primo pezzo della cura"));
+        var partway = player.Health.Current;
+        if (partway != hurt + first || (expected - hurt > first && partway >= expected))
+        {
+            failures.Add($"combattimento: col primo pezzo della cura la vita va da {hurt} a {partway} (attesa {hurt + first}, sotto {expected})");
+        }
+
+        Drink(player, timing.PotionHealSeconds);
+        await Frames(host);
         if (player.Health.Current != expected || testPlay.PlayerCombat.PotionCount != 2 || hud.QuickCounts[up].Text != "2")
         {
             failures.Add($"combattimento: col tasto 1 la vita va a {player.Health.Current} (attesa {expected}) e restano {testPlay.PlayerCombat.PotionCount} pozioni (il rombo dice «{hud.QuickCounts[up].Text}»), non 2");
@@ -352,6 +381,8 @@ public static class CombatCheck
         {
             failures.Add($"combattimento: ferito, con la croce in su la seconda pozione non si beve ({testPlay.PlayerCombat.PotionCount} rimaste)");
         }
+
+        Drink(player, timing.DrinkSeconds + timing.PotionHealSeconds); // mentre si beve non se ne beve un'altra (SNZ-383)
 
         failures.AddRange(await TheQuickBarIsArrangedFromTheInventory(host, main, testPlay, carried, potion));
         return failures;
@@ -502,6 +533,13 @@ public static class CombatCheck
     }
 
     private static void Push(Node host, InputEvent inputEvent) => host.GetViewport().PushInput(inputEvent);
+
+    // SNZ-383: passano tanti secondi per il bere e per la cura della pozione, e per nient'altro.
+    private static void Drink(Combatant player, double seconds)
+    {
+        player.Statuses.Tick(seconds);
+        player.Mending.Tick(seconds, player);
+    }
 
     private static async Task<Main> Start(Node host, PackedScene mainScene)
     {

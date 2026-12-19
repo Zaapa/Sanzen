@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://c186q0ymehr1t"
+path="res://.godot/imported/amb_rotolo_cuoio.bbmodel-d970c953614de5f636da9f7bb3b0ccd2.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_rotolo_cuoio.bbmodel"
+dest_files=["res://.godot/imported/amb_rotolo_cuoio.bbmodel-d970c953614de5f636da9f7bb3b0ccd2.scn"]
+
+[params]
+

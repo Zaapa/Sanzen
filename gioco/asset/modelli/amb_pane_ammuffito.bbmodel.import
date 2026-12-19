@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://bptf1t1k0eev0"
+path="res://.godot/imported/amb_pane_ammuffito.bbmodel-8ec0b26d7073abf8e4b1d409b7a8697c.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_pane_ammuffito.bbmodel"
+dest_files=["res://.godot/imported/amb_pane_ammuffito.bbmodel-8ec0b26d7073abf8e4b1d409b7a8697c.scn"]
+
+[params]
+

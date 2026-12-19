@@ -13,4 +13,5 @@ namespace Sanzen.Core.Rules.Combat;
 /// <param name="Chilled">I secondi del gelo.</param>
 /// <param name="Sheltered">I secondi in cui un compagno lo protegge.</param>
 /// <param name="ShelteredBy">Chi lo protegge; <c>null</c> se nessuno.</param>
-public readonly record struct StatusSnapshot(double Taunt, double Burn, double Frozen, double Tempered, double Slowed, int Chill, double Chilled, double Sheltered, Guid? ShelteredBy);
+/// <param name="Drinking">I secondi che restano al bere una pozione (SNZ-383): chi guarda vede la fialetta alla bocca.</param>
+public readonly record struct StatusSnapshot(double Taunt, double Burn, double Frozen, double Tempered, double Slowed, int Chill, double Chilled, double Sheltered, Guid? ShelteredBy, double Drinking = 0);

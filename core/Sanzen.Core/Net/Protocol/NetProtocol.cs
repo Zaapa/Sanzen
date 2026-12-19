@@ -70,9 +70,10 @@ public static class NetProtocol
     /// quella dei punti di classe a fine run (SNZ-347: <see cref="ClassRunNotice"/>, 41, e la RPC che lo porta), 45;
     /// quella della bacheca della gilda (SNZ-367: <see cref="QuestRequest"/>, 42, <see cref="QuestAnswer"/>, 43, <see cref="QuestJournalUpdate"/>,
     /// 44, e le RPC che li portano), 46;
-    /// quella senza livello né esperienza del personaggio (SNZ-348: <see cref="NetCharacter"/> e <see cref="ProgressUpdate"/> non li hanno più), 47.
+    /// quella del bere una pozione (SNZ-383: i secondi del bere in <see cref="StatusUpdate.Drinking"/>), 47;
+    /// quella senza livello né esperienza del personaggio (SNZ-348: <see cref="NetCharacter"/> e <see cref="ProgressUpdate"/> non li hanno più), 48.
     /// </summary>
-    public const int Version = 47;
+    public const int Version = 48;
 
     /// <summary>La porta UDP di default su cui l'ospite ascolta e che apre sul router.</summary>
     public const int DefaultPort = 27450;

@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://cd1tguth6k41g"
+path="res://.godot/imported/amb_idolo_giada.bbmodel-16125bafbe0f393d1b50271d14f1660c.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_idolo_giada.bbmodel"
+dest_files=["res://.godot/imported/amb_idolo_giada.bbmodel-16125bafbe0f393d1b50271d14f1660c.scn"]
+
+[params]
+

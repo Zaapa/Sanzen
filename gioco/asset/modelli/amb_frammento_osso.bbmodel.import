@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://dudrg6q10vpfk"
+path="res://.godot/imported/amb_frammento_osso.bbmodel-8279b8aca81517052fd1b85fa1dc9bcf.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_frammento_osso.bbmodel"
+dest_files=["res://.godot/imported/amb_frammento_osso.bbmodel-8279b8aca81517052fd1b85fa1dc9bcf.scn"]
+
+[params]
+

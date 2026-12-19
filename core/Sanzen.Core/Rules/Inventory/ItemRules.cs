@@ -321,24 +321,30 @@ public sealed class ItemRules(Registry<ItemId, ItemDef> items, InventoryParamete
 
     /// <summary>
     /// Ciò che l'equipaggiamento indossato aggiunge al danno e toglie a quello subito: la somma di tutti i pezzi, dalle definizioni (SNZ-209),
-    /// ognuno col bonus del suo grado (SNZ-272, <c>inventory.grades</c>).
+    /// ognuno col bonus del suo grado (SNZ-272, <c>inventory.grades</c>); e i modificatori dei pezzi (SNZ-392, <c>modifiers</c>).
     /// </summary>
     public EquipmentBonus BonusOf(CharacterEquipment equipment)
     {
         ArgumentNullException.ThrowIfNull(equipment);
 
         // Si chiede a ogni passo, per le statistiche: senza allocare.
-        var (damage, reduction) = (0, 0);
+        var (damage, reduction, modifiers) = (0, 0, default(WornModifiers));
         foreach (var slot in Slots)
         {
             if (equipment[slot] is { } worn)
             {
                 var piece = _items.Get(worn.ItemId);
                 (damage, reduction) = (damage + _parameters.Grades.Damage(piece, worn.Grade), reduction + _parameters.Grades.DamageReduction(piece, worn.Grade));
+
+                // SNZ-392: il tratto del pezzo, uguale a ogni grado.
+                for (var index = 0; index < piece.Modifiers.Count; index++)
+                {
+                    modifiers = modifiers.Plus(piece.Modifiers[index].Stat, piece.Modifiers[index].Kind, piece.Modifiers[index].Value);
+                }
             }
         }
 
-        return new EquipmentBonus(damage, reduction);
+        return new EquipmentBonus(damage, reduction, modifiers);
     }
 
     /// <summary>Il posto dell'equipaggiamento di un oggetto, dai suoi dati (SNZ-209); <c>null</c> se non si indossa.</summary>

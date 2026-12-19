@@ -200,7 +200,7 @@ public static class LevelPlaceCheck
     private static string Meadow(int degrees) => $"""
         sanzen-livello 1
         nome prato
-        tipo regione
+        tipo prova
         ambiente aperto autunno
         dimensioni 24 2 24
         legenda

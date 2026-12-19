@@ -21,8 +21,11 @@ public sealed record BossDef(double EngageMetres, double RestSeconds, IReadOnlyL
     /// <summary>Il più di mosse che possono seguire il buio, con la loro riaccensione.</summary>
     public const int MostRelights = 3;
 
-    /// <summary>Quanti secondi al più resta tutto buio, dallo spegnersi del lampione al suo riaccendersi (il criterio: «pochi secondi»).</summary>
-    public const double MostDarkSeconds = 4;
+    /// <summary>Quanti secondi al più resta tutto buio, dallo spegnersi del lampione al suo riaccendersi.</summary>
+    public const double MostDarkSeconds = 8;
+
+    /// <summary>Quanti secondi almeno resta tutto buio (SNZ-394: «che veramente non fa vedere nulla», almeno 3 s).</summary>
+    public const double LeastDarkSeconds = 3;
 
     private const double MostMetres = 40;
     private const double MostSeconds = 10;
@@ -153,7 +156,10 @@ public sealed record BossMoveDef(BossMoveKind Kind, string Clip, string Lantern,
         {
             dark.Validate(scope, $"{field}.dark");
             var black = DarkSeconds;
-            BossDef.Require(scope, $"{field}.dark.darkSeconds", black, black <= BossDef.MostDarkSeconds, $"buio di {black.ToString(CultureInfo.InvariantCulture)} s: al più {BossDef.MostDarkSeconds} s");
+            BossDef.Require(scope, $"{field}.dark.darkSeconds", black, black is >= BossDef.LeastDarkSeconds and <= BossDef.MostDarkSeconds,
+                $"buio di {black.ToString(CultureInfo.InvariantCulture)} s: da {BossDef.LeastDarkSeconds} a {BossDef.MostDarkSeconds} s");
+            BossDef.Require(scope, $"{field}.dark.flashLeadSeconds", dark.FlashLeadSeconds, dark.FlashSeconds + dark.FlashLeadSeconds <= (Seconds - AtSeconds) + dark.DarkSeconds,
+                "il lampo sta nel buio");
         }
 
         void Want(string name, bool has, bool needs)
@@ -212,27 +218,48 @@ public sealed record BossRingDef(double SpeedMetres, double WidthMetres, double 
     }
 }
 
-/// <summary>Chi chiama l'Editto (SNZ-40): quanti, di quale specie (il primo stadio), e non se nella sala ci sono già <see cref="MostAllies"/> dei suoi vivi.</summary>
+/// <summary>
+/// Chi chiama l'Editto (SNZ-40): quanti, di quale specie (il primo stadio), e non se nella sala ci sono già <see cref="MostAllies"/> dei suoi vivi.
+/// Con più giocatori ne chiama di più (SNZ-394): <see cref="PerPlayer"/> per ogni giocatore oltre il primo, sempre fino a <see cref="MostAllies"/>.
+/// </summary>
 public sealed record BossSummonDef(SpeciesId SpeciesId, int Count, int MostAllies)
 {
+    /// <summary>Quanti in più per ogni giocatore oltre il primo; da 0 a 4.</summary>
+    public int PerPlayer { get; init; }
+
     internal void Validate(ValidationScope scope, string field)
     {
         scope.RequireReference(SpeciesId, $"{field}.speciesId");
         BossDef.Require(scope, $"{field}.count", Count, Count is >= 1 and <= 8, "[1, 8]");
         BossDef.Require(scope, $"{field}.mostAllies", MostAllies, MostAllies is >= 1 and <= 16, "[1, 16]");
+        BossDef.Require(scope, $"{field}.perPlayer", PerPlayer, PerPlayer is >= 0 and <= 4, "[0, 4]");
     }
 }
 
 /// <summary>
 /// Il buio (SNZ-40): spento il lampione, resta al buio <see cref="DarkSeconds"/> dopo la fine della clip, riappare in un punto libero ad almeno
 /// <see cref="AwayMetres"/> da ogni giocatore, e si riaccende con la clip <see cref="Clip"/> (<see cref="Seconds"/>), la luce torna a
-/// <see cref="LitSeconds"/>; poi parte subito la mossa dopo. Si spengono le luci a meno di <see cref="ReachMetres"/> da lui.
+/// <see cref="LitSeconds"/>; poi parte subito la mossa dopo. Si spengono le luci a meno di <see cref="ReachMetres"/> da lui. Dalla SNZ-394 il buio è
+/// nero per davvero su ogni schermo (restano solo i suoi occhi), con un lampo breve, <see cref="FlashSeconds"/>, che finisce
+/// <see cref="FlashLeadSeconds"/> prima della riaccensione (<c>Rules/Ai/BossDarkness</c>).
 /// </summary>
 public sealed record BossDarkDef(double DarkSeconds, string Clip, string Lantern, double Seconds, double LitSeconds, double AwayMetres, double ReachMetres)
 {
+    /// <summary>Quanto dura il lampo prima dell'attacco; 0 senza lampo, al più 1.</summary>
+    public double FlashSeconds { get; init; }
+
+    /// <summary>Quanti secondi prima della riaccensione finisce il lampo; 0 o più.</summary>
+    public double FlashLeadSeconds { get; init; }
+
+    /// <summary>Gli occhi che restano al buio: quanto distano, quanto sono grandi e quanto stanno davanti al centro del corpo, all'altezza degli occhi.</summary>
+    public BossEyesDef? Eyes { get; init; }
+
     internal void Validate(ValidationScope scope, string field)
     {
-        BossDef.Require(scope, $"{field}.darkSeconds", DarkSeconds, DarkSeconds is >= 0 and <= 3, "[0, 3]");
+        BossDef.Require(scope, $"{field}.darkSeconds", DarkSeconds, DarkSeconds is >= 0 and <= 6, "[0, 6]");
+        BossDef.Require(scope, $"{field}.flashSeconds", FlashSeconds, FlashSeconds is >= 0 and <= 1, "[0, 1]");
+        BossDef.Require(scope, $"{field}.flashLeadSeconds", FlashLeadSeconds, FlashLeadSeconds is >= 0 and <= 6, "[0, 6]");
+        Eyes?.Validate(scope, $"{field}.eyes");
         BossDef.Require(scope, $"{field}.seconds", Seconds, Seconds is > 0 and <= 5, "(0, 5]");
         BossDef.Require(scope, $"{field}.litSeconds", LitSeconds, LitSeconds >= 0 && LitSeconds <= Seconds, "[0, seconds]");
         BossDef.Require(scope, $"{field}.awayMetres", AwayMetres, AwayMetres is > 0 and <= 30, "(0, 30]");
@@ -241,5 +268,16 @@ public sealed record BossDarkDef(double DarkSeconds, string Clip, string Lantern
         {
             scope.Report(field, ContentErrorCodes.InvalidValue, "clip e lantern");
         }
+    }
+}
+
+/// <summary>Gli occhi del boss che restano al buio (SNZ-394), in metri: la distanza fra i due, la grandezza, e quanto stanno davanti al centro del corpo.</summary>
+public sealed record BossEyesDef(double ApartMetres, double SizeMetres, double AheadMetres)
+{
+    internal void Validate(ValidationScope scope, string field)
+    {
+        BossDef.Require(scope, $"{field}.apartMetres", ApartMetres, ApartMetres is >= 0 and <= 2, "[0, 2]");
+        BossDef.Require(scope, $"{field}.sizeMetres", SizeMetres, SizeMetres is > 0 and <= 1, "(0, 1]");
+        BossDef.Require(scope, $"{field}.aheadMetres", AheadMetres, Math.Abs(AheadMetres) <= 2, "[-2, 2]");
     }
 }

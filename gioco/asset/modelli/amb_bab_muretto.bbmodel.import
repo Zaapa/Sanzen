@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://b248npj4giaur"
+path="res://.godot/imported/amb_bab_muretto.bbmodel-eb233bc18887893e10f3311701cb8c60.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bab_muretto.bbmodel"
+dest_files=["res://.godot/imported/amb_bab_muretto.bbmodel-eb233bc18887893e10f3311701cb8c60.scn"]
+
+[params]
+

@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://cnw4a7owjra4"
+path="res://.godot/imported/amb_cancello_arena_aperto.bbmodel-61b187f872c2d3455bd1d05cfb0040b1.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_cancello_arena_aperto.bbmodel"
+dest_files=["res://.godot/imported/amb_cancello_arena_aperto.bbmodel-61b187f872c2d3455bd1d05cfb0040b1.scn"]
+
+[params]
+

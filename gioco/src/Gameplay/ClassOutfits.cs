@@ -32,7 +32,7 @@ public sealed class ClassOutfits
     public const string StowedSupports = "Stowed";
 
     // Mentre il corpo sfuma i pezzi si disegnano dopo i vestiti, che arrivano a 0,05 (Wardrobe).
-    private const float SortingOffset = 0.06f;
+    internal const float ShapeSortingOffset = 0.06f;
 
     private readonly Dictionary<ClassId, Outfit> _outfits = [];
 
@@ -125,17 +125,17 @@ public sealed class ClassOutfits
             if (isStowed)
             {
                 var stowed = held.Stowed!.Value;
-                weapons.Add(new WornWeapon(piece, places[held.Mount], held.Place, places[stowed.Mount], stowed.Place, PathOf(held, stowed)));
+                weapons.Add(new WornWeapon(piece, places[held.Mount], held.Place, places[stowed.Mount], stowed.Place, PathOf(held, stowed), held.Scene));
             }
         }
 
         GeometryInstance3D[] shapes = [.. pieces.SelectMany(piece => piece.FindChildren("*", nameof(GeometryInstance3D), true, false)).Cast<GeometryInstance3D>()];
         foreach (var shape in shapes)
         {
-            shape.SortingOffset = SortingOffset;
+            shape.SortingOffset = ShapeSortingOffset;
         }
 
-        body.Outfit = new WornOutfit(id, [.. outfit.Modules.Select(module => module.Socket)], mounts, weapons, shapes, outfit.Draw with { StrikesWithWeapon = outfit.Draw.StrikesWithWeapon && weapons.Count > 0 }, outfit.Supports);
+        body.Outfit = new WornOutfit(id, [.. outfit.Modules.Select(module => module.Socket)], mounts, weapons, new List<GeometryInstance3D>(shapes), outfit.Draw with { StrikesWithWeapon = outfit.Draw.StrikesWithWeapon && weapons.Count > 0 }, outfit.Supports);
         skeleton.GetNodeOrNull<HairMotion>(HairMotion.NodeName)?.LeanOn(outfit.Supports, isStowed: true);
     }
 
@@ -276,9 +276,47 @@ public sealed class ClassOutfits
 /// <param name="ClearShare">A che punto l'arma è uscita dal suo posto.</param>
 public sealed record WeaponDrawing(bool StrikesWithWeapon, string? Gesture, float Seconds, float GripShare, float ClearShare);
 
-/// <summary>Un'arma addosso a un personaggio, coi suoi due posti e la strada dall'uno all'altro.</summary>
-public sealed record WornWeapon(Node3D Piece, Node3D Hand, Transform3D InHand, Node3D Stow, Transform3D Stowed, CarriedWeapon Path)
+/// <summary>
+/// Un'arma addosso a un personaggio, coi suoi due posti e la strada dall'uno all'altro; <paramref name="Look"/> è la scena con cui la classe la
+/// porta, quella che torna quando l'arma indossata non ne dice un'altra (SNZ-392, <see cref="ShowLook"/>).
+/// </summary>
+public sealed record WornWeapon(Node3D Piece, Node3D Hand, Transform3D InHand, Node3D Stow, Transform3D Stowed, CarriedWeapon Path, PackedScene Look)
 {
+    // Il primo aspetto è quello della classe: l'arma nasce dalla sua scena.
+    private PackedScene? _shown;
+
+    /// <summary>
+    /// Dà all'arma l'aspetto di <paramref name="look"/> (SNZ-392: il <c>held</c> dell'arma indossata, o <see cref="Look"/>): i figli di
+    /// <see cref="Piece"/> lasciano il posto a quelli della scena, coi loro nomi, e il nodo resta lo stesso, dov'è. Dice le forme tolte e
+    /// quelle nuove; se l'aspetto è già quello non fa niente e le dà vuote.
+    /// </summary>
+    public (IReadOnlyList<GeometryInstance3D> Gone, IReadOnlyList<GeometryInstance3D> Come) ShowLook(PackedScene look)
+    {
+        ArgumentNullException.ThrowIfNull(look);
+        if (look == (_shown ?? Look))
+        {
+            return ([], []);
+        }
+
+        var gone = Piece.FindChildren("*", nameof(GeometryInstance3D), true, false).Cast<GeometryInstance3D>().ToList();
+        foreach (var child in Piece.GetChildren())
+        {
+            Piece.RemoveChild(child);
+            child.QueueFree();
+        }
+
+        var fresh = look.Instantiate<Node3D>();
+        foreach (var child in fresh.GetChildren())
+        {
+            fresh.RemoveChild(child);
+            Piece.AddChild(child);
+        }
+
+        fresh.Free();
+        _shown = look;
+        return (gone, [.. Piece.FindChildren("*", nameof(GeometryInstance3D), true, false).Cast<GeometryInstance3D>()]);
+    }
+
     /// <summary>Vero se riposta sta sul busto, dove cadono i capelli.</summary>
     public bool IsOnTheBack { get; } = Path.StowBone == "torso";
 
@@ -320,6 +358,22 @@ public sealed record WornOutfit(
 {
     /// <summary>Vero se le armi della schiena le portano le mani, falso se sono riposte: le altre possono essere uscite prima.</summary>
     public bool IsDrawn { get; private set; }
+
+    /// <summary>Toglie da <see cref="Shapes"/> le forme <paramref name="gone"/> e ci mette <paramref name="come"/> (SNZ-392: l'arma ha cambiato aspetto).</summary>
+    public void Reshape(IReadOnlyList<GeometryInstance3D> gone, IReadOnlyList<GeometryInstance3D> come)
+    {
+        ArgumentNullException.ThrowIfNull(gone);
+        ArgumentNullException.ThrowIfNull(come);
+        if (Shapes is List<GeometryInstance3D> shapes)
+        {
+            shapes.RemoveAll(shape => gone.Contains(shape));
+            foreach (var shape in come)
+            {
+                shape.SortingOffset = ClassOutfits.ShapeSortingOffset;
+                shapes.Add(shape);
+            }
+        }
+    }
 
     /// <summary>Vero mentre un'arma va da un posto all'altro.</summary>
     public bool IsTravelling

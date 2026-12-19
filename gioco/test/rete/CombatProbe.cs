@@ -290,6 +290,9 @@ public partial class CombatProbe : Node
         // 6. Il nemico colpisce tutti: la vita cambia per tutti, e la pozione.
         await WaitStep("bruna-pozioni");
         var brunaFaces = FacesOf(Face(Bruna));
+
+        // SNZ-383: chi guarda vede Bruna bere, la fialetta alla bocca, finché l'ospite dice che beve.
+        var drinkSeen = WaitUntil(() => Match.Combat!.PawnOf(bruna.Id)?.Animator is { IsDrinking: true, Motion.ForgeGesture: CharacterMotion.PotionDrink }, 15);
         Check(Play!.DummyHitsPlayer() && Play.DummyHitsPlayer(), "il nemico di prova colpisce tutti, due volte");
         await CheckMarks(HostName, Aldo, Bruna);
         await Delay(BlowSeconds);
@@ -300,6 +303,7 @@ public partial class CombatProbe : Node
         await NextFrame();
         Check(aldoFaces.SequenceEqual(["happy", "hurt", "happy"]), $"colpito, la pedina di Aldo fa {string.Join(", ", aldoFaces)} sull'ospite");
         await WaitStep("bruna-bevuto");
+        Check(await drinkSeen, "sull'ospite la pedina di Bruna beve, con la clip della pozione");
         await Delay(0.3);
         Check(bruna.Health.Current == bruna.Health.Max && Potions(_main.Campaign, Bruna) == 2 && Potions(Load(campaignId), Bruna) == 2,
             $"Bruna ha bevuto una volta sola (premuto due volte): vita {bruna.Health.Current}/{bruna.Health.Max}, pozioni {Potions(_main.Campaign, Bruna)}, su disco {Potions(Load(campaignId), Bruna)}");
@@ -860,12 +864,16 @@ public partial class CombatProbe : Node
         await StrikeWhenReady(beside);
         await Delay(0.6);
         Step("bruna-colpita");
+
+        // SNZ-383: anche un altro client vede Bruna bere, con la clip della pozione, dagli stati detti dall'ospite.
+        var drinkSeen = WaitUntil(() => (Match.Avatars.GetValueOrDefault(PeerOf(Bruna)) as PlayerAvatar)?.Animator is { IsDrinking: true, Motion.ForgeGesture: CharacterMotion.PotionDrink }, 20);
         await CheckLives("vite-2", "aldo-vite-2");
         await WaitUntil(() => hostFaces.Contains("hurt") && Face(HostName).Motion!.Shown.Id.Value == "angry", 3);
         await NextFrame();
         Check(hostFaces.SequenceEqual(["angry", "hurt", "angry"]), $"colpito, l'ospite qui fa {string.Join(", ", hostFaces)}");
         await DashUnderTheBlows();
         await ShieldUnderTheBlows();
+        Check(await drinkSeen, "qui la pedina di Bruna beve, con la clip della pozione");
         Check(brunaFaces.IndexOf("disgusted") is > 0 and var drunk && brunaFaces.Skip(drunk).SequenceEqual(["disgusted", "happy", "neutral", "happy", "neutral"]),
             $"bevendo e raccogliendo, la pedina di Bruna qui fa {string.Join(", ", brunaFaces)}");
         await WaitUntil(() => File.Exists(StepPath("carla-morta")), StepTimeoutSec);
@@ -1075,8 +1083,16 @@ public partial class CombatProbe : Node
         Play.PlayerCombat.DrinkPotion();
         Play.PlayerCombat.DrinkPotion();
         Check(Own.Health.Current == hurt && PotionCount == 3, "premuto il tasto della pozione niente cambia finché l'ospite non risponde");
-        await WaitUntil(() => PotionCount == 2 && Own.Health.Current > hurt, 3);
-        await Delay(0.4);
+        // SNZ-383: l'ospite toglie la pozione e fa bere; la vita non cambia subito, poi sale un po' per volta fino alla cura della pozione.
+        await WaitUntil(() => PotionCount == 2, 3);
+        Check(Own.Health.Current == hurt && Own.Statuses.IsDrinking, $"tolta la pozione la vita resta {hurt} ({Own.Health.Current}) e si beve ({Own.Statuses.IsDrinking})");
+        await WaitUntil(() => Own.Health.Current > hurt, 4);
+        var partway = Own.Health.Current;
+        var timing = _main.Simulation!.Content.Parameters.Combat;
+        var ticks = PotionMending.TicksOf(timing.PotionHealSeconds, timing.PotionHealTickSeconds);
+        var piece = PotionMending.Share(_main.Simulation.Content.Items.Get(Potion).Heal, ticks, 1);
+        Check(partway > hurt && partway - hurt <= piece, $"finito di bere la vita sale un po' per volta: {hurt} -> {partway}/{Own.Health.Max} (un pezzo è al più {piece})");
+        await WaitUntil(() => Own.Health.Current == Own.Health.Max, 6);
         Check(PotionCount == 2 && Own.Health.Current == Own.Health.Max, $"bevuta: vita {hurt} -> {Own.Health.Current}/{Own.Health.Max}, pozioni {PotionCount}");
 
         // Il dolore (HurtSeconds, da quando il colpo è arrivato) copre la faccia di chi beve: la pozione si vede quando finisce.

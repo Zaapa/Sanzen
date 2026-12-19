@@ -45,6 +45,16 @@ public sealed class PlaceMap
             ? (camp.Name, new Vector3(start.X + 0.5f, start.Layer - 1f, start.Z + 0.5f))
             : null;
 
+    /// <summary>
+    /// Davanti al portale del dungeon, sull'altare della città <paramref name="town"/> (ND-01, D-86, D-87): il marcatore <c>portale</c> del suo
+    /// <c>.livello</c>, coi piedi, in metri dall'angolo del luogo. Ci si arriva dall'ingresso del piano 1, dall'uscita dopo il boss e
+    /// dall'estrazione, e ci si ritrova chi era in un luogo che non c'è più. <c>null</c> se il luogo non è una città o non ha il portale.
+    /// </summary>
+    public (string Place, Vector3 At)? AltarOf(string town) =>
+        Find(town) is { Level.Kind: LevelKind.Town } place && place.Level.Markers.FirstOrDefault(marker => marker.Kind == LevelMarkerKind.Portal) is { } portal
+            ? (place.Name, new Vector3(portal.X + 0.5f, portal.Layer - 1f, portal.Z + 0.5f))
+            : null;
+
     /// <summary>Il luogo in cui sta un punto del mondo, o <c>null</c>. Non crea memoria: si chiede a ogni passo.</summary>
     public GamePlace? At(float x)
     {

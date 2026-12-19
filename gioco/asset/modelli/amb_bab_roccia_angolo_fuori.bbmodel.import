@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://qhfwdwaiuhpx"
+path="res://.godot/imported/amb_bab_roccia_angolo_fuori.bbmodel-aa698679e7c9e0d2cc1d7a99195a9d20.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bab_roccia_angolo_fuori.bbmodel"
+dest_files=["res://.godot/imported/amb_bab_roccia_angolo_fuori.bbmodel-aa698679e7c9e0d2cc1d7a99195a9d20.scn"]
+
+[params]
+

@@ -1,0 +1,15 @@
+[remap]
+
+importer="sanzen.bbmodel"
+importer_version=4
+type="PackedScene"
+uid="uid://ct8x8boq1hla8"
+path="res://.godot/imported/amb_bab_roccia.bbmodel-05b9fd5e3de307a50b1adfb8305cb383.scn"
+
+[deps]
+
+source_file="res://asset/modelli/amb_bab_roccia.bbmodel"
+dest_files=["res://.godot/imported/amb_bab_roccia.bbmodel-05b9fd5e3de307a50b1adfb8305cb383.scn"]
+
+[params]
+

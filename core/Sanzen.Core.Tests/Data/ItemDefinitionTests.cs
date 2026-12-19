@@ -72,6 +72,11 @@ public class ItemDefinitionTests
     [InlineData("""{ "id": "x_item", "kind": "potion", "brewColors": ["#5a8a3a", "#5a8a3a", "#5a8a3a", "#5a8a3a"] }""", "brewColors", ContentErrorCodes.OutOfRange)]
     [InlineData("""{ "id": "x_item", "kind": "potion", "brewColors": ["#5a8a3a", "red"] }""", "brewColors[1]", ContentErrorCodes.InvalidValue)]
     [InlineData("""{ "id": "x_item", "kind": "potion", "brewColors": ["5a8a3a"] }""", "brewColors[0]", ContentErrorCodes.InvalidValue)]
+    [InlineData("""{ "id": "x_item", "kind": "armor", "slot": "chest", "held": "x_look" }""", "held", ContentErrorCodes.InvalidValue)]
+    [InlineData("""{ "id": "x_item", "kind": "weapon", "slot": "weapon", "held": "" }""", "held", ContentErrorCodes.InvalidValue)]
+    [InlineData("""{ "id": "x_item", "kind": "resource", "modifiers": [ { "stat": "damage", "kind": "add", "value": 1 } ] }""", "modifiers", ContentErrorCodes.InvalidValue)]
+    [InlineData("""{ "id": "x_item", "kind": "armor", "slot": "chest", "modifiers": [ null ] }""", "modifiers[0]", ContentErrorCodes.InvalidValue)]
+    [InlineData("""{ "id": "x_item", "kind": "armor", "slot": "chest", "modifiers": [ { "stat": "speed", "kind": "add", "value": 1 } ] }""", "modifiers[0].stat", ContentErrorCodes.InvalidValue)]
     public void Load_WrongItem_IsAnErrorNamingTheField(string entry, string field, string code)
     {
         var errors = LoadErrors($$"""{ "entries": [ {{entry}} ] }""", """{ "entries": [] }""");

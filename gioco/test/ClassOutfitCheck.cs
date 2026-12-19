@@ -38,6 +38,30 @@ public sealed class ClassOutfitCheck
 
     private ContentDb Content => Wardrobe.Content;
 
+    /// <summary>Il nome con cui la prova delle armi in mano (SNZ-392) si lancia da sola: <c>strumenti/test-game -Solo armi-in-mano</c>.</summary>
+    public const string HeldSoloName = "armi-in-mano";
+
+    /// <summary>Solo la prova delle armi in mano (SNZ-392), che non apre partite.</summary>
+    public static async Task<List<string>> RunHeld(Node host, PackedScene mainScene)
+    {
+        var main = mainScene.Instantiate<Main>();
+        host.AddChild(main);
+        var check = new ClassOutfitCheck(host, main);
+        try
+        {
+            await check.Frames(2);
+            check.TheHeldWeaponIsSeen();
+            await check.Frames(1);
+        }
+        finally
+        {
+            host.RemoveChild(main);
+            main.Free();
+        }
+
+        return check._failures;
+    }
+
     public static async Task<List<string>> Run(Node host, PackedScene mainScene)
     {
         if (SaveLocation.FromCommandLine() is not { } root)
@@ -56,6 +80,7 @@ public sealed class ClassOutfitCheck
             check.EveryClassWearsItsScene();
             check.ANewClassNeedsOnlyData();
             check.TheWornPiecesAreSeen();
+            check.TheHeldWeaponIsSeen();
             await check.ThePreviewShowsTheClass();
             foreach (var definition in check.Content.Classes.All.Where(each => each.Parent is null))
             {
@@ -366,6 +391,44 @@ public sealed class ClassOutfitCheck
         Expect(seen > 0, "nessun pezzo indossato si vede addosso a nessuna classe");
         body.Free();
     }
+
+    // SNZ-392: un'arma col suo held dà il suo aspetto all'arma in mano della classe che la può indossare, e tolta torna quella della classe.
+    private void TheHeldWeaponIsSeen()
+    {
+        var body = Body();
+        var seen = 0;
+        foreach (var definition in Content.Classes.All)
+        {
+            Wardrobe.Outfits.Wear(body, definition.Id.Value);
+            if (body.Outfit is not { } outfit || outfit.Weapons.FirstOrDefault(weapon => weapon.Path.HandBone.StartsWith("hand_", StringComparison.Ordinal)) is not { } weapon)
+            {
+                continue;
+            }
+
+            var own = Looks(weapon.Piece);
+            foreach (var item in Content.Items.All.Where(item => item.Held is not null && (item.ClassTags.Count == 0 || item.ClassTags.Any(definition.Tags.Contains))))
+            {
+                var scene = GameScenes.Instantiate<Node3D>($"res://scenes/visual/{item.Held}.tscn");
+                var expected = Looks(scene);
+                scene.Free();
+                Wardrobe.Pieces.Show(body, [item.Id.Value]);
+                var shown = Looks(weapon.Piece);
+                Expect(shown.SequenceEqual(expected), $"{definition.Id} con {item.Id}: in mano {string.Join(", ", shown)}, la scena {item.Held} dice {string.Join(", ", expected)}");
+                Expect(weapon.Piece.FindChildren("*", nameof(GeometryInstance3D), true, false).Cast<GeometryInstance3D>().All(outfit.Shapes.Contains),
+                    $"{definition.Id} con {item.Id}: le forme nuove dell'arma non sono fra quelle della classe (lampo, sfumatura)");
+                seen++;
+                Wardrobe.Pieces.Show(body, []);
+                Expect(Looks(weapon.Piece).SequenceEqual(own), $"{definition.Id} senza {item.Id}: in mano {string.Join(", ", Looks(weapon.Piece))}, la classe dice {string.Join(", ", own)}");
+            }
+        }
+
+        Expect(seen > 0, "nessuna arma col suo held si vede in mano a nessuna classe");
+        GD.Print($"[test-game] armi in mano: {seen} viste al posto di quella della classe, e tornate");
+        body.Free();
+    }
+
+    // Che cosa c'è sotto un'arma: i figli coi loro nomi e le scene che istanziano.
+    private static List<string> Looks(Node node) => [.. node.GetChildren().Select(child => $"{child.Name}={child.SceneFilePath}")];
 
     private ModularRig Body()
     {

@@ -186,6 +186,9 @@ public partial class Session : Node
     /// <summary>I giocatori della partita ospitata, ospite compreso; 0 se questo PC non ospita.</summary>
     public int PlayerCount => _roster?.PlayerCount ?? 0;
 
+    /// <summary>I giocatori collegati alla partita ospitata (SNZ-22): i client entrati e, se gioca, l'ospite; non i posti. 0 se questo PC non ospita.</summary>
+    public int ConnectedPlayers => _roster?.ConnectedPlayers ?? 0;
+
     /// <summary>I client entrati nella partita ospitata.</summary>
     public IReadOnlyList<SessionSeat> JoinedPlayers => _roster?.Joined ?? [];
 
