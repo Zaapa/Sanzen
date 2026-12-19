@@ -88,10 +88,10 @@ public class WaxTreasureTests
         var armor = content.Items.Get(new ItemId("wax_armor"));
         var equipment = new CharacterEquipment(null, new ItemPile(Guid.NewGuid(), armor.Id, 1));
         var warrior = content.Classes.All.First(each => each.Tags.Contains("melee"));
-        var bare = PlayerCombatants.Create(Guid.NewGuid(), warrior, 1, EquipmentBonus.None, content.Parameters);
+        var bare = PlayerCombatants.Create(Guid.NewGuid(), warrior, EquipmentBonus.None, content.Parameters);
 
         var bonus = rules.BonusOf(equipment);
-        var dressed = PlayerCombatants.Create(Guid.NewGuid(), warrior, 1, bonus, content.Parameters);
+        var dressed = PlayerCombatants.Create(Guid.NewGuid(), warrior, bonus, content.Parameters);
 
         var expected = new WornModifiers();
         foreach (var modifier in armor.Modifiers)

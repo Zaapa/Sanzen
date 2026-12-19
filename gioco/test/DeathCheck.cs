@@ -92,8 +92,7 @@ public static class DeathCheck
         {
             Inventory = [new PlacedStack(0, 0, new ItemStack(Guid.NewGuid(), Potion, 2)), new PlacedStack(2, 0, new ItemStack(Guid.NewGuid(), Coin, 15))],
             Equipment = new CampaignEquipment(Weapon: new ItemStack(Guid.NewGuid(), weapon.Id, 1)),
-            Level = 2,
-            Experience = 130,
+            JobExperience = 130,
         };
         var campaign = created with { Characters = [carried] };
         store.Save(campaign, DateTimeOffset.Now);
@@ -144,8 +143,8 @@ public static class DeathCheck
 
         var dead = saved.Value.Characters.Single();
         var corpse = Sanzen.Core.Save.Corpses.Of(saved.Value).SingleOrDefault();
-        Expect(dead.Inventory.Count == 0 && dead.Equipment == CampaignEquipment.Empty && (dead.Level, dead.Experience) == (2, 130),
-            $"salvato da morto: inventario {dead.Inventory.Count} pile, arma {dead.Equipment.Weapon?.ItemId}, livello {dead.Level}, esperienza {dead.Experience}");
+        Expect(dead.Inventory.Count == 0 && dead.Equipment == CampaignEquipment.Empty && dead.JobExperience == 130,
+            $"salvato da morto: inventario {dead.Inventory.Count} pile, arma {dead.Equipment.Weapon?.ItemId}, esperienza del job {dead.JobExperience}");
         Expect(corpse is not null && corpse.Items.Select(stack => stack.ItemInstanceId).Order().SequenceEqual(carried.Inventory.Select(placed => placed.Item).Append(carried.Equipment.Weapon!).Select(stack => stack.ItemInstanceId).Order()),
             $"il corpo salvato non porta pozioni, monete e arma: {string.Join(", ", corpse?.Items.Select(stack => $"{stack.ItemId}×{stack.Quantity}") ?? [])}");
         Expect(dead.Location == bed, $"chi esce da morto non rientra al letto: salvato in {dead.Location}");
@@ -163,7 +162,7 @@ public static class DeathCheck
             $"non rinasce accanto al letto: è in {play.Player.GlobalPosition}, il letto in {spot}, luogo {play.Places?.Current?.Name}");
         Expect(inMemory.Inventory.Slots.All(pile => pile is null) && inMemory.Equipment.Weapon is null, "rinato, ha qualcosa addosso");
         var progress = main.Simulation.State.Progression.ProgressOf(characterId);
-        Expect((progress.Level, progress.Experience) == (2, 130), $"rinato, livello {progress.Level} ed esperienza {progress.Experience} cambiati");
+        Expect(progress.JobExperience == 130, $"rinato, esperienza del job {progress.JobExperience} cambiata");
 
         // La stanza resta com'è, col nemico vivo e il corpo, che adesso si vede.
         corpses = Corpses(play);
@@ -249,7 +248,7 @@ public static class DeathCheck
         (invite, _) = Invite(play);
         Expect(nearby.Count == 1 && body.Count == 1 && invite is not null, $"in piedi accanto al corpo e alla pila non c'è l'invito ({nearby.Count} pile, {body.Count} corpi)");
         var knockout = content.Parameters.Knockout;
-        var friend = PlayerCombatants.Create(Guid.NewGuid(), content.Classes.All[0], 1, Sanzen.Core.Rules.Inventory.EquipmentBonus.None, content.Parameters);
+        var friend = PlayerCombatants.Create(Guid.NewGuid(), content.Classes.All[0], Sanzen.Core.Rules.Inventory.EquipmentBonus.None, content.Parameters);
         main.Simulation.State.Combat.Add(friend);
         Knockouts.Allow(main.Simulation.State.Combat, knockout);
         var striker = new Combatant(Guid.NewGuid(), CombatTeam.Enemies, new Sanzen.Core.Rules.Stats.Stats(new Dictionary<StatId, double> { [StatId.MaxHealth] = 1 }));

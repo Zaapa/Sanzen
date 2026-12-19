@@ -66,12 +66,6 @@ public sealed class Combatant
         init => Statuses.Resist = value ?? StatusResistDef.None;
     }
 
-    /// <summary>
-    /// L'esperienza che dà a chi è vicino quando muore (solo i nemici): la mette chi crea il nemico, oggi il
-    /// gioco per il nemico di prova e domani la definizione della specie (T-021).
-    /// </summary>
-    public int ExperienceReward { get; init; }
-
     /// <summary>Di un nemico, la sua specie (SNZ-21); <c>null</c> per chi non è un nemico.</summary>
     public SpeciesId? Species { get; init; }
 

@@ -240,7 +240,7 @@ public partial class Enemy : CharacterBody3D, IShownGestures, IShownMark
         var enemy = GameScenes.Instantiate<Enemy>(Scene);
         (enemy._simulation, enemy._events, enemy._parameters, enemy._gone) = (simulation, events, simulation.Content.Parameters.Enemies, gone);
         (enemy.Species, enemy.Stage, enemy.Brain, enemy.IsDeciding) = (species, stage, brain, isDeciding);
-        enemy.Combatant = EnemyCombatants.Create(id, species, stage, simulation.Content.Parameters.Progression, healthMultiplier);
+        enemy.Combatant = EnemyCombatants.Create(id, species, stage, healthMultiplier);
         enemy.Tactics = stage.Tactics;
         var look = GameScenes.Instantiate<Node3D>($"res://scenes/visual/{stage.Visual}.tscn");
         look.Name = "Visual";

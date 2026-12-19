@@ -107,6 +107,9 @@ public sealed class GroupChestCheck
 
         // Da dentro il campo non si deposita niente: si arriva da un altro luogo.
         await Travel(Town);
+        // Chi decide guarda dove sono i giocatori ogni 15 passi della fisica (MatchItems.ArrivalTicks): se non vede mai il personaggio in città,
+        // al ritorno per lui non è un arrivo. Si resta in città più di un giro, così la prova non dipende dal passo a cui cade il viaggio.
+        await Physics(2 * MatchItems.ArrivalTicks);
         Expect(Count(Ore) == 12 && Count(Herb) == 3, $"in città si sono depositati i minerali o le erbe: {Count(Ore)}, {Count(Herb)}");
         await Travel(Camp);
         await Physics(20);

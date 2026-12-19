@@ -126,11 +126,11 @@ public class ClassLoadoutsTests
         var parameters = CombatTestContent.Content.Parameters;
         var chosen = ClassLoadouts.Assign(WithRoar(), Fighter, 0, Roar, Slots).Value;
 
-        var fighter = PlayerCombatants.Create(Aiko, Fighter, 1, EquipmentBonus.None, parameters, chosen);
+        var fighter = PlayerCombatants.Create(Aiko, Fighter, EquipmentBonus.None, parameters, chosen);
         Assert.Equal([Roar, Leap, null, null], Enumerable.Range(0, Slots).Select(fighter.Abilities.InSlot));
 
         var changed = ClassLoadouts.Assign(chosen, Fighter, 3, Spin, Slots).Value;
-        PlayerCombatants.Refresh(fighter, 1, EquipmentBonus.None, parameters.Progression, Fighter, changed, abilitySlots: Slots);
+        PlayerCombatants.Refresh(fighter, EquipmentBonus.None, Fighter, changed, abilitySlots: Slots);
 
         Assert.Equal([Roar, Leap, null, Spin], Enumerable.Range(0, Slots).Select(fighter.Abilities.InSlot));
         Assert.True(fighter.Abilities.IsSlotted(Spin));

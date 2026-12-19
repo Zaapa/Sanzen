@@ -24,7 +24,7 @@ public sealed class SpecialArrowTests
 
     private readonly List<IDomainEvent> _events = [];
     private readonly Simulation _simulation;
-    private readonly Combatant _archer = PlayerCombatants.Create(Id(1), Archer, 1, EquipmentBonus.None, Content.Parameters);
+    private readonly Combatant _archer = PlayerCombatants.Create(Id(1), Archer, EquipmentBonus.None, Content.Parameters);
     private readonly Combatant _goblin = Enemy(Id(2));
     private readonly ArrowNock _nock = new();
 
@@ -270,7 +270,7 @@ public sealed class SpecialArrowTests
     [Fact]
     public void NeitherAnAllyNorAnObject_TakesTheStatus()
     {
-        var friend = PlayerCombatants.Create(Id(3), Archer, 1, EquipmentBonus.None, Content.Parameters);
+        var friend = PlayerCombatants.Create(Id(3), Archer, EquipmentBonus.None, Content.Parameters);
         var dummy = new Combatant(Id(4), CombatTeam.Objects, Enemy(Id(4)).Stats) { IsUnbreakable = true };
 
         foreach (var target in new[] { friend, dummy })

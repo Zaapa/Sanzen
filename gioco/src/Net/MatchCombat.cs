@@ -20,7 +20,7 @@ namespace Sanzen.Net;
 
 /// <summary>
 /// Il combattimento della partita (SNZ-92, ARCHITETTURA §6.1, A-33). Decide l'ospite: i colpi, le pozioni, la vita, il
-/// livello e l'esperienza di tutti; da soli decide questo PC, con lo stesso codice e senza messaggi.
+/// crescita di tutti; da soli decide questo PC, con lo stesso codice e senza messaggi.
 /// <para>Sull'ospite ogni client che ha un personaggio e la scena pronta ha il suo combattente di Sanzen.Core, fatto col
 /// livello e l'equipaggiamento della partita dell'ospite, e la sua pedina ha l'area da colpire e il nodo che usa le
 /// abilità. Una richiesta dice dove mira; da dove parte lo sa l'ospite, dall'ultima posizione buona. Ciò che cambia lo
@@ -28,7 +28,7 @@ namespace Sanzen.Net;
 /// <para>Che cosa fanno gli altri giocatori (il gesto di un'abilità, l'arma, la morte) lo sa la loro pedina, su ogni PC:
 /// <see cref="PlayerAvatar"/>.</para>
 /// <para>Sul client una richiesta fa partire il gesto e la ricarica e nient'altro: i combattenti di qui mostrano la vita
-/// detta dall'ospite (<see cref="HealthUpdate"/>) e nessuno muore o prende esperienza da sé.</para>
+/// detta dall'ospite (<see cref="HealthUpdate"/>) e nessuno muore da sé.</para>
 /// Nessuna RPC: le manda <see cref="MatchSync"/>.
 /// </summary>
 /// <param name="match">La partita: chi c'è, dove, e le pedine.</param>
@@ -471,8 +471,7 @@ public sealed class MatchCombat(
 
         var worn = new CarriedItems(character, simulation.Content);
         var entered = simulation.State.Progression.ProgressOf(character.CharacterId);
-        var level = entered.Level;
-        var combatant = PlayerCombatants.Create(character.CharacterId, worn.CharacterClass, level, rules.BonusOf(worn.Equipment), simulation.Content.Parameters, entered.Book, _classOf);
+        var combatant = PlayerCombatants.Create(character.CharacterId, worn.CharacterClass, rules.BonusOf(worn.Equipment), simulation.Content.Parameters, entered.Book, _classOf);
         combatant.Protect(protection(character));
         simulation.State.Combat.Add(combatant);
         avatar.GetNode<Hurtbox>("Hurtbox").Combatant = combatant;
@@ -480,12 +479,12 @@ public sealed class MatchCombat(
         caster.Bind(simulation, combatant);
         caster.Origin = () => match.PositionOf(peer); // i colpi del turbine (SNZ-299) dall'ultima posizione buona, come l'uso
         caster.Landed = at => match.Land(peer, at); // all'atterraggio del balzo (SNZ-300) è dove l'ha deciso l'ospite, finché non arriva il suo stato
-        GD.Print($"{Tag} il personaggio {character.CharacterId:D} del peer {peer} combatte: livello {level}, vita {combatant.Health.Current}");
+        GD.Print($"{Tag} il personaggio {character.CharacterId:D} del peer {peer} combatte: vita {combatant.Health.Current}");
         _untilDelay = 0;
         return _members[peer] = new Member(peer, combatant, caster, character.Equipment, worn);
     }
 
-    // Dove si trova, e il livello, l'equipaggiamento e i potenziamenti dell'albero della sua classe (SNZ-345) di adesso nelle fonti delle statistiche.
+    // Dove si trova, e l'equipaggiamento e i potenziamenti dell'albero della sua classe (SNZ-345) di adesso nelle fonti delle statistiche.
     private void Follow(Member member, CampaignCharacter character)
     {
         if (match.PositionOf(member.Peer) is { } at)
@@ -506,12 +505,12 @@ public sealed class MatchCombat(
         }
 
         var progress = simulation.State.Progression.ProgressOf(character.CharacterId);
-        PlayerCombatants.Refresh(member.Combatant, progress.Level, rules.BonusOf(member.Worn.Equipment), simulation.Content.Parameters.Progression, member.Worn.CharacterClass, progress.Book, _classOf,
+        PlayerCombatants.Refresh(member.Combatant, rules.BonusOf(member.Worn.Equipment), member.Worn.CharacterClass, progress.Book, _classOf,
             simulation.Content.Parameters.Combat.AbilitySlots);
         if (member.Told != progress)
         {
             member.Told = progress;
-            match.SendProgress(member.Peer, new ProgressUpdate(character.CharacterId, progress.Level, progress.Experience, progress.JobExperience, ClassBooks.ToNet(progress.Book)));
+            match.SendProgress(member.Peer, new ProgressUpdate(character.CharacterId, progress.JobExperience, ClassBooks.ToNet(progress.Book)));
         }
     }
 
@@ -792,23 +791,18 @@ public sealed class MatchCombat(
     private static StatusSnapshot SnapshotOf(StatusUpdate update) =>
         new(update.Taunt, update.Burn, update.Frozen, update.Tempered, update.Slowed, update.Chill, update.Chilled, update.Sheltered, update.ShelteredBy, update.Drinking);
 
-    /// <summary>Il livello, l'esperienza e le classi (SNZ-345) del personaggio di questo PC, detti dall'ospite.</summary>
+    /// <summary>L'esperienza del job e le classi (SNZ-345) del personaggio di questo PC, dette dall'ospite (SNZ-348: livello ed esperienza non ci sono più).</summary>
     public void Receive(ProgressUpdate? update)
     {
         var progression = simulation.State.Progression;
         var classes = ClassBooks.FromNet(update?.Classes);
-        if (update is null || update.Level < 1 || update.Experience < 0 || update.JobExperience < 0 || classes is null || !progression.Characters.Contains(update.CharacterId))
+        if (update is null || update.JobExperience < 0 || classes is null || !progression.Characters.Contains(update.CharacterId))
         {
-            GD.PushError($"{Tag} livello illeggibile o di un altro personaggio: scartato");
+            GD.PushError($"{Tag} crescita illeggibile o di un altro personaggio: scartata");
             return;
         }
 
-        var before = progression.ProgressOf(update.CharacterId).Level;
-        progression.Track(update.CharacterId, new CharacterProgress(update.Level, update.Experience, update.JobExperience, classes));
-        if (update.Level > before)
-        {
-            events.Raise(new CharacterLeveledUp(update.CharacterId, before, update.Level));
-        }
+        progression.Track(update.CharacterId, new CharacterProgress(update.JobExperience, classes));
     }
 
     private void ShowTold()
@@ -857,7 +851,7 @@ public sealed class MatchCombat(
 
         public CarriedItems Worn { get; set; } = worn;
 
-        /// <summary>Il livello e l'esperienza che il client sa.</summary>
+        /// <summary>La crescita che il client sa.</summary>
         public CharacterProgress? Told { get; set; }
 
         /// <summary>Il numero dell'ultima richiesta arrivata.</summary>

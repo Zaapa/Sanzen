@@ -103,7 +103,7 @@ public static class KnockoutCheck
         }
 
         // Un compagno in piedi accanto, solo nelle regole.
-        var friend = PlayerCombatants.Create(Guid.NewGuid(), content.Classes.All[0], 1, EquipmentBonus.None, content.Parameters);
+        var friend = PlayerCombatants.Create(Guid.NewGuid(), content.Classes.All[0], EquipmentBonus.None, content.Parameters);
         simulation.State.Combat.Add(friend);
         var foe = new Combatant(Guid.NewGuid(), CombatTeam.Enemies, new Sanzen.Core.Rules.Stats.Stats(new Dictionary<Sanzen.Core.Data.Definitions.StatId, double> { [Sanzen.Core.Data.Definitions.StatId.MaxHealth] = 1 }));
         play.PlayerCombat._UnhandledInput(new InputEventAction { Action = DrawAction, Pressed = true });

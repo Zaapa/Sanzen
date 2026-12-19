@@ -221,7 +221,7 @@ public static class Damage
     {
         if (dead.Team != CombatTeam.Players)
         {
-            return new EnemyKilled(dead.LocationId, dead.Position, dead.ExperienceReward)
+            return new EnemyKilled(dead.LocationId, dead.Position)
             {
                 EnemyId = dead.Id,
                 KillerId = killer.Id,

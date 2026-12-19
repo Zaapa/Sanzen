@@ -9,7 +9,8 @@ namespace Sanzen.Core.Rules.Characters;
 /// Le regole dell'albero della classe (SNZ-345, D-90, RF-139). I punti di una classe si spendono solo nel suo albero: sbloccare un nodo
 /// chiede che i nodi richiesti siano già sbloccati e che i punti non spesi di quella classe bastino, toglie il costo e segna il nodo;
 /// altrimenti è un no col suo codice (<see cref="ClassTreeErrorCodes"/>) e niente cambia. I potenziamenti sbloccati valgono solo nelle
-/// run fatte con la classe del loro albero (<see cref="AddModifiers"/>). Nessuna regola guarda gli ID di classi o nodi (E-1): tutto viene
+/// run fatte con la classe del loro albero (<see cref="AddModifiers"/>); un'abilità dei posti che un nodo sblocca si usa solo col nodo
+/// sbloccato (<see cref="IsAbilityUnlocked"/>, SNZ-348). Nessuna regola guarda gli ID di classi o nodi (E-1): tutto viene
 /// dai dati.
 /// </summary>
 public static class ClassTrees
@@ -93,6 +94,33 @@ public static class ClassTrees
                 sums = sums.Plus(modifier.Stat, modifier.Kind, modifier.Value);
             }
         }
+    }
+
+    /// <summary>
+    /// Se <paramref name="ability"/>, un'abilità dei posti di <paramref name="characterClass"/>, si può usare (SNZ-348, ND-05: le abilità che si
+    /// sbloccavano a un livello sono nodi dell'albero): sì se nessun nodo del suo albero la sblocca, come la prima abilità della classe, o se almeno
+    /// uno di quei nodi è sbloccato in <paramref name="book"/>. Si chiede a ogni passo: non alloca niente.
+    /// </summary>
+    public static bool IsAbilityUnlocked(ClassBook book, ClassDef characterClass, AbilityId ability)
+    {
+        ArgumentNullException.ThrowIfNull(book);
+        ArgumentNullException.ThrowIfNull(characterClass);
+        var standing = book.Of(characterClass.Id);
+        var locked = false;
+        for (var index = 0; index < characterClass.Tree.Count; index++)
+        {
+            if (characterClass.Tree[index] is { Effect: AbilityNodeEffectDef unlocks } node && unlocks.Ability == ability)
+            {
+                if (standing.Has(node.Id))
+                {
+                    return true;
+                }
+
+                locked = true;
+            }
+        }
+
+        return !locked;
     }
 
     /// <summary>I nodi sbloccati dell'albero di <paramref name="characterClass"/>, nell'ordine dell'albero.</summary>

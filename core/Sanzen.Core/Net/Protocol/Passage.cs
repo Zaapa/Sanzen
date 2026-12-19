@@ -1,7 +1,7 @@
 namespace Sanzen.Core.Net.Protocol;
 
 /// <summary>
-/// Un passaggio del dungeon che un client chiede all'ospite di usare (SNZ-400, <c>protocolVersion</c> 48): il portale della città, la discesa al
+/// Un passaggio del dungeon che un client chiede all'ospite di usare (SNZ-400, <c>protocolVersion</c> 49): il portale della città, la discesa al
 /// piano dopo, l'uscita verso l'altare (dall'ingresso del piano 1 o dopo il boss). L'ospite guarda che il personaggio di chi chiede sia a portata di
 /// uno di quel tipo (<see cref="Rules.World.InteractionChoice.IsInReach"/>) e lo usa lui, portando tutti.
 /// </summary>

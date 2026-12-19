@@ -1045,7 +1045,7 @@ public partial class MatchSync : Node
         Send(peer, MethodName.ShowAbility, used.ToBytes());
     }
 
-    /// <summary>Sull'ospite: il livello del suo personaggio, al client <paramref name="peer"/>.</summary>
+    /// <summary>Sull'ospite: la crescita del suo personaggio, al client <paramref name="peer"/>.</summary>
     public void SendProgress(int peer, ProgressUpdate update)
     {
         ArgumentNullException.ThrowIfNull(update);

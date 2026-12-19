@@ -212,7 +212,7 @@ public static class EnemyCheck
 
         // Il personaggio colpisce il primo finché muore.
         var target = enemies[0];
-        var experience = main.Simulation.State.Progression.ProgressOf(characterId).Experience;
+        var progress = main.Simulation.State.Progression.ProgressOf(characterId);
         var items = Items(play);
         for (var blow = 0; blow < 60 && !target.Combatant.Health.IsDead; blow++)
         {
@@ -235,7 +235,7 @@ public static class EnemyCheck
         Expect(target.IsDying && target.Animation?.CurrentAnimation == "death", $"morto, non fa l'animazione della morte ({target.Animation?.CurrentAnimation})");
         Expect(!play.Enemies.Enemies.Contains(target), "morto, pensa ancora");
         Expect(Items(play) == items, $"morto, sparge il bottino a terra ({items} pile a terra prima, {Items(play)} dopo)");
-        Expect(main.Simulation.State.Progression.ProgressOf(characterId).Experience > experience, "morto, non dà esperienza");
+        Expect(main.Simulation.State.Progression.ProgressOf(characterId) == progress, "morto, cambia la crescita del personaggio (SNZ-348: niente esperienza)");
         await EnemyCorpse(host, main, play, store, campaign.CampaignId, target, Expect);
 
         // SNZ-175: via gli altri, e senza la protezione; poi il balzo e le luci.

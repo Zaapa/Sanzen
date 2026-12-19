@@ -23,7 +23,7 @@ public class StageStatusDataTests
         var stage = species.Stages[0];
         Assert.Equal((StageRank.Boss, new StatusResistDef { Burn = 1, Freeze = 0.5 }), (stage.Rank, stage.StatusResist));
 
-        var enemy = EnemyCombatants.Create(Guid.NewGuid(), species, stage, result.Value.Parameters.Progression);
+        var enemy = EnemyCombatants.Create(Guid.NewGuid(), species, stage);
         Assert.Equal((StageRank.Boss, 1.0, 0.5, 0.0), (enemy.Rank, enemy.StatusResist.Burn, enemy.StatusResist.Freeze, enemy.StatusResist.Taunt));
     }
 
@@ -34,7 +34,7 @@ public class StageStatusDataTests
 
         Assert.True(result.IsSuccess, string.Join("\n", result.Errors));
         var species = result.Value.Species.Get(new SpeciesId("x_grub"));
-        var enemy = EnemyCombatants.Create(Guid.NewGuid(), species, species.Stages[0], result.Value.Parameters.Progression);
+        var enemy = EnemyCombatants.Create(Guid.NewGuid(), species, species.Stages[0]);
         Assert.Equal((StageRank.Normal, StatusResistDef.None), (enemy.Rank, enemy.StatusResist));
     }
 

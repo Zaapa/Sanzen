@@ -37,7 +37,7 @@ public sealed class ClassTreeMessagesTests
     [Fact]
     public void TheProgress_CarriesTheClasses()
     {
-        var update = new ProgressUpdate(Aiko, 1, 0, 0, [new NetClassStanding("warrior", 2, [new NetUnlockedNode("tough_skin", 1)])]);
+        var update = new ProgressUpdate(Aiko, 0, [new NetClassStanding("warrior", 2, [new NetUnlockedNode("tough_skin", 1)])]);
 
         var read = ProgressUpdate.FromBytes(update.ToBytes());
 

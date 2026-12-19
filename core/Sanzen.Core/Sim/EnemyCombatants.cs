@@ -1,5 +1,4 @@
 using Sanzen.Core.Data.Definitions;
-using Sanzen.Core.Data.Parameters;
 using Sanzen.Core.Rules.Combat;
 using Sanzen.Core.Rules.Dungeon;
 using Sanzen.Core.Rules.Stats;
@@ -18,11 +17,10 @@ public static class EnemyCombatants
     /// <paramref name="healthMultiplier"/> moltiplica la vita massima dello stadio: quello dei giocatori collegati alla nascita (SNZ-22,
     /// <see cref="PlayerScaling.HealthMultiplier"/>), che chi lo fa nascere dice a tutti.
     /// </summary>
-    public static Combatant Create(Guid id, SpeciesDef species, StageDef stage, ProgressionParameters progression, double healthMultiplier = 1)
+    public static Combatant Create(Guid id, SpeciesDef species, StageDef stage, double healthMultiplier = 1)
     {
         ArgumentNullException.ThrowIfNull(species);
         ArgumentNullException.ThrowIfNull(stage);
-        ArgumentNullException.ThrowIfNull(progression);
         var stats = new Rules.Stats.Stats(new Dictionary<StatId, double>
         {
             [StatId.MaxHealth] = PlayerScaling.MaxHealth(stage.BaseStats.MaxHealth, healthMultiplier),
@@ -33,7 +31,6 @@ public static class EnemyCombatants
         {
             Species = species.Id,
             Stage = stage.Id,
-            ExperienceReward = progression.ExperiencePerKill,
             Rank = stage.Rank,
             StatusResist = stage.StatusResist ?? StatusResistDef.None,
         };

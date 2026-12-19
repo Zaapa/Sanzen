@@ -9,16 +9,20 @@ using Sanzen.Core.Rules.Stats;
 namespace Sanzen.Core.Sim;
 
 /// <summary>
-/// Il personaggio di un giocatore come combattente (T-018, E-2): le basi da <c>player</c> di
-/// <c>parametri.json</c> e i modificatori delle sue fonti, la classe, il livello (T-014) e l'equipaggiamento
-/// (T-015). Sta qui perché unisce aree di funzione diverse (personaggi e combattimento), e il punto di
-/// composizione è Sim (ARCHITETTURA §11.4). Dalla SNZ-345 anche i potenziamenti sbloccati nell'albero della classe, solo di quella con cui
-/// si gioca (la fonte <see cref="ModifierSources.ClassTree"/>). La razza e le mutazioni si aggiungono come fonti con le loro card.
+/// Il personaggio di un giocatore come combattente (T-018, E-2): le basi da <c>player</c> di <c>parametri.json</c> e i modificatori delle sue
+/// fonti, la classe e l'equipaggiamento (T-015), e dalla SNZ-345 i potenziamenti sbloccati nell'albero della classe, solo di quella con cui si
+/// gioca (la fonte <see cref="ModifierSources.ClassTree"/>). Il livello non c'è più (SNZ-348, ND-05): vita e danno vengono solo da qui. Le
+/// abilità dei posti della classe ci sono se il personaggio le ha sbloccate (<see cref="ClassTrees.IsAbilityUnlocked"/>). Sta qui perché unisce
+/// aree di funzione diverse (personaggi e combattimento), e il punto di composizione è Sim (ARCHITETTURA §11.4). La razza e le mutazioni si
+/// aggiungono come fonti con le loro card.
 /// </summary>
 public static class PlayerCombatants
 {
-    /// <summary>Il combattente del personaggio <paramref name="characterId"/>, con l'attacco base della classe, le abilità dei suoi posti (SNZ-297), la sua stamina se ne ha (SNZ-246), il suo scudo se para (SNZ-190) e la vita piena.</summary>
-    public static Combatant Create(Guid characterId, ClassDef characterClass, int level, EquipmentBonus equipment, GameParameters parameters, ClassBook? classes = null, Func<ClassId, ClassDef?>? classOf = null)
+    /// <summary>
+    /// Il combattente del personaggio <paramref name="characterId"/>, con l'attacco base della classe, le abilità sbloccate dei suoi posti
+    /// (SNZ-297, SNZ-348), la sua stamina se ne ha (SNZ-246), il suo scudo se para (SNZ-190) e la vita piena.
+    /// </summary>
+    public static Combatant Create(Guid characterId, ClassDef characterClass, EquipmentBonus equipment, GameParameters parameters, ClassBook? classes = null, Func<ClassId, ClassDef?>? classOf = null)
     {
         ArgumentNullException.ThrowIfNull(characterClass);
         ArgumentNullException.ThrowIfNull(parameters);
@@ -35,24 +39,21 @@ public static class PlayerCombatants
             Stamina = stamina,
             Guard = characterClass.Guard is { } guard && stamina is not null ? new ShieldGuard(guard, stamina) : null,
         };
-        Refresh(combatant, level, equipment, parameters.Progression, characterClass, classes, classOf, parameters.Combat.AbilitySlots);
+        Refresh(combatant, equipment, characterClass, classes, classOf, parameters.Combat.AbilitySlots);
         combatant.Health.Restore(combatant.Health.Max);
         return combatant;
     }
 
     /// <summary>
-    /// Il livello, l'equipaggiamento e i potenziamenti sbloccati nell'albero di <paramref name="runClass"/> (SNZ-345: solo di quella classe;
-    /// senza classe o senza libro, nessuno) nelle fonti del personaggio. Con <paramref name="abilitySlots"/> (<c>combat.abilitySlots</c>), anche i
-    /// posti delle abilità come li dice la configurazione di <paramref name="runClass"/> (SNZ-351, <see cref="ClassLoadouts"/>): un cambio fatto
-    /// alla gilda vale dal passo dopo. Si chiama a ogni passo: se sono quelli di prima non fa niente.
+    /// L'equipaggiamento e i potenziamenti sbloccati nell'albero di <paramref name="runClass"/> (SNZ-345: solo di quella classe; senza classe o
+    /// senza libro, nessuno) nelle fonti del personaggio. Con <paramref name="abilitySlots"/> (<c>combat.abilitySlots</c>), anche i posti delle
+    /// abilità come li dice la configurazione di <paramref name="runClass"/> (SNZ-351, <see cref="ClassLoadouts"/>), con le sole abilità sbloccate
+    /// (SNZ-348): un cambio fatto alla gilda, o un nodo sbloccato durante la partita, vale dal passo dopo. Si chiama a ogni passo: se sono quelli
+    /// di prima non fa niente.
     /// </summary>
-    public static void Refresh(Combatant combatant, int level, EquipmentBonus equipment, ProgressionParameters progression, ClassDef? runClass = null, ClassBook? classes = null, Func<ClassId, ClassDef?>? classOf = null, int? abilitySlots = null)
+    public static void Refresh(Combatant combatant, EquipmentBonus equipment, ClassDef? runClass = null, ClassBook? classes = null, Func<ClassId, ClassDef?>? classOf = null, int? abilitySlots = null)
     {
         ArgumentNullException.ThrowIfNull(combatant);
-        var bonus = Progression.Bonus(level, progression);
-        combatant.Stats.KeepSource(ModifierSources.Level,
-            (StatId.MaxHealth, ModifierKind.Add, bonus.MaxHealth),
-            (StatId.Damage, ModifierKind.Add, bonus.Damage));
         combatant.Stats.KeepSource(ModifierSources.Equipment,
             (StatId.Damage, ModifierKind.Add, equipment.Damage + equipment.Modifiers.DamageAdd),
             (StatId.DamageReduction, ModifierKind.Add, equipment.DamageReduction + equipment.Modifiers.DamageReductionAdd),
