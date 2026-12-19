@@ -263,6 +263,17 @@ public partial class Main : Node3D
         if (!StartsInTestScene && _map.Start is { } start)
         {
             Places = Places with { BaseCamp = new CharacterLocation(start.Place, start.At.X, start.At.Y, start.At.Z) };
+
+            // ND-01: chi era in un luogo che non è più del gioco ricomincia davanti al portale della città in cui torna il dungeon.
+            var map = _map;
+            if (DungeonFloorPlaces.DungeonBiome(composed.Value.Content)?.ExitTo is { } town && map.AltarOf(town) is { } altar)
+            {
+                Places = Places with
+                {
+                    Altar = new CharacterLocation(altar.Place, altar.At.X, altar.At.Y, altar.At.Z),
+                    Knows = name => name == TestPlayLocationId || map.Find(name) is not null,
+                };
+            }
         }
 
         GD.Print($"[livelli] {Levels.All.Count} file letti");

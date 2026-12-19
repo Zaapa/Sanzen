@@ -23,7 +23,7 @@ public sealed class LevelReader
     private const int MaxLayers = 32;
     private const float MaxDegrees = 360f;
 
-    // Il modello più grande, ingrandito al massimo, resta più piccolo di una regione.
+    // Il modello più grande, ingrandito al massimo, resta più piccolo di un luogo.
     private const float MinScale = 0.1f;
     private const float MaxScale = 10f;
 
@@ -35,7 +35,7 @@ public sealed class LevelReader
     {
         ["campo_base"] = LevelKind.BaseCamp,
         ["citta"] = LevelKind.Town,
-        ["regione"] = LevelKind.Region,
+        ["prova"] = LevelKind.Trial,
         ["stanza_ingresso"] = LevelKind.EntranceRoom,
         ["stanza"] = LevelKind.Room,
         ["stanza_boss"] = LevelKind.BossRoom,

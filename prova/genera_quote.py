@@ -107,7 +107,7 @@ def testo():
         '// Gli edifici a quote diverse (SNZ-143): una casa a +3 e una a +6, collegate da una scalinata; da terra si sale con tre rampe di strada.',
         '// Lo scrive prova/genera_quote.py.',
         'nome quote_campione',
-        'tipo regione',
+        'tipo prova',
         'ambiente aperto autunno',
         'seme 143',
         f'dimensioni {LARGO} {STRATI} {PROFONDO}',

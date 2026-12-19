@@ -83,9 +83,9 @@ public class PlaceUseTests
         Assert.True(barrel.Breakable);
 
         Assert.False(PlaceUse.Breaks(LevelKind.Town, barrel));
-        Assert.True(PlaceUse.Breaks(LevelKind.Region, barrel));
+        Assert.True(PlaceUse.Breaks(LevelKind.Trial, barrel));
         Assert.True(PlaceUse.Breaks(LevelKind.Building, barrel));
-        Assert.False(PlaceUse.Breaks(LevelKind.Region, wall));
+        Assert.False(PlaceUse.Breaks(LevelKind.Trial, wall));
     }
 
     // La città vera (SNZ-30; babilonese da SNZ-363): il portale del dungeon sull'altare, e lo spazio libero per l'orologio (SNZ-135), sul mercato (x 34-38, z 80-84).

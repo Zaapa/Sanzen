@@ -157,7 +157,7 @@ public class LevelCheckTests
         var text = $"""
             sanzen-livello 1
             nome sala
-            tipo regione
+            tipo prova
             ambiente aperto autunno
             dimensioni 12 2 12
             legenda

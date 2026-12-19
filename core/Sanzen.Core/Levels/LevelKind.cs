@@ -5,7 +5,10 @@ public enum LevelKind
 {
     BaseCamp,
     Town,
-    Region,
+
+    /// <summary>Un luogo da provare, che non è del gioco (<c>tipo prova</c>, i campioni di <c>gioco/livelli/prova</c>).</summary>
+    Trial,
+
     EntranceRoom,
     Room,
     BossRoom,

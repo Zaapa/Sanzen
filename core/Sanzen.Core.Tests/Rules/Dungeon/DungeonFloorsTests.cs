@@ -76,7 +76,7 @@ public class DungeonFloorsTests
         Assert.Equal([2, 3, (int?)null], floors.Numbers.Select(floors.After));
         Assert.Null(floors.After(0));
         Assert.Null(floors.After(4));
-        Assert.Equal([true, false, false], floors.Numbers.Select(floors.ExitsToRegion));
+        Assert.Equal([true, false, false], floors.Numbers.Select(floors.ExitsToTown));
         Assert.False(floors.IsLast(2));
         Assert.True(floors.IsLast(3));
     }

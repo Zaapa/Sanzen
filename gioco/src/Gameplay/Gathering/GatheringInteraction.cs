@@ -13,7 +13,7 @@ namespace Sanzen.Gameplay.Gathering;
 /// <summary>
 /// I nodi di risorse e gli oggetti distruttibili dei luoghi (SNZ-34, ARCHITETTURA §11.3): una per marcatore, <c>nodo_minerale</c>,
 /// <c>nodo_erba</c> e <c>distruttibile</c>, in ogni luogo che li offre (non in città, <see cref="PlaceUse"/>) e con gli stessi marcatori
-/// anche nella regione. Sul marcatore sta il suo aspetto (<see cref="GatheringLook"/>). Un nodo intero invita a raccogliere la sua
+/// anche nei piani del dungeon (RF-132). Sul marcatore sta il suo aspetto (<see cref="GatheringLook"/>). Un nodo intero invita a raccogliere la sua
 /// risorsa, «Raccogli» e il suo nome, e usarlo è chiederlo a chi decide (<see cref="GatheringBoard.Use"/>); consumato non invita. Un
 /// distruttibile non invita mai: si colpisce (<see cref="GatheringMark"/>); una cassa (SNZ-241) invita sempre, «Apri la cassa», e non si
 /// rompe (<see cref="GatheringBoard.Open"/>).

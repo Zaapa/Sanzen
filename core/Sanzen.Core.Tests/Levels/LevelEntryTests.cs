@@ -64,7 +64,7 @@ public class LevelEntryTests
         const string Empty = """
             sanzen-livello 1
             nome sala
-            tipo regione
+            tipo prova
             ambiente aperto autunno
             dimensioni 4 2 4
             strato 0

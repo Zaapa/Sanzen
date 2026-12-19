@@ -220,7 +220,7 @@ public class LevelQuotaTests
     private static string Meadow(string parts) => $"""
         sanzen-livello 1
         nome sala
-        tipo regione
+        tipo prova
         ambiente aperto autunno
         seme 3
         dimensioni 8 6 8

@@ -50,7 +50,7 @@ public class LevelLibraryTests
     public void APlaceHasACeilingOnItsPieces_BuildingsAndSownOnesIncluded()
     {
         var ground = string.Join('\n', Enumerable.Repeat(new string('e', 256), 256));
-        string Meadow(string rest) => $"sanzen-livello 1\nnome prato\ntipo regione\nambiente aperto autunno\nseme 1\ndimensioni 256 2 256\nlegenda\ne terreno_erba\nstrato 0\n{ground}\n{rest}\n";
+        string Meadow(string rest) => $"sanzen-livello 1\nnome prato\ntipo prova\nambiente aperto autunno\nseme 1\ndimensioni 256 2 256\nlegenda\ne terreno_erba\nstrato 0\n{ground}\n{rest}\n";
         var packed = $"{Hut.ReplaceLineEndings("\n")}\ncopie\n{string.Join('\n', Enumerable.Repeat("cassa 1 0 1 0", 5000))}\n";
         var huts = string.Join('\n', Enumerable.Range(0, 100).Select(i => $"capanna {i % 10 * 5} {i / 10 * 5} 0"));
 
