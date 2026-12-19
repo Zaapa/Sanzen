@@ -120,6 +120,12 @@ public partial class BossFighter : Node
     /// <summary>Su chi decide: quante volte l'anello ha bruciato qualcuno, e quanti ne ha chiamati l'Editto.</summary>
     public (int Burnt, int Summoned) Done { get; private set; }
 
+    /// <summary>
+    /// Su ogni PC: se lo scontro è in corso, dalla prima mossa finché il boss non cade o lo scontro non è perso (SNZ-399); lo dice il byte dei gesti
+    /// che manda chi decide, quindi lo sa anche chi entra dopo (<see cref="Join"/>).
+    /// </summary>
+    public bool IsEngaged => _engaged;
+
     /// <summary>Su ogni PC: l'ultimo gesto mostrato.</summary>
     public BossShow Shown => _shown;
 
@@ -504,6 +510,12 @@ public partial class BossFighter : Node
     /// <summary>Su ogni PC: è cominciato il gesto del byte <paramref name="packed"/>. Partono le due animazioni, e l'anello o il buio quando è ora.</summary>
     public void Show(byte packed)
     {
+        if (!BossShow.IsEngaged(packed))
+        {
+            Calmed();
+            return;
+        }
+
         var show = BossShow.Unpack(_boss, packed);
         if (show.Kind == BossShowKind.None)
         {
@@ -511,11 +523,7 @@ public partial class BossFighter : Node
         }
 
         (_shown, _showClock, _ringShown) = (show, 0, false);
-        if (!_engaged)
-        {
-            _engaged = true;
-            _enemy.Pack?.BossEngaged?.Invoke(_enemy); // la prima mossa: comincia lo scontro, e l'ingresso si sbarra
-        }
+        Engage(); // la prima mossa: comincia lo scontro, e l'ingresso si sbarra
 
         switch (show.Kind)
         {
@@ -545,6 +553,12 @@ public partial class BossFighter : Node
     /// </summary>
     public void Join(byte packed)
     {
+        if (!BossShow.IsEngaged(packed) || _enemy.Combatant.Health.IsDead)
+        {
+            return;
+        }
+
+        Engage(); // SNZ-399: chi entra a scontro in corso vede la grata chiusa
         var show = BossShow.Unpack(_boss, packed);
         if (show.Kind != BossShowKind.Move || _boss.Moves[show.Move] is not { Dark: not null } move || _enemy.Combatant.Health.IsDead)
         {
@@ -554,6 +568,39 @@ public partial class BossFighter : Node
         Show(packed);
         _showClock = move.AtSeconds;
         Darken(move.Dark!);
+    }
+
+    /// <summary>
+    /// Su chi decide (SNZ-399): lo scontro è perso, tutto il gruppo è KO. Finita la mossa in corso torna calmo: il byte dei gesti diventa
+    /// <see cref="BossShow.Calm"/>, e su ogni PC la grata si riapre; la prossima mossa ricomincia lo scontro.
+    /// </summary>
+    public void Calm()
+    {
+        if (_phase != Phase.Idle || !BossShow.IsEngaged(_enemy.Gestures))
+        {
+            return;
+        }
+
+        _counter = 0;
+        _enemy.Gestures = BossShow.Calm;
+    }
+
+    private void Engage()
+    {
+        if (!_engaged)
+        {
+            _engaged = true;
+            _enemy.Pack?.BossEngaged?.Invoke(_enemy);
+        }
+    }
+
+    private void Calmed()
+    {
+        if (_engaged)
+        {
+            _engaged = false;
+            _enemy.Pack?.BossCalmed?.Invoke(_enemy);
+        }
     }
 
     public override void _PhysicsProcess(double delta)

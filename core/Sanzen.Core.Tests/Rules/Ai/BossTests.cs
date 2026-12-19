@@ -265,18 +265,56 @@ public sealed class BossTests
             .ToList();
 
         Assert.Equal(8, shows.Count);
-        for (var counter = 0; counter < 40; counter++)
+        for (var counter = 1; counter < 70; counter++)
         {
             foreach (var show in shows)
             {
+                // SNZ-399: il numero dei gesti non torna mai a zero, che vuol dire «nessuno scontro»; due gesti di fila non hanno lo stesso numero.
                 var packed = show.Pack(Boss, counter);
                 Assert.Equal(show, BossShow.Unpack(Boss, packed));
-                Assert.Equal(counter % 32, BossShow.Counter(packed));
+                Assert.InRange(BossShow.Counter(packed), 1, 31);
+                Assert.True(BossShow.IsEngaged(packed));
+                Assert.NotEqual(BossShow.Counter(show.Pack(Boss, counter - 1 == 0 ? 31 : counter - 1)), BossShow.Counter(packed));
             }
         }
 
         Assert.Equal(BossShowKind.Relight, BossShow.Unpack(Boss, new BossShow(BossShowKind.Relight, IndexOf(BossMoveKind.Edict)).Pack(Boss, 3)).Kind);
-        Assert.Throws<ArgumentOutOfRangeException>(() => new BossShow(BossShowKind.Relight, IndexOf(BossMoveKind.Darkness)).Pack(Boss, 0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new BossShow(BossShowKind.Relight, IndexOf(BossMoveKind.Darkness)).Pack(Boss, 3));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new BossShow(BossShowKind.Move, 0).Pack(Boss, 0));
+    }
+
+    // SNZ-399: il byte «calmo» dice a ogni PC, anche a chi entra dopo, che lo scontro non c'è (prima della prima mossa, o dopo il gruppo tutto KO).
+    [Fact]
+    public void TheCalmByte_SaysNoFight_AndNoGesture()
+    {
+        Assert.False(BossShow.IsEngaged(BossShow.Calm));
+        Assert.False(BossShow.IsEngaged(default));
+        Assert.True(BossShow.IsEngaged(new BossShow(BossShowKind.Move, 0).Pack(Boss, 32)));
+    }
+
+    // SNZ-399: lo scontro è perso quando nel luogo del boss nessun giocatore è in piedi: tutti KO o morti. Chi è altrove non conta.
+    [Fact]
+    public void TheFight_IsLost_WhenNobodyInTheBossPlaceStands()
+    {
+        var (hero, friend, away) = (Player(Id(1)), Player(Id(2)), Player(Id(3)));
+        hero.MoveTo("sala", Vector3.Zero);
+        friend.MoveTo("sala", Vector3.One);
+        away.MoveTo("citta", Vector3.Zero);
+        Combatant[] players = [hero, friend, away];
+        Assert.True(Knockouts.AnyoneStanding(players, "sala"));
+
+        hero.Health.Lose(hero.Health.Current);
+        hero.Health.Down();
+        Assert.True(Knockouts.AnyoneStanding(players, "sala")); // l'amico è ancora in piedi
+
+        friend.Health.Lose(friend.Health.Current);
+        Assert.True(friend.Health.IsDead);
+        Assert.False(Knockouts.AnyoneStanding(players, "sala")); // uno KO e uno morto; chi è in città non conta
+        Assert.False(Knockouts.AnyoneStanding([], "sala"));
+        Assert.False(Knockouts.AnyoneStanding([Enemy(Id(4))], "sala"));
+
+        hero.Health.Rescue(1);
+        Assert.True(Knockouts.AnyoneStanding(players, "sala"));
     }
 
     // ------------------------------------------------------------------------------------------------ le abilità di classe sul boss

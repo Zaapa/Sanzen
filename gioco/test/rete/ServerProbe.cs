@@ -388,8 +388,13 @@ public partial class ServerProbe : Node
         if (first)
         {
             var engaged = await WaitUntil(() => fighter.Shown.Kind != Core.Rules.Ai.BossShowKind.None, MoveWaitSec);
-            Check(engaged, $"il boss comincia lo scontro ({fighter.Shown.Kind})");
+            Check(engaged && fighter.IsEngaged, $"il boss comincia lo scontro ({fighter.Shown.Kind}, scontro {fighter.IsEngaged})");
             Step("aldo-boss-in-corso");
+        }
+        else
+        {
+            // SNZ-399: chi entra dopo sa dal byte dei gesti che lo scontro c'è, appena vede il boss: lì la grata della sala sarebbe chiusa.
+            Check(fighter.IsEngaged, $"chi entra a scontro in corso lo vede già cominciato (gesti {boss.Gestures}, scontro {fighter.IsEngaged})");
         }
 
         Step($"{_role}-dentro-boss");
